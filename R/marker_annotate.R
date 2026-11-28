@@ -254,7 +254,16 @@ annotate_variants <- function(variants, txdb = NULL, seqsource = NULL, gene = NU
   # The documentation promises a locus filter, and a locus has bounds: the
   # model is only asked about the rows the caller kept (ADR 0084).
   if (!is.null(gene) && !is.null(gene$chrom)) {
-    variants <- dplyr::filter(variants, .data$chrom == ath_chrom(gene$chrom))
+    # A filter on a name that was not given matches nothing, and an empty
+    # annotation table reads as a real answer (ADR 0121): refuse it here.
+    gene_chrom <- ath_chrom(gene$chrom)
+    if (length(gene_chrom) != 1L || is.na(gene_chrom)) {
+      abort_msg(gettextf(
+        "`gene$chrom` names no chromosome (%s).",
+        encodeString(paste(as.character(gene$chrom), collapse = ""))
+      ))
+    }
+    variants <- dplyr::filter(variants, .data$chrom == gene_chrom)
   }
   if (!is.null(gene) && (!is.null(gene$start) || !is.null(gene$end))) {
     if (

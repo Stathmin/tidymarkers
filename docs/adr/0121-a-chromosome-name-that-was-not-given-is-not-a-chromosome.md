@@ -90,6 +90,11 @@ package already compares the *prefix* without case. A normaliser that answers
   table — one message instead of a table of 0 rows.
 - The readers' guards stay (cheap, and their messages are the ones tests pin);
   the normaliser is now safe for a future caller that forgets one.
+- A boundary that *filters* by a chromosome name refuses a blank one instead of
+  matching nothing: `annotate_variants(gene = list(chrom = ""))` used to return
+  an empty table, which reads as "this gene has no variants" (ZV169), and
+  `marker_locus_dossier()` blamed a *disagreement* on a dossier whose locus
+  simply named no chromosome (ZV168).
 - `" 4 "` normalises instead of producing `"Chr 4 "`; `"mt"`/`"MT"` reach
   `ChrM` like `"Mt"` already did.
 
@@ -102,6 +107,10 @@ package already compares the *prefix* without case. A normaliser that answers
   chromosome": `""`, JSON `null`, and the absent-key path.
 - `Rscript dev/test.R 'target|ath-genome'` — `[ FAIL 0 | WARN 0 | SKIP 0 |
   PASS 76 ]`.
+- `tests/testthat/test-locus-crate.R` — "a dossier that names no chromosome is
+  refused, not compared" (`""` and `" "`).
+- `tests/testthat/test-annotate.R` — "annotate_variants refuses a gene filter
+  with no chromosome" (`""`, `" "`, `NA`).
 - `Rscript dev/test.R 'io|depth|annotate|homeolog'` — `[ FAIL 0 | WARN 0 |
   SKIP 8 | PASS 31394 ]`, so no reader that guarded around the normaliser
   changed its verdict.

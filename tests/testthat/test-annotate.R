@@ -208,3 +208,19 @@ test_that("annotate_variants keeps only the rows the gene bounds name", {
     "positive whole numbers"
   )
 })
+
+# A chromosome name that was not given is not a filter: `chrom = ""` used to
+# return an empty table, which is indistinguishable from "that gene has no
+# variants" (ADR 0121).
+test_that("annotate_variants refuses a gene filter with no chromosome", {
+  v <- tibble::tibble(
+    id = "a", chrom = "Chr4", pos = 100L,
+    ref_genome = list(c("G", "A")), consequence = NA_character_
+  )
+  for (blank in list("", " ", NA_character_)) {
+    expect_error(
+      annotate_variants(v, gene = list(chrom = blank)),
+      "names no chromosome"
+    )
+  }
+})
