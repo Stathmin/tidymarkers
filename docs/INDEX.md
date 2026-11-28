@@ -422,3 +422,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   pair of read counts that cannot be true (`alt_depth > depth`, a negative ALT
   count, an infinite depth) yields `NA` fraction and weight and no confident
   call, instead of a confident homozygote from impossible input.
+- [ADR 0097](adr/0097-a-recombination-rate-is-one-number-before-it-ranks.md)
+  — `marker_pareto()` judges `recombination` as one finite non-negative number
+  before Haldane's conversion; a pair used to be multiplied row-wise into two
+  different rates, and `NA`/`Inf` only failed later under the derived
+  `linkage_risk` name.
