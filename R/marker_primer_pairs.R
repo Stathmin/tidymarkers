@@ -168,9 +168,13 @@ design_flanking_pair <- function(seq, lo, hi, lengths = 18:25,
                                  min_product = 200L, max_product = 800L,
                                  tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
   # every caller's window is judged here, at the primitive that hands it to
-  # primer_candidates(), so no scheme can bypass the rule (ADR 0088, ZV118)
+  # primer_candidates()/pick_primer_pair(), so no scheme can bypass the rule
+  # (ADR 0088, ZV118; amplicon window ADR 0091, ZV121)
   tm_range <- check_window(tm_range, "tm_range")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   n <- nchar(as.character(seq))
   if (lo <= 1L || hi >= n) {
     return(NULL)
@@ -196,9 +200,13 @@ design_flanking_pair <- function(seq, lo, hi, lengths = 18:25,
 design_site_pair <- function(seq, lo, hi, site_lengths = 18:28, mate_lengths = 18:25,
                              min_product = 120L, max_product = 1200L,
                              tm_range = KASP_LIMITS$as_tm, gc_range = KASP_LIMITS$gc) {
-  # the same primitive-level rule as design_flanking_pair() (ADR 0088, ZV118)
+  # the same primitive-level rule as design_flanking_pair() (ADR 0088, ZV118;
+  # amplicon window ADR 0091, ZV121)
   tm_range <- check_window(tm_range, "tm_range")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   n <- nchar(as.character(seq))
   if (lo <= 1L || hi >= n) {
     return(NULL)

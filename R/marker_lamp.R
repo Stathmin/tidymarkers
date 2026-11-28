@@ -638,6 +638,9 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
   inner_tm <- check_window(inner_tm, "inner_tm")
   outer_tm <- check_window(outer_tm, "outer_tm")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   q <- tmpl$snp_i
   target_tm <- mean(inner_tm)

@@ -88,9 +88,14 @@ test_that("the HRM ladder widens the Tm window and reports it", {
   m <- design_hrm_marker(f$genome, f$snp, flank = 150L, tm_range = c(63, 63))
   expect_s3_class(m, "marker_hrm")
   expect_equal(m$selection$relaxed, "gate_hrm_tm")
-  # the hard amplicon gate is never relaxed: an impossible window dooms the design
+  # the hard amplicon gate is never relaxed: an ordered but unreachable window is
+  # evaluated and dooms the design; an inverted one is not a window and is
+  # refused by name before the gate (ADR 0091)
   expect_message(
-    expect_null(design_hrm_marker(f$genome, f$snp, flank = 150L, min_product = 300L)),
+    expect_null(design_hrm_marker(
+      f$genome, f$snp,
+      flank = 150L, min_product = 1000L, max_product = 1200L
+    )),
     "amplicon window"
   )
 })

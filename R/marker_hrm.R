@@ -325,6 +325,9 @@ design_hrm_marker <- function(genome, snp, flank = 150L,
   # template (ADR 0088, ZV118)
   tm_range <- check_window(tm_range, "tm_range")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   ref <- toupper(as.character(snp$ref)[1L])
   alt <- toupper(as.character(snp$alt)[1L])
   if (nchar(ref) == 1L && nchar(alt) == 1L && ref %in% c("A", "T") && alt %in% c("A", "T")) {

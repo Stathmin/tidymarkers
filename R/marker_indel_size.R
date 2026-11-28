@@ -146,6 +146,9 @@ design_indel_size_marker <- function(genome, snp, flank = 250L,
   # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
   tm_range <- check_window(tm_range, "tm_range")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) == nchar(alt)) {

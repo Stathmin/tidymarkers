@@ -56,3 +56,53 @@ test_that("check_window refuses a bound it cannot use as a window", {
   expect_equal(check_window(c(0.4, 0.6), "gc_range", unit = c(0, 1)), c(0.4, 0.6))
   expect_error(check_window(c(40, 60), "gc_range", unit = c(0, 1)), "fractions in \\[0, 1\\]")
 })
+
+test_that("every designer judges its amplicon window before it filters", {
+  # min_product/max_product went into `between()` (and into the ladder's
+  # `min_product - floor`) unchecked: NA died inside `.PDict()` naming no
+  # argument, a reversed pair survived as a degenerate window, and a pair was
+  # recycled across the candidate column (ZV121, ADR 0091).  The guard runs
+  # before the template is read, so a plain genome and SNP reach it.
+  genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(400L, 2L)))
+  snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "G")
+  entries <- list(
+    sanger = list(design_sanger_marker, "min_product", "max_product"),
+    ssr = list(design_ssr_marker, "min_product", "max_product"),
+    hrm = list(design_hrm_marker, "min_product", "max_product"),
+    indel = list(design_indel_size_marker, "min_product", "max_product"),
+    lamp = list(design_lamp_marker, "min_product", "max_product"),
+    rpa = list(design_rpa_marker, "min_product", "max_product"),
+    crispr = list(design_crispr_marker, "min_product", "max_product"),
+    snapshot = list(design_snapshot_marker, "min_amplicon", "max_amplicon"),
+    castpcr = list(design_castpcr_marker, "min_product", "max_product"),
+    dpcr = list(design_dpcr_marker, "min_product", "max_product"),
+    taqman = list(design_taqman_marker, "min_product", "max_product")
+  )
+  for (name in names(entries)) {
+    f <- entries[[name]][[1L]]
+    lo <- entries[[name]][[2L]]
+    hi <- entries[[name]][[3L]]
+    bad_na <- list(genome, snp)
+    bad_na[[lo]] <- NA_real_
+    expect_error(
+      do.call(f, bad_na),
+      paste0("`", lo, "` must be one or two increasing numbers"),
+      info = name
+    )
+    bad_rev <- list(genome, snp)
+    bad_rev[[lo]] <- 300L
+    bad_rev[[hi]] <- 100L
+    expect_error(
+      do.call(f, bad_rev),
+      paste0("`", lo, "` must not exceed `", hi, "`"),
+      info = name
+    )
+    bad_vec <- list(genome, snp)
+    bad_vec[[lo]] <- c(60, 150)
+    expect_error(
+      do.call(f, bad_vec),
+      "must each be one number",
+      info = name
+    )
+  }
+})

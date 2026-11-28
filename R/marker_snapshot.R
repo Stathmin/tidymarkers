@@ -128,6 +128,9 @@ design_snapshot_marker <- function(genome, snp, flank = 250L,
   amp_gc <- check_window(amp_gc, "amp_gc", unit = c(0, 1))
   ext_tm <- check_window(ext_tm, "ext_tm")
   ext_gc <- check_window(ext_gc, "ext_gc", unit = c(0, 1))
+  prod <- check_window_pair(min_amplicon, max_amplicon, "min_amplicon", "max_amplicon")
+  min_amplicon <- prod[[1L]]
+  max_amplicon <- prod[[2L]]
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
