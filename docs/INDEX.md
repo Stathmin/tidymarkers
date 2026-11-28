@@ -446,3 +446,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0102](adr/0102-a-limit-is-a-two-number-window.md) — `asq_limits()`
   judges `amplicon`, `as_tm` and `com_tm` as two-number increasing windows;
   a one-number slot left an `NA` bound and every candidate silently failed.
+- [ADR 0103](adr/0103-a-haplotype-window-is-one-whole-width.md) —
+  `haplotype_groups()` judges `window` as one positive whole number before the
+  template signature; `NA` made every group share `NA:NA:NA` and `0` left an
+  empty signature, so distinct templates read as one group.

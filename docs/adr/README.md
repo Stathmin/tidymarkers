@@ -164,3 +164,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0098](0098-a-temperature-is-above-absolute-zero.md) | A temperature is above absolute zero before either dG engine runs | accepted |
 | [0099](0099-a-salt-concentration-is-not-negative.md) | A salt concentration is non-negative before either dG engine runs | accepted |
 | [0100](0100-an-annealing-temperature-is-one-number.md) | An annealing temperature is one number before the efficiency is computed | accepted |
+| [0103](0103-a-haplotype-window-is-one-whole-width.md) | A haplotype window is a positive whole width before the template signature | accepted |

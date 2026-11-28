@@ -12,8 +12,9 @@ haplotype_groups(haplotypes, snp, window = NULL)
 
 \item{snp}{one-row target (\code{pos}).}
 
-\item{window}{half-width (bp) of the primer window around the target; \code{NULL}
-uses the longest KASP AS primer (\code{KASP_AS_LENGTHS}).}
+\item{window}{half-width (bp) of the primer window around the target, as one
+positive whole number; \code{NULL} uses the longest KASP AS primer
+(\code{KASP_AS_LENGTHS}).}
 }
 \value{
 a tibble \code{haplotype}, \code{group} (the group's allele signature).

@@ -128,8 +128,9 @@ haplotype_variants <- function(haplotypes, snp) {
 #' @param haplotypes a tidy haplotype table (`haplotype`, `freq`, `chrom`, `pos`,
 #'   `ref`, `alt`).
 #' @param snp one-row target (`pos`).
-#' @param window half-width (bp) of the primer window around the target; `NULL`
-#'   uses the longest KASP AS primer (`KASP_AS_LENGTHS`).
+#' @param window half-width (bp) of the primer window around the target, as one
+#'   positive whole number; `NULL` uses the longest KASP AS primer
+#'   (`KASP_AS_LENGTHS`).
 #' @return a tibble `haplotype`, `group` (the group's allele signature).
 #' @examples
 #' snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
@@ -152,7 +153,10 @@ haplotype_variants <- function(haplotypes, snp) {
 #' @export
 haplotype_groups <- function(haplotypes, snp, window = NULL) {
   h <- normalise_haplotypes(haplotypes)
-  window <- window %||% max(KASP_AS_LENGTHS)
+  # The half-width was compared raw: `NA` made every signature `NA:NA:NA`, a
+  # vector was recycled per table row, and `0`/`-5` left no flanking base at
+  # all, so distinct templates read as one group (ADR 0103).
+  window <- check_scan_radius(window %||% max(KASP_AS_LENGTHS), "window", min = 1L)
   hp <- unique(h$haplotype)
   sig <- vapply(hp, function(x) {
     hap_signature(h, x, snp, snp$pos - window, snp$pos + window)

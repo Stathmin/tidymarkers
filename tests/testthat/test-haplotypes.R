@@ -59,6 +59,29 @@ test_that("design_as_primers bakes a linked indel length-aware", {
   expect_false(identical(baked$alt_primer, plain$alt_primer)) # the deletion shifted it
 })
 
+test_that("a haplotype window is judged before the template signature", {
+  m <- hap_fixture()
+  # NA used to print the signature `NA:NA:NA` for every haplotype and a vector
+  # was recycled per table row, so distinct templates shared one group (ADR 0103)
+  for (bad in list(NA, c(5L, 10L), "5", -5L, 0L, 5.5, Inf)) {
+    expect_error(haplotype_groups(m$haps, m$snp, window = bad), "`window`", fixed = TRUE)
+    # the cover path refuses before it designs anything
+    expect_error(
+      haplotype_cover(m$haps, m$snp, function(hp) NULL, window = bad),
+      "`window`",
+      fixed = TRUE
+    )
+  }
+  # a legal half-width that reaches both flanks keeps H2/H3 together and H1 apart
+  g <- haplotype_groups(m$haps, m$snp, window = 12L)
+  expect_equal(nrow(g), 3L)
+  expect_equal(sum(g$group == g$group[g$haplotype == "H2"]), 2L)
+  expect_equal(
+    sort(unique(haplotype_groups(m$haps, m$snp)$group)),
+    sort(unique(g$group))
+  )
+})
+
 test_that("haplotype_hits says which AS primer each haplotype should bind", {
   m <- hap_fixture()
   hv <- haplotype_variants(m$haps, m$snp)
