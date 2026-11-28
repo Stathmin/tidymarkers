@@ -408,3 +408,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   amplicon is folded: an out-of-range fraction no longer turns every status into
   `warn`/`pass`, and `max_length` no longer reaches `sprintf()` as a string or a
   fraction.
+- [ADR 0094](adr/0094-a-recipe-amount-is-judged-before-the-arithmetic.md) — every
+  `kasp_mix_recipe()` amount is a positive number (a fraction of overfill, a
+  whole well count) before the arithmetic: a negative or missing total no longer
+  prints as a pipetting plan, and a fractional well count no longer becomes a
+  different number of wells.
