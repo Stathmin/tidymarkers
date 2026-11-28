@@ -7,3 +7,4 @@
 {"run_id":"night-20261129","stage":"checks","object_id":"test-io","duration_ms":86000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
 {"run_id":"night-20261129","stage":"checks","object_id":"test-decision","duration_ms":77000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
 {"run_id":"night-20261129","stage":"checks","object_id":"test-falsifiable","duration_ms":18100,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
+{"run_id":"night-20261129","stage":"gate","object_id":"check-quick-no-render","duration_ms":110000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
