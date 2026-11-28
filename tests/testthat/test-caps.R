@@ -52,6 +52,11 @@ test_that("a fractional enzyme cut is refused, not truncated to the whole offset
   absent <- one
   absent$cut <- NA_real_
   expect_error(caps_fragments(seq, absent), "enzymes\\$cut.*whole")
+  # the guard must reach the exported scanners too, not only the digest
+  genome <- Biostrings::DNAStringSet(c(Chr1 = seq))
+  snp <- tibble::tibble(chrom = "Chr1", pos = 8L, ref = "T", alt = "A")
+  expect_error(find_caps_enzymes(genome, snp, enzymes = frac), "enzymes\\$cut.*whole")
+  expect_error(find_dcaps_enzymes(genome, snp, enzymes = frac), "enzymes\\$cut.*whole")
 })
 
 test_that("find_caps_enzymes flags the enzyme the variant turns on or off", {
