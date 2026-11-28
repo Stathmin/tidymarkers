@@ -308,8 +308,10 @@ as_reaction_conditions <- function(conditions = reaction_conditions()) {
 #' `temperature_range` attribute.
 #'
 #' @param scheme a scheme id (see [marker_schemes()]) or a temperature family
-#'   (`"pcr"`, `"lamp"`, `"rpa"`, `"ambient"`).  An unregistered id is treated as
-#'   PCR-style, matching the package's historical behaviour.
+#'   (`"pcr"`, `"lamp"`, `"rpa"`, `"ambient"`).  A scheme registered with
+#'   [marker_technology()] uses its registered family's conditions.  An id in
+#'   neither table nor registry is treated as PCR-style, matching the package's
+#'   historical behaviour.
 #' @return a [reaction_conditions()] object with a `temperature_range` attribute
 #'   (C, the method's operating window), a `tm_informational` attribute
 #'   (`TRUE` for RPA and CRISPR, whose Tm must not gate) and an `unmodelled`
@@ -326,10 +328,23 @@ scheme_conditions <- function(scheme = "pcr") {
   if (!is.character(scheme) || length(scheme) != 1L || is.na(scheme) || !nzchar(scheme)) {
     abort_msg("`scheme` must be a single scheme id.")
   }
+  # a scheme registered with marker_technology() names its own family; read it
+  # back rather than handing an RPA chemistry the PCR window.  An id in no table
+  # and no registry is the PCR-style fallback the doc declares.
+  known <- scheme %in% names(SCHEME_TEMPERATURE) || scheme %in% names(SCHEME_TEMP_FAMILY)
+  spec_family <- if (known) {
+    scheme
+  } else {
+    tryCatch(marker_scheme(scheme)$family[[1L]], error = function(e) NULL)
+  }
   family <- if (scheme %in% names(SCHEME_TEMPERATURE)) {
     scheme
   } else if (scheme %in% names(SCHEME_TEMP_FAMILY)) {
     unname(SCHEME_TEMP_FAMILY[[scheme]])
+  } else if (!is.null(spec_family) && spec_family %in% names(SCHEME_TEMPERATURE)) {
+    spec_family
+  } else if (!is.null(spec_family) && spec_family %in% names(SCHEME_TEMP_FAMILY)) {
+    unname(SCHEME_TEMP_FAMILY[[spec_family]])
   } else {
     "pcr"
   }
@@ -340,12 +355,15 @@ scheme_conditions <- function(scheme = "pcr") {
   )
   unmodelled <- if (scheme %in% names(SCHEME_UNMODELLED)) {
     SCHEME_UNMODELLED[[scheme]]
+  } else if (!is.null(spec_family) && spec_family %in% names(SCHEME_UNMODELLED)) {
+    SCHEME_UNMODELLED[[spec_family]]
   } else {
     SCHEME_UNMODELLED[[family]]
   }
   structure(cond,
     temperature_range = window, scheme = scheme, family = family,
-    tm_informational = scheme %in% TM_INFORMATIONAL, unmodelled = unmodelled
+    tm_informational = scheme %in% TM_INFORMATIONAL || isTRUE(spec_family %in% TM_INFORMATIONAL),
+    unmodelled = unmodelled
   )
 }
 

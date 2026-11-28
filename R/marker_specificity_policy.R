@@ -227,12 +227,24 @@ specificity_policy <- function(scheme = "pcr", length = NULL, spacer_len = NULL)
     }
   }
   key <- gsub("[-_ ]", "", tolower(scheme))
-  alias <- match(key, names(SPECIFICITY_SCHEME_ALIASES))
-  key <- if (!is.na(alias)) {
-    unname(SPECIFICITY_SCHEME_ALIASES[[alias]])
-  } else if (key %in% names(SPECIFICITY_POLICIES)) {
-    key
-  } else {
+  resolve_key <- function(k) {
+    alias <- match(k, names(SPECIFICITY_SCHEME_ALIASES))
+    if (!is.na(alias)) {
+      unname(SPECIFICITY_SCHEME_ALIASES[[alias]])
+    } else if (k %in% names(SPECIFICITY_POLICIES)) {
+      k
+    } else {
+      NULL
+    }
+  }
+  key <- resolve_key(key)
+  if (is.null(key)) {
+    # a scheme registered with marker_technology() names its own family; the
+    # policy it screens under is the family's, as the registry already reports
+    fam <- tryCatch(marker_scheme(scheme)$family[[1L]], error = function(e) NULL)
+    key <- if (is.null(fam)) NULL else resolve_key(gsub("[-_ ]", "", tolower(fam)))
+  }
+  if (is.null(key)) {
     cli::cli_abort(c(
       gettext("Unknown specificity scheme {.val {scheme}}."),
       i = gettext(paste(

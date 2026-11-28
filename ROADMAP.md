@@ -8531,3 +8531,42 @@ ADR 0125, на следующей границе.
 - следствие: `"+"`/`"-"` дают прежнюю геометрию, поэтому планы, дизайн, ключи
   кэша и вердикты золотого набора не меняются; нечитаемая цепь — ошибка с
   номером строки, а не дизайн по другой цепи.
+
+## ZV175. Зарегистрированная схема читается из реестра, а не из статической таблицы
+
+`scheme_conditions()` разрешала схему только по двум статическим таблицам
+(`SCHEME_TEMPERATURE`, `SCHEME_TEMP_FAMILY`), а `marker_technology()` пишет
+схему в реестр `marker_scheme()`. Два ответа расходились: замер до правки —
+`marker_technology("myrpa", base = "rpa")`, реестр говорит `family = "rpa"`,
+а условия дают окно `60 60` вместо `37 42`, `tm_informational = FALSE` и
+`unmodelled = character(0)`. Каждый dG- и димерный экран такой схемы шёл при
+температуре, которой химия не использует, и объект заявлял полную PCR-модель.
+`mycas` (база `crispr`) так же терял информационный Tm и `"crowding"`.
+- правка: неизвестный статическим таблицам id в `scheme_conditions()`
+  (`R/marker_core.R`) читается из реестра, и его `family` отображается тем же
+  двухтабличным правилом с PCR-умолчанием: `family` для окна, `registry family`
+  для `tm_informational` и `unmodelled` (сначала id, затем семья).
+  `specificity_policy()` (`R/marker_specificity_policy.R`) разрешает id так же
+  через семью реестра и сохраняет в `$scheme` id вызывающего; неизвестный id
+  по-прежнему отказывает, потому что политика — бюджет экрана, а не умолчание.
+  Встроенные id идут прежним путём без обращения к реестру. Документация
+  `@param scheme` называет это правило. Решение — ADR 0127.
+- проверка: `tests/testthat/test-technology.R`, «a composed technology keeps
+  its base family's reaction conditions» (RPA-база: окно 37–42, Tm
+  информационен, `"crowding"`; CRISPR-база: те же два флага; KASP-база и
+  незарегистрированный id: PCR-окно 60–60, Tm не информационен);
+  `tests/testthat/test-specificity.R`, «a composed technology screens under its
+  base family's policy» (RPA-база → режим `rpa` и `$scheme` = id вызывающего,
+  KASP-база → `pcr`, CRISPR-база → `crispr`, неизвестный id → ошибка);
+  `Rscript dev/test.R "specificity|technology"` — 720 pass / 0 fail;
+  `Rscript dev/test.R "dimer|rpa|lamp|crispr|scheme|duplex|castpcr|dpcr"` —
+  0 fail (логи `dev/logs/test-filter-specificity-technology-*.log`,
+  `dev/logs/test-filter-technology-*.log` и
+  `dev/logs/test-filter-dimer-rpa-lamp-crispr-scheme-duplex-castpcr-dpcr-*.log`).
+- блокер: нет.
+- следствие: встроенные схемы дают прежние окна и атрибуты, поэтому планы,
+  дизайн, ключи кэша и вердикты не меняются; составная схема теперь совпадает
+  с тем, что о ней уже сообщает `marker_scheme()`. Молчаливый PCR-fallback для
+  id вне таблиц и реестра остаётся по контракту: отказ сломал бы базы
+  `marker_technology()` со своей семьёй — это отдельный пункт, если его
+  признают дефектом.

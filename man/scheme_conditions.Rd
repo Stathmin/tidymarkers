@@ -8,8 +8,10 @@ scheme_conditions(scheme = "pcr")
 }
 \arguments{
 \item{scheme}{a scheme id (see \code{\link[=marker_schemes]{marker_schemes()}}) or a temperature family
-(\code{"pcr"}, \code{"lamp"}, \code{"rpa"}, \code{"ambient"}).  An unregistered id is treated as
-PCR-style, matching the package's historical behaviour.}
+(\code{"pcr"}, \code{"lamp"}, \code{"rpa"}, \code{"ambient"}).  A scheme registered with
+\code{\link[=marker_technology]{marker_technology()}} uses its registered family's conditions.  An id in
+neither table nor registry is treated as PCR-style, matching the package's
+historical behaviour.}
 }
 \value{
 a \code{\link[=reaction_conditions]{reaction_conditions()}} object with a \code{temperature_range} attribute

@@ -879,3 +879,19 @@ test_that("in_silico_pcr does not accept a PAM it never reads (ZV140)", {
     "unused argument"
   )
 })
+
+test_that("a composed technology screens under its base family's policy", {
+  # marker_technology() registers the scheme; the policy tables are static, so
+  # the scheme's own id must reach its family's policy, not "unknown".
+  bases <- c(spec_rpa = "rpa", spec_kasp = "snp", spec_crispr = "crispr")
+  for (id in names(bases)) {
+    marker_technology(id, base = bases[[id]], overwrite = TRUE)
+    on.exit(rm(list = id, envir = .marker_tech_store), add = TRUE)
+  }
+  rpa <- specificity_policy("spec_rpa")
+  expect_identical(rpa$mode, "rpa")
+  expect_identical(rpa$scheme, "spec_rpa") # reported under the caller's id
+  expect_identical(specificity_policy("spec_kasp")$mode, "pcr")
+  expect_identical(specificity_policy("spec_crispr")$mode, "crispr")
+  expect_error(specificity_policy("not_a_scheme"), "Unknown specificity scheme")
+})

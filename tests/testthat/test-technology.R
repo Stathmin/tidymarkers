@@ -321,3 +321,34 @@ test_that("a marker with no population carries neither rows nor a doom", {
   expect_length(pop_rows(ch)$criterion %||% character(0), 0L)
   expect_equal(evaluation_verdict(m), "usable")
 })
+
+test_that("a composed technology keeps its base family's reaction conditions", {
+  # scheme_conditions() resolves a built-in id from two tables, so a scheme
+  # registered with marker_technology() fell through to the PCR window: an RPA
+  # base got 60 C (and no crowding term) while the registry said `rpa`.
+  bases <- c(conds_rpa = "rpa", conds_crispr = "crispr", conds_kasp = "snp")
+  for (id in names(bases)) {
+    marker_technology(id, base = bases[[id]], overwrite = TRUE)
+    on.exit(rm(list = id, envir = .marker_tech_store), add = TRUE)
+  }
+
+  rpa <- scheme_conditions("conds_rpa")
+  expect_identical(attr(rpa, "family"), "rpa")
+  expect_identical(attr(rpa, "temperature_range"), c(37, 42))
+  expect_true(attr(rpa, "tm_informational"))
+  expect_identical(attr(rpa, "unmodelled"), "crowding")
+
+  crispr <- scheme_conditions("conds_crispr")
+  expect_true(attr(crispr, "tm_informational"))
+  expect_identical(attr(crispr, "unmodelled"), "crowding")
+
+  # the registry's `kasp` family is not a temperature family, so PCR-style
+  kasp <- scheme_conditions("conds_kasp")
+  expect_identical(attr(kasp, "temperature_range"), c(60, 60))
+  expect_false(attr(kasp, "tm_informational"))
+
+  # an id in neither table nor registry keeps the documented fallback
+  none <- scheme_conditions("not_a_scheme")
+  expect_identical(attr(none, "temperature_range"), c(60, 60))
+  expect_false(attr(none, "tm_informational"))
+})

@@ -574,3 +574,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   read "not `-`" as plus: `"minus"`, `"x"`, `""` or `NA` designed the
   plus-strand alleles under a label that said otherwise. The plan check and the
   orientation step now refuse the first such row, naming it.
+
+- [ADR 0127](adr/0127-a-registered-scheme-is-resolved-in-the-registry.md) —
+  `scheme_conditions()` and `specificity_policy()` read only static tables, so a
+  scheme registered with `marker_technology(base = "rpa")` got the 60 °C PCR
+  window, no informational-Tm flag and no "crowding" term while the registry
+  said `rpa`, and its own policy could not be fetched by its own id. Both
+  fallbacks now read the registry family; built-in ids and the documented
+  PCR-style fallback for an unknown id are unchanged.
