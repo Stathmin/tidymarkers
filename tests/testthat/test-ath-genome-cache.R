@@ -70,6 +70,27 @@ test_that("a cache with a base outside the alphabet is refused, not refetched", 
   )
 })
 
+# The normaliser is the one place a chromosome name is decided (ZV158), so it
+# must name only what it was given: a missing or blank name has no chromosome,
+# and an alias is read the way a caller writes it, not only as it is spelled in
+# the map (ADR 0113, 0121).
+test_that("the chromosome normaliser names only what it is given", {
+  expect_identical(ath_chrom(c("1", "4", "Chr4", "chr4", "chromosome4")), c("Chr1", rep("Chr4", 4)))
+  expect_identical(ath_chrom(c("Mt", "mt", "MT", "ChrMt", "chromosomeM")), rep("ChrM", 5))
+  expect_identical(ath_chrom(c("Pt", "pt", "PT", "ChrPt")), rep("ChrC", 4))
+  # an unknown name keeps its spelling, only the "Chr" prefix is added
+  expect_identical(ath_chrom(c("6", "ChrUn")), c("Chr6", "ChrUn"))
+  # a name that was never given is not invented: no "ChrNA", no bare "Chr"
+  expect_true(is.na(ath_chrom(NA_character_)))
+  expect_true(is.na(ath_chrom("")))
+  expect_true(is.na(ath_chrom("   ")))
+  # surrounding whitespace is not part of the name
+  expect_identical(ath_chrom(" Chr4 "), "Chr4")
+  # normalising is idempotent: a second pass changes nothing
+  once <- ath_chrom(c("1", "4", "chr5", "Mt", "Pt", "6", NA))
+  expect_identical(ath_chrom(once), once)
+})
+
 test_that("a link at the cache name is refused, not read as the genome", {
   cache <- withr::local_tempdir()
   outside <- withr::local_tempfile(fileext = ".fa.gz")

@@ -532,3 +532,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `caps_fragments()` read a caller's `enzymes$cut` with `as.integer()`, so a cut
   of `1.5` made the same digest as `1`; `caps_enzyme_table()` now judges the
   offset, and `cut` is part of the cast gate.
+
+- [ADR 0121](adr/0121-a-chromosome-name-that-was-not-given-is-not-a-chromosome.md) —
+  `ath_chrom()` invented a contig for a name it was never given (`NA` came out
+  as `"ChrNA"`, `""` as `"Chr"`) and read `"mt"`/`"MT"` case-sensitively, so every
+  reader repeated its own guard and `ensembl_gene()` could return a gene on
+  `"Chr"` or a silent zero-row table. A missing name is now `NA`, the alias
+  lookup is case-blind, and the Ensembl getters refuse such a record.

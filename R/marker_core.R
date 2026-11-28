@@ -678,12 +678,21 @@ oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
 # --- small utilities ---------------------------------------------------------
 
 #' Normalise chromosome names to "Chr1".."Chr5"/"ChrM"/"ChrC"
+#'
+#' A name that was never given is not a chromosome: `NA` and a blank stay `NA`
+#' rather than becoming the plausible contigs `"ChrNA"` and `"Chr"`, so a reader
+#' that forgets its own guard inherits the refusal instead of inventing a
+#' sequence (`chromosome6` -> `Chr6`, ADR 0113, 0121).
 #' @keywords internal
 #' @noRd
 ath_chrom <- function(x) {
-  key <- sub("^(chromosome|chr)", "", x, ignore.case = TRUE)
-  out <- unname(ATH_CHROM_MAP[key])
-  dplyr::if_else(is.na(out), paste0("Chr", key), out)
+  x <- trimws(as.character(x))
+  key <- trimws(sub("^(chromosome|chr)", "", x, ignore.case = TRUE))
+  # the alias is matched case-insensitively while `ATH_CHROM_MAP` keeps the
+  # case of the TAIR10 deflines it is also the whitelist for
+  out <- unname(ATH_CHROM_MAP[match(tolower(key), tolower(names(ATH_CHROM_MAP)))])
+  given <- !is.na(key) & nzchar(key)
+  dplyr::if_else(given, dplyr::if_else(is.na(out), paste0("Chr", key), out), NA_character_)
 }
 
 #' Read one genomic region as a DNAString
