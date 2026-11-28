@@ -46,6 +46,12 @@ and the comparison it promised (`identical_na()` over scheme and verdict) is
 exact, so a caller who set a tolerance would silently get the strict compare.
 A reserved argument is a promise with no reader; it is removed the same way.
 
+A value that is accepted and then dropped on the next frame is the same failure
+with a shorter life. `assay_amplicons(BPPARAM = )` forwarded its backend to
+`in_silico_pcr_pool()`, which had no `BPPARAM` formal, so every `SnowParam`
+silently ran the pooled PCR serially. The pool now takes the backend and hands
+it to `pcr_products_from_hits()`, where `bp_lapply()` splits by chromosome.
+
 ## Rejected alternatives
 
 - **Implement PAM filtering in the product function.** The scan pairs primers
@@ -71,6 +77,9 @@ A reserved argument is a promise with no reader; it is removed the same way.
 - `marker_replay()` has four formals; `tolerance` is gone from the exported
   surface and from the two API tables. A future tolerant compare needs a
   decision about what a tolerated difference is, not a silent formal.
+- `in_silico_pcr_pool()` has six formals; `BPPARAM` reaches the chromosome
+  split, and a backend object of the wrong class fails at `bplapply()` instead
+  of being ignored.
 
 ## Verification
 

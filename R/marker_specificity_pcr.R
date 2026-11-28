@@ -216,10 +216,13 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
 #' @param near with `max_mismatch = 0`, warn for every pair whose products miss
 #'   a <= 1-mismatch product (`warn_near_products()`), from one radius-1 pass
 #'   over the whole pool.  `FALSE` is the historical silent pool.
+#' @param BPPARAM optional `BiocParallel` backend for the per-chromosome
+#'   pairing; `NULL` pairs serially.
 #' @return a named list per pair, each an `in_silico_pcr()` product table.
 #' @keywords internal
 #' @noRd
-in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE) {
+in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE,
+                               BPPARAM = NULL) {
   if (!length(pairs)) {
     return(list())
   }
@@ -248,7 +251,7 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
     lapply(seq_along(pairs), function(i) {
       fh <- primer_table(fwd[[i]], "f")
       rh <- primer_table(rev[[i]], "r")
-      out <- pcr_products_from_hits(fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]])
+      out <- pcr_products_from_hits(fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]], BPPARAM)
       finish_pcr_products(out, policy)
     }),
     names(pairs)
@@ -520,7 +523,10 @@ assay_amplicons <- function(assay, genome, max_mismatch = 0L, BPPARAM = NULL, pr
 assay_pcr_products <- function(assay, genome, max_mismatch = 0L, BPPARAM = NULL, near = FALSE) {
   # both allele-specific pairings share the COM primer and differ only in the AS
   # one, so one grouped scan answers both (two genome passes instead of four)
-  in_silico_pcr_pool(as_pcr_pairs(assay), genome, max_mismatch = max_mismatch, near = near)
+  in_silico_pcr_pool(
+    as_pcr_pairs(assay), genome,
+    max_mismatch = max_mismatch, near = near, BPPARAM = BPPARAM
+  )
 }
 
 #' Turn per-primer product tables into the amplicon summary
