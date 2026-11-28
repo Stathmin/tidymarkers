@@ -236,6 +236,7 @@ reaction_conditions <- function(Na = PCR_COND$Na, Mg = PCR_COND$Mg, # nolint: ob
   if (any(unlist(out[c("Na", "Mg", "dNTPs", "DMSO")]) < 0)) {
     abort_msg("Salt, dNTP and DMSO concentrations cannot be negative.")
   }
+  out$temperature <- check_temperature(out$temperature, "temperature")
   out
 }
 

@@ -75,3 +75,24 @@ the floor in all three man pages.
 `-273.15` in all three engines with "absolute zero", keeps `-40` C finite and
 re-checks the 37 C value; the existing 98-test block is unchanged.
 `dev/check.R --quick --no-render` is the narrow gate.
+
+## Amendment 2026-11-28 — the constructor judges the same floor
+
+`reaction_conditions()` is the public constructor of this seam, and it judged
+`temperature` only as one finite number.  Measured before the amendment:
+`reaction_conditions(temperature = -300)` returned a well-formed conditions
+list, and the refusal arrived later, inside whichever dG engine consumed it,
+naming `temp` rather than the field the caller set.  `as_reaction_conditions()`
+and the per-scheme builder both pass through the constructor, so they inherited
+the same delay.
+
+Decision: the constructor applies `check_temperature()` to its `temperature`
+field after the finite/non-negative field loop and before returning.  Every
+route into the seam then refuses an impossible temperature at the boundary,
+by the name `temperature`; legal below-zero Celsius values (for example
+`-40`) keep their previous meaning bit for bit.
+
+Verification: `test-oligo-dg.R`'s conditions block refuses `-300` and
+`-273.15`, refuses the same value through `as_reaction_conditions()`, and
+keeps `-40` C finite.  The file is 110 pass / 0 fail.
+
