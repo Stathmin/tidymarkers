@@ -24,6 +24,7 @@ digraph user_api {
     "marker_ingest_approve" [label="marker_ingest_approve", shape=box, style="filled,dashed", fillcolor="#cfe8ff"];
     "marker_ingest_literature" [label="marker_ingest_literature", shape=invhouse, style="filled,dashed", fillcolor="#cfe8ff"];
     "marker_ingest_registry" [label="marker_ingest_registry", shape=invhouse, style="filled,dashed", fillcolor="#cfe8ff"];
+    "marker_locus_dossier" [label="marker_locus_dossier", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_txdb" [label="marker_txdb", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "read_genbank" [label="read_genbank", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "read_genome_fasta" [label="read_genome_fasta", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
@@ -70,6 +71,7 @@ digraph user_api {
     "marker_attach_haplotypes" [label="marker_attach_haplotypes", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_context" [label="marker_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_design_panel" [label="marker_design_panel", shape=box, style="filled", fillcolor="#d9f2d9"];
+    "marker_locus_crate" [label="marker_locus_crate", shape=box, style="filled", fillcolor="#d9f2d9"];
     "marker_run_context" [label="marker_run_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_targets" [label="marker_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "pick_target_snp" [label="pick_target_snp", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
@@ -407,6 +409,7 @@ digraph user_api {
   "ath_genome" -> "marker_bowtie_index" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "marker_fm_index" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
@@ -724,6 +727,7 @@ digraph user_api {
   "genome_index" -> "marker_bowtie_index" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_fm_index" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
@@ -839,6 +843,7 @@ digraph user_api {
   "marker_bsgenome" -> "marker_bowtie_index" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "marker_fm_index" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
@@ -953,6 +958,7 @@ digraph user_api {
   "marker_genome" -> "marker_bowtie_index" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "marker_fm_index" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
@@ -973,6 +979,7 @@ digraph user_api {
   "marker_ingest_approve" -> "marker_failure_summary" [color="#c8c8c8", penwidth=0.6];
   "marker_ingest_literature" -> "marker_ingest_approve" [color="#c8c8c8", penwidth=0.6];
   "marker_ingest_registry" -> "marker_failure_summary" [color="#c8c8c8", penwidth=0.6];
+  "marker_locus_dossier" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "marker_outcome_corpus" -> "marker_export_outcomes" [color="#222222", penwidth=2.2];
   "marker_outcomes" -> "marker_priors" [color="#c8c8c8", penwidth=0.6];
   "marker_plan" -> "marker_solve" [color="#222222", penwidth=2.2];
@@ -1099,6 +1106,7 @@ digraph user_api {
   "read_genome_fasta" -> "marker_bowtie_index" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "marker_fm_index" [color="#c8c8c8", penwidth=0.6];
+  "read_genome_fasta" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];

@@ -126,6 +126,8 @@ marker_ingest_approve,export,ingest,FALSE,queue;record_id,registry;reviewer,queu
 marker_ingest_literature,export,ingest,FALSE,path,min_evidence;min_confidence;provenance_required,path,queue,queue,TRUE,FALSE,очередь литературы
 marker_ingest_registry,export,ingest,FALSE,,registry,none,registry,registry,TRUE,TRUE,реестр литературы
 marker_install_tools,export,service,FALSE,,dest;version;ask;force,none,path,path,TRUE,TRUE,сборка OligoArrayAux
+marker_locus_dossier,export,ingest,TRUE,path,,path,locus_dossiers,dossier,TRUE,TRUE,чтение gwas-locus-dossier-v1
+marker_locus_crate,export,design,TRUE,dossier;genome,haplotypes;variants;chemistries;ld;costs;flank;dir;created;strategy;index_dir;scenario,dossier;genome,marker_locus_crate,crate,FALSE,TRUE,досье GWAS-локуса -> панель -> индекс -> RO-Crate с provenance
 marker_one_pot,export,assembly,TRUE,assays,matrix;max_markers,marker;matrix,marker_one_pot,one_pot,FALSE,TRUE,группировка в мультиплекс
 marker_outcome_corpus,export,artefact,TRUE,dir,,path,corpus,corpus,TRUE,FALSE,исходы по каталогу
 marker_outcomes,export,artefact,TRUE,artefact,,artefact,tibble,outcomes,FALSE,TRUE,исходы артефакта
@@ -180,6 +182,8 @@ primer_interval,export,service,FALSE,snp_pos;strand;length,gap;role,numeric,inte
 primer_set_compatibility,export,criteria,TRUE,primer_set,min_cross_run;max_selfcomp;conditions,primer_set;conditions,tibble,compatibility,FALSE,TRUE,кросс-димеры
 primer_thermo,export,criteria,TRUE,primer,BPPARAM,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера
 primer_tm,export,criteria,TRUE,seq,DMSO;nn_table;conditions;salt_method;dnac,sequence;conditions,numeric,numeric,FALSE,TRUE,Tm
+print.locus_dossiers,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
+print.marker_locus_crate,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 reaction_conditions,export,criteria,FALSE,,Na;Mg;dNTPs;DMSO;temperature,numeric,conditions,conditions,TRUE,FALSE,условия реакции
 read_genbank,export,ingest,TRUE,path,region,path,features,features,TRUE,FALSE,GenBank
 read_genome_fasta,export,ingest,TRUE,path,chrom_map;seqids;use_index,path,marker_genome,genome,TRUE,FALSE,FASTA (+.fai)

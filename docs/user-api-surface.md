@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (214 узлов, 941 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (216 узлов, 947 ребро): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,14 +23,14 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **213** |
-| S3-методов (включая `+.marker_plan`) | **52** |
-| Всего записей в CSV | **265** |
-| Пользовательских (`user_facing = TRUE`) | **143** |
+| Экспортов в `NAMESPACE` | **215** |
+| S3-методов (включая `+.marker_plan`) | **54** |
+| Всего записей в CSV | **269** |
+| Пользовательских (`user_facing = TRUE`) | **147** |
 | Служебных (`user_facing = FALSE`) | **122** |
-| Типизированных рёбер в графе | **941** |
-| Точек входа (нет типизированных входов) | **63** |
-| Листьев (нет типизированных потребителей) | **120** |
+| Типизированных рёбер в графе | **947** |
+| Точек входа (нет типизированных входов) | **64** |
+| Листьев (нет типизированных потребителей) | **122** |
 | Изолятов (ни входа, ни выхода по классам) | **27** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -42,7 +42,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 Полные аргументы — в CSV; таблица ниже обрезает длинные списки после восьми
 позиций. Колонка «Польз.» означает «предназначена пользователю», а не
-«экспортирована»: экспортированы все 214.
+«экспортирована»: экспортированы все 216.
 
 ### 1.1 Ingest — чтение и приведение данных
 
@@ -118,6 +118,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
 | `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
+| `marker_locus_crate()` | да | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
 | `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, type, label … +1 | `variants` → `targets` | Add target loci to a plan |
 | `pick_target_snp()` | да | variants, genome, gene | variant_id, clean_3p, specificity_candidates, BPPARAM, scheme, max_tries | `variants + genome + gene` → `variant` | Choose a designable target variant from a variant table |
@@ -224,6 +225,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_failure_registry()` | — | — | dir, recursive | `path` → `registry` | Every rejection the artefacts under a directory recorded |
 | `marker_failure_summary()` | — | registry | — | `registry` → `tibble` | How often each rule rejected a candidate |
 | `marker_import_rocrate()` | да | path | — | `path` → `artefact` | Read an artefact back from an RO-Crate |
+| `marker_locus_dossier()` | да | path | — | `path` → `dossier` | Read `gwas-locus-dossier-v1` files into one locus table |
 | `marker_outcome_corpus()` | да | dir | — | `path` → `corpus` | The outcomes recorded across every artefact under a directory |
 | `marker_outcomes()` | да | artefact | — | `artefact` → `outcomes` | The outcomes recorded for an artefact |
 | `marker_record_outcome()` | да | artefact | result, target, notes | `artefact` → `outcomes` | Record what a lab got out of a designed assay |
