@@ -1,6 +1,20 @@
 # Whole-amplicon/target folding (Z10.1): the raw engine answer plus the limits a
 # LAMP/RPA/Cas13-RNA or GC-rich HRM design has to live with, or "unknown".
 
+test_that("a lower-case oligo has the same melting temperature", {
+  # TmCalculator cleans bases case-sensitively: the lower-case spelling of one
+  # molecule came back NA ("fewer than two A/C/G/T/I bases remained"), so a
+  # pasted lower-case primer scored as unreadable (ADR 0124).
+  upper <- "ACGTTGCAACGTTGCAACGT"
+  tm <- primer_tm(upper)
+  expect_true(is.finite(tm))
+  expect_equal(primer_tm(tolower(upper)), tm)
+  expect_equal(primer_tm("AcGtTgCaAcGtTgCaAcGt"), tm)
+  expect_equal(primer_tm(c(upper, tolower(upper))), c(tm, tm))
+  # a degenerate base is read in either case
+  expect_equal(primer_tm("acgtrykm"), primer_tm("ACGTRYKM"))
+})
+
 test_that("fold_amplicon() folds a GC-rich target and returns dG and structure", {
   skip_if_no_oligoarrayaux()
   # `$ss` is the probe oligoarrayaux_paths() already made, including the ".exe"

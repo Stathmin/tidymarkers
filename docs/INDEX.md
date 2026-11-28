@@ -554,3 +554,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   The table is now judged before the genome request (position, chromosome,
   allele) with the row named, and `genome_seq()` names an unknown sequence for
   a bare `DNAStringSet` too.
+
+- [ADR 0124](adr/0124-a-lower-case-oligo-melts-at-the-same-temperature.md) —
+  `primer_tm()` handed its sequence to `TmCalculator`, which cleans bases
+  case-sensitively: the lower-case spelling of one molecule answered `NA`
+  ("fewer than two A/C/G/T/I bases remained") where the upper case answered
+  58.48 °C. The boundary now upper-cases, as every other sequence boundary does;
+  the dG paths were already case-blind.

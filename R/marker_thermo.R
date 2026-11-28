@@ -543,6 +543,13 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
   conditions <- as_reaction_conditions(conditions)
   DMSO <- DMSO %||% conditions$DMSO
   seq <- as.character(seq)
+  # An oligo is a base sequence, and TmCalculator cleans bases case-sensitively:
+  # `primer_tm("acgttgcaacgttgcaacgt")` answered `NA` ("fewer than two A/C/G/T/I
+  # bases remained after cleaning") where the upper-case spelling of the same
+  # molecule answered 58.5 C, so a pasted lower-case primer scored as unreadable
+  # (ADR 0124).  The package compares alleles, oligos and genomes without case;
+  # the boundary to this dependency does the same.
+  seq <- toupper(seq)
   # Zero candidates is a normal state for a `mutate()` over an empty filter
   # (a very short template leaves design_common_primers() no window).  Passing
   # it on raised TmCalculator's "Input sequence cannot be NULL or empty" before

@@ -8427,25 +8427,48 @@ chromosome» — то есть винило запись, которая вер�
 
 ## ZV171. Цель без аллеля отвергается, а не исчезает
 
-`screen_snp_targets()` обещал строку на каждую цель SNP, а строки отбирал через
-`is_snp <- nchar(ref) == 1L & nchar(alt) == 1L`. У `NA` значение `nchar()` — `NA`,
-`which()` его отбрасывает, поэтому таблица с `ref = NA`, `alt = NA` или
-`alt = ""` возвращалась пустой тиббл 0 × 0 без сообщения: «здесь нет SNP» вместо
-«таблицу не прочли». Там же `chrom = NA`/`""` молча пропускал хромосому, а
-`chrom = "chr4"` при `Chr4` падал внутри S4-диспетчера
-(`unable to find an inherited method for function 'subseq' for signature 'x = "NULL"'`),
-потому что ветка голого `DNAStringSet` в `genome_seq()` индексировала по имени
-без проверки; ветка `marker_genome` такой отказ уже имела.
-- правка: `screen_snp_targets()` (`R/marker_screen.R`) судит таблицу до запроса к
-  геному — `bad_position()` на `pos`, непустой `chrom`, аллель в `ref`/`alt`,
-  каждая ошибка называет номер строки; `genome_seq()` (`R/marker_genome.R`)
-  отвечает `abort_msg("Unknown sequence: {chrom}")` и для голого
-  `DNAStringSet`. Правило — ADR 0123.
-- проверка: `tests/testthat/test-screen.R`, «a target with no allele or no base is
-  refused, not dropped» и «the screen names a chromosome its genome does not
-  have»; `Rscript dev/test.R "screen"` — 36 pass / 0 fail, лог
-  `/tmp/opencode/test-screen-only.log`; `Rscript dev/check.R --quick --no-render`
-  — «all checks passed», лог `/tmp/opencode/check-quick-step2.log`.
+`screen_snp_targets()` обещает «одну строку на цель», но строил набор строк
+через `nchar(ref) == 1L & nchar(alt) == 1L`. `nchar(NA)` — это `NA`, а `which()`
+считает `NA` незаданным, поэтому строка с отсутствующим аллелем выпадала.
+Замер на `inst/extdata/example_region`: `ref = NA`, `alt = NA` и `alt = ""`
+давали **таблицу 0×0** без сообщения — тот же вердикт, что у безнадёжного гена,
+и без обещанных колонок; `pos = NA` падал в `check_coord()` с именем `start`.
+`chrom = NA`/`""` молча пропускал хромосому, а имя, которого нет в геноме,
+доходило до `genome_seq()` и падало в диспетчере S4
+(`subseq` для `x = "NULL"`).
+- правка: `screen_snp_targets()` (`R/marker_screen.R`) судит таблицу до запроса
+  к геному (`bad_position()` для `pos`, непустые `chrom` и — если колонка есть
+  — `ref`/`alt`) и называет строку и колонку; `genome_seq()`
+  (`R/marker_genome.R`) отвечает `Unknown sequence: <chrom>` и для голого
+  `DNAStringSet`, как уже делала ветка `marker_genome`. Правило — ADR 0123.
+- проверка: `test-screen.R`, «a target with no allele or no base is refused, not
+  dropped» и «the screen names a chromosome its genome does not have»;
+  `Rscript dev/test.R "screen|genome|io|panel|ssr"` — см. лог
+  `/tmp/opencode/test-screen-step2.log`.
 - блокер: нет.
-- следствие: пустая таблица после вызова означает «прочли и целей нет», а не
-  «не смогли прочесть»; правильные таблицы дают те же вердикты.
+- следствие: экран либо отвечает строкой на каждую входную строку, либо
+  отказывает с именем строки; форма `ref_genome` и вердикты годных таблиц не
+  изменились.
+
+## ZV172. Строчный олигопраймер плавится при той же температуре
+
+`primer_tm()` передавал последовательность в `TmCalculator` как есть, а тот
+чистит базы с учётом регистра. Замер: `primer_tm("acgttgcaacgttgcaacgt")`
+отвечал `NA` («fewer than two A/C/G/T/I bases remained after cleaning»), тогда
+как верхний регистр той же молекулы — 58.48 °C; вырожденная база
+`"acgtrykm"` — `NA` против −58.32 °C. Олиго, вставленный строчными, получал
+Tm, неотличимый от «шаблон слишком короткий, судить нельзя». Соседние
+термодинамические пути уже нечувствительны к регистру: `hairpin_dg_thermo()`,
+`duplex_dg_thermo()` и их `internal`-движок дают одинаковые числа на обоих
+написаниях.
+- правка: `primer_tm()` (`R/marker_thermo.R`) приводит вход к верхнему регистру
+  на границе с `TmCalculator` — единственная точка вызова пакета. Правило —
+  ADR 0124, продолжение ADR 0122.
+- проверка: `test-thermo.R`, «a lower-case oligo has the same melting
+  temperature» (оба написания, смешанный регистр, вектор из обоих, вырожденная
+  база); `Rscript dev/test.R "thermo|duplex|tm"` — см. лог
+  `/tmp/opencode/test-thermo-step3.log`.
+- блокер: нет.
+- следствие: верхний регистр не меняется, поэтому существующие Tm, гейты и
+  золотой набор сохраняют числа; `NA` заменяется значением, которое у этой
+  молекулы было всегда.
