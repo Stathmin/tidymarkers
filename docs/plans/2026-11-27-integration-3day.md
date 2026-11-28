@@ -58,6 +58,11 @@
   `mask_positions()` (ZV96) и `write_variants_vcf()` (ZV97) проверяют
   целостность до приведения, включая символьные записи (ADR 0045,
   amendments).
+  Та же смена нашла члена семьи на стороне документа: досье J3 приводило
+  `locus.bp` и `associations[[1]]$bp` через `as.integer()` до проверки, поэтому
+  `25001.5` давал базу 25001, а проверка согласия записи с собой сравнивала два
+  усечения; закрыт ZV151, решение —
+  [ADR 0110](../adr/0110-a-dossier-position-is-whole-before-it-is-compared.md).
   Смена 2026-11-28 (третья) закрыла остаток той же семьи в нормализаторах
   входа: позиция диагностической маски (ZV101, [ADR 0073](../adr/0073-a-diagnostic-mask-position-is-whole-in-its-spelling.md)),
   токен аллеля GT (ZV102, [ADR 0074](../adr/0074-a-gt-allele-index-is-whole-in-its-spelling.md)),

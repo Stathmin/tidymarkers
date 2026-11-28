@@ -61,6 +61,20 @@ test_that("a dossier that names no allele is refused, not completed", {
   expect_error(marker_locus_dossier(path), "names no allele", class = "rlang_error")
 })
 
+test_that("a dossier position is whole in its spelling, not truncated", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 25001.5
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "positive whole number", class = "rlang_error")
+
+  doc$locus$bp <- 25001
+  doc$associations[[1]]$bp <- 25001.5
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "positive whole number", class = "rlang_error")
+})
+
 test_that("a dossier with the wrong schema is refused by name", {
   src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
   doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)

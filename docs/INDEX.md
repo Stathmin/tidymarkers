@@ -473,3 +473,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   0108 named eight primitives, so a bare `rgamma()` passed, and a bare
   `set.seed()` reset the stream the gate protects. The roster is now every
   primitive in `?Random` plus the seed setters, probed one by one on every run.
+
+- [ADR 0110](adr/0110-a-dossier-position-is-whole-before-it-is-compared.md) —
+  `locus_dossier_locus()` cast `bp` with `as.integer()` before judging it, so a
+  fractional dossier position designed at the base below it and the record's
+  self-disagreement check compared two truncations. Both recorded positions are
+  now judged in their recorded form before the cast.

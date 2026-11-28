@@ -91,8 +91,20 @@ locus_dossier_read <- function(path) {
 locus_dossier_locus <- function(doc, path) {
   locus <- doc$locus
   assoc <- doc$associations[[1L]]
-  bp <- as.integer(locus$bp)
-  abd <- suppressWarnings(as.integer(assoc$bp %||% NA_integer_))
+  # `as.integer(25001.5)` is 25001: a fractional dossier position would design
+  # at a base the record does not name, and the disagreement check below would
+  # compare two truncations.  Judge the recorded value before either cast
+  # (ADR 0068, 0110).
+  bp_raw <- locus$bp
+  abd_raw <- assoc$bp
+  if (bad_position(bp_raw) || (!is.null(abd_raw) && bad_position(abd_raw))) {
+    abort_msg(
+      "The dossier at {.path {path}} has a locus position that is not a positive whole number.",
+      x = "locus.bp = {.val {as.character(bp_raw)}}, associations[[1]]$bp = {.val {as.character(abd_raw %||% NA)}}."
+    )
+  }
+  bp <- as.integer(bp_raw)
+  abd <- if (is.null(abd_raw)) NA_integer_ else as.integer(abd_raw)
   if (!is.na(abd) && abd != bp) {
     abort_msg(
       "The dossier at {.path {path}} disagrees with itself about the locus position.",
