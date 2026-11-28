@@ -145,6 +145,16 @@ test_that("a repeat scan names whole units and copies", {
   expect_error(design_ssr_marker(genome, snp, min_copies = 2.9), "positive whole number")
 })
 
+test_that("a lower-case sequence is the same sequence", {
+  # ADR 0122: `(?i)` in the one pattern builder. Measured before: the screen
+  # called "acacac" clean and "ACACAC" a repeat.
+  expect_true(has_repeat("acacac"))
+  expect_true(has_repeat("aCaCaC"))
+  expect_true(has_run("aaaa"))
+  expect_identical(find_repeats("acacac"), list("ac"))
+  expect_false(has_repeat("acgtacgt"))
+})
+
 test_that("ssr DAG obeys the contract", {
   expect_dag_invariants("ssr")
 })

@@ -120,8 +120,11 @@ repeat_regex <- function(unit, min_copies = 3L) {
   unit <- check_nucleotide_length(unit, "units", multi = TRUE)
   min_copies <- check_scan_radius(min_copies, "min_copies", min = 1L)
   # sprintf, not glue: this is called once per sequence per unit on the candidate
-  # grid, and glue's data masking dominated the design profile
-  sprintf("([ACGT]{%d})\\1{%d,}", as.integer(unit), as.integer(min_copies) - 1L)
+  # grid, and glue's data masking dominated the design profile.
+  # `(?i)`: a soft-masked or hand-typed lower-case sequence is the same sequence
+  # (ADR 0122); without the flag `has_repeat("acacac")` answered FALSE while
+  # `has_repeat("ACACAC")` answered TRUE.
+  sprintf("(?i)([ACGT]{%d})\\1{%d,}", as.integer(unit), as.integer(min_copies) - 1L)
 }
 
 has_run <- function(seq, n = 4L) stringr::str_detect(seq, repeat_regex(1L, n))

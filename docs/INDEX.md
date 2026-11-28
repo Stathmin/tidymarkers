@@ -539,3 +539,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   reader repeated its own guard and `ensembl_gene()` could return a gene on
   `"Chr"` or a silent zero-row table. A missing name is now `NA`, the alias
   lookup is case-blind, and the Ensembl getters refuse such a record.
+
+- [ADR 0122](adr/0122-a-lower-case-sequence-is-the-same-sequence.md) —
+  `repeat_regex()` was the one case-sensitive sequence pattern in the package:
+  `has_repeat("acacac")` answered `FALSE` while `has_repeat("ACACAC")` answered
+  `TRUE`, so a lower-case oligo passed the run/SSR screen untouched. The one
+  builder now carries `(?i)`, and `has_run()`, `has_repeat()`, `find_repeats()`
+  and `plot_ssr()` agree on case like every other sequence predicate.
