@@ -8059,14 +8059,15 @@ ZV143 закрыл мёртвые формалы, но `...` в нём был и
 Ночная смена 2026-11-28 перечитала ADR 0108 и нашла, что гейт ZV148 охранял
 класс, а называл восемь имён: `sample`, `sample.int`, `runif`, `rnorm`,
 `rbinom`, `rmultinom`, `rpois`, `rexp`. Голый `stats::rgamma()` проходил
-зелёным, хотя документация `?Random` перечисляет ещё два десятка функций.
+зелёным, хотя `stats` экспортирует ещё два десятка `r*`-функций.
 Ростер был памятью о двух бросках того дня, а не списком класса (ADR 0109).
 
-- [x] **ZV149. `rng_primitive` — все примитивы `?Random` плюс `r2dtable`/`rWishart`.**
-    - правка: `dev/check-rng.R` — ростер из всех `r*`-семейств `?Random`
+- [x] **ZV149. `rng_primitive` — все `r*`-генераторы `stats` плюс `sample`/`r2dtable`/`rWishart`.**
+    - правка: `dev/check-rng.R` — ростер из всех `r*`-семейств `stats`
       (`rbeta` … `rwilcox`), `r2dtable()`, `rWishart()`, `rfree1way()`; каждый
-      элемент ростера парсится как `function() <primitive>()` в self-test, так
-      что опечатка или имя, которое обходчик AST не видит, краснеют сразу.
+      элемент ростера проверяется на существование в `base`/`stats` и парсится
+      как `function() <primitive>()` в self-test, так что опечатка или имя,
+      которое обходчик AST не видит, краснеют сразу.
     - проверка: `Rscript dev/check-rng.R` — `ok 1 declared RNG draw(s), 1 ledger
       entry; self-test passed`; негативный контроль `R/zzz-probe-rng.R` с
       `probe_draw <- function() stats::rgamma(1L, 1)` падает строкой

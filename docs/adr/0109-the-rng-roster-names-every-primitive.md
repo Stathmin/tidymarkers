@@ -18,7 +18,8 @@ rng_primitive <- c(
 )
 ```
 
-Base R documents about two dozen more under `?Random`: `rbeta()`, `rgamma()`,
+`stats` exports about two dozen more random-variate functions (`?Distributions`
+names the families): `rbeta()`, `rgamma()`,
 `rchisq()`, `rgeom()`, `rhyper()`, `rlnorm()`, `rnbinom()`, `rweibull()`,
 `rlogis()`, `rcauchy()`, `rt()`, `rf()`, `r2dtable()`, `rsignrank()`,
 `rsmirnov()`, `rwilcox()`, `rWishart()`. A probe showed the hole directly:
@@ -37,6 +38,12 @@ and passed the gate that exists to protect that stream.
 The roster was the memory ADR 0035 warned about: it described the two draws that
 existed on the day it was written, not the class of call it claimed to cover.
 
+`?Random` documents the mechanism (`.Random.seed`, `set.seed()`, `RNGkind()`),
+not the distributions: the `r*` names live in `?Distributions` and each
+distribution's own page. A roster checked against `?Random` alone therefore
+contained none of them. The gate is stated against the namespace, which is the
+list that can be enumerated.
+
 Deriving the roster from the namespace is not the fix. `stats` exports `relevel()`,
 `reorder()`, `residuals()`, `rstandard()`, `runmed()` and more, so `^r` matches
 non-random functions; an explicit, documented list is the honest form.
@@ -45,16 +52,18 @@ non-random functions; an explicit, documented list is the honest form.
 
 The gate names the class, and every name in the roster is exercised.
 
-1. `rng_primitive` is every primitive documented under `?Random`
-   (`sample`, `sample.int`, the `r*` families, `r2dtable`, `rWishart`, `rfree1way`)
-   plus the two seed setters, `set.seed` and `RNGkind`.
-2. A bare `set.seed()` or `RNGkind()` is reported like a draw: both reset or
-   change the stream the rule protects. Inside `withr::with_seed()` or
-   `withr::with_preserve_seed()` they remain invisible, because the wrapper
-   restores what they touched.
-3. The self-test parses `function() <primitive>()` for every roster row and
-   asserts the scanner reports it. A typo in the roster, or a name the AST walker
-   cannot see, now fails the gate instead of shrinking it silently.
+1. `rng_primitive` is every random-variate function `stats` exports (the `r*`
+   families), plus base's `sample`/`sample.int` and the stream setters
+   `set.seed`, `RNGkind`, `RNGversion`, plus `r2dtable`, `rWishart` and the
+   undocumented export `rfree1way`.
+2. A bare `set.seed()`, `RNGkind()` or `RNGversion()` is reported like a draw:
+   each resets or changes the stream the rule protects. Inside
+   `withr::with_seed()` or `withr::with_preserve_seed()` they remain invisible,
+   because the wrapper restores what they touched.
+3. The self-test asserts each roster row names a function in `base` or `stats`,
+   parses `function() <primitive>()` for it and asserts the scanner reports it.
+   A row that names nothing, or one the AST walker cannot see, fails the gate
+   instead of shrinking it silently.
 4. The roster stays a declared list in the gate; a primitive R core adds later
    needs a row there. That is the declared limit, checked by rule 3 for every row
    that does exist.
@@ -77,7 +86,7 @@ RNG gate failed:
   `rgamma()`-class draw, and the only `set.seed()` in `R/` sits inside
   `withr::with_preserve_seed()`. The defect was in the gate, not in a shipped
   function.
-- Limit: the roster is a snapshot of `?Random` on the day it is edited. A new
+- Limit: the roster is a snapshot of the namespace on the day it is edited. A new
   R-core primitive, or a package that draws through an unlisted helper, is not
   covered until a row is added. The roster row is the place to add it, and the
   self-test makes a broken row loud.

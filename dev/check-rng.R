@@ -14,10 +14,13 @@
 #  with a reason.  `set.seed()` and `RNGkind()` alone are not wrappers: they
 #  reset the caller's stream just as surely as a bare draw advances it.
 #
-#  The roster names every primitive documented under `?Random`, plus the two
-#  seed setters.  It is a declared list, not a grep of the namespace: stats
-#  exports `relevel()` and `residuals()`, so `^r` is not a test for randomness.
-#  A primitive R core adds later needs a roster row here (ADR 0109).
+#  The roster names every random-variate function `stats` exports (the `r*`
+#  families), base's `sample`/`sample.int` and the stream setters `set.seed()`,
+#  `RNGkind()` and `RNGversion()`, plus `r2dtable()`, `rWishart()` and the
+#  undocumented `rfree1way()`.  It is a declared list, not a grep of the
+#  namespace: stats exports `relevel()` and `residuals()`, so `^r` is not a
+#  test for randomness.  A primitive R core adds later needs a roster row here
+#  (ADR 0109).
 #
 #  Fails when:
 #    - an undeclared draw has no ledger entry          (new bare draw)
@@ -43,7 +46,7 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 rng_primitive <- c(
-  "sample", "sample.int", "set.seed", "RNGkind",
+  "sample", "sample.int", "set.seed", "RNGkind", "RNGversion",
   paste0("r", c(
     "beta", "binom", "cauchy", "chisq", "exp", "f", "gamma", "geom",
     "hyper", "lnorm", "logis", "multinom", "nbinom", "norm", "pois",
@@ -191,9 +194,14 @@ self_test <- function() {
   if (!identical(keys, expected)) {
     stop("self-test: the scanner did not report the bare draws")
   }
-  # Every roster name must match a parsed call: a typo, or a name the walker
-  # cannot see, fails here instead of passing silently.
+  # Every roster name must exist and be scanned: a row that names no function,
+  # or one the walker cannot see, fails here instead of shrinking the gate.
   for (primitive in rng_primitive) {
+    found <- exists(primitive, envir = baseenv(), mode = "function") ||
+      exists(primitive, envir = asNamespace("stats"), mode = "function")
+    if (!found) {
+      stop("self-test: roster name is not a function: ", primitive)
+    }
     probe <- parse(text = paste0("function() ", primitive, "()"))[[1L]]
     seen <- scan_keys(list(probe = probe))
     if (!identical(seen, paste0("probe|", primitive))) {
