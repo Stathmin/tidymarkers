@@ -590,3 +590,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   last one through an IRanges error). The boundary now refuses any character
   outside the alphabet and names the oligo and the character; `I` and the
   documented `NA` for an empty string are unchanged.
+- [ADR 0129](adr/0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) —
+  `normalise_haplotypes()` cast `freq` with `as.numeric()` and kept `NA` as
+  "unmeasured", so a share written as a percentage (`"60%"`, `"0,6"`) read as
+  not measured and a factor column read its level code (`factor("0.4")` became
+  1, a 100 % haplotype). The reader now judges the cell with
+  `bad_proportion()` and refuses it by row; `NA` stays unmeasured and the
+  numeric cases keep their messages.
