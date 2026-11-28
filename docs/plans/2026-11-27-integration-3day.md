@@ -134,6 +134,12 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   `marker_export_outcomes()` сдвигала глобальный `.Random.seed`, и засеянный
   скрипт после выгрузки давал другие числа; закрыты ZV147 и ZV148, решение —
   [ADR 0108](../adr/0108-a-drawn-nonce-leaves-the-callers-stream-alone.md).
+- Ночная смена 2026-11-30 (четвёртая) нашла дефект нормализатора: `ath_chrom()`
+  изобретал контиг для имени, которого не дали (`NA` → `"ChrNA"`, `""` →
+  `"Chr"`) и читал алиасы `Mt`/`Pt` с учётом регистра, поэтому каждый читатель
+  держал свою копию стража, а `ensembl_gene()` возвращал ген на `"Chr"` или
+  молчаливую таблицу из 0 строк; закрыты ZV166 и ZV167, решение —
+  [ADR 0121](../adr/0121-a-chromosome-name-that-was-not-given-is-not-a-chromosome.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),
