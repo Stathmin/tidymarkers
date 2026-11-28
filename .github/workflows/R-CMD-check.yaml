@@ -27,15 +27,19 @@
 # engines: the suite skips an assertion when an engine is absent. Which leg gets
 # what is the `engines` matrix key: `unix` (both Linux legs) unpacks a pinned
 # bioconda tarball for OligoArrayAux (the runner images no longer ship conda) and
-# apt-installs BLAST+; `mac` brew-installs BLAST+ only; `win` has no BLAST+, but
-# compiles OligoArrayAux from the pinned sources with the gcc Rtools ships. The
-# genome, variation and indexes are never needed -- every network example is
-# wrapped in \dontrun{} and tests use fixtures.
+# apt-installs BLAST+; `mac` unpacks the pinned osx-arm64 bioconda tarball and
+# brew-installs BLAST+; `win` has no BLAST+, but compiles OligoArrayAux from the
+# pinned sources with the gcc Rtools ships. Without the tool the macOS leg
+# skipped ~210 thermo tests and leaked two "not found" warnings, so it installs
+# it like the Linux legs do. The genome, variation and indexes are never needed
+# -- every network example is wrapped in \dontrun{} and tests use fixtures.
 name: R-CMD-check
 
 on:
     push:
-        branches: [main]
+        # main is the gate; chore/** lets a work branch test itself by pushing,
+        # which is how the hygiene branch is verified before it can reach main.
+        branches: [main, "chore/**"]
     pull_request:
         branches: [main]
     schedule:
@@ -85,7 +89,9 @@ jobs:
                           engines: unix,
                           cpus: 4,
                       }
-                    - { os: macos-latest, r: "release", engines: mac, cpus: 4 }
+                    # 3 vCPUs: four workers on a 3-core runner only contend, and
+                    # the thermo tests spawn a process per call.
+                    - { os: macos-latest, r: "release", engines: mac, cpus: 3 }
                     - {
                           os: windows-latest,
                           r: "release",
@@ -93,7 +99,7 @@ jobs:
                           cpus: 4,
                       }
         steps: &steps
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v5
 
             - uses: r-lib/actions/setup-r@v2
               with:
@@ -151,6 +157,21 @@ jobs:
               if: matrix.config.engines == 'mac'
               run: brew install blast
 
+            # macOS gets the pinned osx-arm64 bioconda tarball, the same 3.8.1
+            # build as the Linux legs: a from-source build with Apple clang made
+            # `R CMD check`'s test phase run past 42 minutes (it was 11 without
+            # the tool), while the Linux conda binary runs the same assertions in
+            # the normal test time. Unpacked into RUNNER_TEMP and put on PATH.
+            - name: Install OligoArrayAux (macOS)
+              if: matrix.config.engines == 'mac'
+              run: |
+                  curl -sSL -o "$RUNNER_TEMP/oaa.tar.bz2" \
+                    https://conda.anaconda.org/bioconda/osx-arm64/oligoarrayaux-3.8.1-pl5321h4675bf2_0.tar.bz2
+                  echo "a74cd0cc351fdcc8f0417ba379c9af897c04ed37abcd96e2ffa0b8c9d4181961  $RUNNER_TEMP/oaa.tar.bz2" | shasum -a 256 -c -
+                  mkdir -p "$RUNNER_TEMP/oaa"
+                  tar -xjf "$RUNNER_TEMP/oaa.tar.bz2" -C "$RUNNER_TEMP/oaa"
+                  echo "$RUNNER_TEMP/oaa/bin" >> "$GITHUB_PATH"
+
             # Windows builds OligoArrayAux from the pinned sources with the gcc
             # Rtools ships: there is no make on the runner, so the script compiles
             # the five C units directly. Locating gcc goes through pkgbuild, which
@@ -197,8 +218,11 @@ jobs:
             - uses: r-lib/actions/check-r-package@v2
               # A cold demo cache makes the examples ~11 min and the suite ~21 min
               # on Windows, so the 40-minute step ceiling cut the vignette
-              # rebuild off mid-run; 50 leaves headroom for both.
-              timeout-minutes: 50
+              # rebuild off mid-run. macOS with OligoArrayAux runs ~210 more
+              # thermodynamics assertions and its test phase measured 40 min
+              # (53 min job) once and past 50 another time, so 70 is the first
+              # ceiling with margin on both.
+              timeout-minutes: 70
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'
@@ -223,7 +247,7 @@ jobs:
             # may still take the artifact with it; this is best-effort.
             - name: Upload check results on failure
               if: failure() || cancelled()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v6
               with:
                   name: check-failure-${{ matrix.config.os }}-${{ matrix.config.r }}
                   path: |
@@ -253,7 +277,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 120
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v5
 
             - uses: r-lib/actions/setup-r@v2
               with:
@@ -294,7 +318,7 @@ jobs:
             GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
             TIDYMARKERS_BENCH_HOST: github-ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v5
 
             - uses: r-lib/actions/setup-r@v2
               with:
@@ -308,7 +332,7 @@ jobs:
             - name: Measure the runner class
               run: Rscript dev/bench.R --update
 
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v6
               with:
                   name: bench-baseline-github-ubuntu-latest
                   path: dev/bench-baseline.csv
