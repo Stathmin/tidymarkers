@@ -154,6 +154,19 @@ test_that("marker_features() refuses a coordinate that is not a positive whole n
   expect_identical(out$end, 2900L)
 })
 
+test_that("marker_features() refuses an inverted feature interval", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(
+    c(
+      "##gff-version 3",
+      paste("Chr4", "tidymarkers", "gene", "2900", "2801", ".", "+", ".", "ID=AT4G05320", sep = "\t")
+    ),
+    gff
+  )
+  # before the fix the row came back as start 2900 / end 2801 (width -99)
+  expect_error(marker_features(gff), "start greater than its end")
+})
+
 test_that("marker_features() refuses a chromosome selector that is not one name", {
   gff <- withr::local_tempfile(fileext = ".gff3")
   writeLines(
