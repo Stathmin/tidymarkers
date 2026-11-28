@@ -469,3 +469,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the salt of `marker_export_outcomes()` advanced the caller's `.Random.seed`;
   a draw now preserves the stream, and `dev/check-rng.R` (step `2b3c`) holds
   every RNG use to the rule through `dev/rng.yml`.
+- [ADR 0109](adr/0109-the-rng-roster-names-every-primitive.md) — the gate from
+  0108 named eight primitives, so a bare `rgamma()` passed, and a bare
+  `set.seed()` reset the stream the gate protects. The roster is now every
+  primitive in `?Random` plus the seed setters, probed one by one on every run.
