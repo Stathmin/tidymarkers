@@ -104,6 +104,24 @@ test_that("amplicon_fold_check() is unknown past max_length and empty input erro
   expect_error(amplicon_fold_check(character(0)), "sequence")
 })
 
+test_that("amplicon_fold_check() judges both fold limits before folding", {
+  local_mocked_bindings(has_oligoarrayaux = function() FALSE, .package = "tidymarkers")
+  for (bad in list(NA_real_, c(0.1, 0.9), 2, -1)) {
+    expect_error(
+      amplicon_fold_check(AMP, min_single_stranded = bad),
+      "min_single_stranded",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+  for (bad in list(NA_integer_, c(300L, 400L), 30.5, 0L, "300")) {
+    expect_error(
+      amplicon_fold_check(AMP, max_length = bad),
+      "max_length",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+})
+
 test_that("pcr_efficiency() names the cores count before the engine", {
   for (bad in list(1.5, 0, -1, Inf, c(1, 2), "2")) {
     expect_error(

@@ -914,6 +914,11 @@ amplicon_fold_check <- function(seq, kind = c("DNA", "RNA"), conditions = NULL,
   kind <- match.arg(kind)
   seq <- gsub("[[:space:]]", "", as.character(seq))
   if (!length(seq) || !all(nzchar(seq))) abort_msg("`seq` must hold a sequence.")
+  # both limits judge the value the caller wrote, before any fold: `NA` or a
+  # vector reached base R through the row helper, and `-1` passed every fold
+  # (ADR 0093, ZV123)
+  min_single_stranded <- check_proportion(min_single_stranded, "min_single_stranded")
+  max_length <- check_scan_radius(max_length, "max_length", min = 1L)
   purrr::map(seq, \(s) amplicon_fold_row(s, kind, conditions, min_single_stranded, max_length)) |>
     purrr::list_rbind()
 }
