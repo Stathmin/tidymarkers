@@ -386,8 +386,19 @@ pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p 
   # is NULL when the column is absent.)
   impact <- v[["impact"]]
   # optional population frequency: prefer the more informative (higher-MAF) locus
-  # as a tie-break; absent, `maf` is all `NA` and changes nothing
+  # as a tie-break; absent, `maf` is all `NA` and changes nothing.  `pmin(pf,
+  # 1 - pf)` is a MAF only for a proportion: a percent table inverted the
+  # tie-break (5 beat 50) and no later seam reads this column (ADR 0087).  An
+  # absent value stays absent; only a present one outside the domain refuses.
   pf <- v[["pop_freq"]]
+  pf_bad <- if (is.null(pf)) NULL else bad_proportion(pf)
+  if (any(pf_bad)) {
+    bad <- which(pf_bad)[[1L]]
+    abort_msg(
+      "`pop_freq` must be one frequency in [0, 1] per variant; ",
+      "row {bad} is {format(pf[bad])}."
+    )
+  }
 
   ranked <- v |>
     dplyr::mutate(

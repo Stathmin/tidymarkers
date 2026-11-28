@@ -90,3 +90,27 @@ test_that("a percent-scale pop_freq is refused on the design path", {
   skip_if_no_oligoarrayaux()
   expect_error(freq_fixture(5), "\\[0, 1\\]")
 })
+
+test_that("a frequency outside [0, 1] is refused before the MAF tie-break", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 400L)))
+  gene <- tibble::tibble(chrom = "Chr1")
+  rows <- function(pf) {
+    tibble::tibble(
+      id = c("v1", "v2"), chrom = "Chr1", pos = c(50L, 300L),
+      ref_genome = list(c("A", "C"), c("A", "C")),
+      consequence = "missense_variant", pop_freq = pf
+    )
+  }
+  # pmin(pf, 1 - pf) is a MAF only in [0, 1]: a percent table ranked 5 above 50
+  expect_error(
+    pick_target_snp(rows(c(5, 50)), genome, gene, specificity_candidates = 0L),
+    "row 1 is 5"
+  )
+  expect_error(
+    pick_target_snp(rows(c(0.01, -0.2)), genome, gene, specificity_candidates = 0L),
+    "row 2 is -0.2"
+  )
+  # proportions keep the documented higher-MAF tie-break
+  picked <- pick_target_snp(rows(c(0.01, 0.5)), genome, gene, specificity_candidates = 0L)
+  expect_equal(picked$id, "v2")
+})
