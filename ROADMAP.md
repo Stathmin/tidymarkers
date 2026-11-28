@@ -7765,3 +7765,34 @@ H2/H3 — за 10 bp после: `window = NA` печатал группу `NA:N
       значение с потолками движка, но лист судит его сам.
     - следствие: ни один FM-скан не стартует с кривым бюджетом, и колонка
       `hits` всегда посчитана с одним запасом на все праймеры.
+
+### ZV138. Аудит сырых числовых аргументов: открытых путей не осталось
+
+После ZV136/ZV137 проверен весь класс: экспортированная функция принимает
+число с именем `min`/`max`/`window`/`range`/`threshold`/`limit`/`n`/`k`/`tol`/
+`depth`/`copies`/`radius`/`budget`/`flank`/`width`/`len`/`count`/`size`/`gap`/
+`runs`/`reps`/`digits`/`pos`/`start`/`end` и использует его до проверки.
+Метод: `formals()` каждого имени из `getNamespaceExports()`, затем
+`deparse(body())` на `check_`/`is_whole_number`/`assert`/`validate`; кандидаты
+без проверки в собственном теле прочитаны по цепочке вызовов. Скрипт —
+`/tmp/opencode/scan-limits2.R` (в дерево не вносится: одноразовый срез).
+
+- [x] **ZV138. Сырых числовых аргументов в публичных путях нет.**
+    - проверено: `as_3p_interval` — `is_whole_number()`; `assay_amplicons`,
+      `in_silico_pcr*` — `check_scan_radius()`; `design_caps_marker`,
+      `find_caps_enzymes`, `design_caps_marker` — `flank` доходит до
+      `snp_template()`/`check_base_pairs()`, `min_gap` судят сканеры;
+      `find_repeats`/`has_repeat` — `repeat_regex()` с
+      `check_nucleotide_length()` и `check_scan_radius()`; `marker_context` —
+      `variant_confidence()`; `marker_one_pot` — `is_whole_number()`;
+      `marker_tubes` — `primer_set_compatibility()`; `marker_locus_crate` —
+      `flank` идёт в дизайнеры, где судит `snp_template()`; `specificity_fm` —
+      ZV137; `haplotype_groups`/`haplotype_cover` — ZV136.
+    - проверено, вне класса: `plot_snp_screen(threshold)` — только
+      `geom_hline(yintercept =)`, `NA` даёт предупреждение ggplot и рисунок без
+      линии, вердикта не меняет; `decision_style(font_size)` — размер шрифта
+      темы, рисунок. Оба — параметры картинки, не решения.
+    - блокер: нет.
+    - следствие: новый числовой аргумент, использованный до проверки, — это
+      регресс против этого аудита, а не «ещё один случай»; следующий обход
+      начинается с `formals()`-среза выше.
