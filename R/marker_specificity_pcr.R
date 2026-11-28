@@ -257,7 +257,7 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
     names(pairs)
   )
   if (near && radius == 0L) {
-    warn_near_pool(pairs, out, genome, fwd, rev)
+    warn_near_pool(pairs, out, genome, fwd)
   }
   out
 }
@@ -361,10 +361,10 @@ warn_near_extra <- function(near, out) {
 #' @param pairs the pool's pairs.
 #' @param out the pool's exact-mode product tables.
 #' @param genome the genome.
-#' @param fwd,rev the pool's plus-strand patterns (see `in_silico_pcr_pool()`).
+#' @param fwd the pool's plus-strand patterns (see `in_silico_pcr_pool()`).
 #' @keywords internal
 #' @noRd
-warn_near_pool <- function(pairs, out, genome, fwd, rev) {
+warn_near_pool <- function(pairs, out, genome, fwd) {
   searchable <- vapply(seq_along(pairs), function(i) {
     !grepl("[^ACGT]", fwd[[i]]) && !grepl("[^ACGT]", pairs[[i]][["R"]])
   }, logical(1), USE.NAMES = FALSE)

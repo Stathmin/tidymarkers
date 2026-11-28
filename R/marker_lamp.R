@@ -795,7 +795,7 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
     variant_primer = "FIP",
     # Z9.1: the REF counterpart of the same set, so a REF-only sample has a
     # positive control instead of an ambiguous no-signal
-    paired = lamp_paired_set(tmpl$seq, q, fip, snp, arm_lengths, inner_tm, gc_range, target_tm),
+    paired = lamp_paired_set(tmpl$seq, q, snp, arm_lengths, inner_tm, gc_range, target_tm),
     gates = gates,
     relaxed = relaxed,
     geometry = geo,
@@ -815,14 +815,13 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
 #' sets differ by the single 3' base of F2, and no allele gap is predicted.
 #' @param seq the template sequence the ALT set was built on.
 #' @param q the variant index in `seq`.
-#' @param fip the ALT FIP from `lamp_fip()`.
 #' @param snp the target row (`ref`, `alt`).
 #' @return a list: `status` (`complete`, `ref_not_placed`, `not_applicable`),
 #'   `ref_fip` (the REF primer, or `NA`), `discriminating_base` (the 3' base pair
 #'   the two sets differ at), and `note`.
 #' @keywords internal
 #' @noRd
-lamp_paired_set <- function(seq, q, fip, snp, arm_lengths, tm_range, gc_range, target_tm) {
+lamp_paired_set <- function(seq, q, snp, arm_lengths, tm_range, gc_range, target_tm) {
   ref <- as.character(snp$ref[1L])
   alt <- as.character(snp$alt[1L])
   base <- list(

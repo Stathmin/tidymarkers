@@ -278,7 +278,7 @@ test_that("the pair says why it could not be built instead of failing silently",
   # instead of returning an empty pair
   snp <- list(ref = "AT", alt = "A")
   p <- lamp_paired_set(
-    "ACGTACGT", 4L, list(primer = "ACGT"), snp, 20:24, c(55, 65), c(0.4, 0.6), 58
+    "ACGTACGT", 4L, snp, 20:24, c(55, 65), c(0.4, 0.6), 58
   )
   expect_identical(p$status, "not_applicable")
   expect_match(p$note, "single-base")
