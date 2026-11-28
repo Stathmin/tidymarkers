@@ -597,3 +597,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   1, a 100 % haplotype). The reader now judges the cell with
   `bad_proportion()` and refuses it by row; `NA` stays unmeasured and the
   numeric cases keep their messages.
+- [ADR 0130](adr/0130-a-coverage-ratio-needs-every-weight.md) —
+  `marker_population_checks()` summed `hits$freq` with `na.rm = TRUE` on both
+  sides of the `hap covered` ratio, so an unmeasured haplotype left the
+  denominator: one measured 5 % binder beside two unmeasured non-binders read
+  "100%" and `ok`, while `panel_footprint_dropout()` answered `NA` for the same
+  marker. An unknown share or binding now makes the coverage `"-"`, which the
+  gate grades `unknown`, never a pass.

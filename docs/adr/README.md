@@ -193,3 +193,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0127](0127-a-registered-scheme-is-resolved-in-the-registry.md) | A registered scheme is resolved in the registry, not a static table | accepted |
 | [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted |
 | [0129](0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) | A haplotype frequency is a proportion in its own spelling | accepted |
+| [0130](0130-a-coverage-ratio-needs-every-weight.md) | A coverage ratio needs every weight | accepted |
