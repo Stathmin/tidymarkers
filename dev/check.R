@@ -12,6 +12,7 @@
 #   2b. every hand-rolled sequence primitive is registered with a reason
 #   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
 #   2b3b. every formal is read or registered, and an exported `...` is read (dev/check-formals.R)
+#   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -223,6 +224,17 @@ step("formals ledger", function() {
     stop("dev/check-formals.R failed (status ", status, ")")
   }
   ok("every formal is read, or registered with a reason")
+})
+
+# 2b3c. RNG roster -----------------------------------------------------------
+step("rng ledger", function() {
+  # a draw is declared: seeded, or with the caller's stream preserved (ADR 0108);
+  # dev/rng.yml justifies a draw that must stay outside a wrapper
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-rng.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-rng.R failed (status ", status, ")")
+  }
+  ok("every random draw is seeded or preserves the caller's stream")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
