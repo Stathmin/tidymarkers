@@ -739,9 +739,7 @@ primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "C
   # Anything that was not `"+"` fell to the minus branch, so a typed `"x"`, a
   # blank or an `NA` from a failed join silently built the other strand's window
   # -- a wrong amplicon from the same table, with no message (ADR 0125).
-  if (!(identical(strand, "+") || identical(strand, "-"))) {
-    abort_msg("`strand` must be \"+\" or \"-\"; got {encodeString(format(strand), quote = '\"')}.")
-  }
+  strand <- check_strands(strand, "strand")
   if (identical(role, "AS")) {
     if (identical(strand, "+")) {
       IRanges::IRanges(snp_pos - length + 1L, snp_pos)
@@ -778,6 +776,8 @@ as_3p_interval <- function(snp_pos, strand, window = 5L) {
   if (!is_whole_number(window)) {
     abort_msg("`window` must be one positive whole number; got {format(window)}.")
   }
+  # an unreadable strand took the minus branch here too (ADR 0125)
+  strand <- check_strands(strand, "strand")
   if (identical(strand, "+")) {
     IRanges::IRanges(snp_pos - window + 1L, snp_pos - 1L)
   } else {
@@ -826,6 +826,8 @@ as_anchor <- function(v_start, ref_len, strand, variant_offset = 0L) {
   if (!is_whole_number(variant_offset, min = 0L)) {
     abort_msg("`variant_offset` must be one whole number of bases; got {format(variant_offset)}.")
   }
+  # an unreadable strand took the minus branch here too (ADR 0125)
+  strand <- check_strands(strand, "strand")
   if (identical(strand, "+")) {
     v_start + ref_len - 1L + variant_offset
   } else {

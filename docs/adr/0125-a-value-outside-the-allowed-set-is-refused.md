@@ -10,15 +10,19 @@
 Two boundaries accepted a value they could not read and silently chose a
 meaning for it.
 
-**Strand.** `primer_interval()` builds a primer's genomic window from one SNP
-position and one strand. Its branch is `if (identical(strand, "+")) plus else
-minus`, so every other string took the minus branch:
+**Strand.** ADR 0090 established that a strand is a two-value set: the designers
+refuse a `strands` argument outside `"+"`/`"-"` through `check_strands()`. The
+shared geometry helpers underneath them were never routed through that check:
+each branches on `if (identical(strand, "+")) plus else minus`, so every other
+string took the minus branch:
 
 ```r
 primer_interval(100L, "+", 20L) # 81-100
 primer_interval(100L, "x", 20L) # 100-119, the minus-strand window
 primer_interval(100L, "", 20L)  # 100-119
 primer_interval(100L, NA_character_, 20L) # 100-119
+as_3p_interval(100L, "x")   # the minus-strand 3' flank
+as_anchor(100L, 1L, "x")    # the minus-strand anchor
 ```
 
 A typed `"x"`, a blank, or an `NA` inherited from a join that lost the strand
@@ -38,8 +42,9 @@ there. ADR 0123 repaired `genome_seq()`; its sibling lookup kept the defect.
 
 ## Decision
 
-- `primer_interval()` refuses a strand that is neither `"+"` nor `"-"`, naming
-  the value it got: `` `strand` must be "+" or "-"; got "x". ``
+- `primer_interval()`, `as_3p_interval()` and `as_anchor()` route their `strand`
+  through the existing `check_strands()`, so ADR 0090's rule holds at the
+  geometry too: `` `strand` must be one of "+" and "-"; got [x]. ``
 - `genome_length()` checks the name against the sequence names for both genome
   kinds and answers `abort_msg("Unknown sequence: {chrom}")`, the message
   `genome_seq()` already used.
@@ -51,6 +56,7 @@ there. ADR 0123 repaired `genome_seq()`; its sibling lookup kept the defect.
 - A bad strand or an unknown chromosome is now an error naming the value, not a
   plausible-looking window on the wrong strand or a refusal about a coordinate
   the caller passed correctly.
-- `test-geometry.R` pins both strands plus four unreadable values;
+- `test-geometry.R` pins both strands plus four unreadable values, and the same
+  refusal for `as_3p_interval()` and `as_anchor()`;
   `test-genome.R` pins the unknown name for an in-memory set and for an indexed
   genome.

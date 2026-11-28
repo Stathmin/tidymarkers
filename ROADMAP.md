@@ -8484,12 +8484,15 @@ Tm, неотличимый от «шаблон слишком короткий, 
 поэтому `snp_template()` на неизвестной хромосоме ругался на координату
 («`end` must be one positive whole number; got 0»). `genome_seq()` этот отказ
 получил в ADR 0123, соседний доступ — нет.
-- правка: `primer_interval()` (`R/marker_core.R`) отвергает цепь, которая не
-  `"+"` и не `"-"`, называя значение; `genome_length()` (`R/marker_genome.R`)
+- правка: `primer_interval()`, `as_3p_interval()` и `as_anchor()`
+  (`R/marker_core.R`) проверяют цепь существующим `check_strands()`, так что
+  правило ADR 0090 действует и на геометрии; `genome_length()`
+  (`R/marker_genome.R`)
   проверяет имя по именам последовательностей для обоих видов генома и отвечает
   `Unknown sequence: {chrom}`. Правило — ADR 0125.
 - проверка: `tests/testthat/test-geometry.R`, «primer_interval() names a strand
-  it cannot read» (обе цепи и четыре нечитаемых значения);
+  it cannot read» и «the other geometry helpers name an unreadable strand too»
+  (обе цепи и четыре нечитаемых значения у трёх помощников);
   `tests/testthat/test-genome.R`, «genome_length() names a sequence the set does
   not have» (голый `DNAStringSet` и `marker_genome`); `Rscript dev/test.R
   "geometry|design"` — 0 fail, `Rscript dev/test.R "genome"` — 0 fail кроме

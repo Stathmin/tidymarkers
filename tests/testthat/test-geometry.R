@@ -88,3 +88,15 @@ test_that("primer_interval() names a strand it cannot read", {
   expect_error(primer_interval(100L, NA_character_, 20L), "strand")
   expect_error(primer_interval(100L, "*", 20L), "strand")
 })
+
+test_that("the other geometry helpers name an unreadable strand too", {
+  # as_3p_interval() and as_anchor() carried the same else-is-minus branch.
+  expect_equal(IRanges::start(as_3p_interval(100L, "+")), 96L)
+  expect_equal(IRanges::start(as_3p_interval(100L, "-")), 101L)
+  expect_equal(as_anchor(100L, 1L, "+"), 100L)
+  expect_equal(as_anchor(100L, 1L, "-"), 100L)
+  for (bad in list("x", "", NA_character_)) {
+    expect_error(as_3p_interval(100L, bad), "strand")
+    expect_error(as_anchor(100L, 1L, bad), "strand")
+  }
+})
