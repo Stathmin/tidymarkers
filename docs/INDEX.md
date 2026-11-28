@@ -380,3 +380,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0086](adr/0086-a-frequency-is-a-proportion-before-it-weighs-anything.md) —
   a `pop_freq`, a MAF override and a haplotype share are judged as proportions
   before they weight anything, and an unknown weight counts one variant.
+- [ADR 0087](adr/0087-a-frequency-ranks-nothing-until-it-is-a-proportion.md) —
+  `pop_freq` is judged as a proportion before it ranks: a percent table no
+  longer chooses the less common locus in the MAF tie-break.
