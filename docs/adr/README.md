@@ -154,3 +154,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0088](0088-a-window-is-judged-before-it-filters.md) | A window is judged before it filters | accepted |
 | [0089](0089-a-ranking-target-is-one-number-before-it-ranks.md) | A ranking target is one number before it ranks | accepted |
 | [0090](0090-a-strand-is-one-of-two-names-before-it-places-a-primer.md) | A strand is one of two names before it places a primer | accepted |
+| [0091](0091-an-amplicon-window-is-a-window-before-it-filters.md) | An amplicon window is a window before it filters | accepted |

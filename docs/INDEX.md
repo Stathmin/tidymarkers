@@ -394,3 +394,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a strand selector is `"+"` or `"-"` before it places a primer, so an unknown
   spelling can no longer design the minus-strand molecule under the caller's
   label.
+- [ADR 0091](adr/0091-an-amplicon-window-is-a-window-before-it-filters.md) —
+  the amplicon window (`min_product`/`max_product`, `min_amplicon`/`max_amplicon`)
+  is one increasing pair before it filters: `NA` no longer dies inside `.PDict()`,
+  a reversed pair no longer survives as its degenerate centre, and a pair is no
+  longer recycled across the candidate column.
