@@ -7243,3 +7243,29 @@ inner-Tm / structure / cross-dimer / amplicon filters», то есть имя а
     - следствие: процентное, обратное или `NA`-окно в этих схемах больше не
       выглядит как «кандидатов нет»; `gc_range = NULL` по-прежнему значит «без
       окна», а `RPA_NO_TM = c(0, 200)` — по-прежнему законное открытое окно.
+
+## ZV119. Цель ранжирования — одно число до ранжирования
+
+`design_common_primers()` ранжирует через `abs(com_tm - target_tm)`, а
+`assemble_kasp_assay()` передаёт `as_tm_target`/`com_tm_target` в
+`grade_as_candidates()`/`grade_assay_pairs()`, где стоит тот же
+`abs(tm - target)`. Ни одна из трёх целей не судилась, хотя соседние окна уже
+судились (ZV117/ZV118): `NA` убирал ранжирование, пара перерабатывалась по
+столбцу и меняла выбранные праймеры. Закрыто ниже.
+
+- [x] **ZV119. Цель ранжирования судится до ранжирования.**
+    - правка: `check_target(x, arg)` в `R/marker_validate.R` принимает одно
+      конечное число и возвращает его без изменений; `design_common_primers()`
+      судит `target_tm`, `assemble_kasp_assay()` — `as_tm_target` и
+      `com_tm_target`, оба до построения кандидатов. `n` в
+      `design_common_primers()` судится тем же
+      `check_scan_radius(n, "n", min = 1L)`, что и остальные целые
+      (ADR 0089).
+    - проверка: `Rscript dev/test.R '(design-common-primers|marker-assemble)'` —
+      44 pass / 0 fail; каждый новый тест называет аргумент, поэтому страж,
+      сработавший не на том имени, падает.
+    - блокер: нет.
+    - следствие: `target_tm = NA`, пара или `Inf` останавливает дизайн с
+      `` `target_tm` must be one finite number '', а `n = 2.5` — с именем `n`;
+      производные цели LAMP/Sanger (`mean()` уже проверенного окна) остаются
+      производными и второго стража не получают.
