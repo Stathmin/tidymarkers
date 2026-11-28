@@ -4,12 +4,10 @@
 \alias{marker_plot}
 \title{Plot a solved plan: which chemistry takes each target}
 \usage{
-marker_plot(solved, ...)
+marker_plot(solved)
 }
 \arguments{
 \item{solved}{a \code{marker_solved} (see \code{\link[=marker_solve]{marker_solve()}}).}
-
-\item{...}{reserved for future options.}
 }
 \value{
 a \code{ggplot}.

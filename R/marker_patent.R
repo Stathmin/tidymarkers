@@ -63,7 +63,6 @@ PATENT_DISCLAIMER <- "draft documents; patent filing requires qualified patent a
 #'   sequence listing, `"docx"` for the application skeleton.
 #' @param output output path.  Defaults to `"sequence_listing.xml"` for ST.26 and
 #'   `"application_draft.docx"` for the docx; the parent directory is created.
-#' @param ... unused; reserved for future formats.
 #' @return the output path, invisibly.
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -79,7 +78,7 @@ PATENT_DISCLAIMER <- "draft documents; patent filing requires qualified patent a
 #' }
 #' @family patent
 #' @export
-marker_patent_export <- function(assay_or_solved, format = c("st26", "docx"), output = NULL, ...) {
+marker_patent_export <- function(assay_or_solved, format = c("st26", "docx"), output = NULL) {
   formats <- c("st26", "docx")
   format <- tryCatch(
     match.arg(format, formats),
@@ -191,7 +190,7 @@ marker_patent_validate <- function(path, schema = patent_schema_path()) {
 #' }
 #' @family patent
 #' @export
-marker_defensive_publication <- function(assay_or_solved, ...) {
+marker_defensive_publication <- function(assay_or_solved) {
   claims <- patent_claims(patent_markers(assay_or_solved))
   patent_render_template(
     patent_read_template("defensive_publication.md"),

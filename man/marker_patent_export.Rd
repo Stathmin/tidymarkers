@@ -7,8 +7,7 @@
 marker_patent_export(
   assay_or_solved,
   format = c("st26", "docx"),
-  output = NULL,
-  ...
+  output = NULL
 )
 }
 \arguments{
@@ -21,8 +20,6 @@ sequence listing, \code{"docx"} for the application skeleton.}
 
 \item{output}{output path.  Defaults to \code{"sequence_listing.xml"} for ST.26 and
 \code{"application_draft.docx"} for the docx; the parent directory is created.}
-
-\item{...}{unused; reserved for future formats.}
 }
 \value{
 the output path, invisibly.

@@ -4,7 +4,7 @@
 \alias{plot_alignment}
 \title{Plot an alignment of the haplotypes (a base x sequence matrix)}
 \usage{
-plot_alignment(hp, type = c("variants", "all"), features = NULL, ...)
+plot_alignment(hp, type = c("variants", "all"), features = NULL)
 }
 \arguments{
 \item{hp}{a list from \code{\link[=haplotypes_from_alignment]{haplotypes_from_alignment()}}.}
@@ -14,8 +14,6 @@ plot_alignment(hp, type = c("variants", "all"), features = NULL, ...)
 \item{features}{optional feature table (\code{start}, \code{end} in reference
 coordinates; optional \code{name}/\code{symbol}, \code{strand}) drawn as a \code{feature} track
 under the alignment (e.g. the GenBank \code{gene}/\code{CDS} of the reference).}
-
-\item{...}{reserved for future options.}
 }
 \value{
 a \code{ggplot}.

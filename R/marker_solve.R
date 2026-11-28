@@ -267,7 +267,6 @@ print.marker_solved <- function(x, ...) {
 #' shaded by cost, labelled with the outcome - the cheapest chemistry that
 #' designs each target is the leftmost "solved" tile.
 #' @param solved a `marker_solved` (see [marker_solve()]).
-#' @param ... reserved for future options.
 #' @return a `ggplot`.
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -282,7 +281,7 @@ print.marker_solved <- function(x, ...) {
 #' marker_plot(solved)
 #' @family plan
 #' @export
-marker_plot <- function(solved, ...) {
+marker_plot <- function(solved) {
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }

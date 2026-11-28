@@ -52,6 +52,14 @@ with a shorter life. `assay_amplicons(BPPARAM = )` forwarded its backend to
 silently ran the pooled PCR serially. The pool now takes the backend and hands
 it to `pcr_products_from_hits()`, where `bp_lapply()` splits by chromosome.
 
+`...` is a formal of the same kind. Five exported functions declared it and
+never forwarded or listed it — `plot_alignment()`, `marker_patent_export()`,
+`marker_defensive_publication()`, `marker_plot()` and
+`design_taqman_marker()` — and four documented it as "reserved for future
+options". It swallowed every misspelled argument silently. It is removed from
+all five; `...` stays only where the body forwards it, or where an S3 method
+must accept the generic's arguments.
+
 ## Rejected alternatives
 
 - **Implement PAM filtering in the product function.** The scan pairs primers
@@ -88,4 +96,6 @@ skip 2` (log `dev/logs/test-filter-specificity-20261128-204328.log`). The new
 test asserts `pam` is not a formal and that passing it raises `unused
 argument`. `dev/check.R --quick --no-render` keeps the exported-surface check
 green against the edited CSV. The replay test asserts `tolerance` is not a
-formal either.
+formal either. `tests/testthat/test-api-formals.R` asserts the five exported
+functions from this ADR have no `...`, and that a `bogus = 1` argument is now
+an `unused argument` error on each.

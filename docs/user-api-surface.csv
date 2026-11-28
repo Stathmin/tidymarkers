@@ -53,7 +53,7 @@ design_sanger_marker,export,design,TRUE,genome;snp,flank;min_dist;read_length;mi
 design_search_frames,export,service,FALSE,assay;variants;snp,,assay;variants,frames,frames,FALSE,FALSE,кадры поиска
 design_snapshot_marker,export,design,TRUE,genome;snp,flank;amp_lengths;min_amplicon;max_amplicon;amp_tm;amp_gc;ext_lengths;ext_tm;ext_gc;limits;engines,genome;variant,marker_snapshot,marker,FALSE,FALSE,SNaPshot
 design_ssr_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;lengths;units;min_copies;tm_range;gc_range;...,genome;variant,marker_ssr,marker,FALSE,FALSE,SSR
-design_taqman_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;primer_lengths;probe_lengths;primer_tm;probe_tm;probe_modification;gc_range;min_centrality;engines;...,genome;variant,marker_taqman,marker,FALSE,FALSE,TaqMan
+design_taqman_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;primer_lengths;probe_lengths;primer_tm;probe_tm;probe_modification;gc_range;min_centrality;engines,genome;variant,marker_taqman,marker,FALSE,FALSE,TaqMan
 dimer_thermo,export,criteria,TRUE,primer_set,BPPARAM;conditions,primer_set;conditions,thermo,thermo,FALSE,TRUE,димеры всех пар
 duplex_dg_thermo,export,criteria,FALSE,seq1;seq2,conditions;BPPARAM,sequence;sequence,numeric,numeric,FALSE,TRUE,dG дуплекса
 ensembl_gene,export,ingest,TRUE,gene_id,species;cache,character,gene,gene,TRUE,FALSE,"Ensembl Plants, сеть/кэш"
@@ -99,7 +99,7 @@ marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема �
 marker_criteria,export,criteria,TRUE,,limits;scheme,none,marker_criteria,criteria,TRUE,TRUE,реестр критериев
 marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decision,FALSE,TRUE,tidygraph решения
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
-marker_defensive_publication,export,export,TRUE,assay_or_solved,...,marker;solved,files,files,FALSE,TRUE,defensive publication
+marker_defensive_publication,export,export,TRUE,assay_or_solved,,marker;solved,files,files,FALSE,TRUE,defensive publication
 marker_design_checks,export,criteria,TRUE,assay,limits;scheme;engines,marker;limits;solved;criteria,checks,checks,FALSE,FALSE,KASP assay и не-KASP scheme; один evaluator
 marker_design_panel,export,design,TRUE,genome;chemistries,variants;haplotypes;targets;region;ld;costs;created;dir;...,genome;variants;haplotypes;targets;costs;character,marker_panel,panel,FALSE,TRUE,chemistries — character vector; panel содержит solved и artefact
 marker_engine_stamp,export,artefact,FALSE,,,none,stamp,stamp,TRUE,FALSE,версии движков
@@ -132,10 +132,10 @@ marker_one_pot,export,assembly,TRUE,assays,matrix;max_markers,marker;matrix,mark
 marker_outcome_corpus,export,artefact,TRUE,dir,,path,corpus,corpus,TRUE,FALSE,исходы по каталогу
 marker_outcomes,export,artefact,TRUE,artefact,,artefact,tibble,outcomes,FALSE,TRUE,исходы артефакта
 marker_pareto,export,decision,TRUE,x,quality;linkage_risk;anchor;recombination;genotypes;haplotypes;min_lines,solved;panel;haplotypes,tibble,pareto,FALSE,TRUE,фронт cost/quality/linkage
-marker_patent_export,export,export,TRUE,assay_or_solved,format;output;...,marker;solved,files,files,FALSE,TRUE,ST.26/docx
+marker_patent_export,export,export,TRUE,assay_or_solved,format;output,marker;solved,files,files,FALSE,TRUE,ST.26/docx
 marker_patent_validate,export,export,FALSE,path,schema,path,logical,logical,TRUE,TRUE,XSD-проверка
 marker_plan,export,decision,TRUE,genome,targets;region,genome;targets,marker_plan,plan,FALSE,FALSE,старт плана
-marker_plot,export,export,TRUE,solved,...,solved,plot,plot,FALSE,TRUE,карта решения
+marker_plot,export,export,TRUE,solved,,solved,plot,plot,FALSE,TRUE,карта решения
 marker_primer_table,export,export,TRUE,assay;gene,,assay;gene,tibble,tibble,FALSE,TRUE,олиго с хвостами
 marker_primers,export,export,TRUE,marker,...,marker,character,primer_set,FALSE,FALSE,имена праймеров; для marker_assay читает $assay
 marker_priors,export,criteria,FALSE,,outcomes,outcomes,tibble,priors,TRUE,TRUE,происхождение порогов
@@ -169,7 +169,7 @@ one_pot_matrix,export,assembly,FALSE,,,none,matrix,matrix,TRUE,FALSE,матри�
 passes_all,export,criteria,TRUE,assay,limits,marker;limits,logical,logical,FALSE,TRUE,все проверки прошли
 pcr_efficiency,export,criteria,TRUE,primers;targets,temp;P;ions;cores,primers;targets,numeric,numeric,FALSE,TRUE,DECIPHER эффективность
 pick_target_snp,export,design,TRUE,variants;genome;gene,variant_id;clean_3p;specificity_candidates;BPPARAM;scheme;max_tries,variants;genome;gene,variant,variant,FALSE,FALSE,выбор цели
-plot_alignment,export,export,TRUE,hp,type;features;...,alignment;features,plot,plot,FALSE,TRUE,выравнивание
+plot_alignment,export,export,TRUE,hp,type;features,alignment;features,plot,plot,FALSE,TRUE,выравнивание
 plot_checks,export,export,TRUE,assay,limits,assay,plot,plot,FALSE,TRUE,тьюмеры проверок
 plot_decision_tree,export,export,TRUE,,x;scheme;out;style,assay,svg,files,FALSE,TRUE,дерево решений
 plot_design_search_step,export,export,FALSE,frames;step,,frames;integer,plot,plot,FALSE,TRUE,кадр анимации

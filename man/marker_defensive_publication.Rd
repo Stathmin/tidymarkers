@@ -4,13 +4,11 @@
 \alias{marker_defensive_publication}
 \title{Draft a defensive publication from the designed markers}
 \usage{
-marker_defensive_publication(assay_or_solved, ...)
+marker_defensive_publication(assay_or_solved)
 }
 \arguments{
 \item{assay_or_solved}{an assay from \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}}, a solved
 design, or a list of either.}
-
-\item{...}{unused; reserved for future formats.}
 }
 \value{
 a length-one character vector of markdown.
