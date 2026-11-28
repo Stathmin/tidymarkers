@@ -5,11 +5,11 @@ amplicon_fold_check,export,criteria,TRUE,seq,kind;conditions;min_single_stranded
 annotate_variants,export,ingest,TRUE,variants,txdb;seqsource;gene,variants;txdb,variants,variants,FALSE,FALSE,добавляет контекст транскрипта
 as_3p_interval,export,service,FALSE,snp_pos;strand,window,numeric,interval,interval,TRUE,FALSE,геометрия 3'-окна
 as_marker_solved,export,design,TRUE,report,,report;panel;solved,marker_solved,solved,FALSE,FALSE,мост батч-отчёта и панели в marker_solved
-as_limits,export,criteria,TRUE,criteria,,criteria;limits,limits,limits,TRUE,TRUE,числовые пороги из таблицы критериев
-as_primer_set,export,export,TRUE,primers,,primers;character,primer_set,primer_set,TRUE,TRUE,мост вектора олиго в типизированный primer_set
-as_scheme_ids,export,decision,TRUE,schemes,,schemes;character,character,schemes,TRUE,TRUE,мост реестра химий в marker_tech
+as_limits,export,criteria,TRUE,x,,criteria;limits,limits,limits,TRUE,TRUE,числовые пороги из таблицы критериев
+as_primer_set,export,export,TRUE,x,,primers;character,primer_set,primer_set,TRUE,TRUE,мост вектора олиго в типизированный primer_set
+as_scheme_ids,export,decision,TRUE,x,,schemes;character,character,schemes,TRUE,TRUE,мост реестра химий в marker_tech
 as_anchor,export,service,FALSE,v_start;ref_len;strand,variant_offset,numeric,integer,integer,TRUE,TRUE,геометрия якоря
-as_variant_row,export,ingest,TRUE,variants,id;chrom;pos,variants,variant,variant,TRUE,TRUE,одна типизированная строка варианта
+as_variant_row,export,ingest,TRUE,x,id;chrom;pos,variants,variant,variant,TRUE,TRUE,одна типизированная строка варианта
 asq_limits,export,criteria,FALSE,,amplicon;as_tm;com_tm,none,limits,limits,TRUE,FALSE,пороги ASQ
 assay_amplicons,export,specificity,TRUE,assay;genome,max_mismatch;BPPARAM;products,assay;genome,hits,hits,FALSE,FALSE,продукты по аллелям
 assemble_kasp_assay,export,assembly,TRUE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;specificity_candidates;pair_screen;linked;haplotypes;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;as_lengths;engines,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,полная сборка KASP
@@ -54,7 +54,7 @@ design_search_frames,export,service,FALSE,assay;variants;snp,,assay;variants,fra
 design_snapshot_marker,export,design,TRUE,genome;snp,flank;amp_lengths;min_amplicon;max_amplicon;amp_tm;amp_gc;ext_lengths;ext_tm;ext_gc;limits;engines,genome;variant,marker_snapshot,marker,FALSE,FALSE,SNaPshot
 design_ssr_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;lengths;units;min_copies;tm_range;gc_range;...,genome;variant,marker_ssr,marker,FALSE,FALSE,SSR
 design_taqman_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;primer_lengths;probe_lengths;primer_tm;probe_tm;probe_modification;gc_range;min_centrality;engines,genome;variant,marker_taqman,marker,FALSE,FALSE,TaqMan
-dimer_thermo,export,criteria,TRUE,primer_set,BPPARAM;conditions,primer_set;conditions,thermo,thermo,FALSE,TRUE,димеры всех пар
+dimer_thermo,export,criteria,TRUE,primers,BPPARAM;conditions,primer_set;conditions,thermo,thermo,FALSE,TRUE,димеры всех пар
 duplex_dg_thermo,export,criteria,FALSE,seq1;seq2,conditions;BPPARAM,sequence;sequence,numeric,numeric,FALSE,TRUE,dG дуплекса
 ensembl_gene,export,ingest,TRUE,gene_id,species;cache,character,gene,gene,TRUE,FALSE,"Ensembl Plants, сеть/кэш"
 ensembl_variants,export,ingest,TRUE,chrom;start;end,species;cache,region,variants,variants,FALSE,FALSE,"1001 Genomes, сеть/кэш"
@@ -67,7 +67,7 @@ find_palindromes,export,criteria,FALSE,seq,min_armlength;max_looplength;max_mism
 find_repeats,export,criteria,FALSE,seq,units;min_copies,sequence,repeats,repeats,FALSE,TRUE,SSR в последовательности
 fold_amplicon,export,criteria,TRUE,seq,kind;conditions,sequence,fold,fold,FALSE,TRUE,фолдинг ампликона
 genome_chroms,export,service,TRUE,genome,,genome,character,character,FALSE,TRUE,имена хромосом
-genome_index,export,specificity,FALSE,genome,strategy;chroms;dir;threads,genome,marker_genome,genome,FALSE,FALSE,выбор стратегии доступа
+genome_index,export,specificity,FALSE,genome,strategy;chroms;dir;threads;build,genome,marker_genome,genome,FALSE,FALSE,выбор стратегии доступа
 genome_length,export,service,TRUE,genome;chrom,,genome;character,integer,integer,FALSE,TRUE,длина хромосомы
 genome_seq,export,ingest,TRUE,genome;chrom,start;end,genome;region,sequence,sequence,FALSE,FALSE,чтение региона
 hairpin_dg_thermo,export,criteria,TRUE,seq,conditions;BPPARAM,sequence;conditions,numeric,numeric,FALSE,TRUE,dG шпильки
@@ -85,7 +85,7 @@ internal_duplex_dg,export,criteria,FALSE,seq1;seq2,na;temp,sequence;sequence,num
 internal_hairpin_dg,export,criteria,FALSE,seq1,na;temp,sequence,numeric,numeric,FALSE,TRUE,NN без OligoArrayAux
 is_marker_assay,export,service,FALSE,x,,any,logical,logical,TRUE,TRUE,предикат класса
 kasp_mix_recipe,export,export,TRUE,,n_reactions;mix_uL;stock_uM;as_uM;com_uM;reaction_uL;master_mix_conc;dna_uL;overfill,numeric,recipe,recipe,TRUE,TRUE,протокол смеси
-marker_artefact,export,artefact,TRUE,solved;panel,dir;created,solved,marker_artefact,artefact,FALSE,TRUE,artefact.json + CSV
+marker_artefact,export,artefact,TRUE,solved,dir;created;scenario,solved,marker_artefact,artefact,FALSE,TRUE,artefact.json + CSV
 marker_artefact_read,export,artefact,TRUE,path,,path,marker_artefact,artefact,TRUE,TRUE,чтение артефакта
 marker_as_granges,export,ingest,FALSE,x,extra,variants,GRanges,granges,FALSE,FALSE,tibble <-> GRanges
 marker_attach_haplotypes,export,design,TRUE,marker;haplotypes,snp;min_alt_freq,marker;haplotypes,marker,marker,FALSE,FALSE,гаплотипы к маркеру
@@ -101,7 +101,7 @@ marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decisi
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
 marker_defensive_publication,export,export,TRUE,assay_or_solved,,marker;solved,files,files,FALSE,TRUE,defensive publication
 marker_design_checks,export,criteria,TRUE,assay,limits;scheme;engines,marker;limits;solved;criteria,checks,checks,FALSE,FALSE,KASP assay и не-KASP scheme; один evaluator
-marker_design_panel,export,design,TRUE,genome;chemistries,variants;haplotypes;targets;region;ld;costs;created;dir;...,genome;variants;haplotypes;targets;costs;character,marker_panel,panel,FALSE,TRUE,chemistries — character vector; panel содержит solved и artefact
+marker_design_panel,export,design,TRUE,genome;chemistries,variants;haplotypes;targets;region;ld;costs;created;dir;...;scenario,genome;variants;haplotypes;targets;costs;character,marker_panel,panel,FALSE,TRUE,chemistries — character vector; panel содержит solved и artefact
 marker_engine_stamp,export,artefact,FALSE,,,none,stamp,stamp,TRUE,FALSE,версии движков
 marker_engine_stamp_field,export,service,FALSE,,fmt;stamp,stamp,character,character,FALSE,TRUE,одна колонка
 marker_engine_versions,export,service,FALSE,,,none,tibble,tibble,TRUE,TRUE,версии
@@ -110,7 +110,7 @@ marker_ensdb,export,ingest,TRUE,,gtf;cache;release,path,txdb,txdb,TRUE,FALSE,Ens
 marker_evaluation_stamp,export,artefact,FALSE,x,,any,stamp,stamp,TRUE,FALSE,движки оценки
 marker_example,export,ingest,TRUE,,type,character,variants,variants,TRUE,FALSE,встроенные примеры
 marker_explain,export,criteria,TRUE,x,scheme,marker;checks,explain,explain,FALSE,TRUE,почему маркер
-marker_export,export,export,TRUE,solved;panel,dir;artefact,solved,files,files,FALSE,TRUE,markers/attempts/primers/solved.rds
+marker_export,export,export,TRUE,solved,dir;artefact,solved,files,files,FALSE,TRUE,markers/attempts/primers/solved.rds
 marker_export_outcomes,export,export,TRUE,corpus;dir,trustee,corpus,files,files,FALSE,TRUE,экспорт исходов
 marker_export_rocrate,export,export,TRUE,artefact,dir,artefact,files,files,FALSE,TRUE,RO-Crate
 marker_failure_registry,export,artefact,FALSE,,dir;recursive,path,registry,registry,TRUE,TRUE,реестр отказов
@@ -119,7 +119,7 @@ marker_features,export,ingest,TRUE,path,chrom;feature;chrom_map,path,features,fe
 marker_filter_blocks,export,decision,FALSE,,,none,character,character,TRUE,TRUE,блоки технологии
 marker_fm_index,export,specificity,FALSE,genome,basename,genome,index,index,FALSE,FALSE,FM-индекс
 marker_from_granges,export,ingest,FALSE,x,,granges,variants,variants,FALSE,FALSE,алиас/пара marker_as_granges
-marker_genome,export,ingest,TRUE,,path;chrom_map;blast_db;bsgenome;fm_index;bowtie_index,path,marker_genome,genome,TRUE,FALSE,индексированный источник
+marker_genome,export,ingest,TRUE,,path;chrom_map;blast_db;bsgenome;fm_index;bowtie_index;build,path,marker_genome,genome,TRUE,FALSE,индексированный источник
 marker_import_rocrate,export,artefact,TRUE,path,,path,marker_artefact,artefact,TRUE,TRUE,импорт RO-Crate
 marker_informativeness,export,criteria,TRUE,targets,genotypes;haplotypes;min_lines,targets;haplotypes,tibble,informativeness,FALSE,TRUE,PIC/heterozygosity
 marker_ingest_approve,export,ingest,FALSE,queue;record_id,registry;reviewer,queue;character,registry,registry,FALSE,TRUE,одобрение записи
@@ -141,7 +141,7 @@ marker_primers,export,export,TRUE,marker,...,marker,character,primer_set,FALSE,F
 marker_priors,export,criteria,FALSE,,outcomes,outcomes,tibble,priors,TRUE,TRUE,происхождение порогов
 marker_readout,export,criteria,TRUE,marker,,marker,readout,readout,FALSE,TRUE,модель считывания
 marker_record_outcome,export,artefact,TRUE,artefact,result;target;notes,artefact,outcomes,outcomes,FALSE,TRUE,запись исхода
-marker_replay,export,artefact,TRUE,artefact,cache;progress,artefact,marker_replay,replay,FALSE,TRUE,повтор и сравнение
+marker_replay,export,artefact,TRUE,artefact,cache;progress;solved,artefact,marker_replay,replay,FALSE,TRUE,повтор и сравнение
 marker_reprex,export,artefact,TRUE,x,path;preserve,marker,files,files,FALSE,TRUE,анонимный репродьюсер
 marker_risk,export,criteria,TRUE,assay,limits,marker;limits,risk,risk,FALSE,TRUE,риск-вердикт
 marker_run_context,export,design,TRUE,,genome;variants;population;haplotypes;conditions;engines;options,genome;variants;haplotypes,context,context,FALSE,FALSE,контекст запуска
@@ -179,14 +179,14 @@ plot_self_complementarity,export,export,FALSE,seq,,sequence,plot,plot,FALSE,TRUE
 plot_snp_screen,export,export,TRUE,screen,gene;threshold,screen;gene,plot,plot,FALSE,TRUE,экран целей
 plot_variant_landscape,export,export,TRUE,gene;variants;snp;assay,,gene;variants;variant;assay,plot,plot,FALSE,TRUE,ландшафт вариантов
 primer_interval,export,service,FALSE,snp_pos;strand;length,gap;role,numeric,interval,interval,TRUE,FALSE,геометрия праймера
-primer_set_compatibility,export,criteria,TRUE,primer_set,min_cross_run;max_selfcomp;conditions,primer_set;conditions,tibble,compatibility,FALSE,TRUE,кросс-димеры
+primer_set_compatibility,export,criteria,TRUE,primers,min_cross_run;max_selfcomp;conditions,primer_set;conditions,tibble,compatibility,FALSE,TRUE,кросс-димеры
 primer_thermo,export,criteria,TRUE,primer,BPPARAM,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера
 primer_tm,export,criteria,TRUE,seq,DMSO;nn_table;conditions;salt_method;dnac,sequence;conditions,numeric,numeric,FALSE,TRUE,Tm
 print.locus_dossiers,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_locus_crate,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 reaction_conditions,export,criteria,FALSE,,Na;Mg;dNTPs;DMSO;temperature,numeric,conditions,conditions,TRUE,FALSE,условия реакции
 read_genbank,export,ingest,TRUE,path,region,path,features,features,TRUE,FALSE,GenBank
-read_genome_fasta,export,ingest,TRUE,path,chrom_map;seqids;use_index,path,marker_genome,genome,TRUE,FALSE,FASTA (+.fai)
+read_genome_fasta,export,ingest,TRUE,path,chrom_map;seqids;use_index;build,path,marker_genome,genome,TRUE,FALSE,FASTA (+.fai)
 read_transcripts,export,ingest,TRUE,path,merge_accessions,path,haplotypes,haplotypes,TRUE,FALSE,FASTA транскриптов
 read_variant_depth,export,ingest,TRUE,path,sample,path,depth,depth,TRUE,FALSE,DP/AD/GT
 read_variant_genotypes,export,ingest,TRUE,path,samples,path,genotypes,genotypes,TRUE,FALSE,GT/AD в длинный формат

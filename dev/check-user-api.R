@@ -64,6 +64,36 @@ read_s3 <- function(path) {
   }, character(1))
 }
 
+# Top-level `name <- function(...)` definitions, so the CSV can be compared
+# with the code without loading the package (this gate runs before `load_all`).
+read_formals <- function(dir) {
+  call_name <- function(cl) {
+    if (!is.call(cl)) {
+      return(NA_character_)
+    }
+    h <- cl[[1L]]
+    if (is.name(h)) as.character(h) else NA_character_
+  }
+  out <- list()
+  for (path in list.files(dir, "\\.R$", full.names = TRUE)) {
+    exprs <- tryCatch(parse(path, keep.source = FALSE), error = function(e) NULL)
+    if (is.null(exprs)) next
+    for (e in as.list(exprs)) {
+      if (!is.call(e) || length(e) != 3L || !is.name(e[[2L]])) next
+      if (!call_name(e) %in% c("<-", "=") || !identical(call_name(e[[3L]]), "function")) next
+      fs <- e[[3L]][[2L]]
+      is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
+      nm <- names(fs)
+      out[[as.character(e[[2L]])]] <- list(
+        required = as.character(setdiff(nm[is_req], "...")),
+        optional = as.character(setdiff(nm[!is_req], "...")),
+        only_dots = identical(as.character(nm), "...")
+      )
+    }
+  }
+  out
+}
+
 if (!file.exists(csv_path)) {
   note("missing ", csv_path)
   quit(status = 1L)
@@ -103,6 +133,48 @@ if (anyDuplicated(api[['function']])) {
 }
 if (!length(miss_exp) && !length(stale_exp) && !length(miss_s3) && !length(stale_s3)) {
   ok("CSV covers ", length(exports), " exports and ", length(s3), " S3 methods")
+}
+
+# 1b. every row's args are the function's formals ----------------------------
+split_args <- function(x) {
+  if (is.na(x) || !nzchar(x)) {
+    return(character())
+  }
+  setdiff(strsplit(x, ";", fixed = TRUE)[[1L]], "...")
+}
+s3_generics <- unique(vapply(strsplit(s3, ".", fixed = TRUE), `[[`, character(1), 1L))
+api_formals <- read_formals(file.path(root, "R"))
+arg_bad <- character()
+for (i in seq_len(nrow(api))) {
+  if (api$kind[[i]] != "export") next
+  fn <- api[['function']][[i]]
+  f <- api_formals[[fn]]
+  if (is.null(f)) {
+    arg_bad <- c(arg_bad, paste0(fn, ": no top-level definition in R/"))
+    next
+  }
+  # an S3 generic names its first argument `x`, the CSV names the domain object;
+  # a forwarding alias (`function(...)`) documents the arguments it passes on.
+  if (fn %in% s3_generics || f$only_dots) next
+  want_req <- sort(split_args(api$required_args[[i]]))
+  want_opt <- sort(split_args(api$optional_args[[i]]))
+  if (!identical(want_req, sort(f$required))) {
+    arg_bad <- c(arg_bad, paste0(
+      fn, ": required_args (", paste(want_req, collapse = ","), ") != formals (",
+      paste(f$required, collapse = ","), ")"
+    ))
+  }
+  if (!identical(want_opt, sort(f$optional))) {
+    arg_bad <- c(arg_bad, paste0(
+      fn, ": optional_args (", paste(want_opt, collapse = ","), ") != formals (",
+      paste(f$optional, collapse = ","), ")"
+    ))
+  }
+}
+if (length(arg_bad)) {
+  note("CSV args disagree with the code: ", paste(arg_bad, collapse = "; "))
+} else {
+  ok("every CSV row's args are the function's formals")
 }
 
 # 2. field contracts ---------------------------------------------------------

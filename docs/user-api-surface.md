@@ -62,13 +62,13 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_example()` | да | — | type | `character` → `variants` | Bundled example target variants (one per marker type) |
 | `marker_features()` | да | path | chrom, feature, chrom_map | `path` → `features` | Read a genome feature annotation for the plot feature track |
 | `marker_from_granges()` | — | x | — | `granges` → `variants` | GRanges → variants (пара marker_as_granges) |
-| `marker_genome()` | да | — | path, chrom_map, blast_db, bsgenome, fm_index, bowtie_index | `path` → `genome` | Indexed genome source backed by an Rsamtools FASTA index |
+| `marker_genome()` | да | — | path, chrom_map, blast_db, bsgenome, fm_index, bowtie_index, build | `path` → `genome` | Indexed genome source backed by an Rsamtools FASTA index |
 | `marker_ingest_approve()` | — | queue, record_id | registry, reviewer | `queue + character` → `registry` | Approve one queued record into the registry |
 | `marker_ingest_literature()` | — | path | min_evidence, min_confidence, provenance_required | `path` → `queue` | Ingest an external literature corpus into a review queue |
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
 | `marker_txdb()` | да | — | package | `—` → `txdb` | Default Arabidopsis transcript annotation (TxDb) |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
-| `read_genome_fasta()` | да | path | chrom_map, seqids, use_index | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
+| `read_genome_fasta()` | да | path | chrom_map, seqids, use_index, build | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |
 | `read_variant_depth()` | да | path | sample | `path` → `depth` | Read per-sample depth (DP/AD/GT) from a VCF |
 | `read_variant_genotypes()` | да | path | samples | `path` → `genotypes` | Read GT/AD as long per-sample dosage rows for `marker_informativeness()` |
@@ -96,8 +96,8 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `design_hrm_marker()` | да | genome, snp | flank, min_product, max_product, lengths, tm_range, gc_range | `genome + variant` → `marker` | Design an HRM marker at a variant |
 | `design_indel_size_marker()` | да | genome, snp | flank, min_gap, min_product, max_product, lengths, tm_range, gc_range, engines | `genome + variant` → `marker` | Design an InDel size-polymorphism marker |
 | `as_marker_solved()` | да | report | — | `report + panel + solved` → `marker_solved` | Continue a batch report or a panel as the typed solved object |
-| `as_limits()` | да | criteria | — | `criteria` → `limits` | Numeric thresholds a criteria table was rendered against |
-| `as_primer_set()` | да | primers | — | `primers` → `primer_set` | Claim a named character vector as the tube layer's typed primer set |
+| `as_limits()` | да | x | — | `criteria` → `limits` | Numeric thresholds a criteria table was rendered against |
+| `as_primer_set()` | да | x | — | `primers` → `primer_set` | Claim a named character vector as the tube layer's typed primer set |
 | `as_variant_row()` | да | x | id, chrom, pos | `variants` → `variant` | Select exactly one variant row as a typed `variant` |
 | `as_scheme_ids()` | да | x | — | `schemes` → `schemes` | Scheme ids from `marker_schemes()` for `marker_tech()` |
 | `design_kasp_markers()` | да | genome, loci | variants, BPPARAM | `genome + variants` → `report` | Design KASP markers for a table of loci, with a per-locus verdict |
@@ -117,7 +117,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `haplotype_groups()` | да | haplotypes, snp | window | `haplotypes + variant` → `groups` | Group haplotypes by the alleles within a window around the target |
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
-| `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
+| `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
 | `marker_locus_crate()` | да | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
 | `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, type, label … +1 | `variants` → `targets` | Add target loci to a plan |
@@ -133,7 +133,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `blast_primers()` | да | primers, db_path | — | `primers + index` → `hits` | BLAST every primer against a local genome database (rBLAST, optional) |
 | `build_blast_db()` | — | genome | path | `genome` → `index` | Build (once) a BLAST nucleotide database from a genome |
 | `exact_hit_table()` | да | sequences, genome | max_mismatch, BPPARAM, scheme, seed_len | `sequences + genome` → `hits` | Exact genome hits with coordinates |
-| `genome_index()` | — | genome | strategy, chroms, dir, threads | `genome` → `genome` | Attach a declared genome-access strategy to a genome |
+| `genome_index()` | — | genome | strategy, chroms, dir, threads, build | `genome` → `genome` | Attach a declared genome-access strategy to a genome |
 | `in_silico_pcr()` | да | f_primer, r_primer, genome | max_mismatch, BPPARAM, scheme | `primers + genome` → `hits` | In-silico PCR: every product a primer pair would amplify |
 | `marker_blast_index()` | — | genome | path | `genome` → `index` | Build (once) a BLAST database for a genome |
 | `marker_bowtie_index()` | — | genome | basename, threads, chroms | `genome` → `index` | Build a bowtie1 index for a genome (Rbowtie::bowtie_build) |
@@ -218,7 +218,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Функция | Польз. | Обязательные | Опциональные | Вход → выход | Назначение |
 |---|---|---|---|---|---|
-| `marker_artefact()` | да | solved | dir, created | `solved` → `artefact` | Write a self-documenting artefact for a solved plan |
+| `marker_artefact()` | да | solved | dir, created, scenario | `solved` → `artefact` | Write a self-documenting artefact for a solved plan |
 | `marker_artefact_read()` | да | path | — | `path` → `artefact` | Read a persisted artefact back |
 | `marker_engine_stamp()` | — | — | — | `—` → `stamp` | A version stamp for an Evaluation or an artifact manifest |
 | `marker_evaluation_stamp()` | — | x | — | `any` → `stamp` | Engines that produced an evaluation |
@@ -229,7 +229,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_outcome_corpus()` | да | dir | — | `path` → `corpus` | The outcomes recorded across every artefact under a directory |
 | `marker_outcomes()` | да | artefact | — | `artefact` → `outcomes` | The outcomes recorded for an artefact |
 | `marker_record_outcome()` | да | artefact | result, target, notes | `artefact` → `outcomes` | Record what a lab got out of a designed assay |
-| `marker_replay()` | да | artefact | cache, progress | `artefact` → `replay` | Re-run the design an artefact recorded and compare |
+| `marker_replay()` | да | artefact | cache, progress, solved | `artefact` → `replay` | Re-run the design an artefact recorded and compare |
 | `marker_reprex()` | да | x | path, preserve | `marker` → `files` | Anonymised, self-contained reproducer for a bug report |
 | `marker_trace_from_artefact()` | да | x | — | `artefact` → `trace` | Build a trace from an artefact or a solved plan |
 | `marker_trace_migrate()` | — | x | — | `trace` → `trace` | Migrate a record to the current trace schema |
