@@ -196,6 +196,30 @@ check_base_pairs <- function(x, arg) {
   as.integer(x)
 }
 
+#' Check one amount before the arithmetic
+#'
+#' A volume or a concentration is a physical quantity: one finite number, and
+#' positive unless zero is a meaningful "none" (template-free control).  The
+#' recipe multiplied a negative volume, `NA` or a spelling through the totals
+#' and printed a plan nobody can pipette (ADR 0094).
+#' @param x the candidate amount.
+#' @param arg the argument name for the message.
+#' @param allow_zero whether `0` is a legal amount.
+#' @return the amount, unchanged.
+#' @keywords internal
+#' @noRd
+check_amount <- function(x, arg, allow_zero = FALSE) {
+  ok <- is.numeric(x) && length(x) == 1L && is.finite(x) &&
+    (if (allow_zero) x >= 0 else x > 0)
+  if (!ok) {
+    abort_msg(paste0(
+      "`{arg}` must be one ", if (allow_zero) "non-negative" else "positive",
+      " number; got ", format(x), "."
+    ))
+  }
+  x
+}
+
 #' Check a worker count before the cast
 #'
 #' `as.integer(0.5)` is `0` and `as.integer(Inf)` is `NA`, so a truncated worker

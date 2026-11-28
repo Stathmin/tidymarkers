@@ -157,3 +157,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0091](0091-an-amplicon-window-is-a-window-before-it-filters.md) | An amplicon window is a window before it filters | accepted |
 | [0092](0092-a-band-gap-threshold-is-a-count-of-base-pairs-before-it-filters.md) | A band-gap threshold is a count of base pairs before it filters | accepted |
 | [0093](0093-a-fold-window-is-judged-before-the-amplicon-is-folded.md) | A fold window is judged before the amplicon is folded | accepted |
+| [0094](0094-a-recipe-amount-is-judged-before-the-arithmetic.md) | A recipe amount is judged before the arithmetic | accepted |
