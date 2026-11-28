@@ -514,3 +514,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   class judged the ALT roster and took `ref` as given: a one-base deletion was
   reported as `biallelic`, and a lower-case REF was a different allele from its
   upper-case spelling. The REF is now judged before the roster is read.
+
+- [ADR 0118](adr/0118-an-allele-roster-is-compared-without-case.md) —
+  `marker_snp_alts()` compared REF and ALTs exactly, so an `alt2 = "A"` under
+  `ref = "a"` entered the degenerate 3' code and the "ALT" primer also matched
+  the reference. The roster and the REF are now compared without case.

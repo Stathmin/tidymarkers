@@ -69,4 +69,16 @@ test_that("marker_snp_alts resolves an ALT roster into the set the primer must c
   ref_alt <- marker_snp_alts(tibble::tibble(chrom = "Chr1", pos = 1L, ref = "A", alt = "G", alt2 = "A"))
   expect_false(ref_alt$degenerate)
   expect_false("A" %in% ref_alt$alt_pass)
+  # the same holds across case: an allele is not a spelling
+  lower_ref <- marker_snp_alts(tibble::tibble(chrom = "Chr1", pos = 1L, ref = "a", alt = "G", alt2 = "A"))
+  expect_false(lower_ref$degenerate)
+  expect_equal(lower_ref$alt_pass, "G")
+  # a lower-case ALT roster is still the degenerate site it is
+  lower_alt <- marker_snp_alts(tibble::tibble(chrom = "Chr1", pos = 1L, ref = "A", alt = "g", alt2 = "C"))
+  expect_true(lower_alt$degenerate)
+  expect_setequal(lower_alt$alt_pass, c("G", "C"))
+  # and one ALT spelled twice is one ALT, not a multi-allelic site
+  expect_false(marker_snp_alts(
+    tibble::tibble(chrom = "Chr1", pos = 1L, ref = "A", alt = "G", alt2 = "g")
+  )$degenerate)
 })

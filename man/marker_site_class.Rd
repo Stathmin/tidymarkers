@@ -7,9 +7,14 @@
 marker_site_class(ref, alts)
 }
 \arguments{
-\item{ref}{REF allele (a single base).}
+\item{ref}{REF allele (a single base).  An allele is compared
+case-insensitively: \code{"a"} and \code{"A"} are one allele, not two.  A REF that is
+not one \code{A}/\code{C}/\code{G}/\code{T} base is not a SNP reference - a multi-base REF is a
+deletion, and an unset one names no site - so it is never reported as
+\code{"biallelic"} (ADR 0117).}
 
-\item{alts}{character vector of ALT alleles at the site.}
+\item{alts}{character vector of ALT alleles at the site, compared
+case-insensitively.}
 }
 \value{
 a one-row tibble: \code{class}, \code{disc} (designable at all?), \code{code} (the

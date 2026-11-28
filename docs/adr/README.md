@@ -181,3 +181,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0115](0115-a-feature-interval-is-ordered-before-the-table-keeps-it.md) | A feature interval is ordered before the table keeps it | accepted |
 | [0116](0116-a-requested-region-is-judged-before-the-request.md) | A requested region is judged before the request | accepted |
 | [0117](0117-a-site-class-judges-the-reference-allele.md) | A site class judges the reference allele | accepted |
+| [0118](0118-an-allele-roster-is-compared-without-case.md) | An allele roster is compared without case | accepted |
