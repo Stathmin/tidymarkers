@@ -86,6 +86,30 @@ check_optional_window <- function(x, arg, unit = NULL) {
   check_window(x, arg, unit = unit)
 }
 
+#' Check a window declared as two scalars
+#'
+#' `min_gc`/`max_gc` are one window written as two arguments: a percent bound,
+#' `NA`, a reversed pair or a two-element bound reached the filter as a fact.
+#' Each bound is judged by [check_window()] under its own name, then the pair is
+#' required to be increasing (ADR 0088, ZV118).
+#' @param lo,hi the lower and upper bound.
+#' @param lo_arg,hi_arg the argument names for the message.
+#' @param unit the accepted interval of one bound; see [check_window()].
+#' @return a length-two numeric vector `c(lo, hi)`.
+#' @keywords internal
+#' @noRd
+check_window_pair <- function(lo, hi, lo_arg, hi_arg, unit = NULL) {
+  lo <- check_window(lo, lo_arg, unit = unit)
+  hi <- check_window(hi, hi_arg, unit = unit)
+  if (length(lo) != 1L || length(hi) != 1L) {
+    abort_msg("`{lo_arg}` and `{hi_arg}` must each be one number; got {lo} and {hi}.")
+  }
+  if (lo > hi) {
+    abort_msg("`{lo_arg}` must not exceed `{hi_arg}`; got {lo} and {hi}.")
+  }
+  c(lo, hi)
+}
+
 #' Check a whole-number search radius before the cast
 #'
 #' `as.integer()` truncates `1.9` to `1`, so a search silently uses a narrower

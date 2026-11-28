@@ -506,3 +506,18 @@ test_that("the marker-agnostic primer scheme is stage-less by design (C13)", {
   expect_setequal(s$nodes$label[s$nodes$kind == "check"], KASP_CHECK_PRIMER)
   expect_dag_invariants("primer")
 })
+
+test_that("assemble_kasp_assay judges its GC and Tm windows before the genome", {
+  # the AS GC window and the two Tm windows reached the candidate filters as a
+  # fact, so a percent or reversed window looked like "no primer" (ZV118)
+  expect_error(assemble_kasp_assay(NULL, NULL, min_gc = 40), "`min_gc`.*fractions in \\[0, 1\\]")
+  expect_error(
+    assemble_kasp_assay(NULL, NULL, min_gc = 0.7, max_gc = 0.35),
+    "`min_gc` must not exceed `max_gc`"
+  )
+  expect_error(assemble_kasp_assay(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(
+    assemble_kasp_assay(NULL, NULL, com_tm_range = c(65, 55)),
+    "`com_tm_range`.*increasing"
+  )
+})

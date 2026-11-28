@@ -154,6 +154,11 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     abort_msg("`pair_screen` must be one non-negative whole number.")
   }
   pair_screen <- as.integer(pair_screen)
+  gc <- check_window_pair(min_gc, max_gc, "min_gc", "max_gc", unit = c(0, 1))
+  min_gc <- gc[[1L]]
+  max_gc <- gc[[2L]]
+  tm_range <- check_window(tm_range, "tm_range")
+  com_tm_range <- check_optional_window(com_tm_range, "com_tm_range")
   call <- sys.call()
   if (contracts_enabled()) contract_assay_input(genome, snp, call)
   if (is.null(BPPARAM)) BPPARAM <- marker_bpparam(cores)

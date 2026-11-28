@@ -52,6 +52,10 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
   snp_i <- check_coord(snp_i, "snp_i")
   lengths <- check_nucleotide_length(lengths, "lengths", multi = TRUE)
   gaps <- check_nucleotide_length(gaps, "gaps", multi = TRUE)
+  gc <- check_window_pair(min_gc, max_gc, "min_gc", "max_gc", unit = c(0, 1))
+  min_gc <- gc[[1L]]
+  max_gc <- gc[[2L]]
+  tm_range <- check_window(tm_range, "tm_range")
   plus <- identical(strand, "+")
   grid <- tidyr::crossing(L = lengths, gap = gaps)
 

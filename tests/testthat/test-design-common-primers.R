@@ -25,3 +25,17 @@ test_that("the lengths, gaps and anchor are whole numbers before the grid", {
   expect_error(call(gaps = c(20L, Inf)), "positive whole numbers of nucleotides")
   expect_error(design_common_primers(w, 8.5), "positive whole number")
 })
+
+test_that("the GC and Tm windows are judged under their own names", {
+  # min_gc/max_gc are one window written as two arguments: a percent bound,
+  # NA, a reversed pair or a two-element bound reached the filter as a fact,
+  # and the caller saw only "No common primer passed the filters" (ZV118)
+  w <- Biostrings::DNAString("ACGTACGTACGTACGT")
+  call <- function(...) design_common_primers(w, 8L, ...)
+  expect_error(call(min_gc = 40), "`min_gc`.*fractions in \\[0, 1\\]")
+  expect_error(call(max_gc = NA_real_), "`max_gc`.*fractions in \\[0, 1\\]")
+  expect_error(call(min_gc = 0.6, max_gc = 0.4), "`min_gc` must not exceed `max_gc`")
+  expect_error(call(min_gc = c(0.3, 0.4)), "`min_gc` and `max_gc` must each be one number")
+  expect_error(call(tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(call(tm_range = c(57, NA)), "`tm_range`.*got \\[57, NA\\]")
+})
