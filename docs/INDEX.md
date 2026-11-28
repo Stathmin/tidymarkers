@@ -527,3 +527,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   as live and "0 dead" read as a fact. A reference is now parsed code: comments
   are gone, a `glue`/`cli` brace is a call, vignette prose is not, and
   `--self-test` pins the rules.
+
+- [ADR 0120](adr/0120-an-enzyme-cut-offset-is-whole-in-its-spelling.md) —
+  `caps_fragments()` read a caller's `enzymes$cut` with `as.integer()`, so a cut
+  of `1.5` made the same digest as `1`; `caps_enzyme_table()` now judges the
+  offset, and `cut` is part of the cast gate.
