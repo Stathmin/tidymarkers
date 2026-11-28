@@ -174,7 +174,6 @@ marker_patent_validate <- function(path, schema = patent_schema_path()) {
 #' publication identifier is a placeholder -- this function performs no network
 #' call and minted nothing.
 #'
-#' @inheritParams marker_patent_export
 #' @param assay_or_solved an assay from [assemble_kasp_assay()], a solved
 #'   design, or a list of either.
 #' @return a length-one character vector of markdown.
