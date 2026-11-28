@@ -7211,20 +7211,35 @@ inner-Tm / structure / cross-dimer / amplicon filters», то есть имя а
       (`tm_range = c(0, 1)`) по-прежнему можно использовать, чтобы получить
       пустую ветку.
 
-## ZV118. Остальные окна ждут той же проверки
+## ZV118. Остальные окна судятся тем же правилом
 
 Окна, которые ZV117 не покрыл, потому что их форма другая: `min_gc`/`max_gc`
 заданы двумя скалярами (`marker_design.R`), `gc_range = NULL` означает
 «разрешить внутри» (`design_*` в `marker_design.R`, `design_crispr_marker()`),
 `RPA_NO_TM` — часовой без Tm (`marker_rpa.R`), а `design_castpcr_marker()`,
 `design_hrm_marker()`, `design_taqman_marker()` и оба `primer_pairs`-входа
-берут `tm_range`/`gc_range` напрямую в `primer_candidates()`.
+брали `tm_range`/`gc_range` напрямую в `primer_candidates()`. Закрыто ниже.
 
-- [ ] **ZV118. Каждый вход, который берёт окно, судит его тем же правилом.**
-    - правка: применить `check_window()` (или `check_proportion()` для пары
-      `min_gc`/`max_gc`) в перечисленных входах; `NULL`-ветку разрешать до
-      проверки, `RPA_NO_TM` оставить вне правила.
-    - проверка: по одному отказу на вход в тесте своей схемы.
+- [x] **ZV118. Каждый вход, который берёт окно, судит его тем же правилом.**
+    - правка: `check_window_pair(lo, hi, lo_arg, hi_arg, unit)` в
+      `R/marker_validate.R` судит два скалярных bounds под их именами и требует
+      возрастающую пару; `check_optional_window(x, arg, unit)` пропускает
+      `NULL` как «без окна». Применены: `min_gc`/`max_gc` и `tm_range` в
+      `design_common_primers()` и `assemble_kasp_assay()` (+ `com_tm_range`);
+      `gc_range`/`tm_range` в `design_as_primers()`, `design_as_primers_indel()`,
+      `design_crispr_marker()` (NULL разрешён до проверки); `tm_range`/`gc_range`
+      в castPCR, HRM и TaqMan (`primer_tm`, `probe_tm`), `tm_range`/`gc_range`/
+      `probe_gc` в dPCR, `gc_range`/`tm_range` в RPA (`RPA_NO_TM` — корректное
+      открытое окно), `amp_tm`/`amp_gc`/`ext_tm`/`ext_gc` в SNaPshot; правило
+      для пары праймеров стоит в `design_flanking_pair()` и `design_site_pair()`,
+      поэтому его наследуют arms/CAPS/dPCR/TaqMan/HRM/CRISPR/snapshot (ADR 0088,
+      поправка).
+    - проверка: `dev/test.R '(design-common-primers|^selection$)'` 279+ pass;
+      `'(castpcr|^hrm$|^taqman$|^dpcr$|^rpa$)'` 431 pass / 0 fail;
+      `'(snapshot|arms|caps|dpcr|taqman|hrm|crispr|selection)'` 1770 pass /
+      0 fail / 4 skip; `'(as-primer|^indel$|^crispr$|validate)'` 303 pass /
+      0 fail. Каждый вход отказывает по имени аргумента и самому окну.
     - блокер: нет.
-    - следствие: процентное или `NA`-окно в этих схемах перестанет выглядеть
-      как «кандидатов нет».
+    - следствие: процентное, обратное или `NA`-окно в этих схемах больше не
+      выглядит как «кандидатов нет»; `gc_range = NULL` по-прежнему значит «без
+      окна», а `RPA_NO_TM = c(0, 200)` остаётся законным открытым окном.

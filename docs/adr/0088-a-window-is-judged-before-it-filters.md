@@ -82,3 +82,43 @@ there it was a fractional length, here it is a window that is not a window.
 `Rscript dev/test.R 'validate'` — the helper's refusals and its accepted shapes;
 `Rscript dev/test.R '(lamp|sanger|ssr|indel-size)$'` — the four entry points
 refuse the malformed window by name, every existing design test unchanged.
+
+## Amendment — 2026-11-28 (ZV118): the window's shape is the argument's shape
+
+The first decision named the four entries whose window was one formal of two
+bounds and tracked the rest as ZV118.  That remainder is now closed by the same
+rule, applied to three shapes:
+
+1. **An optional window.**  `gc_range`/`tm_range` in `design_as_primers()`,
+   `design_as_primers_indel()` and `design_crispr_marker()`, and
+   `com_tm_range` in `assemble_kasp_assay()`, keep `NULL` as "no window";
+   `check_optional_window()` returns `NULL` unchanged and sends every other
+   value through `check_window()`.  The `NULL` branch is resolved **before**
+   the guard, so "no window" never becomes a refusal.
+2. **A window written as two scalars.**  `min_gc`/`max_gc` are one window, so
+   `check_window_pair(lo, hi, lo_arg, hi_arg, unit)` judges each bound under its
+   own name and then requires `lo <= hi`; a two-element bound is refused
+   instead of silently being read as one of the pair.  Applied in
+   `design_common_primers()` and `assemble_kasp_assay()`.
+3. **The primitive, not only the entry.**  `design_flanking_pair()` and
+   `design_site_pair()` hand their window to `primer_candidates()`, so the
+   guard lives there.  arms, CAPS, dPCR, TaqMan, HRM, CRISPR and snapshot
+   inherit it without repeating the rule, and a new scheme cannot bypass it.
+
+`RPA_NO_TM = c(0, 200)` is a well-formed open window, not an exemption: it
+passes `check_window()` unchanged, so the RPA entry can guard `tm_range` too.
+
+The remaining window-shaped arguments in these entries (`amp_tm`/`amp_gc`/
+`ext_tm`/`ext_gc` in `design_snapshot_marker()`, `primer_tm`/`probe_tm` in
+`design_taqman_marker()`, `probe_gc` in `design_dpcr_marker()`) are the same
+rule with their own names; ADR 0088 now covers every exported entry that takes
+a Tm or GC window.
+
+### Verification of the amendment
+
+`Rscript dev/test.R '(design-common-primers|^selection$)'` — the scalar pair and
+the Tm windows refuse by name; `'(castpcr|^hrm$|^taqman$|^dpcr$|^rpa$)'` — 431
+pass / 0 fail; `'(snapshot|arms|caps|dpcr|taqman|hrm|crispr|selection)'` — 1770
+pass / 0 fail / 4 skip; `'(as-primer|^indel$|^crispr$|validate)'` — 303 pass /
+0 fail.  Each new test asserts the argument name in the message, so a guard
+that fires on the wrong argument fails.
