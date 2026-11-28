@@ -1,0 +1,550 @@
+# =============================================================================
+#  marker_locus_crate.R  --  a GWAS locus dossier, designed and packed (J3)
+# =============================================================================
+#  A locus dossier says where a trait association sits and which alleles it has;
+#  it does not say whether a marker can be built there.  This file is the glue
+#  between the two: it reads Merovingen's `gwas-locus-dossier-v1`, checks the
+#  alleles against the genome, runs the panel (LD, haplotype contract, design,
+#  one-pot multiplex), grades the designs against a `genome_index`, and packs
+#  the whole chain as an RO-Crate whose metadata names the dossier it came from.
+#
+#  Two rules this file keeps deliberately:
+#    * a locus without alleles is an address, not a variant: the crate refuses
+#      it instead of inventing a ref/alt pair;
+#    * the crate is a superset of the artefact crate, never a replacement - the
+#      artefact's own metadata is kept, and the locus entities are added beside
+#      it with their hashes, so `marker_import_rocrate()` still reads the run.
+#
+#  Determinism: every text file is written from `created`, the dossier bytes and
+#  the design; no timestamp or temp path enters the crate.  Two runs with the
+#  same inputs therefore hash identically.
+# =============================================================================
+
+LOCUS_CRATE_SCHEMA <- "tidymarkers/locus-crate@1"
+LOCUS_DOSSIER_SCHEMA <- "gwas-locus-dossier-v1"
+
+#' Files behind a dossier argument
+#' @keywords internal
+#' @noRd
+locus_dossier_paths <- function(path) {
+  if (!is.character(path) || !length(path) || anyNA(path)) {
+    abort_msg("`dossier` must be dossier JSON files, a directory of them, or a `locus_dossiers`.")
+  }
+  paths <- unlist(lapply(path, function(p) {
+    if (fs::is_dir(p)) list.files(p, pattern = "\\.json$", full.names = TRUE) else p
+  }), use.names = FALSE)
+  paths <- unique(as.character(paths))
+  missing <- paths[!fs::file_exists(paths)]
+  if (length(missing)) {
+    abort_msg("No locus dossier at {.path {missing}}.")
+  }
+  if (!length(paths)) {
+    abort_msg("`dossier` names a directory with no `.json` dossier in it.")
+  }
+  sort(paths)
+}
+
+#' One dossier, validated against the contract
+#' @keywords internal
+#' @noRd
+locus_dossier_read <- function(path) {
+  doc <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  schema <- as.character(doc$schema %||% NA_character_)
+  if (!identical(schema, LOCUS_DOSSIER_SCHEMA)) {
+    abort_msg(
+      "{.path {path}} is not a {.val {LOCUS_DOSSIER_SCHEMA}} dossier.",
+      x = "It declares schema {.val {schema}}.",
+      i = "See Merovingen ADR-0152 for the contract."
+    )
+  }
+  locus <- doc$locus %||% list()
+  needed <- c("locus_id", "trait", "chrom", "bp", "genome_build", "species_taxid", "crop_key")
+  absent <- needed[!vapply(needed, function(k) length(locus[[k]]) == 1L && !is.na(locus[[k]]), logical(1))]
+  if (length(absent)) {
+    abort_msg(
+      "The dossier at {.path {path}} has no {.field {absent}}.",
+      i = "A locus identity is operator-supplied; the crate does not infer it."
+    )
+  }
+  assoc <- doc$associations %||% list()
+  if (!length(assoc)) {
+    abort_msg(
+      "The dossier at {.path {path}} carries no association, so it names no allele.",
+      i = "A locus without ref/alt is an address, not a variant."
+    )
+  }
+  first <- assoc[[1L]]
+  for (field in c("ref", "alt")) {
+    if (!length(first[[field]]) || is.na(first[[field]]) || !nzchar(as.character(first[[field]]))) {
+      abort_msg(
+        "The association in {.path {path}} has no {.field {field}} allele.",
+        i = "Add the allele to the dossier; the crate refuses to invent one."
+      )
+    }
+  }
+  doc
+}
+
+#' One row per dossier locus
+#' @keywords internal
+#' @noRd
+locus_dossier_locus <- function(doc, path) {
+  locus <- doc$locus
+  assoc <- doc$associations[[1L]]
+  bp <- as.integer(locus$bp)
+  abd <- suppressWarnings(as.integer(assoc$bp %||% NA_integer_))
+  if (!is.na(abd) && abd != bp) {
+    abort_msg(
+      "The dossier at {.path {path}} disagrees with itself about the locus position.",
+      x = "locus.bp = {.val {bp}}, associations[[1]]$bp = {.val {abd}}."
+    )
+  }
+  tibble::tibble(
+    label = as.character(locus$locus_id),
+    trait = as.character(locus$trait),
+    index_snp = as.character(locus$index_snp %||% NA_character_),
+    chrom = as.character(locus$chrom),
+    pos = bp,
+    ref = toupper(as.character(assoc$ref)),
+    alt = toupper(as.character(assoc$alt)),
+    build = as.character(locus$genome_build),
+    species_taxid = as.character(locus$species_taxid),
+    crop_key = as.character(locus$crop_key),
+    evidence_ref = as.character(locus$evidence_ref %||% NA_character_),
+    dossier = basename(path),
+    dossier_sha256 = hash_file(path)
+  )
+}
+
+#' Read the dossiers a crate is built from
+#'
+#' Reads one or more Merovingen `gwas-locus-dossier-v1` documents (Merovingen
+#' ADR-0152) and checks the parts the crate relies on: the schema, one locus
+#' identity per document, and at least one association with explicit `ref` and
+#' `alt` alleles.  Dossiers that disagree about the genome build or the species
+#' are refused, because one crate answers for one build.
+#'
+#' @param path a dossier JSON file, a directory holding dossiers, or several of
+#'   either.
+#' @return a `locus_dossiers` list: `loci` (one row per locus), `docs` (the
+#'   parsed documents), `paths`, `sha256`, `build` and `species_taxid`.
+#' @examples
+#' dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
+#' dossier <- marker_locus_dossier(dir)
+#' dossier$loci[, c("label", "chrom", "pos", "ref", "alt")]
+#' @family plan
+#' @export
+marker_locus_dossier <- function(path) {
+  if (inherits(path, "locus_dossiers")) {
+    return(path)
+  }
+  paths <- locus_dossier_paths(path)
+  docs <- lapply(paths, locus_dossier_read)
+  loci <- do.call(rbind, lapply(seq_along(docs), function(i) locus_dossier_locus(docs[[i]], paths[[i]])))
+  builds <- unique(loci$build)
+  if (length(builds) > 1L) {
+    abort_msg(
+      "The dossiers span builds {.val {builds}}; a crate answers for one build.",
+      i = "Split the input by build and build one crate per build."
+    )
+  }
+  taxa <- unique(loci$species_taxid)
+  if (length(taxa) > 1L) {
+    abort_msg("The dossiers span species taxids {.val {taxa}}; a crate answers for one genome.")
+  }
+  key <- paste(loci$chrom, loci$pos, sep = ":")
+  dup <- duplicated(key)
+  if (any(dup)) {
+    abort_msg(
+      "Two dossiers name the same locus {.val {unique(key[dup])}}.",
+      i = "One locus, one row: deduplicate the dossiers first."
+    )
+  }
+  structure(
+    list(
+      loci = loci, docs = docs, paths = paths,
+      sha256 = vapply(paths, hash_file, character(1), USE.NAMES = FALSE),
+      build = builds, species_taxid = taxa
+    ),
+    class = "locus_dossiers"
+  )
+}
+
+#' @export
+#' @method print locus_dossiers
+#' @family plan
+print.locus_dossiers <- function(x, ...) {
+  cat(glue::glue(
+    "<locus_dossiers> {nrow(x$loci)} locus(es), build {x$build}, ",
+    "taxid {x$species_taxid}\n"
+  ))
+  invisible(x)
+}
+
+#' The primer bodies of a designed assay
+#'
+#' KASP stores tailed primers in `$tails`; other schemes store the pair in
+#' `$primers`.  A tail is a non-genomic label, so it is stripped before a genome
+#' scan: scanning it would report off-targets that cannot exist.
+#' @keywords internal
+#' @noRd
+locus_assay_bodies <- function(marker) {
+  tails <- marker$tails
+  if (length(tails) >= 2L && all(c("AS_ref", "COM") %in% names(tails))) {
+    strip <- function(x) {
+      x <- sub(paste0("^", KASP_TAIL_FAM), "", x)
+      sub(paste0("^", KASP_TAIL_HEX), "", x)
+    }
+    return(c(forward = strip(tails[["AS_ref"]]), reverse = strip(tails[["COM"]])))
+  }
+  pair <- marker$primers
+  if (is.list(pair) && all(c("forward", "reverse") %in% names(pair))) {
+    return(c(forward = as.character(pair$forward), reverse = as.character(pair$reverse)))
+  }
+  NULL
+}
+
+#' The in-silico PCR product of a designed pair
+#'
+#' The designer records which oligo sits upstream (`as_start` against
+#' `com_start`); the KASP common primer is stored as a plus-strand match while
+#' the allele-specific primer is stored in primer orientation, so the pair is
+#' assembled from that geometry rather than guessed by string search.  A wobbled
+#' allele-specific primer is expected here: the designer relaxed that gate, so
+#' the scan radius is the policy's.
+#' @keywords internal
+#' @noRd
+locus_pair_products <- function(marker, genome, policy) {
+  pair <- marker$primers
+  if (is.list(pair) && all(c("forward", "reverse") %in% names(pair))) {
+    return(in_silico_pcr(
+      as.character(pair$forward), as.character(pair$reverse), genome,
+      scheme = policy
+    ))
+  }
+  if (is.null(marker$tails) || is.null(marker$assay) || !nrow(marker$assay)) {
+    return(NULL)
+  }
+  row <- marker$assay[which.min(marker$assay$rank), , drop = FALSE]
+  rc <- function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))
+  common <- sub(paste0("^", KASP_TAIL_FAM), "", marker$tails[["COM"]])
+  specific <- sub(paste0("^", KASP_TAIL_FAM), "", marker$tails[["AS_ref"]])
+  if (row$as_start < row$com_start) {
+    forward <- rc(specific)
+    reverse <- rc(common)
+  } else {
+    forward <- common
+    reverse <- specific
+  }
+  # a wobbled AS primer is the gate the designer relaxed; the crate records the
+  # mismatch in specificity.csv, so the scan's own "use max_mismatch" warning
+  # would only repeat it once per locus
+  withCallingHandlers(
+    in_silico_pcr(forward, reverse, genome, scheme = policy),
+    warning = function(w) {
+      if (grepl("near-match in-silico PCR", conditionMessage(w), fixed = TRUE)) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+}
+
+#' The specificity policy a panel scheme answers to
+#' @keywords internal
+#' @noRd
+locus_specificity_scheme <- function(scheme) {
+  alias <- switch(scheme,
+    snp = "kasp",
+    asq = "as",
+    crispr = "cas12a",
+    indel = "pcr",
+    ssr = "ssr",
+    scheme
+  )
+  tryCatch(specificity_policy(alias)$name, error = function(e) "pcr")
+}
+
+#' Scan the designed assays against the genome index and grade each pair
+#' @keywords internal
+#' @noRd
+locus_crate_specificity <- function(panel, genome, index) {
+  scan <- list()
+  verdict <- list()
+  for (i in seq_len(nrow(panel$targets))) {
+    marker <- panel$targets$assay[[i]]
+    if (is.null(marker)) {
+      next
+    }
+    bodies <- locus_assay_bodies(marker)
+    label <- panel$targets$target[[i]]
+    if (is.null(bodies)) {
+      verdict[[length(verdict) + 1L]] <- tibble::tibble(
+        target = label, scheme = panel$targets$scheme[[i]],
+        policy = NA_character_, verdict = "unknown", tier = NA_character_,
+        n_tolerated = NA_integer_, evidence = "assay exposes no primer bodies"
+      )
+      next
+    }
+    hits <- specificity_of(bodies, index)
+    hits <- tibble::as_tibble(hits)
+    hits$target <- label
+    scan[[length(scan) + 1L]] <- hits
+    policy <- locus_specificity_scheme(panel$targets$scheme[[i]])
+    products <- locus_pair_products(marker, genome, policy)
+    if (is.null(products)) {
+      verdict[[length(verdict) + 1L]] <- tibble::tibble(
+        target = label, scheme = panel$targets$scheme[[i]],
+        policy = policy, verdict = "unknown", tier = NA_character_,
+        n_tolerated = NA_integer_, evidence = "assay primers do not match the genome"
+      )
+      next
+    }
+    v <- specificity_verdict(products, policy, genome = index)
+    verdict[[length(verdict) + 1L]] <- tibble::tibble(
+      target = label, scheme = panel$targets$scheme[[i]],
+      policy = policy, verdict = as.character(v$verdict), tier = as.character(v$tier),
+      n_tolerated = as.integer(v$n_tolerated), evidence = "pair scan through genome_index"
+    )
+  }
+  list(
+    scan = if (length(scan)) do.call(rbind, scan) else tibble::tibble(),
+    verdict = if (length(verdict)) do.call(rbind, verdict) else tibble::tibble()
+  )
+}
+
+#' Sort a list's keys, recursively, for a canonical JSON document
+#' @keywords internal
+#' @noRd
+locus_canonical <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  x <- x[order(names(x) %||% character(length(x)))]
+  lapply(x, locus_canonical)
+}
+
+#' Write one canonical JSON file
+#' @keywords internal
+#' @noRd
+locus_write_json <- function(x, path) {
+  declared_path(path)
+  writeLines(
+    jsonlite::toJSON(
+      locus_canonical(x),
+      auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA
+    ),
+    path
+  )
+  path
+}
+
+#' Add the locus entities to the artefact crate's metadata
+#'
+#' The artefact crate stays the run's record; the dossier files, the
+#' specificity tables, the multiplex tables and `provenance.json` are added as
+#' further members, hashed from the crate's own copies.  The root entity names
+#' the dossiers as what the run was derived from, so the PROV chain is complete.
+#' @keywords internal
+#' @noRd
+locus_crate_metadata <- function(artefact, dir, files, dossiers) {
+  graph <- rocrate_graph(artefact, dir)[["@graph"]]
+  ids <- vapply(graph, function(e) as.character(e[["@id"]] %||% NA_character_), character(1))
+  root <- match("./", ids)
+  run <- match("#run", ids)
+  entities <- lapply(files, function(f) rocrate_file_entity(dir, f))
+  derived <- lapply(dossiers, function(f) list("@id" = f))
+  graph[[root]][["hasPart"]] <- c(
+    graph[[root]][["hasPart"]],
+    lapply(files, function(f) list("@id" = f))
+  )
+  graph[[root]][[paste0(PROV_NS, "wasDerivedFrom")]] <- derived
+  graph[[run]][["result"]] <- c(
+    graph[[run]][["result"]],
+    lapply(files, function(f) list("@id" = f))
+  )
+  graph[[run]][[paste0(PROV_NS, "used")]] <- c(
+    graph[[run]][[paste0(PROV_NS, "used")]] %||% list(),
+    derived
+  )
+  graph <- c(graph, entities)
+  path <- declared_path(fs::path(dir, "ro-crate-metadata.json"))
+  writeLines(
+    jsonlite::toJSON(
+      list("@context" = ROCRATE_CONTEXT, "@graph" = graph),
+      auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA
+    ),
+    path
+  )
+  invisible(dir)
+}
+
+#' Build a marker crate from GWAS locus dossiers
+#'
+#' The crate runs the whole chain on real loci: dossier -> allele check against
+#' the genome -> `marker_design_panel()` (LD, haplotype contract, chemistry,
+#' one-pot multiplex) -> specificity through a `genome_index` -> RO-Crate with
+#' the dossier named in its provenance.
+#'
+#' @param dossier a `locus_dossiers` (see [marker_locus_dossier()]), a dossier
+#'   JSON file, or a directory of them.
+#' @param genome the reference genome, as [read_genome_fasta()] returns it or a
+#'   [marker_genome()].
+#' @param haplotypes,variants,chemistries,ld,costs,flank passed to
+#'   [marker_design_panel()].
+#' @param dir the crate directory to write; it must not exist yet.
+#' @param created the run timestamp (see [marker_artefact()]); fix it for a
+#'   byte-identical crate.
+#' @param strategy the `genome_index` strategy used for the specificity scan.
+#' @param index_dir where a disk-backed index may be built.
+#' @param scenario the artefact scenario, `"J3"` by default.
+#' @return a `marker_locus_crate`: `crate` (directory), `dossier`, `panel`,
+#'   `specificity`, `multiplex`, `provenance` and `artefact`.
+#' @examples
+#' dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
+#' genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
+#' crate <- marker_locus_crate(dir, genome, dir = tempfile("locus-crate"))
+#' list.files(crate$crate)
+#' @family plan
+#' @export
+marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NULL,
+                               chemistries = "snp", ld = NULL, costs = NULL,
+                               flank = 150L, dir = tempfile("locus-crate"),
+                               created = NULL, strategy = c("memory", "bowtie", "blast", "fm"),
+                               index_dir = tempdir(), scenario = "J3") {
+  doss <- marker_locus_dossier(dossier)
+  strategy <- match.arg(strategy)
+  targets <- tibble::tibble(
+    label = doss$loci$label, chrom = doss$loci$chrom, pos = doss$loci$pos,
+    ref = doss$loci$ref, alt = doss$loci$alt
+  )
+
+  # the dossier's allele must be the genome's base: a mistyped ref/alt is the
+  # cheapest way to design a marker that amplifies nothing
+  observed <- vapply(seq_len(nrow(targets)), function(i) {
+    toupper(as.character(genome_seq(genome, targets$chrom[[i]], targets$pos[[i]], targets$pos[[i]])))
+  }, character(1))
+  wrong <- observed != targets$ref
+  if (any(wrong)) {
+    at <- paste0(targets$chrom[wrong], ":", targets$pos[wrong])
+    abort_msg(
+      paste0("The genome does not carry the dossier's REF allele at ", at[[1L]], "."),
+      x = "Dossier REF: {.val {targets$ref[wrong]}}; genome base: {.val {observed[wrong]}}.",
+      i = "Fix the dossier or use the matching build; the crate does not flip strands silently.",
+      class = "tidymarkers_locus_allele_error"
+    )
+  }
+
+  index <- genome_index(genome, strategy = strategy, dir = index_dir, build = doss$build)
+  panel <- marker_design_panel(
+    genome,
+    variants = variants, haplotypes = haplotypes, chemistries = chemistries,
+    targets = targets, ld = ld, costs = costs, flank = flank,
+    created = created, dir = tempfile("panel-artefact")
+  )
+  if (!any(panel$targets$ok)) {
+    abort_msg("No chemistry designed any locus in the dossier.")
+  }
+  specificity <- locus_crate_specificity(panel, genome, index)
+
+  crate <- marker_export_rocrate(panel$artefact, dir = dir)
+
+  dossier_files <- file.path("dossier", doss$loci$dossier)
+  extras <- c(
+    dossier_files, "specificity.csv", "specificity-verdict.csv",
+    "multiplex.csv", "multiplex-unassigned.csv", "multiplex-policy.csv",
+    "provenance.json"
+  )
+  refuse_links(crate, c(extras, "dossier"))
+  fs::dir_create(fs::path(crate, "dossier"))
+  for (i in seq_len(nrow(doss$loci))) {
+    fs::file_copy(doss$paths[[i]], fs::path(crate, dossier_files[[i]]), overwrite = TRUE)
+  }
+  write_crate <- function(x, name) {
+    path <- declared_path(fs::path(crate, name))
+    readr::write_csv(x, path, na = "")
+  }
+  write_crate(specificity$scan, "specificity.csv")
+  write_crate(specificity$verdict, "specificity-verdict.csv")
+  write_crate(panel$one_pot$groups, "multiplex.csv")
+  write_crate(panel$one_pot$unassigned, "multiplex-unassigned.csv")
+  write_crate(panel$one_pot$matrix, "multiplex-policy.csv")
+
+  provenance <- list(
+    schema = LOCUS_CRATE_SCHEMA,
+    contract = LOCUS_DOSSIER_SCHEMA,
+    artefact = panel$artefact$id,
+    created = panel$artefact$manifest$created,
+    build = doss$build,
+    species_taxid = doss$species_taxid,
+    dossiers = lapply(seq_len(nrow(doss$loci)), function(i) {
+      list(
+        locus_id = doss$loci$label[[i]], file = dossier_files[[i]],
+        sha256 = doss$loci$dossier_sha256[[i]],
+        evidence_ref = doss$loci$evidence_ref[[i]],
+        window = doss$docs[[i]]$provenance$window %||% NULL,
+        fixture = isTRUE(doss$docs[[i]]$provenance$fixture)
+      )
+    }),
+    steps = list(
+      dossier = list(n_loci = nrow(doss$loci), alleles_checked = TRUE),
+      ld = panel$ld,
+      haplotypes = list(
+        n = if (is.null(haplotypes)) 0L else nrow(haplotypes),
+        provided = !is.null(haplotypes)
+      ),
+      design = list(
+        chemistries = as.list(chemistries),
+        targets = lapply(seq_len(nrow(panel$targets)), function(i) {
+          list(
+            target = panel$targets$target[[i]], scheme = panel$targets$scheme[[i]],
+            ok = panel$targets$ok[[i]]
+          )
+        })
+      ),
+      specificity = list(
+        strategy = strategy, scan = index$strategy,
+        question = if (nrow(specificity$scan)) unique(scan_question(specificity$scan)) else character(),
+        verdicts = lapply(seq_len(nrow(specificity$verdict)), function(i) {
+          list(
+            target = specificity$verdict$target[[i]],
+            verdict = specificity$verdict$verdict[[i]],
+            tier = specificity$verdict$tier[[i]]
+          )
+        })
+      ),
+      multiplex = list(
+        groups = panel$one_pot$n_groups, unassigned = nrow(panel$one_pot$unassigned),
+        experimental = isTRUE(panel$one_pot$experimental)
+      )
+    ),
+    files = c(
+      dossier_files, "specificity.csv", "specificity-verdict.csv",
+      "multiplex.csv", "multiplex-unassigned.csv", "multiplex-policy.csv"
+    )
+  )
+  locus_write_json(provenance, fs::path(crate, "provenance.json"))
+
+  locus_crate_metadata(
+    panel$artefact, crate,
+    c(provenance$files, "provenance.json"), dossier_files
+  )
+
+  structure(
+    list(
+      crate = crate, dossier = doss, panel = panel, specificity = specificity,
+      multiplex = panel$one_pot, provenance = provenance, artefact = panel$artefact
+    ),
+    class = "marker_locus_crate"
+  )
+}
+
+#' @export
+#' @method print marker_locus_crate
+#' @family plan
+print.marker_locus_crate <- function(x, ...) {
+  cat(glue::glue(
+    "<marker_locus_crate> {nrow(x$dossier$loci)} locus(es), ",
+    "{x$multiplex$n_groups} pot(s), crate {.path {x$crate}}\n"
+  ))
+  invisible(x)
+}
