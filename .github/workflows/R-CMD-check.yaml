@@ -27,10 +27,13 @@
 # engines: the suite skips an assertion when an engine is absent. Which leg gets
 # what is the `engines` matrix key: `unix` (both Linux legs) unpacks a pinned
 # bioconda tarball for OligoArrayAux (the runner images no longer ship conda) and
-# apt-installs BLAST+; `mac` brew-installs BLAST+ only; `win` has no BLAST+, but
-# compiles OligoArrayAux from the pinned sources with the gcc Rtools ships. The
-# genome, variation and indexes are never needed -- every network example is
-# wrapped in \dontrun{} and tests use fixtures.
+# apt-installs BLAST+; `mac` brew-installs BLAST+ and builds OligoArrayAux from
+# the pinned sources with clang (the helper walks up to `.tools/`); `win` has no
+# BLAST+, but compiles OligoArrayAux from the pinned sources with the gcc Rtools
+# ships. Without the tool the macOS leg skipped ~210 thermo tests and leaked two
+# "not found" warnings, so it builds it like Windows does. The genome, variation
+# and indexes are never needed -- every network example is wrapped in \dontrun{}
+# and tests use fixtures.
 name: R-CMD-check
 
 on:
@@ -150,6 +153,15 @@ jobs:
             - name: Install BLAST+ (macOS)
               if: matrix.config.engines == 'mac'
               run: brew install blast
+
+            # macOS has clang and shasum, both of which the script knows how to
+            # use, so the same pinned-source build as Windows applies. It writes
+            # `.tools/` in the workspace, which `helper-oligoarrayaux.R` finds by
+            # walking up from the check directory; without it the leg skipped
+            # ~210 thermodynamics assertions.
+            - name: Install OligoArrayAux (macOS)
+              if: matrix.config.engines == 'mac'
+              run: Rscript data-raw/install-oligoarrayaux.R
 
             # Windows builds OligoArrayAux from the pinned sources with the gcc
             # Rtools ships: there is no make on the runner, so the script compiles
