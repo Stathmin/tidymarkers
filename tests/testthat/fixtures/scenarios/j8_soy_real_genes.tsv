@@ -1,0 +1,21 @@
+locus	gene	chrom	start	end	symbol	pathway
+q.VER2.06-1	Glyma.06G185300	Chr06	16098644	16099702	GASA14	Hormone regulation
+q.VER2.06-1	Glyma.06G190900	Chr06	16769976	16773415	UBC2	Protein turnover
+q.VER2.06-1	Glyma.06G194900	Chr06	17418515	17420894	LHCA4	Photosynthesis
+q.VER2.06-1	Glyma.06G186300	Chr06	16211217	16217224	ALDH10A8	Stress adaptation
+q.PH.19-2	Glyma.19G211600	Chr19	46552313	46553222	-	Hormone regulation
+q.PH.19-2	Glyma.19G212600	Chr19	46621213	46626534	PME39	Cell wall remodeling
+q.NSP.09-1	Glyma.09G018600	Chr09	1460075	1465805	FRO6	Water & nutrient transport
+q.NSP.09-1	Glyma.09G019800	Chr09	1540660	1547761	VAMP726	Water & nutrient transport
+q.NSP.09-1	Glyma.09G018500	Chr09	1452953	1456474	KOR	Cell wall remodeling
+q.TSW.19-1	Glyma.19G127700	Chr19	38632803	38635633	TUBB6	Plant growth & development
+q.TSW.19-1	Glyma.19G128300	Chr19	38745542	38747392	CPN10	Protein folding & quality control
+q.TSW.19-1	Glyma.19G123800	Chr19	38168154	38171282	CRD1	Photosynthesis
+q.TSW.19-1	Glyma.19G114500	Chr19	36926508	36931617	MS1	Primary metabolism
+q.TSW.19-1	Glyma.19G120400	Chr19	37805784	37831914	IPMS2	Primary metabolism
+q.TSW.19-1	Glyma.19G130800	Chr19	39069648	39108791	GLU1	Primary metabolism
+q.TSW.19-1	Glyma.19G111800	Chr19	36595401	36597486	YLS8	Redox & energy metabolism
+q.TSW.19-1	Glyma.19G114700	Chr19	36979414	36982721	-	Water & nutrient transport
+q.TSW.19-1	Glyma.19G106700	Chr19	35786521	35788815	XTH5	Cell wall remodeling
+q.TSW.19-1	Glyma.19G109000	Chr19	36170931	36174540	-	Cell wall remodeling
+q.TSW.19-1	Glyma.19G124600	Chr19	38280162	38286500	ASD1	Cell wall remodeling

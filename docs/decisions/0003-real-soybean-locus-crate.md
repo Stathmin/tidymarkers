@@ -48,9 +48,9 @@ Population data comes from SoyBase, not from the paper's accessions:
 | locus | lead SNP | chr:pos | alleles | lead MAF | LD tag | tag r² | tag MAF | p | PVE |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | q.VER2.06-1 | S06_18429048 | Gm06:18,429,048 | C>T | 0.1087 | 18,428,226 A>C | 0.8565 | 0.0979 | 5.22e-38 | 5.99 |
-| q.VER8.15-1 | S15_5260173 | Gm15:5,260,173 | G>T | 0.1078 | 5,253,945 C>G | 0.9368 | 0.1054 | 3.75e-22 | 1.00 |
 | q.PH.19-2 | S19_48204814 | Gm19:48,204,814 | G>A | 0.3575 | 48,204,885 G>T | 0.9439 | 0.3488 | 5.99e-27 | 5.99 |
-| q.NSP.10-1 | S10_45323146 | Gm10:45,323,146 | T>C | 0.2505 | 45,329,231 G>A | 0.8889 | 0.2351 | 2.42e-9 | 1.01 |
+| q.NSP.09-1 | S09_1699098 | Gm09:1,699,098 | G>A | 0.2939 | 1,702,673 G>T | 0.9663 | 0.3105 | 1.29e-6 | 1.45 |
+| q.TSW.19-1 | S19_37069082 | Gm19:37,069,082 | A>G | 0.3847 | 37,061,746 A>G | 0.9707 | 0.3859 | 3.55e-6 | 18.12 |
 
 | item | value | source |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Population data comes from SoyBase, not from the paper's accessions:
 | growing seasons | 6 (2018–2023) | PMC13610494 |
 | SNPs in paper | 2,019,772 | PMC13610494 |
 | loci used | 4 | PMC13610494 Table 2 |
-| candidate genes used | 30 | PMC13610494 Table S5 |
+| candidate genes used | 20 | PMC13610494 Table S5 |
 | GmHapMap accessions | 1,007 | SoyBase `Torkamaneh_Laroche_2019` |
 | LD estimator | pairwise r² from biallelic dosages | GmHapMap VCF |
 | MAF estimator | `pmin(alt_freq, 1 - alt_freq)` | GmHapMap VCF |
@@ -75,9 +75,12 @@ URLs, regions and SHA-256 in
 ## Decision
 
 1. **Use four public loci, not the private table.** `q.VER2.06-1`,
-   `q.VER8.15-1`, `q.PH.19-2` and `q.NSP.10-1` cover reproductive period,
-   maturity, plant height and seeds per plant. Each lead is genotyped in
-   GmHapMap and each locus has a local LD tag with r² ≥ 0.85 and MAF ≥ 0.09.
+   `q.PH.19-2`, `q.NSP.09-1` and `q.TSW.19-1` cover reproductive period,
+   plant height, seeds per plant and thousand-seed weight. Each lead is
+   genotyped in GmHapMap and each locus has a local LD tag with r² ≥ 0.85 and
+   MAF ≥ 0.09. The first screened set was replaced after KASP design: the
+   q.VER8.15 and q.NSP.10 leads could not be designed under the panel's
+   constraints, while these four design as KASP assays.
 2. **Stay in Wm82.a2.v1 coordinates.** The paper coordinates, the candidate-gene
    coordinates and the recorded `genome_build` all use that build. A slice whose
    base at a selected SNP disagrees with the GmHapMap REF allele aborts the

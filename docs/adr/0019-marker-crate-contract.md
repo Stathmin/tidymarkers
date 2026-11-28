@@ -1,6 +1,6 @@
 # 0019 — The marker crate: GWAS loci and a dossier become one reproducible crate
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-28
 - Supersedes: none
 - Builds on: [ADR 0009](0009-panel-orchestrator-contract.md) (the panel
@@ -27,9 +27,9 @@ orchestrator over them, not a second panel pipeline.
 ### 1. `marker_locus_crate()` is the only crate entry point
 
 ```r
-marker_locus_crate(gwas, dossier, genome, variants = NULL, haplotypes = NULL,
-                   chemistries = "kasp", index = NULL, maf_min = NULL,
-                   ld_min = NULL, dir = tempfile("marker-crate"),
+marker_locus_crate(gwas, dossier, genome, variants = NULL, coordinates = NULL,
+                   haplotypes = NULL, chemistries = "kasp", index = NULL,
+                   maf_min = NULL, ld_min = NULL, dir = tempfile("marker-crate"),
                    created = NULL, ...)
 ```
 
@@ -49,6 +49,13 @@ for a fixture-sized genome. A production caller passes the indexed genome.
 `"kasp"` expands to the preset's schemes. `maf_min` and `ld_min` are optional
 inclusive lower bounds. No threshold is invented: `NULL` records
 `filter = "not_applied"`.
+
+`coordinates` maps a slice-local genome back to the real assembly. It is a
+named numeric vector (`chrom = offset`) or a table with `chrom`, `offset`, and
+optional `source_chrom`; `pos - offset + 1` is the local design position.
+`selection.csv` and `gwas-loci.csv` keep the real `pos`, the record carries the
+map, and `source_chrom` names the original chromosome when a slice contig has a
+local name (`Gm19a`, `Gm19b`).
 
 ### 2. The input contract is checked before any design runs
 

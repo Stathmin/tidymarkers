@@ -116,6 +116,9 @@ Other vignettes:
   on per-chromosome shards (measured peak RSS), not a 21.5 GB RAM job.
 - [Decision 0002](decisions/0002-ci-strict-gate.md) — CI fails when a linter, a
   test runner or the test files are absent; the release leg runs the local gate.
+- [Decision 0003](decisions/0003-real-soybean-locus-crate.md) — the real J8
+  crate uses four published soybean loci, GmHapMap LD/MAF and committed
+  Wm82.a2.v1 slices; no private breeder data.
 
 ## Docs and artifacts layer
 
