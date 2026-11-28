@@ -54,8 +54,12 @@ the dossier named in its provenance.
 \examples{
 dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
 genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
+\dontrun{
+# the panel asks pcr_efficiency() for every candidate, and that needs
+# OligoArrayAux, which the macOS CI leg does not install
 crate <- marker_locus_crate(dir, genome, dir = tempfile("locus-crate"))
 list.files(crate$crate)
+}
 }
 \seealso{
 Other plan:

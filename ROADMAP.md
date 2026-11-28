@@ -8290,3 +8290,14 @@ dev/audit-deps.R` — 32 `Imports`, 25 `Suggests`, 1047 функций, 0 мёр
 `ath_chrom(trimws(...))`; `trimws` сохранён, потому что `ath_chrom()` его не
 делает. Проверка: `dev/test.R locus-crate` — 36 pass / 0 fail; новый тест
 падает на прежней строке.
+
+## ZV164. Пример досье-крейта не доходит до движка
+
+Пример `marker_locus_crate()` шёл прямо в `marker_design_panel()` и на
+macOS-ноге CI без OligoArrayAux падал на `pcr_efficiency()`: шаг гейта
+`examples (no engine)` сообщал «1 of 212 examples need the engine and are not
+in \dontrun{}». Сборка крейта обёрнута в `\dontrun{}`, как у
+`design_as_primers()`; читаемые строки (`dir`, `genome`) остались
+исполняемыми. Проверка: `Rscript dev/check-examples-noengine.R` — all 212
+examples run without OligoArrayAux; `man/marker_locus_crate.Rd` перегенерирован
+обычным `roxygenise()`.
