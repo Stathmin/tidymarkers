@@ -89,7 +89,9 @@ jobs:
                           engines: unix,
                           cpus: 4,
                       }
-                    - { os: macos-latest, r: "release", engines: mac, cpus: 4 }
+                    # 3 vCPUs: four workers on a 3-core runner only contend, and
+                    # the thermo tests spawn a process per call.
+                    - { os: macos-latest, r: "release", engines: mac, cpus: 3 }
                     - {
                           os: windows-latest,
                           r: "release",
@@ -216,8 +218,11 @@ jobs:
             - uses: r-lib/actions/check-r-package@v2
               # A cold demo cache makes the examples ~11 min and the suite ~21 min
               # on Windows, so the 40-minute step ceiling cut the vignette
-              # rebuild off mid-run; 50 leaves headroom for both.
-              timeout-minutes: 50
+              # rebuild off mid-run. macOS with OligoArrayAux runs ~210 more
+              # thermodynamics assertions and its test phase measured 40 min
+              # (53 min job) once and past 50 another time, so 70 is the first
+              # ceiling with margin on both.
+              timeout-minutes: 70
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'
