@@ -182,6 +182,15 @@ test_that("the pseudonym is reproducible from the salt alone", {
   expect_identical(again$pseudonym, fx$map$pseudonym)
 })
 
+test_that("an export with no trustee leaves the caller's RNG stream alone", {
+  fx <- outcomes_corpus_fixture()
+  set.seed(20261128)
+  before <- .Random.seed
+  map <- marker_export_outcomes(fx$corpus, paste0(tempfile("handover"), "/out"))
+  expect_identical(.Random.seed, before)
+  expect_length(map$pseudonym, 2L)
+})
+
 test_that("a corpus row cannot name a directory outside the scanned root", {
   fx <- outcomes_corpus_fixture()
   tampered <- fx$corpus

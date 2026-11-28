@@ -171,3 +171,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0105](0105-an-artefact-names-the-scenario-its-caller-states.md) | An artefact names the scenario its caller states | accepted |
 | [0106](0106-an-argument-never-read-is-not-an-api.md) | An argument that is never read is not an API | accepted |
 | [0107](0107-the-unread-formal-rule-is-a-checked-ledger.md) | The unread-formal rule is a checked ledger | accepted |
+| [0108](0108-a-drawn-nonce-leaves-the-callers-stream-alone.md) | A drawn nonce leaves the caller's stream where it found it | accepted |

@@ -465,3 +465,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the rule that closed `pam`, `tolerance` and two internal formals by hand is
   now `dev/check-formals.R` step `2b3b`: an unread formal fails unless the
   interface is justified in `dev/formals.yml`.
+- [ADR 0108](adr/0108-a-drawn-nonce-leaves-the-callers-stream-alone.md) —
+  the salt of `marker_export_outcomes()` advanced the caller's `.Random.seed`;
+  a draw now preserves the stream, and `dev/check-rng.R` (step `2b3c`) holds
+  every RNG use to the rule through `dev/rng.yml`.
