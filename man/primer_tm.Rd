@@ -14,7 +14,9 @@ primer_tm(
 )
 }
 \arguments{
-\item{seq}{oligo(s) 5'->3'.}
+\item{seq}{oligo(s) 5'->3'.  Only \code{A}, \code{C}, \code{G}, \code{T} and \code{I} are acceptable:
+TmCalculator silently drops every other character, so an RNA base, an
+IUPAC degeneracy or a typo would score a shorter molecule (ADR 0128).}
 
 \item{DMSO}{DMSO concentration (\%); it lowers Tm.  \code{NULL} (the default) uses
 \code{conditions$DMSO}, which is 0 for every scheme here: no design path in this

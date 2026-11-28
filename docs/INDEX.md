@@ -582,3 +582,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   said `rpa`, and its own policy could not be fetched by its own id. Both
   fallbacks now read the registry family; built-in ids and the documented
   PCR-style fallback for an unknown id are unchanged.
+
+- [ADR 0128](adr/0128-a-character-outside-the-tm-alphabet-is-refused.md) —
+  `TmCalculator` keeps only `A`/`C`/`G`/`T`/`I` and silently drops the rest, so
+  `primer_tm("ACGT1ACGTAC")` answered the Tm of `ACGTACGTAC` (22.06) and an
+  RNA base, an IUPAC degeneracy or `NA` scored a molecule nobody named (the
+  last one through an IRanges error). The boundary now refuses any character
+  outside the alphabet and names the oligo and the character; `I` and the
+  documented `NA` for an empty string are unchanged.

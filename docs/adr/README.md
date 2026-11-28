@@ -191,3 +191,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0125](0125-a-value-outside-the-allowed-set-is-refused.md) | A value outside the allowed set is refused, not mapped to one of it | accepted |
 | [0126](0126-a-target-strand-outside-the-set-is-refused.md) | A target strand outside the set is refused before the orientation is chosen | accepted |
 | [0127](0127-a-registered-scheme-is-resolved-in-the-registry.md) | A registered scheme is resolved in the registry, not a static table | accepted |
+| [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted |

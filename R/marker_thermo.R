@@ -494,7 +494,9 @@ wildcard_arms <- function(s, k, L) {
 #' (TmCalculator ships several: SantaLucia 2004 is the package default, and
 #' Breslauer / Allawi / Sugimoto / Ghosh are available for an independent
 #' thermodynamic cross-check, see [thermo_crosscheck()]).
-#' @param seq oligo(s) 5'->3'.
+#' @param seq oligo(s) 5'->3'.  Only `A`, `C`, `G`, `T` and `I` are acceptable:
+#'   TmCalculator silently drops every other character, so an RNA base, an
+#'   IUPAC degeneracy or a typo would score a shorter molecule (ADR 0128).
 #' @param DMSO DMSO concentration (%); it lowers Tm.  `NULL` (the default) uses
 #'   `conditions$DMSO`, which is 0 for every scheme here: no design path in this
 #'   package adds DMSO, including KASP.
@@ -556,6 +558,24 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
   # the caller could reach its own, clearer abort.
   if (!length(seq)) {
     return(numeric(0))
+  }
+  # TmCalculator keeps only A/C/G/T/I and drops every other character, so a
+  # typo, an RNA base or an IUPAC degeneracy scored a shorter molecule:
+  # `primer_tm("ACGT1ACGTAC")` answered 22.06, the Tm of `ACGTACGTAC`
+  # (ADR 0128).  The design and plot paths already keep an IUPAC letter away
+  # from this boundary; the boundary now says so instead of scoring another
+  # molecule.  `NA` reached IRanges as "start or end cannot contain NAs".
+  bad <- is.na(seq) | grepl("[^ACGTI]", seq)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    what <- if (is.na(seq[[i]])) {
+      "is NA"
+    } else {
+      gettextf("has `%s`", regmatches(seq[[i]], regexpr("[^ACGTI]", seq[[i]])))
+    }
+    abort_msg(gettextf(
+      "Oligo %d %s; the Tm alphabet is A, C, G, T, I.", i, what
+    ))
   }
   gr <- TmCalculator::to_genomic_ranges(seq)
   dnac <- dnac %||% formals(TmCalculator::tm_nn)$dnac_high

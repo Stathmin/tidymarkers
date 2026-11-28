@@ -11,8 +11,24 @@ test_that("a lower-case oligo has the same melting temperature", {
   expect_equal(primer_tm(tolower(upper)), tm)
   expect_equal(primer_tm("AcGtTgCaAcGtTgCaAcGt"), tm)
   expect_equal(primer_tm(c(upper, tolower(upper))), c(tm, tm))
-  # a degenerate base is read in either case
-  expect_equal(primer_tm("acgtrykm"), primer_tm("ACGTRYKM"))
+})
+
+test_that("a character outside the Tm alphabet is refused, not dropped", {
+  # TmCalculator keeps only A/C/G/T/I and drops the rest, so `ACGT1ACGTAC`
+  # answered 22.06 -- the Tm of `ACGTACGTAC`, a molecule nobody gave -- and an
+  # RNA base or an IUPAC degeneracy did the same; `NA` reached IRanges as
+  # "start or end cannot contain NAs" (ADR 0128).  Case is still irrelevant
+  # for a DNA oligo, which the test above pins.
+  expect_error(primer_tm("ACGT1ACGTAC"), "Tm alphabet")
+  expect_error(primer_tm("ACGTUACGTAC"), "`U`")
+  expect_error(primer_tm("ACGTYACGTAC"), "`Y`")
+  expect_error(primer_tm("acgtrykm"), "`R`")
+  expect_error(primer_tm("ACGTNACGTAC"), "`N`")
+  expect_error(primer_tm(NA_character_), "is NA")
+  expect_error(primer_tm(c("ACGTACGTAC", "ACGT-ACGTAC")), "Oligo 2")
+  # I is in the dependency's alphabet: it is read, and it changes the answer
+  expect_true(is.finite(primer_tm("ACGTIACGTAC")))
+  expect_false(primer_tm("ACGTIACGTAC") == primer_tm("ACGTACGTAC"))
 })
 
 test_that("fold_amplicon() folds a GC-rich target and returns dG and structure", {
