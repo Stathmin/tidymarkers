@@ -63,6 +63,9 @@
   `25001.5` давал базу 25001, а проверка согласия записи с собой сравнивала два
   усечения; закрыт ZV151, решение —
   [ADR 0110](../adr/0110-a-dossier-position-is-whole-before-it-is-compared.md).
+  Гейт приведения теперь называет и `bp` — третье написание позиции, с
+  self-test-фикстурой (ZV152,
+  [ADR 0111](../adr/0111-the-cast-gate-names-bp.md)).
   Смена 2026-11-28 (третья) закрыла остаток той же семьи в нормализаторах
   входа: позиция диагностической маски (ZV101, [ADR 0073](../adr/0073-a-diagnostic-mask-position-is-whole-in-its-spelling.md)),
   токен аллеля GT (ZV102, [ADR 0074](../adr/0074-a-gt-allele-index-is-whole-in-its-spelling.md)),

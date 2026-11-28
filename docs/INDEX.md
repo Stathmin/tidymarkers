@@ -479,3 +479,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   fractional dossier position designed at the base below it and the record's
   self-disagreement check compared two truncations. Both recorded positions are
   now judged in their recorded form before the cast.
+
+- [ADR 0111](adr/0111-the-cast-gate-names-bp.md) — the cast gate knew six
+  spellings of a position and not `bp`, the field the ZV151 dossier uses; the
+  roster now names it, with a self-test fixture so the row is exercised.

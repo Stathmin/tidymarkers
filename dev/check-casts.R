@@ -50,8 +50,10 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 # The names a position can be spelled with.  `start`/`end` are included: an
 # interval bound comes from a file or a caller's table exactly like `pos`
 # (ZV106), and the earlier exclusion hid `normalise_features()`.  A cast on an
-# internal interval is registered, not exempted.
-position_name <- c("pos", "POS", "pos_raw", "positions", "stab_at", "start", "end")
+# internal interval is registered, not exempted.  `bp` is the spelling a
+# locus dossier uses (ZV151); it is a position, never a raw length, when it is
+# cast to integer from a record.
+position_name <- c("pos", "POS", "pos_raw", "positions", "stab_at", "start", "end", "bp")
 
 # A count of base pairs or copies carries the same whole-in-its-spelling rule
 # when it gates a design (ADR 0081).
@@ -264,6 +266,7 @@ self_test <- function() {
     threshold_guarded = "function(x) { check_base_pairs(x$min_gap, \"min_gap\"); as.numeric(x$min_gap) }",
     thermophilic = "function(x) as.numeric(x$as_tm)",
     unguarded_interval = "function(x) as.integer(x$start)",
+    unguarded_bp = "function(x) as.integer(x$bp)",
     fractional = "function(x) as.integer(x$pos + 0.5)",
     guarded = "function(x) { bad_position(x$pos); as.integer(x$pos) }",
     guarded_interval = "function(x) { bad_position(x$end); as.integer(x$end) }",
@@ -284,7 +287,10 @@ self_test <- function() {
   empty <- check_casts(list(), hits)
   expected <- paste0(
     "unguarded position/threshold cast (guard it, or add to dev/casts.yml): ",
-    c("cross_guard", "fractional", "late", "threshold", "unguarded", "unguarded_interval")
+    c(
+      "cross_guard", "fractional", "late", "threshold", "unguarded",
+      "unguarded_interval", "unguarded_bp"
+    )
   )
   if (!identical(sort(empty), sort(expected))) {
     stop(sprintf(
@@ -306,6 +312,7 @@ self_test <- function() {
       list(symbol = "cross_guard", reason = "self-test"),
       list(symbol = "unguarded", reason = "self-test"),
       list(symbol = "unguarded_interval", reason = "self-test"),
+      list(symbol = "unguarded_bp", reason = "self-test"),
       list(symbol = "fractional", reason = "self-test"),
       list(symbol = "late", reason = "self-test"),
       list(symbol = "threshold", reason = "self-test")

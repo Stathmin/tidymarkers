@@ -174,3 +174,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0108](0108-a-drawn-nonce-leaves-the-callers-stream-alone.md) | A drawn nonce leaves the caller's stream where it found it | accepted |
 | [0109](0109-the-rng-roster-names-every-primitive.md) | The RNG roster names every primitive, not a sample of them | accepted |
 | [0110](0110-a-dossier-position-is-whole-before-it-is-compared.md) | A dossier position is whole before the record compares it | accepted |
+| [0111](0111-the-cast-gate-names-bp.md) | The cast gate names `bp`, a position's third spelling | accepted |
