@@ -609,6 +609,16 @@ test_that("marker_replay re-runs the design and compares the verdicts", {
   expect_false(any(out$calibrated))
 })
 
+test_that("marker_replay carries no reserved-but-unread argument (ZV140)", {
+  expect_false("tolerance" %in% names(formals(marker_replay)))
+  solved <- rejected_solve()
+  art <- marker_artefact(solved, dir = withr::local_tempdir())
+  expect_error(
+    suppressWarnings(marker_replay(art, tolerance = 1e-6)),
+    "unused argument"
+  )
+})
+
 test_that("a replay from replay.csv never opens solved.rds (ZV13.3)", {
   solved <- rejected_solve()
   dir <- withr::local_tempdir()

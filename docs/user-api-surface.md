@@ -229,7 +229,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_outcome_corpus()` | да | dir | — | `path` → `corpus` | The outcomes recorded across every artefact under a directory |
 | `marker_outcomes()` | да | artefact | — | `artefact` → `outcomes` | The outcomes recorded for an artefact |
 | `marker_record_outcome()` | да | artefact | result, target, notes | `artefact` → `outcomes` | Record what a lab got out of a designed assay |
-| `marker_replay()` | да | artefact | cache, progress, tolerance | `artefact` → `replay` | Re-run the design an artefact recorded and compare |
+| `marker_replay()` | да | artefact | cache, progress | `artefact` → `replay` | Re-run the design an artefact recorded and compare |
 | `marker_reprex()` | да | x | path, preserve | `marker` → `files` | Anonymised, self-contained reproducer for a bug report |
 | `marker_trace_from_artefact()` | да | x | — | `artefact` → `trace` | Build a trace from an artefact or a solved plan |
 | `marker_trace_migrate()` | — | x | — | `trace` → `trace` | Migrate a record to the current trace schema |

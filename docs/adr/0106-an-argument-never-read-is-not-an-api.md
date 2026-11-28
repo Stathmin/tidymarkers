@@ -39,6 +39,13 @@ which is the honest answer: the product list cannot carry a PAM verdict. A
 caller who has a PAM observation grades products with
 `specificity_verdict(hits, scheme, genome, pam = …)`, where the value is read.
 
+The same rule applies to a formal that is documented as reserved.
+`marker_replay(…, tolerance = NULL)` carried "accepted; reserved for numeric
+comparison of the markers": no line of the body read it, no caller passed it,
+and the comparison it promised (`identical_na()` over scheme and verdict) is
+exact, so a caller who set a tolerance would silently get the strict compare.
+A reserved argument is a promise with no reader; it is removed the same way.
+
 ## Rejected alternatives
 
 - **Implement PAM filtering in the product function.** The scan pairs primers
@@ -61,6 +68,9 @@ caller who has a PAM observation grades products with
   in-development version.
 - `specificity_verdict()` remains the only PAM/PFS entry point, and its tests
   are unchanged.
+- `marker_replay()` has four formals; `tolerance` is gone from the exported
+  surface and from the two API tables. A future tolerant compare needs a
+  decision about what a tolerated difference is, not a silent formal.
 
 ## Verification
 
@@ -68,4 +78,5 @@ caller who has a PAM observation grades products with
 skip 2` (log `dev/logs/test-filter-specificity-20261128-204328.log`). The new
 test asserts `pam` is not a formal and that passing it raises `unused
 argument`. `dev/check.R --quick --no-render` keeps the exported-surface check
-green against the edited CSV.
+green against the edited CSV. The replay test asserts `tolerance` is not a
+formal either.

@@ -4,13 +4,7 @@
 \alias{marker_replay}
 \title{Re-run the design an artefact recorded and compare}
 \usage{
-marker_replay(
-  artefact,
-  cache = NULL,
-  progress = FALSE,
-  tolerance = NULL,
-  solved = NULL
-)
+marker_replay(artefact, cache = NULL, progress = FALSE, solved = NULL)
 }
 \arguments{
 \item{artefact}{a \code{marker_artefact} or the directory it was written to.}
@@ -20,8 +14,6 @@ solve's \code{cache} to make replay free, \code{NULL} (the default) to force the
 design to run again - which is the only version that tests anything.}
 
 \item{progress}{show a progress bar (default: not, the replay is a check).}
-
-\item{tolerance}{accepted; reserved for numeric comparison of the markers.}
 
 \item{solved}{a \code{marker_solved} you trust (see \code{\link[=marker_solve]{marker_solve()}}).  When given,
 its plan is re-solved and compared with the recorded \code{replay.csv}, and

@@ -1053,7 +1053,6 @@ artefact_engine_match <- function(recorded, now = marker_engine_stamp()) {
 #'   solve's `cache` to make replay free, `NULL` (the default) to force the
 #'   design to run again - which is the only version that tests anything.
 #' @param progress show a progress bar (default: not, the replay is a check).
-#' @param tolerance accepted; reserved for numeric comparison of the markers.
 #' @param solved a `marker_solved` you trust (see [marker_solve()]).  When given,
 #'   its plan is re-solved and compared with the recorded `replay.csv`, and
 #'   `solved.rds` is never read.  This is the way to replay a record from an
@@ -1075,8 +1074,7 @@ artefact_engine_match <- function(recorded, now = marker_engine_stamp()) {
 #' marker_replay(art)$match
 #' @family plan
 #' @export
-marker_replay <- function(artefact, cache = NULL, progress = FALSE, tolerance = NULL,
-                          solved = NULL) {
+marker_replay <- function(artefact, cache = NULL, progress = FALSE, solved = NULL) {
   dir <- artefact_dir(artefact)
   manifest <- artefact_manifest(dir)
   recorded <- artefact_recorded_replay(dir, manifest)

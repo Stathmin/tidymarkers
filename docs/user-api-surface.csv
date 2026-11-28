@@ -141,7 +141,7 @@ marker_primers,export,export,TRUE,marker,...,marker,character,primer_set,FALSE,F
 marker_priors,export,criteria,FALSE,,outcomes,outcomes,tibble,priors,TRUE,TRUE,происхождение порогов
 marker_readout,export,criteria,TRUE,marker,,marker,readout,readout,FALSE,TRUE,модель считывания
 marker_record_outcome,export,artefact,TRUE,artefact,result;target;notes,artefact,outcomes,outcomes,FALSE,TRUE,запись исхода
-marker_replay,export,artefact,TRUE,artefact,cache;progress;tolerance,artefact,marker_replay,replay,FALSE,TRUE,повтор и сравнение
+marker_replay,export,artefact,TRUE,artefact,cache;progress,artefact,marker_replay,replay,FALSE,TRUE,повтор и сравнение
 marker_reprex,export,artefact,TRUE,x,path;preserve,marker,files,files,FALSE,TRUE,анонимный репродьюсер
 marker_risk,export,criteria,TRUE,assay,limits,marker;limits,risk,risk,FALSE,TRUE,риск-вердикт
 marker_run_context,export,design,TRUE,,genome;variants;population;haplotypes;conditions;engines;options,genome;variants;haplotypes,context,context,FALSE,FALSE,контекст запуска
