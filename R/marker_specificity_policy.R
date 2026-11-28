@@ -518,7 +518,7 @@ specificity_verdict <- function(hits, scheme = "pcr", genome = NULL, pam = NULL,
   }
   central_bad <- central_violated(products, pol)
   products$tolerated <- pcr_products_tolerated(products, pol) & !central_bad
-  products$violations <- mapply(pcr_violations,
+  products$violations <- Map(pcr_violations,
     n_mismatch = products$n_mismatch, seed_mismatch = products$seed_mismatch,
     three_prime_mismatch = products$three_prime_mismatch,
     three_prime_terminal = products$three_prime_terminal,

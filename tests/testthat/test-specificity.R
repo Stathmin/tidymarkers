@@ -855,3 +855,19 @@ test_that("specificity_policy refuses a target length it would have truncated", 
   expect_length(specificity_policy(length = 20L)$weight, 20L)
   expect_length(specificity_policy(length = "20")$weight, 20L)
 })
+
+test_that("a verdict over exactly one product keeps its violations as a list", {
+  # `mapply()` simplifies a one-row answer to a matrix, which a tibble refuses;
+  # the fix is `Map()`, and the wrapper below is the smallest table that shows it
+  one <- empty_pcr_products()[0, , drop = FALSE]
+  one[1L, ] <- list(
+    chrom = "chr1", start = 10L, end = 60L, width = 51L, n_mismatch = 0L,
+    mismatch_positions = list(integer()), f_mismatch_positions = list(integer()),
+    r_mismatch_positions = list(integer()), three_prime_mismatch = 0L,
+    seed_mismatch = 0L, three_prime_terminal = FALSE, penalty = 0,
+    f_penalty = 0, r_penalty = 0
+  )
+  v <- specificity_verdict(one, "kasp")
+  expect_equal(nrow(v$products), 1L)
+  expect_type(v$products$violations[[1L]], "character")
+})
