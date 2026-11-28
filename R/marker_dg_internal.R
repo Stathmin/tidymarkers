@@ -66,11 +66,11 @@ SANTA_LUCIA_2004 <- local({
 #'
 #' @param seq1,seq2 oligos 5'->3'; `seq2` must be the reverse complement of
 #'   `seq1`.  Both are recycled over their common length.
-#' @param na sodium concentration (M), one finite number; zero or negative
-#'   gives `NA`.
+#' @param na sodium concentration (M), one finite non-negative number; zero
+#'   gives `NA`, a negative value is refused by name.
 #' @param temp temperature (C), one finite number above absolute zero.
 #' @return a numeric vector of dG (kcal/mol, more negative = more stable).
-#'   `NA` for a non-duplex call, an ambiguous base, `na <= 0`, or a `seq2` that
+#'   `NA` for a non-duplex call, an ambiguous base, `na = 0`, or a `seq2` that
 #'   is not the reverse complement of `seq1` - never a guessed number.
 #' @examples
 #' internal_duplex_dg("GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC")
@@ -87,7 +87,7 @@ internal_duplex_dg <- function(seq1, seq2, na = 0.05, temp = 37) {
   # the OAA adapter refuses a bad salt or temperature by name; this sibling
   # handed both to the model raw (`rep_len()` kept a pair's first value, `NA`
   # and `"37"` became a number, a value below 0 K printed a dG) - ADR 0095
-  na <- check_oligo_number(na, "na")
+  na <- check_salt(na, "na")
   temp <- check_temperature(temp, "temp")
   n <- max(length(seq1), length(seq2))
   if (length(seq1) != length(seq2)) {
@@ -273,12 +273,12 @@ hairpin_candidates <- function(s, na) {
 #' mapping [oligo_dg()] applies to UNAFold's "no structure" sentinel.
 #'
 #' @param seq1 oligo(s) 5'->3'; a vector is answered element-wise.
-#' @param na sodium concentration (M), one finite number; zero or negative
-#'   gives `NA`.
+#' @param na sodium concentration (M), one finite non-negative number; zero
+#'   gives `NA`, a negative value is refused by name.
 #' @param temp temperature (C), one finite number above absolute zero.
 #' @return a numeric vector of dG (kcal/mol, more negative = a more stable
 #'   fold), one per sequence.  `0` when no stem of at least 4 bp is stable, and
-#'   `NA` for an ambiguous base or `na <= 0` - never a guessed number.
+#'   `NA` for an ambiguous base or `na = 0` - never a guessed number.
 #' @examples
 #' internal_hairpin_dg(c("GGGGGAAAACCCCC", "ACGTACGTACGT"))
 #' @seealso [oligo_dg()], [internal_duplex_dg()], [hairpin_dg_thermo()],
@@ -286,7 +286,7 @@ hairpin_candidates <- function(s, na) {
 #' @family thermodynamics
 #' @export
 internal_hairpin_dg <- function(seq1, na = 0.05, temp = 37) {
-  na <- check_oligo_number(na, "na")
+  na <- check_salt(na, "na")
   temp <- check_temperature(temp, "temp")
   seq1 <- as.character(seq1)
   n <- length(seq1)

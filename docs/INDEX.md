@@ -431,3 +431,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   engines refuse a Celsius temperature at or below absolute zero by name; a
   negative temperature flipped the sign of `dH - T*dS` and read as a very
   stable duplex.
+- [ADR 0099](adr/0099-a-salt-concentration-is-not-negative.md) — a negative
+  `na` is refused by name in both dG engines (UNAFold printed `-2147480`
+  kcal/mol), and `na = 0` returns `NA` everywhere instead of `+1.96` from one
+  engine.

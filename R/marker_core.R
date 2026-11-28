@@ -559,6 +559,17 @@ check_temperature <- function(x, arg = "temp") {
   x
 }
 
+# Salt is a concentration: a negative value is not a weaker buffer but an
+# impossible one, and UNAFold prints an integer sentinel for it (ADR 0099).
+# Zero keeps the model's documented "no salt, no answer" (`NA`) in all engines.
+check_salt <- function(x, arg = "na") {
+  x <- check_oligo_number(x, arg)
+  if (x < 0) {
+    abort_msg("`{arg}` must be non-negative (M).")
+  }
+  x
+}
+
 #' OligoArrayAux duplex / hairpin free energy
 #'
 #' The DNA engine DECIPHER already uses: `hybrid-min` (duplex of two strands) or
@@ -571,7 +582,9 @@ check_temperature <- function(x, arg = "temp") {
 #'
 #' @param seq1,seq2 oligos 5'->3'; with `seq2 = NULL` the hairpin (folding) dG of
 #'   `seq1` alone is returned.
-#' @param na sodium concentration (M).
+#' @param na sodium concentration (M), one finite non-negative number; zero
+#'   returns `NA_real_` (no salt is not a model call), a negative value is
+#'   refused by name.
 #' @param temp temperature (C), above absolute zero.
 #' @return a single numeric dG in kcal/mol, or `NA_real_` when OligoArrayAux is
 #'   unavailable or the run fails.  "No foldable structure" is `0` (no
@@ -588,8 +601,11 @@ check_temperature <- function(x, arg = "temp") {
 oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
   seq1 <- check_oligo_seq(seq1, "seq1")
   if (!is.null(seq2)) seq2 <- check_oligo_seq(seq2, "seq2")
-  na <- check_oligo_number(na, "na")
+  na <- check_salt(na, "na")
   temp <- check_temperature(temp, "temp")
+  if (na == 0) {
+    return(NA_real_)
+  }
   bin <- if (is.null(seq2)) "hybrid-ss-min" else "hybrid-min"
   paths <- oligoarrayaux_paths()
   nm <- if (.Platform$OS.type == "windows") paste0(bin, ".exe") else bin

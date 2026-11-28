@@ -140,6 +140,20 @@ test_that("both dG engines refuse a temperature at or below absolute zero", {
   expect_equal(internal_duplex_dg(s, r, temp = 37), at_37)
 })
 
+test_that("a negative salt concentration is refused before either engine runs", {
+  s <- "GAAGGTGACCAAGTTCATGCT"
+  r <- dg_panel_rc(s)
+  hp <- "GGGGGAAAACCCCC"
+  for (bad in c(-1, -1e-9)) {
+    expect_error(internal_duplex_dg(s, r, na = bad), "non-negative", info = bad)
+    expect_error(internal_hairpin_dg(hp, na = bad), "non-negative", info = bad)
+    expect_error(oligo_dg(s, r, na = bad), "non-negative", info = bad)
+  }
+  # zero salt is the documented "no model" answer in every engine, never a
+  # UNAFold positive number
+  expect_true(is.na(oligo_dg(s, r, na = 0)))
+})
+
 test_that("internal_duplex_dg answers NA instead of guessing", {
   s <- "GAAGGTGACCAAGTTCATGCT"
   r <- dg_panel_rc(s)

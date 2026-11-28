@@ -162,3 +162,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0096](0096-an-impossible-read-count-carries-no-confidence.md) | A read count that cannot be true carries no confidence | accepted |
 | [0097](0097-a-recombination-rate-is-one-number-before-it-ranks.md) | A recombination rate is one number before it ranks | accepted |
 | [0098](0098-a-temperature-is-above-absolute-zero.md) | A temperature is above absolute zero before either dG engine runs | accepted |
+| [0099](0099-a-salt-concentration-is-not-negative.md) | A salt concentration is non-negative before either dG engine runs | accepted |
