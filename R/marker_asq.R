@@ -67,21 +67,10 @@ ASQ_COM_TM_LIMITS <- c(62, 68) # C
 asq_limits <- function(amplicon = ASQ_AMPLICON, as_tm = ASQ_AS_TM_LIMITS,
                        com_tm = ASQ_COM_TM_LIMITS) {
   out <- KASP_LIMITS
-  given <- list(amplicon = amplicon, as_tm = as_tm, com_tm = com_tm)
-  for (nm in names(given)) {
-    # A limit is read as `[1]`/`[2]` downstream, so one number or three used to
-    # leave an `NA` bound (or a recycled one) that silently dropped every
-    # candidate instead of naming the argument (ADR 0102).
-    value <- check_window(given[[nm]], nm)
-    if (length(value) != 2L) {
-      abort_msg("`{nm}` must be a two-number window; got [{paste(format(value), collapse = ', ')}].")
-    }
-    out[[nm]] <- value
-  }
-  if (any(out$amplicon <= 0)) {
-    abort_msg("`amplicon` must be a positive window in bp; got [{paste(format(out$amplicon), collapse = ', ')}].")
-  }
-  out
+  out$amplicon <- amplicon
+  out$as_tm <- as_tm
+  out$com_tm <- com_tm
+  check_limit_values(out)
 }
 
 #' Design an ASQ / PACE marker (variant at the penultimate 3' base)

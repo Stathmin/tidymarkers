@@ -351,6 +351,23 @@ test_that("the criterion constructor refuses a table missing a documented column
   expect_error(tidymarkers:::new_marker_criteria(spec[, c("id", "label")]), "missing column")
 })
 
+test_that("a limits list is judged by field shape, not only finiteness", {
+  full <- KASP_LIMITS
+  full$as_tm <- 60
+  expect_error(as_limits(full), "two-number window")
+  expect_error(as_limits(KASP_LIMITS[c("as_tm", "com_tm")]), "is missing")
+  reversed <- KASP_LIMITS
+  reversed$amplicon <- c(100, 50)
+  expect_error(as_limits(reversed), "increasing")
+  percent <- KASP_LIMITS
+  percent$gc <- c(40, 60)
+  expect_error(as_limits(percent), "increasing fractions")
+  empty <- KASP_LIMITS
+  empty$amplicon <- c(0, 100)
+  expect_error(as_limits(empty), "positive window")
+  expect_identical(as_limits(KASP_LIMITS), KASP_LIMITS)
+})
+
 test_that("a criteria table carries the limits it rendered and feeds them back", {
   crit <- marker_criteria()
   expect_s3_class(crit, "criteria")

@@ -63,3 +63,27 @@ threshold set.  Legal limits and the ASQ defaults are bit-for-bit unchanged.
 reversed window, `NA`, three numbers, a non-positive amplicon and a string, and
 keeps `c(60, 62)` unchanged; the file is 83 pass / 0 fail.
 `dev/check.R --quick --no-render` is the narrow gate.
+
+## Amendment 2026-11-28 — the shared limits predicate judges the same shape
+
+`as_limits()` is the exported way a user hands `marker_design_checks()` a
+limits list, and its internal predicate `check_limit_values()` judged only the
+names and finiteness.  The same defect therefore remained on that path:
+`as_limits(list(as_tm = 60))` returned a one-number slot (the missing fields
+were not noticed either), `list(amplicon = c(100, 50))` a reversed window,
+`gc = c(40, 60)` a percent window read as a fraction, `amplicon = c(0, 100)`
+an empty-bp window, and a partial list was accepted even though every consumer
+reads every name.
+
+Decision: `check_limit_values()` applies the same rule as `asq_limits()`.
+(1) Every `KASP_LIMITS` name must be present, because the gates read all of
+them.  (2) `amplicon`, `as_tm`, `com_tm` and `gc` are exactly two increasing
+finite numbers; `gc` is judged against the fraction interval `[0, 1]`.
+(3) `amplicon` is positive.  `asq_limits()` now builds its list and delegates
+to this predicate, so the ASQ constructor and the generic `as_limits()` path
+cannot drift apart.
+
+Verification: `test-criteria.R` refuses a scalar, a reversed window, a percent
+GC, an empty amplicon and a partial list, and `as_limits(KASP_LIMITS)` stays
+identical; `test-asq.R` keeps 83 pass.  `dev/test.R '^(criteria|asq)$'` is
+397 pass / 0 fail.

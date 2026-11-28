@@ -9,10 +9,10 @@
 test_that("asq_limits() judges each window before returning it", {
   expect_error(asq_limits(amplicon = 150), "two-number window")
   expect_error(asq_limits(amplicon = c(200, 100)), "one or two increasing numbers")
-  expect_error(asq_limits(as_tm = c(62, NA)), "one or two increasing numbers")
+  expect_error(asq_limits(as_tm = c(62, NA)), "finite")
   expect_error(asq_limits(com_tm = c(60, 62, 64)), "one or two increasing numbers")
   expect_error(asq_limits(amplicon = c(0, 200)), "positive window")
-  expect_error(asq_limits(as_tm = "62-64"), "one or two increasing numbers")
+  expect_error(asq_limits(as_tm = "62-64"), "finite")
   expect_identical(asq_limits(as_tm = c(60, 62))$as_tm, c(60, 62))
 })
 

@@ -357,12 +357,33 @@ check_limit_values <- function(lim) {
       paste(unknown, collapse = ", "), paste(names(KASP_LIMITS), collapse = ", ")
     ))
   }
-  bad <- vapply(lim, function(v) !length(v) || any(!is.finite(v)), logical(1))
+  bad <- vapply(lim, function(v) !is.numeric(v) || !length(v) || any(!is.finite(v)), logical(1))
   if (any(bad)) {
     abort_msg(gettextf(
       "Limit(s) %s must be finite numbers.",
       paste(names(lim)[bad], collapse = ", ")
     ))
+  }
+  missing <- setdiff(names(KASP_LIMITS), names(lim))
+  if (length(missing)) {
+    abort_msg(gettextf(
+      "Every limit is read, but %s is missing.",
+      paste(missing, collapse = ", ")
+    ))
+  }
+  # Four limits are read as `[1]`/`[2]` by the checks.  One number left an
+  # `NA` bound and `between()` dropped every candidate without a word, while a
+  # three-number slot silently ignored the third (ADR 0102, ZV134).
+  windows <- list(amplicon = NULL, as_tm = NULL, com_tm = NULL, gc = c(0, 1))
+  for (nm in names(windows)) {
+    value <- check_window(lim[[nm]], nm, unit = windows[[nm]])
+    if (length(value) != 2L) {
+      abort_msg("`{nm}` must be a two-number window; got [{paste(format(value), collapse = ', ')}].")
+    }
+    lim[[nm]] <- value
+  }
+  if (any(lim$amplicon <= 0)) {
+    abort_msg("`amplicon` must be a positive window in bp; got [{paste(format(lim$amplicon), collapse = ', ')}].")
   }
   lim
 }
