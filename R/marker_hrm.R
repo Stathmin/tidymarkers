@@ -321,6 +321,10 @@ design_hrm_marker <- function(genome, snp, flank = 150L,
                               min_product = KASP_LIMITS$amplicon[1L],
                               max_product = KASP_LIMITS$amplicon[2L], lengths = 18:25,
                               tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
+  # the same windows reach primer_candidates() directly; judge them before the
+  # template (ADR 0088, ZV118)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   ref <- toupper(as.character(snp$ref)[1L])
   alt <- toupper(as.character(snp$alt)[1L])
   if (nchar(ref) == 1L && nchar(alt) == 1L && ref %in% c("A", "T") && alt %in% c("A", "T")) {

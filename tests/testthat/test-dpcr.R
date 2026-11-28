@@ -198,3 +198,9 @@ test_that("Z0.2: the dPCR primer Tm window is pinned as a calibration debt", {
   expect_true(any(grepl("ZW3.4", src, fixed = TRUE)))
   expect_true(any(grepl("16.86", src, fixed = TRUE)))
 })
+
+test_that("design_dpcr_marker judges its pair and probe windows before the template", {
+  expect_error(design_dpcr_marker(NULL, NULL, tm_range = c(50, 44)), "`tm_range`.*increasing")
+  expect_error(design_dpcr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_dpcr_marker(NULL, NULL, probe_gc = c(0.6, 0.4)), "`probe_gc`.*increasing")
+})

@@ -542,6 +542,10 @@ design_rpa_marker <- function(genome, snp, flank = 200L,
                               gc_range = RPA_GC,
                               tm_range = RPA_NO_TM,
                               BPPARAM = NULL, engines = NULL) {
+  # RPA_NO_TM is itself a valid open window (c(0, 200)); any other malformed
+  # window is refused by name before the template (ADR 0088, ZV118)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {

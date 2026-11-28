@@ -145,3 +145,8 @@ test_that("plot_hrm_amplicon draws the marker and rejects other objects", {
   expect_s3_class(plot_hrm_amplicon(m), "ggplot")
   expect_error(plot_hrm_amplicon(list()))
 })
+
+test_that("design_hrm_marker judges its Tm and GC windows before the template", {
+  expect_error(design_hrm_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_hrm_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+})

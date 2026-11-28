@@ -154,3 +154,9 @@ test_that("design_rpa_marker refuses a primer length it would have truncated", {
     expect_error(design_rpa_marker(genome, snp, primer_len = bad), "positive whole numbers of nucleotides")
   }
 })
+
+test_that("design_rpa_marker judges its windows, with RPA_NO_TM still open", {
+  expect_error(design_rpa_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_rpa_marker(NULL, NULL, tm_range = c(50, 40)), "`tm_range`.*increasing")
+  expect_equal(check_window(RPA_NO_TM, "tm_range"), RPA_NO_TM)
+})

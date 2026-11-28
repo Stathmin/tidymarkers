@@ -170,6 +170,11 @@ design_taqman_marker <- function(genome, snp, flank = 150L,
                                  probe_modification = c("none", "mgb", "lna"),
                                  gc_range = KASP_LIMITS$gc, min_centrality = 0.5,
                                  engines = NULL, ...) {
+  # a primer/probe window is a promise about the candidates; judge each one
+  # under its own name before the template (ADR 0088, ZV118)
+  primer_tm <- check_window(primer_tm, "primer_tm")
+  probe_tm <- check_window(probe_tm, "probe_tm")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
