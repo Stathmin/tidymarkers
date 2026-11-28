@@ -2,10 +2,13 @@
 #  RNG ledger.
 #
 #  ADR 0108: a draw in package code is declared.  A top-level function in R/
-#  that calls `sample()`, `runif()`, `rnorm()` and friends must draw under
+#  that calls any primitive documented under `?Random` -- `sample()`,
+#  `runif()`, `rgamma()`, `rWishart()` and the rest -- must draw under
 #  `withr::with_seed()` (the seed is named) or `withr::with_preserve_seed()`
 #  (the caller's stream is restored), or be registered here with a reason.
-#  `set.seed()` alone is not a wrapper: it resets the stream the rule protects.
+#  `set.seed()` and `RNGkind()` alone are not wrappers: they reset the stream
+#  the rule protects.  ADR 0109 made the gate name every primitive and the
+#  seed reset; a primitive R core adds later needs a roster row in the gate.
 #
 #  Register only a draw that must stay outside a wrapper.  A draw that only
 #  needed a seed is wrapped, not registered (ZV147).

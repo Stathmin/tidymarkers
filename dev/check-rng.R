@@ -11,8 +11,13 @@
 #  A top-level function in R/ that calls an RNG primitive must draw under a
 #  wrapper that names the seed (`withr::with_seed()`) or restores the caller's
 #  stream (`withr::with_preserve_seed()`), or be registered in `dev/rng.yml`
-#  with a reason.  `set.seed()` alone is not a wrapper: it resets the caller's
-#  stream just as surely as a bare draw advances it.
+#  with a reason.  `set.seed()` and `RNGkind()` alone are not wrappers: they
+#  reset the caller's stream just as surely as a bare draw advances it.
+#
+#  The roster names every primitive documented under `?Random`, plus the two
+#  seed setters.  It is a declared list, not a grep of the namespace: stats
+#  exports `relevel()` and `residuals()`, so `^r` is not a test for randomness.
+#  A primitive R core adds later needs a roster row here (ADR 0109).
 #
 #  Fails when:
 #    - an undeclared draw has no ledger entry          (new bare draw)
@@ -38,7 +43,13 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 rng_primitive <- c(
-  "sample", "sample.int", "runif", "rnorm", "rbinom", "rmultinom", "rpois", "rexp"
+  "sample", "sample.int", "set.seed", "RNGkind",
+  paste0("r", c(
+    "beta", "binom", "cauchy", "chisq", "exp", "f", "gamma", "geom",
+    "hyper", "lnorm", "logis", "multinom", "nbinom", "norm", "pois",
+    "signrank", "smirnov", "t", "unif", "weibull", "wilcox"
+  )),
+  "r2dtable", "rWishart", "rfree1way"
 )
 rng_wrapper <- c("with_seed", "with_preserve_seed")
 
@@ -161,8 +172,11 @@ self_test <- function() {
   texts <- c(
     bare = "function() sample(1:10, 1L)",
     namespaced_bare = "function() base::runif(1L)",
+    namespaced_gamma = "function() stats::rgamma(1L, 1)",
+    bare_set_seed = "function() set.seed(1L)",
     seeded = "function() withr::with_seed(1L, sample(1:10, 1L))",
     preserved = "function() withr::with_preserve_seed({set.seed(NULL); runif(1L)})",
+    wrapped_seed = "function() withr::with_preserve_seed(set.seed(1L))",
     reset = "function() {set.seed(1L); rnorm(1L)}"
   )
   units <- list()
@@ -170,9 +184,21 @@ self_test <- function() {
     units[[name]] <- parse(text = texts[[name]])[[1L]]
   }
   keys <- scan_keys(units)
-  expected <- c("bare|sample", "namespaced_bare|runif", "reset|rnorm")
+  expected <- sort(c(
+    "bare|sample", "namespaced_bare|runif", "namespaced_gamma|rgamma",
+    "bare_set_seed|set.seed", "reset|rnorm", "reset|set.seed"
+  ))
   if (!identical(keys, expected)) {
     stop("self-test: the scanner did not report the bare draws")
+  }
+  # Every roster name must match a parsed call: a typo, or a name the walker
+  # cannot see, fails here instead of passing silently.
+  for (primitive in rng_primitive) {
+    probe <- parse(text = paste0("function() ", primitive, "()"))[[1L]]
+    seen <- scan_keys(list(probe = probe))
+    if (!identical(seen, paste0("probe|", primitive))) {
+      stop("self-test: roster primitive not scanned: ", primitive)
+    }
   }
   empty <- check_rng(list(), keys)
   if (length(empty) != length(keys)) {
