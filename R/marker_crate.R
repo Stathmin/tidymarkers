@@ -30,6 +30,10 @@
 #' @param variants optional candidate variants keyed by `locus` (`locus`,
 #'   `chrom`, `pos`, `ref`, `alt`; optional `maf`, `ld_r2`, `population`).  The
 #'   GWAS lead is always a candidate even when the table omits it.
+#' @param coordinates optional named numeric vector or table with `chrom`,
+#'   `offset` and optional `source_chrom`, giving the real coordinate of local
+#'   base 1 in a locus-slice genome.  Design positions are shifted by the
+#'   offset; the selection and the crate record keep the real GWAS coordinates.
 #' @param haplotypes optional phased haplotypes (see [marker_design_panel()]);
 #'   they are the dosage source for LD and the population model for MAF.
 #' @param chemistries a `KASP_TECH_PRESETS` name or a scheme id vector; the
@@ -58,8 +62,9 @@
 #' @family plan
 #' @export
 marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
-                               haplotypes = NULL, chemistries = "kasp",
-                               index = NULL, maf_min = NULL, ld_min = NULL,
+                               coordinates = NULL, haplotypes = NULL,
+                               chemistries = "kasp", index = NULL,
+                               maf_min = NULL, ld_min = NULL,
                                dir = tempfile("marker-crate"), created = NULL,
                                ...) {
   if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
@@ -79,9 +84,15 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
   build <- unique(gwas_tbl$genome_build)
   haplotypes <- panel_haplotypes(haplotypes)
   candidates <- crate_candidates(variants_in, gwas_tbl, haplotypes, maf_min, ld_min)
+  offsets <- crate_coordinates(coordinates, gwas_tbl)
 
   selected <- candidates$selected
   selection <- candidates$table
+  design_variants <- candidates$variants
+  if (!is.null(offsets)) {
+    selected <- crate_shift(selected, offsets, arg = "target")
+    design_variants <- crate_shift(design_variants, offsets, arg = "candidate")
+  }
 
   artefact_dir <- fs::path(dir, "artefact")
   fs::dir_create(artefact_dir)
@@ -92,7 +103,7 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
   schemes <- crate_chemistries(chemistries)
   panel <- marker_design_panel(
     genome,
-    variants = candidates$variants,
+    variants = design_variants,
     haplotypes = haplotypes,
     chemistries = schemes,
     targets = selected,
@@ -121,7 +132,8 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
   record <- crate_record(
     artefact_dir, artefact, gwas_in, gwas_tbl, dossier_in, dossier_tbl,
     selection, selected, panel, specificity, build, index, maf_min, ld_min,
-    created
+    created, offsets,
+    haplotypes_supplied = !is.null(haplotypes)
   )
   writeLines(
     jsonlite::toJSON(
@@ -210,6 +222,9 @@ crate_gwas <- function(gwas) {
     genome_build = as.character(gwas$genome_build),
     gwas_run = as.character(gwas$gwas_run)
   )
+  if ("source_chrom" %in% names(gwas)) {
+    out$source_chrom <- as.character(gwas$source_chrom)
+  }
   for (nm in c("p", "beta", "se", "maf")) {
     if (nm %in% names(gwas)) {
       out[[nm]] <- suppressWarnings(as.numeric(gwas[[nm]]))
@@ -666,6 +681,70 @@ crate_check_index <- function(index, build) {
   invisible(index)
 }
 
+#' Admit a locus-slice coordinate map
+#' @keywords internal
+#' @noRd
+crate_coordinates <- function(coordinates, gwas) {
+  if (is.null(coordinates)) {
+    return(NULL)
+  }
+  if (is.data.frame(coordinates)) {
+    need_cols(coordinates, c("chrom", "offset"), arg = "coordinates")
+    out <- tibble::tibble(
+      chrom = as.character(coordinates$chrom),
+      offset = suppressWarnings(as.integer(coordinates$offset))
+    )
+    if ("source_chrom" %in% names(coordinates)) {
+      out$source_chrom <- as.character(coordinates$source_chrom)
+    }
+  } else {
+    if (!is.numeric(coordinates) || is.null(names(coordinates))) {
+      abort_msg("`coordinates` must be a named numeric vector or a `chrom`/`offset` table.")
+    }
+    out <- tibble::tibble(
+      chrom = names(coordinates),
+      offset = suppressWarnings(as.integer(coordinates))
+    )
+  }
+  if (anyNA(out$chrom) || any(!nzchar(out$chrom)) || anyNA(out$offset) || any(out$offset < 1L)) {
+    abort_msg("`coordinates` needs a non-empty `chrom` and a positive integer `offset`.")
+  }
+  if (anyDuplicated(out$chrom)) {
+    abort_msg("`coordinates` repeats a chromosome.")
+  }
+  missing <- setdiff(unique(gwas$chrom), out$chrom)
+  if (length(missing)) {
+    abort_msg(gettextf(
+      "`coordinates` has no offset for chromosome(s): %s.", paste(missing, collapse = ", ")
+    ))
+  }
+  unknown <- setdiff(out$chrom, unique(gwas$chrom))
+  if (length(unknown)) {
+    abort_msg(gettextf(
+      "`coordinates` names chromosome(s) absent from the GWAS table: %s.",
+      paste(unknown, collapse = ", ")
+    ))
+  }
+  out
+}
+
+#' Shift real GWAS coordinates into a locus-slice genome
+#' @keywords internal
+#' @noRd
+crate_shift <- function(x, offsets, arg) {
+  at <- match(x$chrom, offsets$chrom)
+  local <- x$pos - offsets$offset[at]
+  if (anyNA(local) || any(local < 1L)) {
+    i <- which(is.na(local) | local < 1L)[[1L]]
+    abort_msg(gettextf(
+      "The %s at %s:%s falls outside the coordinate map.", arg, x$chrom[[i]], x$pos[[i]]
+    ))
+  }
+  x$source_pos <- x$pos
+  x$pos <- as.integer(local)
+  x
+}
+
 #' Hashed provenance records for the plan and the crate
 #' @keywords internal
 #' @noRd
@@ -699,7 +778,8 @@ crate_provenance <- function(gwas_in, gwas, dossier_in, dossier, candidates) {
 #' @noRd
 crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
                          dossier, selection, selected, panel, specificity,
-                         build, index, maf_min, ld_min, created) {
+                         build, index, maf_min, ld_min, created, offsets = NULL,
+                         haplotypes_supplied = FALSE) {
   sidecars <- c(
     "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv", "artefact.json"
   )
@@ -720,6 +800,19 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       panel = "tidymarkers/contract@1"
     ),
     created = created,
+    coordinates = if (is.null(offsets)) {
+      NULL
+    } else {
+      list(
+        mode = "slice_local",
+        offsets = as.list(stats::setNames(offsets$offset, offsets$chrom)),
+        source_chrom = if ("source_chrom" %in% names(offsets)) {
+          as.list(stats::setNames(offsets$source_chrom, offsets$chrom))
+        } else {
+          NULL
+        }
+      )
+    },
     gwas = list(
       runs = I(unique(gwas$gwas_run)), population = I(unique(gwas$population)),
       genome_build = build, rows = nrow(gwas), path = gwas_in$path,
@@ -735,7 +828,8 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
     selection = list(
       maf_min = maf_min, ld_min = ld_min,
       candidates = selected_rows,
-      selected = I(as.character(selected$label))
+      selected = I(as.character(selected$label)),
+      haplotypes = if (haplotypes_supplied) "supplied" else "not_supplied"
     ),
     panel = list(
       artefact_id = artefact$id,
@@ -755,6 +849,7 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       max_hits = if (nrow(specificity)) max(specificity$hits) else 0L,
       builds = I(unique(specificity$build)),
       engine = I(unique(specificity$engine)),
+      scope = if (is.null(offsets)) "genome" else "locus_slices",
       index = if (is.list(index) && !is.object(index)) {
         I(unname(vapply(index, function(x) x$strategy %||% NA_character_, character(1))))
       } else {
@@ -766,11 +861,20 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       "one selected marker per locus",
       "specificity hit counts are advisory; no threshold is applied",
       "a bound on an unmeasured MAF or LD aborts rather than passing",
-      "the one-pot grouping is not a validated wet-lab mix"
+      "the one-pot grouping is not a validated wet-lab mix",
+      if (!haplotypes_supplied) {
+        "haplotypes are not supplied; the LD tag carries the local context"
+      },
+      if (!is.null(offsets)) {
+        "design coordinates are local to the supplied genome slices; real positions are in gwas-loci.csv"
+      }
     ))
   )
   record$id <- hash_object(jsonlite::toJSON(
-    record[c("schema", "contract", "created", "gwas", "dossier", "selection", "panel", "specificity")],
+    record[c(
+      "schema", "contract", "created", "coordinates", "gwas", "dossier",
+      "selection", "panel", "specificity"
+    )],
     auto_unbox = TRUE, null = "null", digits = NA
   ))
   record

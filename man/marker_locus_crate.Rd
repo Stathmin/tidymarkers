@@ -9,6 +9,7 @@ marker_locus_crate(
   dossier,
   genome,
   variants = NULL,
+  coordinates = NULL,
   haplotypes = NULL,
   chemistries = "kasp",
   index = NULL,
@@ -34,6 +35,11 @@ optional \code{pathway}, \code{citation}, \code{doi}.}
 \item{variants}{optional candidate variants keyed by \code{locus} (\code{locus},
 \code{chrom}, \code{pos}, \code{ref}, \code{alt}; optional \code{maf}, \code{ld_r2}, \code{population}).  The
 GWAS lead is always a candidate even when the table omits it.}
+
+\item{coordinates}{optional named numeric vector or table with \code{chrom},
+\code{offset} and optional \code{source_chrom}, giving the real coordinate of local
+base 1 in a locus-slice genome.  Design positions are shifted by the
+offset; the selection and the crate record keep the real GWAS coordinates.}
 
 \item{haplotypes}{optional phased haplotypes (see \code{\link[=marker_design_panel]{marker_design_panel()}});
 they are the dosage source for LD and the population model for MAF.}
