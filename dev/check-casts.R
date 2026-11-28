@@ -56,7 +56,10 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 position_name <- c(
   "pos", "POS", "pos_raw", "positions", "stab_at", "start", "end",
   # the dossier reads `bp`, and keeps the raw value next to its cast (ZV151)
-  "bp", "bp_raw", "abd_raw"
+  "bp", "bp_raw", "abd_raw",
+  # a restriction enzyme's `cut` is the top-strand offset of the cut from the
+  # site's first base, read from a caller's table (ADR 0120)
+  "cut"
 )
 
 # A count of base pairs or copies carries the same whole-in-its-spelling rule

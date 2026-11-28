@@ -35,6 +35,25 @@ test_that("caps_fragments names a non-character `site` column instead of reading
   )
 })
 
+test_that("a fractional enzyme cut is refused, not truncated to the whole offset", {
+  seq <- "GAATTCTTAAGGAATTC"
+  one <- tibble::tibble(enzyme = "EcoRI", site = "GAATTC", cut = 1L)
+  two <- one
+  two$cut <- 2L
+  # the offset decides the bands: `as.integer(1.5)` would be `1`, so the
+  # fractional table would digest byte-identically to `one` (ADR 0120)
+  expect_false(identical(
+    caps_fragments(seq, one)$fragments[[1L]],
+    caps_fragments(seq, two)$fragments[[1L]]
+  ))
+  frac <- one
+  frac$cut <- 1.5
+  expect_error(caps_fragments(seq, frac), "enzymes\\$cut.*whole")
+  absent <- one
+  absent$cut <- NA_real_
+  expect_error(caps_fragments(seq, absent), "enzymes\\$cut.*whole")
+})
+
 test_that("find_caps_enzymes flags the enzyme the variant turns on or off", {
   withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 400L, TRUE), collapse = ""))
   substr(w, 200L, 205L) <- "GAATTC" # a unique EcoRI site at 200

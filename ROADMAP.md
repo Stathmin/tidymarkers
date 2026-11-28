@@ -8301,3 +8301,26 @@ in \dontrun{}». Сборка крейта обёрнута в `\dontrun{}`, к�
 исполняемыми. Проверка: `Rscript dev/check-examples-noengine.R` — all 212
 examples run without OligoArrayAux; `man/marker_locus_crate.Rd` перегенерирован
 обычным `roxygenise()`.
+
+## ZV165. Смещение реза фермента цело в своём написании
+
+`caps_fragments()`, `caps_operative_enzymes()` и `find_dcaps_enzymes()` читали
+`enzymes$cut` через `as.integer()` без проверки написания. `cut` — смещение
+верхней цепи от первого основания сайта, то есть позиция того же рода, что
+`pos`/`start`/`end`, и приходит она из аргумента `enzymes =` (экспортирован у
+`caps_fragments()`, `find_caps_enzymes()`, `find_dcaps_enzymes()`,
+`design_caps_marker()`). Замер: `cut = 1.5` давал **тот же** гидролиз, что
+`cut = 1`; в ключе изошизомеров дробный фермент складывался с целым и исчезал
+из таблицы, а `caps_site_label()` печатал `G^AATTC` для реза 1.5.
+- правка: `caps_enzyme_table()` (`R/marker_caps.R`) судит `site` и `cut` (целое,
+  не отрицательное, не `NA`) и возвращает таблицу с целым `cut`; её зовут
+  `caps_operative_enzymes()`, `caps_fragments()` и `find_dcaps_enzymes()`;
+  `cut` добавлен в `position_name` (`dev/check-casts.R`) с записью
+  `caps_site_label` в `dev/casts.yml`. Решение — ADR 0120.
+- проверка: `test-caps.R`, «a fractional enzyme cut is refused, not truncated to
+  the whole offset» (реза 1 и 2 дают разные полосы; `1.5` и `NA` отвергнуты);
+  `Rscript dev/test.R caps` — 191 pass / 0 fail; `dev/check-casts.R` — 57
+  кастов, self-test passed.
+- блокер: нет.
+- следствие: дробное/отсутствующее смещение останавливает гидролиз с именем
+  колонки, а не сдвигает границы молча; путь каталога не изменился.

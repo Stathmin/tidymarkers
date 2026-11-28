@@ -61,3 +61,5 @@ entries:
     reason: "the enclosing `has_palindrome()` checks all three counts before the nested scan (ADR 0052, 0063)."
   - symbol: as_variant_row
     reason: "`id`, `chrom` and `pos` are judged before the filter (the chromosome as one name, ADR 0113), and the matched row's raw `pos` is judged again before the cast; a fractional row can only ever reach that abort, never a returned position (ADR 0018, 0082)."
+  - symbol: caps_site_label
+    reason: "`site$cut` is a row of a table `caps_enzyme_table()` judged before the marker is built (ADR 0120); the cast only renders the recognition site's `^`."

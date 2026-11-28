@@ -156,6 +156,43 @@ restriction_enzymes <- function() {
 # `restriction_enzymes()` itself, so a caller-supplied table reaches the scans
 # folded the same way.
 
+#' Judge an enzyme table's `site` and `cut` before a digest reads them
+#'
+#' `cut` is the offset of the top-strand cut from the site's first base, read
+#' from a caller's table exactly like a position. `as.integer(5.5)` is `5`, so a
+#' fractional cut silently moves every cut boundary and a fractional enzyme
+#' becomes byte-identical to the whole one (ADR 0120).  A list-column `site`
+#' reaches `matchPattern()` as its width and gives 0 hits for every site, which
+#' reads as "no sites" rather than as a bad table.
+#' @param enzymes enzyme table (see [restriction_enzymes()]).
+#' @return the same table with `cut` as integer.
+#' @keywords internal
+#' @noRd
+caps_enzyme_table <- function(enzymes) {
+  if (!is.character(enzymes$site)) {
+    abort_msg(
+      "`enzymes$site` must be a character vector of IUPAC recognition sites.",
+      x = "It is {.cls {class(enzymes$site)}}."
+    )
+  }
+  if (is.null(enzymes$cut)) {
+    abort_msg("`enzymes` must carry a `cut` column: the top-strand offset from the site's 5' end.")
+  }
+  bad <- bad_position(enzymes$cut, min = 0L)
+  if (any(bad)) {
+    row <- which(bad)[[1L]]
+    abort_msg(
+      "`enzymes$cut` must be one whole, non-negative offset per enzyme.",
+      x = sprintf(
+        "%s has cut = %s.", enzymes$enzyme[[row]],
+        as.character(enzymes$cut[[row]])
+      )
+    )
+  }
+  enzymes$cut <- as.integer(enzymes$cut)
+  enzymes
+}
+
 #' One operative row per distinct recognition sequence (and cut)
 #'
 #' The kept row is the one the digest is computed from; `isoforms` names the other
@@ -168,7 +205,10 @@ restriction_enzymes <- function() {
 #' @keywords internal
 #' @noRd
 caps_operative_enzymes <- function(enzymes) {
-  key <- paste(enzymes$site, as.integer(enzymes$cut))
+  # a fractional `cut` would fold its enzyme into the whole-offset row and lose
+  # the separate digest it names (ADR 0120)
+  enzymes <- caps_enzyme_table(enzymes)
+  key <- paste(enzymes$site, enzymes$cut)
   # the keeper is the group's first row (REBASE order).  It is not chosen by
   # inspecting the names: grepl("Eco", "EcoRI", fixed = TRUE) is FALSE on this R,
   # so a name-based "own nuclease" test would pick an arbitrary row anyway.
@@ -197,20 +237,13 @@ caps_operative_enzymes <- function(enzymes) {
 #' @family CAPS
 #' @export
 caps_fragments <- function(seq, enzymes = restriction_enzymes()) {
-  # a list column reaches `matchPattern()` as its width, which gives 0 hits for
-  # every site and a silent "no sites" for a hand-built table
-  if (!is.character(enzymes$site)) {
-    abort_msg(
-      "`enzymes$site` must be a character vector of IUPAC recognition sites.",
-      x = "It is {.cls {class(enzymes$site)}}."
-    )
-  }
+  enzymes <- caps_enzyme_table(enzymes)
   s <- Biostrings::DNAString(as.character(seq))
   n <- length(s)
   purrr::pmap(enzymes[c("enzyme", "site", "cut")], function(enzyme, site, cut) {
     hits <- Biostrings::matchPattern(site, s, fixed = FALSE)
     starts <- IRanges::start(hits) - 1L
-    cut_at <- sort(unique(starts + as.integer(cut)))
+    cut_at <- sort(unique(starts + cut))
     cut_at <- cut_at[cut_at > 0L & cut_at < n]
     frag <- as.integer(diff(c(0L, cut_at, n)))
     tibble::tibble(
@@ -346,6 +379,7 @@ find_dcaps_enzymes <- function(genome, snp, flank = 250L, enzymes = restriction_
   # the same rule as find_caps_enzymes(): judge the band-gap threshold before
   # any digest is compared with it (ADR 0092, ZV122)
   min_gap <- check_scan_radius(min_gap, "min_gap")
+  enzymes <- caps_enzyme_table(enzymes)
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {

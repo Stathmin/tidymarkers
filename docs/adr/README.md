@@ -183,3 +183,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0117](0117-a-site-class-judges-the-reference-allele.md) | A site class judges the reference allele | accepted |
 | [0118](0118-an-allele-roster-is-compared-without-case.md) | An allele roster is compared without case | accepted |
 | [0119](0119-a-dead-code-audit-counts-calls-not-words.md) | A dead-code audit counts calls, not words | accepted |
+| [0120](0120-an-enzyme-cut-offset-is-whole-in-its-spelling.md) | An enzyme cut offset is whole in its spelling | accepted |
