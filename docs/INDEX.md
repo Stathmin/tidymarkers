@@ -443,3 +443,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `assemble_kasp_assay()` judges `clean_3p`, `max_footprint_variants`,
   `min_disc` and `specificity_candidates` at entry; `NA` used to disable the
   hard footprint cap silently and a vector reached base R's `if`.
+- [ADR 0102](adr/0102-a-limit-is-a-two-number-window.md) — `asq_limits()`
+  judges `amplicon`, `as_tm` and `com_tm` as two-number increasing windows;
+  a one-number slot left an `NA` bound and every candidate silently failed.

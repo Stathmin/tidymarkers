@@ -11,7 +11,7 @@ asq_limits(
 )
 }
 \arguments{
-\item{amplicon}{the amplicon window (bp).}
+\item{amplicon}{the amplicon window (bp): two increasing positive numbers.}
 
 \item{as_tm}{the AS-primer Tm window (C).}
 
