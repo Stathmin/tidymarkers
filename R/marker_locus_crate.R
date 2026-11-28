@@ -108,8 +108,10 @@ locus_dossier_locus <- function(doc, path) {
   # The record states the chromosome twice as well; only the first statement
   # reaches the genome lookup, so a disagreement would design at the locus
   # chromosome with the association's alleles (ADR 0112).  `Chr6` and `6` are
-  # the same name; anything else must match.
-  chrom_key <- function(x) sub("^chr", "", tolower(trimws(as.character(x))))
+  # the same name; anything else must match.  The comparison uses the package
+  # normaliser, so `chromosome6` and the mitochondrial aliases agree too
+  # (ADR 0113: one chromosome rule, one implementation).
+  chrom_key <- function(x) ath_chrom(trimws(as.character(x)))
   a_chrom <- assoc$chrom
   if (!is.null(a_chrom) && !identical(chrom_key(locus$chrom), chrom_key(a_chrom))) {
     abort_msg(

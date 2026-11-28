@@ -88,6 +88,11 @@ test_that("a dossier that disagrees about the chromosome is refused", {
   doc$associations[[1]]$chrom <- "Chr6"
   writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
   expect_no_error(marker_locus_dossier(path))
+
+  # so are `chromosome6` and `6`: one normaliser, not a local prefix strip
+  doc$associations[[1]]$chrom <- "chromosome6"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_no_error(marker_locus_dossier(path))
 })
 
 test_that("a dossier with the wrong schema is refused by name", {
