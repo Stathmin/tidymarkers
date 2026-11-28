@@ -25,7 +25,7 @@ carried the defect.
 ## Decision
 
 - After the whole/positive check, a row with `start > end` refuses the read
-  and names the row and both coordinates.
+  and names the row.
 - The check runs on the cast integers of values already judged whole, so it
   cannot be reached by a fractional or missing bound.
 - `start == end` stays valid: a single-base feature is an interval of one, and

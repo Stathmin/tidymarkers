@@ -57,10 +57,11 @@ returned anyway.
 - `as_variant_row(chrom = )` reads one chromosome or refuses the selector.
 - `chrom = NULL` (no filter) and a name absent from the table behave exactly
   as before: the former keeps every row, the latter reports "0 matched".
-- The guard is now written at the three sites that compare a caller's
-  `chrom` (`read_variants_vcf()`, `marker_features()`, `as_variant_row()`);
-  `normalise_features()` only ever receives a variant row's own `chrom`, so
-  it is not a fourth entry point.
+- The guard is one helper, `check_chrom_name()` (`R/marker_validate.R`), and
+  the readers that compare a caller's `chrom` call it: `read_variants_vcf()`,
+  `read_variants_vcf_va()`, `marker_features()` and `as_variant_row()`
+  (ADR 0113 amendment, ZV158). `normalise_features()` only ever receives a
+  variant row's own `chrom`, so it is not another entry point.
 
 ## Verification
 

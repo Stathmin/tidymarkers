@@ -8198,3 +8198,15 @@ ZV152 добавил `bp` в ростер, но защита читает лок
 как факт. Инвертированная строка теперь отвергается по номеру, как в
 читателе VCF и в `normalise_region()` (ADR 0115).
 Проверка: `Rscript dev/test.R annotate` — 18 pass / 0 fail.
+
+## ZV158. Один страж имени хромосомы
+
+Отказ «`chrom` must be one chromosome name» был записан в четырёх местах
+(`read_variants_vcf`, `read_variants_vcf_va`, `marker_features`,
+`as_variant_row`), и ADR 0113 перечислял копии. Теперь правило живёт в
+`check_chrom_name()` (`R/marker_validate.R`), а читатели его вызывают:
+следующий читатель наследует правило, а не выводит его заново (поправка к
+ADR 0113). Поведение не изменилось: те же селекторы отвергаются с тем же
+сообщением. Проверка: `dev/test.R io` — 31238 pass / 0 fail,
+`dev/test.R annotate` — 18 pass / 0 fail, `dev/check.R --quick --no-render`
+— all checks passed.

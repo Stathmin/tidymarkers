@@ -453,8 +453,7 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
   }
   inverted <- as.integer(start_v) > as.integer(end_v)
   if (any(inverted)) {
-    i <- which(inverted)[[1L]]
-    abort_msg("`path` has a start greater than its end (row {i}: {start_v[[i]]} > {end_v[[i]]}).")
+    abort_msg("`path` has a start greater than its end (row {which(inverted)[1L]}).")
   }
 
   out <- tibble::tibble(
