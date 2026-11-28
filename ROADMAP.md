@@ -8466,7 +8466,9 @@ Tm, неотличимый от «шаблон слишком короткий, 
   ADR 0124, продолжение ADR 0122.
 - проверка: `test-thermo.R`, «a lower-case oligo has the same melting
   temperature» (оба написания, смешанный регистр, вектор из обоих, вырожденная
-  база); `Rscript dev/test.R "thermo|duplex|tm"` — см. лог
+  база); семейная проверка `tests/testthat/test-case-blindness.R` спрашивает
+  предикаты напрямую, чтобы новая граница, читающая регистр, падала здесь, а не в
+  дизайне; `Rscript dev/test.R "thermo|duplex|tm"` — см. лог
   `/tmp/opencode/test-thermo-step3.log`.
 - блокер: нет.
 - следствие: верхний регистр не меняется, поэтому существующие Tm, гейты и
