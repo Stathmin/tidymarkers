@@ -123,6 +123,23 @@ test_that("both internal adapters judge salt and temperature before the model", 
   expect_true(is.finite(internal_hairpin_dg(hp, na = 0.2, temp = 60)))
 })
 
+test_that("both dG engines refuse a temperature at or below absolute zero", {
+  s <- "GAAGGTGACCAAGTTCATGCT"
+  r <- dg_panel_rc(s)
+  hp <- "GGGGGAAAACCCCC"
+  at_37 <- internal_duplex_dg(s, r, temp = 37)
+  for (bad in c(-300, -273.15)) {
+    expect_error(internal_duplex_dg(s, r, temp = bad), "absolute zero", info = bad)
+    expect_error(internal_hairpin_dg(hp, temp = bad), "absolute zero", info = bad)
+    # the external adapter refuses before it looks for the binary, so this
+    # holds with and without OligoArrayAux
+    expect_error(oligo_dg(s, r, temp = bad), "absolute zero", info = bad)
+  }
+  # a legal cold temperature still runs, and the 37 C answer is unchanged
+  expect_true(is.finite(internal_duplex_dg(s, r, temp = -40)))
+  expect_equal(internal_duplex_dg(s, r, temp = 37), at_37)
+})
+
 test_that("internal_duplex_dg answers NA instead of guessing", {
   s <- "GAAGGTGACCAAGTTCATGCT"
   r <- dg_panel_rc(s)

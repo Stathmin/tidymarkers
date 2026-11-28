@@ -12,7 +12,7 @@ oligo_dg(seq1, seq2 = NULL, na = 0.05, temp = 37)
 
 \item{na}{sodium concentration (M).}
 
-\item{temp}{temperature (C).}
+\item{temp}{temperature (C), above absolute zero.}
 }
 \value{
 a single numeric dG in kcal/mol, or \code{NA_real_} when OligoArrayAux is

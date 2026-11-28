@@ -68,7 +68,7 @@ SANTA_LUCIA_2004 <- local({
 #'   `seq1`.  Both are recycled over their common length.
 #' @param na sodium concentration (M), one finite number; zero or negative
 #'   gives `NA`.
-#' @param temp temperature (C), one finite number.
+#' @param temp temperature (C), one finite number above absolute zero.
 #' @return a numeric vector of dG (kcal/mol, more negative = more stable).
 #'   `NA` for a non-duplex call, an ambiguous base, `na <= 0`, or a `seq2` that
 #'   is not the reverse complement of `seq1` - never a guessed number.
@@ -88,7 +88,7 @@ internal_duplex_dg <- function(seq1, seq2, na = 0.05, temp = 37) {
   # handed both to the model raw (`rep_len()` kept a pair's first value, `NA`
   # and `"37"` became a number, a value below 0 K printed a dG) - ADR 0095
   na <- check_oligo_number(na, "na")
-  temp <- check_oligo_number(temp, "temp")
+  temp <- check_temperature(temp, "temp")
   n <- max(length(seq1), length(seq2))
   if (length(seq1) != length(seq2)) {
     if (n %% length(seq1) != 0L || n %% length(seq2) != 0L) {
@@ -275,7 +275,7 @@ hairpin_candidates <- function(s, na) {
 #' @param seq1 oligo(s) 5'->3'; a vector is answered element-wise.
 #' @param na sodium concentration (M), one finite number; zero or negative
 #'   gives `NA`.
-#' @param temp temperature (C), one finite number.
+#' @param temp temperature (C), one finite number above absolute zero.
 #' @return a numeric vector of dG (kcal/mol, more negative = a more stable
 #'   fold), one per sequence.  `0` when no stem of at least 4 bp is stable, and
 #'   `NA` for an ambiguous base or `na <= 0` - never a guessed number.
@@ -287,7 +287,7 @@ hairpin_candidates <- function(s, na) {
 #' @export
 internal_hairpin_dg <- function(seq1, na = 0.05, temp = 37) {
   na <- check_oligo_number(na, "na")
-  temp <- check_oligo_number(temp, "temp")
+  temp <- check_temperature(temp, "temp")
   seq1 <- as.character(seq1)
   n <- length(seq1)
   na <- rep_len(na, n)

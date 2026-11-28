@@ -12,7 +12,7 @@ internal_hairpin_dg(seq1, na = 0.05, temp = 37)
 \item{na}{sodium concentration (M), one finite number; zero or negative
 gives \code{NA}.}
 
-\item{temp}{temperature (C), one finite number.}
+\item{temp}{temperature (C), one finite number above absolute zero.}
 }
 \value{
 a numeric vector of dG (kcal/mol, more negative = a more stable

@@ -548,6 +548,17 @@ check_oligo_number <- function(x, arg) {
   x
 }
 
+# Both dG engines take Celsius, and below absolute zero the nearest-neighbour
+# sum flips sign (dG = dH - T*dS with T < 0) while UNAFold prints an integer
+# sentinel: an impossible temperature read as a stable duplex (ADR 0098).
+check_temperature <- function(x, arg = "temp") {
+  x <- check_oligo_number(x, arg)
+  if (x <= -273.15) {
+    abort_msg("`{arg}` must be above absolute zero (-273.15 C).")
+  }
+  x
+}
+
 #' OligoArrayAux duplex / hairpin free energy
 #'
 #' The DNA engine DECIPHER already uses: `hybrid-min` (duplex of two strands) or
@@ -561,7 +572,7 @@ check_oligo_number <- function(x, arg) {
 #' @param seq1,seq2 oligos 5'->3'; with `seq2 = NULL` the hairpin (folding) dG of
 #'   `seq1` alone is returned.
 #' @param na sodium concentration (M).
-#' @param temp temperature (C).
+#' @param temp temperature (C), above absolute zero.
 #' @return a single numeric dG in kcal/mol, or `NA_real_` when OligoArrayAux is
 #'   unavailable or the run fails.  "No foldable structure" is `0` (no
 #'   stabilisation relative to the unfolded state): UNAFold reports that case as
@@ -578,7 +589,7 @@ oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
   seq1 <- check_oligo_seq(seq1, "seq1")
   if (!is.null(seq2)) seq2 <- check_oligo_seq(seq2, "seq2")
   na <- check_oligo_number(na, "na")
-  temp <- check_oligo_number(temp, "temp")
+  temp <- check_temperature(temp, "temp")
   bin <- if (is.null(seq2)) "hybrid-ss-min" else "hybrid-min"
   paths <- oligoarrayaux_paths()
   nm <- if (.Platform$OS.type == "windows") paste0(bin, ".exe") else bin

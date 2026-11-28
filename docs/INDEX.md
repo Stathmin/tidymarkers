@@ -427,3 +427,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   before Haldane's conversion; a pair used to be multiplied row-wise into two
   different rates, and `NA`/`Inf` only failed later under the derived
   `linkage_risk` name.
+- [ADR 0098](adr/0098-a-temperature-is-above-absolute-zero.md) — both dG
+  engines refuse a Celsius temperature at or below absolute zero by name; a
+  negative temperature flipped the sign of `dH - T*dS` and read as a very
+  stable duplex.
