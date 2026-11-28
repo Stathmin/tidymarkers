@@ -27,13 +27,12 @@
 # engines: the suite skips an assertion when an engine is absent. Which leg gets
 # what is the `engines` matrix key: `unix` (both Linux legs) unpacks a pinned
 # bioconda tarball for OligoArrayAux (the runner images no longer ship conda) and
-# apt-installs BLAST+; `mac` brew-installs BLAST+ and builds OligoArrayAux from
-# the pinned sources with clang (the helper walks up to `.tools/`); `win` has no
-# BLAST+, but compiles OligoArrayAux from the pinned sources with the gcc Rtools
-# ships. Without the tool the macOS leg skipped ~210 thermo tests and leaked two
-# "not found" warnings, so it builds it like Windows does. The genome, variation
-# and indexes are never needed -- every network example is wrapped in \dontrun{}
-# and tests use fixtures.
+# apt-installs BLAST+; `mac` unpacks the pinned osx-arm64 bioconda tarball and
+# brew-installs BLAST+; `win` has no BLAST+, but compiles OligoArrayAux from the
+# pinned sources with the gcc Rtools ships. Without the tool the macOS leg
+# skipped ~210 thermo tests and leaked two "not found" warnings, so it installs
+# it like the Linux legs do. The genome, variation and indexes are never needed
+# -- every network example is wrapped in \dontrun{} and tests use fixtures.
 name: R-CMD-check
 
 on:
@@ -154,14 +153,20 @@ jobs:
               if: matrix.config.engines == 'mac'
               run: brew install blast
 
-            # macOS has clang and shasum, both of which the script knows how to
-            # use, so the same pinned-source build as Windows applies. It writes
-            # `.tools/` in the workspace, which `helper-oligoarrayaux.R` finds by
-            # walking up from the check directory; without it the leg skipped
-            # ~210 thermodynamics assertions.
+            # macOS gets the pinned osx-arm64 bioconda tarball, the same 3.8.1
+            # build as the Linux legs: a from-source build with Apple clang made
+            # `R CMD check`'s test phase run past 42 minutes (it was 11 without
+            # the tool), while the Linux conda binary runs the same assertions in
+            # the normal test time. Unpacked into RUNNER_TEMP and put on PATH.
             - name: Install OligoArrayAux (macOS)
               if: matrix.config.engines == 'mac'
-              run: Rscript data-raw/install-oligoarrayaux.R
+              run: |
+                  curl -sSL -o "$RUNNER_TEMP/oaa.tar.bz2" \
+                    https://conda.anaconda.org/bioconda/osx-arm64/oligoarrayaux-3.8.1-pl5321h4675bf2_0.tar.bz2
+                  echo "a74cd0cc351fdcc8f0417ba379c9af897c04ed37abcd96e2ffa0b8c9d4181961  $RUNNER_TEMP/oaa.tar.bz2" | shasum -a 256 -c -
+                  mkdir -p "$RUNNER_TEMP/oaa"
+                  tar -xjf "$RUNNER_TEMP/oaa.tar.bz2" -C "$RUNNER_TEMP/oaa"
+                  echo "$RUNNER_TEMP/oaa/bin" >> "$GITHUB_PATH"
 
             # Windows builds OligoArrayAux from the pinned sources with the gcc
             # Rtools ships: there is no make on the runner, so the script compiles
