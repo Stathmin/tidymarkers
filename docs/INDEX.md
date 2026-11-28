@@ -399,3 +399,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   is one increasing pair before it filters: `NA` no longer dies inside `.PDict()`,
   a reversed pair no longer survives as its degenerate centre, and a pair is no
   longer recycled across the candidate column.
+- [ADR 0092](adr/0092-a-band-gap-threshold-is-a-count-of-base-pairs-before-it-filters.md) —
+  the CAPS/dCAPS `min_gap` is one non-negative whole number before it filters:
+  `NA` no longer blanks every `resolvable` verdict, the string `"50"` no longer
+  compares lexicographically and a vector is no longer recycled across enzymes.
