@@ -375,6 +375,26 @@ check_proportion <- function(x, arg) {
 #' @return the coordinate as a single integer.
 #' @keywords internal
 #' @noRd
+#' Check a chromosome selector is one name
+#'
+#' A chromosome selector is a name, not a set: each reader compares the
+#' caller's value against one column, so a vector is recycled against the rows
+#' and the answer depends on the table's length, not on the name written
+#' (ADR 0072, 0113).  `NULL` means "no filter" and stays `NULL`.
+#' @param chrom the selector.
+#' @return `chrom`, unchanged, or `NULL`.
+#' @keywords internal
+#' @noRd
+check_chrom_name <- function(chrom) {
+  if (is.null(chrom)) {
+    return(NULL)
+  }
+  if (length(chrom) != 1L || is.na(chrom) || !nzchar(chrom)) {
+    abort_msg("`chrom` must be one chromosome name.")
+  }
+  chrom
+}
+
 check_coord <- function(x, arg) {
   if (length(x) != 1L || bad_position(x)) {
     abort_msg("`{arg}` must be one positive whole number; got {format(x)}.")

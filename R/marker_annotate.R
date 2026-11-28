@@ -468,10 +468,8 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
   if (!is.null(chrom_map)) {
     out$chrom <- dplyr::coalesce(unname(chrom_map[out$chrom]), out$chrom)
   }
+  chrom <- check_chrom_name(chrom)
   if (!is.null(chrom)) {
-    if (length(chrom) != 1L || is.na(chrom) || !nzchar(chrom)) {
-      abort_msg("`chrom` must be one chromosome name.")
-    }
     out <- out[!is.na(out$chrom) & out$chrom == as.character(chrom), , drop = FALSE]
   }
   out

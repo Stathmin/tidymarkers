@@ -117,14 +117,8 @@ read_variants_vcf <- function(path, chrom = NULL, start = NULL, end = NULL,
   # Resolve the selector before the file: `ath_chrom(chrom)` inside
   # `dplyr::filter()` reads `chrom` as the data column, so any name matched
   # itself and the filter did nothing (ADR 0070).
-  if (!is.null(chrom)) {
-    if (length(chrom) != 1L || is.na(chrom) || !nzchar(chrom)) {
-      abort_msg("`chrom` must be one chromosome name.")
-    }
-    chrom_key <- ath_chrom(as.character(chrom))
-  } else {
-    chrom_key <- NULL
-  }
+  chrom <- check_chrom_name(chrom)
+  chrom_key <- if (is.null(chrom)) NULL else ath_chrom(as.character(chrom))
   if (!is.null(start)) start <- check_coord(start, "start")
   if (!is.null(end)) end <- check_coord(end, "end")
   if (!is.null(start) && !is.null(end) && start > end) {
@@ -436,9 +430,7 @@ as_variant_row <- function(x, id = NULL, chrom = NULL, pos = NULL) {
     x <- x[!is.na(x$id) & as.character(x$id) %in% as.character(id), , drop = FALSE]
   }
   if (!is.null(chrom)) {
-    if (length(chrom) != 1L || is.na(chrom) || !nzchar(chrom)) {
-      abort_msg("`chrom` must be one chromosome name.")
-    }
+    chrom <- check_chrom_name(chrom)
     x <- x[!is.na(x$chrom) & as.character(x$chrom) == ath_chrom(chrom), , drop = FALSE]
   }
   if (!is.null(pos)) {
@@ -538,6 +530,7 @@ vcf_header_names <- function(path) {
 #' @keywords internal
 #' @noRd
 read_variants_vcf_va <- function(path, chrom = NULL, start = NULL, end = NULL) {
+  chrom <- check_chrom_name(chrom)
   load_namespace_quietly("VariantAnnotation", reason = gettext("for the readVcf backend"))
   param <- VariantAnnotation::ScanVcfParam()
   if (!is.null(chrom) && !is.null(start) && !is.null(end)) {
