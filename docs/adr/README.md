@@ -179,3 +179,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0113](0113-a-variant-row-chromosome-is-one-name.md) | A variant-row chromosome selector is one name | accepted |
 | [0114](0114-a-chunk-window-is-a-position-before-it-slices.md) | A chunk window is a position before it slices | accepted |
 | [0115](0115-a-feature-interval-is-ordered-before-the-table-keeps-it.md) | A feature interval is ordered before the table keeps it | accepted |
+| [0116](0116-a-dead-code-audit-counts-calls-not-words.md) | A dead-code audit counts calls, not words | accepted |

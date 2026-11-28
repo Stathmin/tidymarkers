@@ -505,3 +505,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `marker_features()` judged both bounds whole and positive but kept a row with
   `start > end`, so a GFF gene `2900..2801` came back with width `-99`. The
   inverted row is now refused by number, like the VCF and region readers.
+
+- [ADR 0116](adr/0116-a-dead-code-audit-counts-calls-not-words.md) —
+  `dev/audit-deps.R` counted words, so a function named only in a comment passed
+  as live and "0 dead" read as a fact. A reference is now parsed code: comments
+  are gone, a `glue`/`cli` brace is a call, vignette prose is not, and
+  `--self-test` pins the rules.
