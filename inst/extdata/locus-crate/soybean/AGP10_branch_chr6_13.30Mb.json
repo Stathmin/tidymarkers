@@ -1,0 +1,51 @@
+{
+  "schema": "gwas-locus-dossier-v1",
+  "locus": {
+    "run_id": "tidymarkers-fixture-20261128",
+    "set_name": "soybean_worked_panel",
+    "locus_id": "AGP10_branch_chr6_13.30Mb",
+    "trait": "branch number",
+    "index_snp": "Gm6:13303311",
+    "chrom": "6",
+    "bp": 25001,
+    "genome_build": "GCF_000004515.6#window",
+    "species_taxid": "3847",
+    "crop_key": "soybean",
+    "evidence_ref": "doi:10.3724/SP.J.1006.2010.00574"
+  },
+  "candidates": [],
+  "annotations": [],
+  "pathways": [],
+  "associations": [
+    {
+      "locus_id": "AGP10_branch_chr6_13.30Mb",
+      "index_snp": "Gm6:13303311",
+      "trait": "branch number",
+      "chrom": "6",
+      "bp": 25001,
+      "ref": "G",
+      "alt": "A",
+      "source": "soybean_worked_panel",
+      "source_version": "10.3724/SP.J.1006.2010.00574"
+    }
+  ],
+  "citations": [],
+  "languages": [],
+  "confidence": 0,
+  "provenance": {
+    "run_id": "tidymarkers-fixture-20261128",
+    "method": "fixture: extracted from GCF_000004515.6 with data-raw/locus_crate_soybean.R",
+    "source_sha256": "a34723e828ba1e0e2f32fc84c043f822b4b7e71a7517808db507568caff56b6d",
+    "window": {
+      "chrom": "6",
+      "assembly_start": 13278312,
+      "assembly_end": 13328311,
+      "source": "GCF_000004515.6_Glycine_max_v4.0_genomic.fna"
+    },
+    "fixture": true
+  },
+  "gaps": [
+    "coordinates are window-relative; the assembly span is in provenance.window",
+    "no population haplotypes are attached: the fixture exercises the contract, not a field population"
+  ]
+}
