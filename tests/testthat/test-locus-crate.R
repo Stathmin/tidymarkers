@@ -95,6 +95,24 @@ test_that("a dossier that disagrees about the chromosome is refused", {
   expect_no_error(marker_locus_dossier(path))
 })
 
+test_that("a dossier that names no chromosome is refused, not compared", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  path <- withr::local_tempfile(fileext = ".json")
+
+  # a blank statement is not a statement: the association agrees with nothing,
+  # so the old path reported a disagreement that named the wrong record
+  for (blank in c("", " ")) {
+    doc$locus$chrom <- blank
+    writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+    expect_error(
+      marker_locus_dossier(path),
+      "no chromosome name",
+      class = "rlang_error"
+    )
+  }
+})
+
 test_that("a dossier with the wrong schema is refused by name", {
   src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
   doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)

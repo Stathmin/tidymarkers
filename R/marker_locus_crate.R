@@ -66,6 +66,15 @@ locus_dossier_read <- function(path) {
       i = "A locus identity is operator-supplied; the crate does not infer it."
     )
   }
+  # A blank statement is not a statement (ADR 0121): `"chrom": ""` passes the
+  # presence test and would then be reported as a disagreement with the
+  # association, or reach the genome lookup as an unnamed contig.
+  if (!nzchar(trimws(as.character(locus$chrom)))) {
+    abort_msg(
+      "The dossier at {.path {path}} has no chromosome name in {.field locus.chrom}.",
+      i = "A locus identity is operator-supplied; the crate does not infer it."
+    )
+  }
   assoc <- doc$associations %||% list()
   if (!length(assoc)) {
     abort_msg(
