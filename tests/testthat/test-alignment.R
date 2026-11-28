@@ -201,6 +201,22 @@ test_that("marker_chunk slices a haplotype set to a local, window-local chunk", 
   expect_output(print(ch), "marker_chunk")
 })
 
+test_that("a chunk window is a position before it slices (ADR 0114)", {
+  skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
+  # from = 350.5 used to substr() the reference to 350 but take alignment
+  # columns from 350.5: the alignment was one column narrower than the
+  # reference and the variant positions came back fractional
+  expect_error(marker_chunk(sat2_hp, from = 350.5, to = 550), "`from` must be one positive whole number")
+  expect_error(marker_chunk(sat2_hp, from = 350, to = 550.5), "`to` must be one positive whole number")
+  # a character spelling of a whole number is admitted by ADR 0068; a
+  # fractional spelling is not
+  expect_error(marker_chunk(sat2_hp, from = "350.5", to = 550), "`from` must be one positive whole number")
+  ch <- marker_chunk(sat2_hp, from = 350, to = 550)
+  expect_identical(nchar(as.character(chunk_reference(ch))), 201L)
+  expect_identical(nchar(as.character(chunk_alignment(ch))[[1L]]), 201L)
+  expect_true(all(chunk_variants(ch)$pos == as.integer(chunk_variants(ch)$pos)))
+})
+
 test_that("a chunk round-trips between the representations", {
   skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
   ch <- marker_chunk(sat2_hp, from = 281L, to = 581L)

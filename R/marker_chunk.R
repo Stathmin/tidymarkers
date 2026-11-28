@@ -127,8 +127,8 @@ as_variant_table <- function(x, chrom = "chunk") {
 #' @noRd
 chunk_slice <- function(hp, from, to, chrom) {
   ref <- as.character(hp$reference)
-  if (is.null(from)) from <- 1L
-  if (is.null(to)) to <- nchar(ref)
+  if (is.null(from)) from <- 1L else from <- check_coord(from, "from")
+  if (is.null(to)) to <- nchar(ref) else to <- check_coord(to, "to")
   if (from < 1L || to > nchar(ref) || to < from) {
     abort_msg("The window {from}..{to} is outside the reference (1..{nchar(ref)}).")
   }
