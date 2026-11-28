@@ -94,3 +94,15 @@ test_that("the screen refuses a fractional placement before the window is read",
   expect_error(screen_snp_targets(vt, genome, hotzone = -1), "`hotzone`.*whole number")
   expect_equal(nrow(screen_snp_targets(vt, genome, lengths = 20L, clean_3p = 5L, hotzone = 8L)), 1L)
 })
+
+test_that("the screen's strand selector is one or both of the two names", {
+  # the crossing labelled an unknown spelling as a strand and the geometry took
+  # the minus branch, so the screen reported a strand it never designed
+  variants <- tibble::tibble(chrom = "Chr1", pos = 300L)
+  for (bad in list("x", NA_character_, character(0), c("+", "x"))) {
+    expect_error(
+      screen_snp_targets(variants, NULL, strands = bad),
+      "`strands` must be one or more of \"\\+\" and \"\\-\""
+    )
+  }
+})

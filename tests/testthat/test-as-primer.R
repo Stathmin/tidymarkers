@@ -157,3 +157,18 @@ test_that("design_as_primers judges an optional window before it filters", {
   expect_error(call(tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
   expect_error(call(tm_range = c(65, 55)), "`tm_range`.*increasing")
 })
+
+test_that("the strand selectors are one or both of the two names", {
+  # `strands = "x"` reached the crossing unjudged: make_as_primer() took the
+  # minus branch and the row was labelled "x" (ADR 0090)
+  for (bad in list("x", NA_character_, character(0), c("+", "x"))) {
+    expect_error(
+      design_as_primers(W, SNP_I, ref = "A", alt = "G", strands = bad),
+      "`strands` must be one or more of \"\\+\" and \"\\-\""
+    )
+  }
+  expect_error(
+    design_as_primers_indel(W, SNP_I, ref = "A", alt = "GAA", strands = "x"),
+    "`strands` must be one or more of"
+  )
+})

@@ -66,6 +66,31 @@ check_window <- function(x, arg, unit = NULL) {
   x
 }
 
+#' Check a strand selector before it places a primer
+#'
+#' Every strand comparison in the designers is `identical(strand, "+")`: any
+#' other spelling takes the minus branch, and the returned row still carries the
+#' caller's spelling.  `strand = "x"` therefore designed the reverse-strand
+#' molecule and labelled it `"x"`; an empty `strands` designed nothing and looked
+#' like "no candidate" (ADR 0090).
+#' @param x the selector: `"+"`, `"-"`, or for `multi`, a non-empty subset.
+#' @param arg the argument name for the message.
+#' @param multi whether more than one strand is legal (`strands` arguments).
+#' @return the selector, unchanged.
+#' @keywords internal
+#' @noRd
+check_strands <- function(x, arg, multi = FALSE) {
+  ok <- is.character(x) && length(x) >= 1L && !anyNA(x) &&
+    all(x %in% c("+", "-")) && (multi || length(x) == 1L)
+  if (!ok) {
+    abort_msg(paste0(
+      "`{arg}` must be ", if (multi) "one or more of " else "one of ",
+      "\"+\" and \"-\"; got [", paste(format(x), collapse = ", "), "]."
+    ))
+  }
+  x
+}
+
 #' Check a ranking target before it ranks
 #'
 #' A designer ranks its candidates by `abs(value - target)`, so a `target` that

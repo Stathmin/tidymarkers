@@ -53,6 +53,7 @@
 screen_snp_targets <- function(variants, genome, lengths = 20:27, strands = c("+", "-"),
                                clean_3p = 5L, hotzone = 8L, linked = NULL,
                                limits = KASP_LIMITS) {
+  strands <- check_strands(strands, "strands", multi = TRUE)
   # `lengths`, `clean_3p` and `hotzone` reach IRanges arithmetic and a
   # comparison: a fraction shifted the window and was refused later as
   # `start`/`end`, and `hotzone = 7.9` silently tolerated only 7 variants

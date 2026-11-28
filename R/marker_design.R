@@ -58,6 +58,7 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
   tm_range <- check_window(tm_range, "tm_range")
   target_tm <- check_target(target_tm, "target_tm")
   n <- check_scan_radius(n, "n", min = 1L)
+  strand <- check_strands(strand, "strand")
   plus <- identical(strand, "+")
   grid <- tidyr::crossing(L = lengths, gap = gaps)
 
@@ -261,6 +262,7 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
                               temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
                               linked = NULL, gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
                               conditions = NULL, variant_offset = 0L) {
+  strands <- check_strands(strands, "strands", multi = TRUE)
   ref_len <- nchar(ref)
   alts <- unique(as.character(alt))
   alts <- alts[!is.na(alts) & nzchar(alts)]
@@ -710,6 +712,7 @@ design_as_primers_indel <- function(ref_tmpl, snp_i, ref, alt,
                                     temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
                                     gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
                                     conditions = NULL) {
+  strands <- check_strands(strands, "strands", multi = TRUE)
   ref_len <- nchar(ref)
   alt_len <- nchar(alt)
   if (ref_len == alt_len) {
