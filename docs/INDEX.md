@@ -488,3 +488,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the dossier repeats the locus in `locus` and `associations[[1]]`; only `bp`
   was compared, so two chromosomes reached the genome lookup. Both names are
   now compared after a `Chr`-prefix normalisation.
+
+- [ADR 0113](adr/0113-a-variant-row-chromosome-is-one-name.md) — the
+  chromosome selector of `as_variant_row()` was compared with base recycling:
+  a pair of names kept one arbitrary row. The rule ADR 0072 set for
+  `marker_features()` now applies to the variant-row selector too.
