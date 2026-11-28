@@ -861,6 +861,19 @@ test_that("as_variant_row gives exactly one typed row", {
   }
 })
 
+test_that("as_variant_row takes one chromosome name, not a recycled vector", {
+  x <- tibble::tibble(
+    chrom = c("Chr2", "Chr1", "Chr1"), pos = c(10L, 20L, 30L),
+    ref = "A", alt = "G"
+  )
+  # the pair used to be recycled against the table: row 3 was kept silently
+  expect_error(as_variant_row(x, chrom = c("Chr1", "Chr2")), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = NA_character_), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = ""), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = character()), "one chromosome name")
+  expect_identical(as_variant_row(x, chrom = "Chr2")$pos, 10L)
+})
+
 test_that("a VCF POS outside integer range is refused by every reader", {
   path <- withr::local_tempfile(fileext = ".vcf")
   writeLines(c(

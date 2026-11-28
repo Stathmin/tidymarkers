@@ -436,7 +436,10 @@ as_variant_row <- function(x, id = NULL, chrom = NULL, pos = NULL) {
     x <- x[!is.na(x$id) & as.character(x$id) %in% as.character(id), , drop = FALSE]
   }
   if (!is.null(chrom)) {
-    x <- x[as.character(x$chrom) == ath_chrom(chrom), , drop = FALSE]
+    if (length(chrom) != 1L || is.na(chrom) || !nzchar(chrom)) {
+      abort_msg("`chrom` must be one chromosome name.")
+    }
+    x <- x[!is.na(x$chrom) & as.character(x$chrom) == ath_chrom(chrom), , drop = FALSE]
   }
   if (!is.null(pos)) {
     if (any(bad_position(pos))) {
