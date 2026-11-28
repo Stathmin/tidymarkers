@@ -11,6 +11,7 @@
 #       dev/prose-tics.R; the contrastive "X, not Y" style is never gated)
 #   2b. every hand-rolled sequence primitive is registered with a reason
 #   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
+#   2b3b. every formal is read, or registered with a reason (dev/check-formals.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -210,6 +211,17 @@ step("position casts", function() {
     stop("dev/check-casts.R failed (status ", status, ")")
   }
   ok("every position cast is guarded, or registered with a reason")
+})
+
+# 2b3b. formals ledger -------------------------------------------------------
+step("formals ledger", function() {
+  # an argument no body reads is not API (ADR 0106); dev/formals.yml justifies
+  # the interface/protocol formals that must stay (ADR 0107)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-formals.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-formals.R failed (status ", status, ")")
+  }
+  ok("every formal is read, or registered with a reason")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

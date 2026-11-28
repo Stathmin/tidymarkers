@@ -461,3 +461,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0106](adr/0106-an-argument-never-read-is-not-an-api.md) —
   `in_silico_pcr(pam = )` promised a PAM/PFS check and never read it; the
   argument is removed, and `specificity_verdict()` stays the only PAM entry.
+- [ADR 0107](adr/0107-the-unread-formal-rule-is-a-checked-ledger.md) —
+  the rule that closed `pam`, `tolerance` and two internal formals by hand is
+  now `dev/check-formals.R` step `2b3b`: an unread formal fails unless the
+  interface is justified in `dev/formals.yml`.

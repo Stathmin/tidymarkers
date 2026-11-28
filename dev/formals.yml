@@ -1,0 +1,47 @@
+# =============================================================================
+#  Formals ledger.
+#
+#  ADR 0106/0107: an argument that no reader uses is not part of the API.  A
+#  top-level function in R/ whose body never names a formal (as a symbol, in a
+#  default, or through a `{name}` cli/glue template) must be registered here
+#  with a reason, or `Rscript dev/check-formals.R` fails.  Protocol arguments
+#  (S3 dispatch, vctrs `x`/`y`/`to`) are skipped in the script itself.
+#
+#  Register only an interface argument: one the caller must pass so every
+#  implementation of one signature accepts the same call, while this body
+#  deliberately reads nothing.  A formal that once mattered is removed, not
+#  registered (ZV140-ZV142).
+# =============================================================================
+
+entries:
+    - pattern: "^marker_map_[a-z0-9_]+$"
+      formals: [scheme]
+      reason: >-
+          The mapper is chosen by class, not by `scheme`: `marker_map_spec()`
+          forwards the same arguments to every method, so each leaf declares the
+          key its caller passes and reads only the geometry its own scheme needs.
+
+    - symbol: marker_map_spec.default
+      formals: [marker, scheme]
+      reason: >-
+          The default method returns an empty spec for a marker no scheme knows;
+          it names both arguments so its signature matches the generic.
+
+    - symbol: marker_as_footprint.default
+      formals: [marker]
+      reason: >-
+          The default method refuses a class that has no footprint; it names the
+          object to match the generic and reads nothing.
+
+    - symbol: capabilities.default
+      formals: [engine]
+      reason: >-
+          The default method answers "unknown" for an engine that declares no
+          capabilities; it names the object to match the generic and reads nothing.
+
+    - symbol: design_duplex_marker
+      formals: [genome, marker, snp]
+      reason: >-
+          Documented no-op adapter (`@param ... ignored; see design_duplex()`):
+          the scheme registry calls it with the design signature, and the body
+          returns `NULL` by contract.
