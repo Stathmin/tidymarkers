@@ -493,3 +493,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   chromosome selector of `as_variant_row()` was compared with base recycling:
   a pair of names kept one arbitrary row. The rule ADR 0072 set for
   `marker_features()` now applies to the variant-row selector too.
+
+- [ADR 0114](adr/0114-a-chunk-window-is-a-position-before-it-slices.md) — the
+  `from`/`to` window of `marker_chunk()` reached `substr()` and `:` unwatched:
+  `from = 350.5` gave a 201-base reference, a 200-column alignment and
+  fractional variant positions. Both bounds are now whole before the slice.
