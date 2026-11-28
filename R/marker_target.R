@@ -393,11 +393,10 @@ pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p 
   pf <- v[["pop_freq"]]
   pf_bad <- if (is.null(pf)) NULL else bad_proportion(pf)
   if (any(pf_bad)) {
-    bad <- which(pf_bad)[[1L]]
-    abort_msg(
-      "`pop_freq` must be one frequency in [0, 1] per variant; ",
-      "row {bad} is {format(pf[bad])}."
-    )
+    abort_msg(paste0(
+      "`pop_freq` must be one frequency in [0, 1] per variant; row ",
+      which(pf_bad)[[1L]], " is ", format(pf[pf_bad][[1L]]), "."
+    ))
   }
 
   ranked <- v |>
