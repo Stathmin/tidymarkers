@@ -43,10 +43,12 @@ test_that("the pooled virtual PCR equals the per-pair calls it replaces", {
   f <- snp_fixture()
   m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp))
   pairs <- as_pcr_pairs(m)
-  pooled <- in_silico_pcr_pool(pairs, f$genome)
-  one <- lapply(pairs, function(p) {
+  # the pool carries the same near-match advisory the design already raised;
+  # this test compares the products, so the advisory would only be noise
+  pooled <- suppressWarnings(in_silico_pcr_pool(pairs, f$genome))
+  one <- suppressWarnings(lapply(pairs, function(p) {
     in_silico_pcr(p[["F"]], p[["R"]], f$genome, max_mismatch = 0L)
-  })
+  }))
   expect_identical(pooled, stats::setNames(one, names(pooled)))
 })
 

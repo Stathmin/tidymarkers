@@ -40,10 +40,16 @@ normalise_haplotypes <- function(haplotypes) {
   if (any(is.nan(h$freq) | (!is.na(h$freq) & !known))) {
     abort_msg("`freq` must be NA or one finite value in [0, 1] per haplotype.")
   }
-  bad <- h |>
-    dplyr::filter(!is.na(.data$freq)) |>
-    dplyr::summarise(lo = min(.data$freq), hi = max(.data$freq), .by = "haplotype") |>
-    dplyr::filter(.data$lo != .data$hi)
+  seen <- dplyr::filter(h, !is.na(.data$freq))
+  # summarise() on zero rows still evaluates min(), which warns "no non-missing
+  # arguments"; an all-NA column is a legitimate unmeasured frequency.
+  bad <- if (nrow(seen)) {
+    seen |>
+      dplyr::summarise(lo = min(.data$freq), hi = max(.data$freq), .by = "haplotype") |>
+      dplyr::filter(.data$lo != .data$hi)
+  } else {
+    seen
+  }
   if (nrow(bad)) {
     abort_msg("`freq` must be one value in [0, 1] per haplotype.")
   }
