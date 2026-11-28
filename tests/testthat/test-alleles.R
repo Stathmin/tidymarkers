@@ -37,6 +37,24 @@ test_that("marker_site_class names the designable and the hopeless sites", {
   expect_false(none$disc)
 })
 
+test_that("marker_site_class judges the REF allele, not only the ALTs", {
+  # a multi-base REF is a deletion: the reported class must not claim a SNP
+  # site (assemble_kasp_assay() exports this class as site$class)
+  del <- marker_site_class("AC", "A")
+  expect_equal(del$class, "indel")
+  expect_true(del$disc)
+  expect_equal(marker_site_class("AC", c("A", "GT"))$class, "indel")
+  # an allele is not a spelling: lowercase is the same allele as uppercase
+  expect_equal(marker_site_class("a", "A")$class, "none")
+  expect_false(marker_site_class("a", "A")$disc)
+  expect_equal(marker_site_class("a", "g")$class, "biallelic")
+  expect_equal(marker_site_class("A", c("g", "G"))$n_alt, 1L)
+  # an unset REF names no site; it is not the indel path's input
+  unset <- marker_site_class(NA_character_, "G")
+  expect_equal(unset$class, "none")
+  expect_false(unset$disc)
+})
+
 test_that("marker_snp_alts resolves an ALT roster into the set the primer must cover", {
   # a biallelic target: one ALT, nothing degenerate
   one <- marker_snp_alts(tibble::tibble(chrom = "Chr1", pos = 1L, ref = "A", alt = "G"))

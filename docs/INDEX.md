@@ -509,3 +509,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a fractional `start` asked the server for a region that does not exist and
   minted a cache key no whole-bound call can share. `chrom`, `start` and `end`
   are now judged before the request.
+
+- [ADR 0117](adr/0117-a-site-class-judges-the-reference-allele.md) — a site
+  class judged the ALT roster and took `ref` as given: a one-base deletion was
+  reported as `biallelic`, and a lower-case REF was a different allele from its
+  upper-case spelling. The REF is now judged before the roster is read.
