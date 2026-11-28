@@ -871,3 +871,11 @@ test_that("a verdict over exactly one product keeps its violations as a list", {
   expect_equal(nrow(v$products), 1L)
   expect_type(v$products$violations[[1L]], "character")
 })
+
+test_that("in_silico_pcr does not accept a PAM it never reads (ZV140)", {
+  expect_false("pam" %in% names(formals(in_silico_pcr)))
+  expect_error(
+    in_silico_pcr("ACGTACGTACGTACGTACGT", "ACGTACGTACGTACGTACGT", "x", pam = "TTTA"),
+    "unused argument"
+  )
+})

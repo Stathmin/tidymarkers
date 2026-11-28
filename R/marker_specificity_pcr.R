@@ -56,10 +56,6 @@
 #'   gains `scheme` and `tolerated` (whether this chemistry would amplify);
 #'   `f_penalty`/`r_penalty` in the returned table are the forward and reverse
 #'   primer's share of `penalty`.
-#' @param pam optional PAM / protospacer-flanking site to check for `"crispr"`
-#'   (a `TTTV` string, e.g. `"TTTA"`, or `"PFS"` for a Cas13 guide).  An exact
-#'   case-insensitive match is the only tolerated state; a mismatch is a hard
-#'   loss of target (never a tolerated primer mismatch).
 #' @return tibble `chrom`, `start`, `end`, `width`, `n_mismatch`,
 #'   `mismatch_positions`, `f_mismatch_positions`, `r_mismatch_positions`,
 #'   `three_prime_mismatch`, `seed_mismatch`, `three_prime_terminal`, `penalty`,
@@ -73,7 +69,7 @@
 #' @family specificity
 #' @export
 in_silico_pcr <- function(f_primer, r_primer, genome, max_mismatch = NULL, BPPARAM = NULL,
-                          scheme = NULL, pam = NULL) {
+                          scheme = NULL) {
   policy <- if (is.null(scheme)) NULL else specificity_policy(scheme)
   radius <- if (is.null(max_mismatch)) {
     if (is.null(policy)) 0L else policy$max_mismatch

@@ -416,7 +416,7 @@ mcp_tool_specs <- function() {
       description = paste(
         "Every primer pair product in a mounted genome, with mismatches and",
         "penalty. `scheme` selects a specificity policy (pcr, rpa, crispr,",
-        "paralog); a CRISPR call also checks `pam`."
+        "paralog); a CRISPR PAM/PFS is graded by specificity_verdict()."
       ),
       inputSchema = list(
         type = "object",
@@ -428,8 +428,7 @@ mcp_tool_specs <- function() {
           fm_index = list(type = "string", description = "optional FM-index prefix"),
           chrom_map = list(type = "object", description = "optional defline -> name map"),
           max_mismatch = list(type = "integer", description = "search radius (default: policy)"),
-          scheme = list(type = "string", description = "specificity scheme"),
-          pam = list(type = "string", description = "PAM/PFS for a CRISPR scheme")
+          scheme = list(type = "string", description = "specificity scheme")
         ),
         required = list("f_primer", "r_primer", "genome_path")
       ),
@@ -439,8 +438,7 @@ mcp_tool_specs <- function() {
           mcp_arg(args, "r_primer"),
           mcp_genome(args),
           max_mismatch = mcp_int(args, "max_mismatch"),
-          scheme = mcp_arg(args, "scheme"),
-          pam = mcp_arg(args, "pam")
+          scheme = mcp_arg(args, "scheme")
         )
       }
     ),

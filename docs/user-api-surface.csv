@@ -80,7 +80,7 @@ has_oligoarrayaux,export,service,FALSE,,,none,logical,logical,TRUE,TRUE,пров
 has_palindrome,export,criteria,FALSE,seq,min_armlength;max_looplength;max_mismatch,sequence,logical,logical,FALSE,TRUE,есть ли палиндром
 has_repeat,export,criteria,FALSE,seq,units;min_copies,sequence,logical,logical,FALSE,TRUE,есть ли SSR
 homeolog_axes,export,criteria,FALSE,assay,,assay,tibble,tibble,FALSE,TRUE,две 3'-оси
-in_silico_pcr,export,specificity,TRUE,f_primer;r_primer;genome,max_mismatch;BPPARAM;scheme;pam,primers;genome,hits,hits,FALSE,FALSE,все продукты пары
+in_silico_pcr,export,specificity,TRUE,f_primer;r_primer;genome,max_mismatch;BPPARAM;scheme,primers;genome,hits,hits,FALSE,FALSE,все продукты пары
 internal_duplex_dg,export,criteria,FALSE,seq1;seq2,na;temp,sequence;sequence,numeric,numeric,FALSE,TRUE,NN без OligoArrayAux
 internal_hairpin_dg,export,criteria,FALSE,seq1,na;temp,sequence,numeric,numeric,FALSE,TRUE,NN без OligoArrayAux
 is_marker_assay,export,service,FALSE,x,,any,logical,logical,TRUE,TRUE,предикат класса

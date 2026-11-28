@@ -10,8 +10,7 @@ in_silico_pcr(
   genome,
   max_mismatch = NULL,
   BPPARAM = NULL,
-  scheme = NULL,
-  pam = NULL
+  scheme = NULL
 )
 }
 \arguments{
@@ -32,11 +31,6 @@ genome sequence (one worker per chromosome with \code{MulticoreParam()}).}
 gains \code{scheme} and \code{tolerated} (whether this chemistry would amplify);
 \code{f_penalty}/\code{r_penalty} in the returned table are the forward and reverse
 primer's share of \code{penalty}.}
-
-\item{pam}{optional PAM / protospacer-flanking site to check for \code{"crispr"}
-(a \code{TTTV} string, e.g. \code{"TTTA"}, or \code{"PFS"} for a Cas13 guide).  An exact
-case-insensitive match is the only tolerated state; a mismatch is a hard
-loss of target (never a tolerated primer mismatch).}
 }
 \value{
 tibble \code{chrom}, \code{start}, \code{end}, \code{width}, \code{n_mismatch},

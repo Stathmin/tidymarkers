@@ -134,7 +134,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `build_blast_db()` | — | genome | path | `genome` → `index` | Build (once) a BLAST nucleotide database from a genome |
 | `exact_hit_table()` | да | sequences, genome | max_mismatch, BPPARAM, scheme, seed_len | `sequences + genome` → `hits` | Exact genome hits with coordinates |
 | `genome_index()` | — | genome | strategy, chroms, dir, threads | `genome` → `genome` | Attach a declared genome-access strategy to a genome |
-| `in_silico_pcr()` | да | f_primer, r_primer, genome | max_mismatch, BPPARAM, scheme, pam | `primers + genome` → `hits` | In-silico PCR: every product a primer pair would amplify |
+| `in_silico_pcr()` | да | f_primer, r_primer, genome | max_mismatch, BPPARAM, scheme | `primers + genome` → `hits` | In-silico PCR: every product a primer pair would amplify |
 | `marker_blast_index()` | — | genome | path | `genome` → `index` | Build (once) a BLAST database for a genome |
 | `marker_bowtie_index()` | — | genome | basename, threads, chroms | `genome` → `index` | Build a bowtie1 index for a genome (Rbowtie::bowtie_build) |
 | `marker_fm_index()` | — | genome | basename | `genome` → `index` | Build an FM-index for a genome (Rsubread::buildindex) |

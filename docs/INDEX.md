@@ -458,3 +458,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `marker_locus_crate(scenario = )` was never read and the panel re-stamped a
   fixed `"J3"`; the label now reaches the artefact, and `check_scenario()` is
   the single allow-list.
+- [ADR 0106](adr/0106-an-argument-never-read-is-not-an-api.md) —
+  `in_silico_pcr(pam = )` promised a PAM/PFS check and never read it; the
+  argument is removed, and `specificity_verdict()` stays the only PAM entry.
