@@ -386,3 +386,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0088](adr/0088-a-window-is-judged-before-it-filters.md) —
   a Tm or GC window is judged at the public entry: an `NA`, reversed or percent
   window names its argument instead of reporting "no primer set passed".
+- [ADR 0089](adr/0089-a-ranking-target-is-one-number-before-it-ranks.md) —
+  a preferred Tm (`target_tm`, `as_tm_target`, `com_tm_target`) is one finite
+  number before it ranks: `NA` no longer leaves the grid order posing as a
+  ranking, and a pair is no longer recycled across the column.
