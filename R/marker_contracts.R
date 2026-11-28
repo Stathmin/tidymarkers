@@ -133,8 +133,9 @@ contract_target_row <- function(row, call) {
 }
 
 # Pre-condition of `assemble_kasp_assay()`: a genome and a single locus whose
-# REF/ALT can be designed at all.  `ref` is checked before `marker_site_class()`,
-# which reads an `NA` REF as an indel and so would pass it.
+# REF/ALT can be designed at all.  `ref` is checked before `marker_site_class()`
+# so the refusal names the allele, not the site class (which reports an unset
+# REF as `"none"`, ADR 0117).
 contract_assay_input <- function(genome, snp, call) {
   if (!contracts_enabled()) {
     return(invisible(TRUE))

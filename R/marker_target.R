@@ -108,6 +108,21 @@ ensembl_gene <- function(gene_id, species = "arabidopsis_thaliana",
 ensembl_variants <- function(chrom, start, end,
                              species = "arabidopsis_thaliana",
                              cache = marker_cache_dir()) {
+  # The region is an argument, not a response: `start`/`end` become a REST path
+  # AND a cache file name before any server sees them.  Unjudged, `268901.9`
+  # asked Ensembl for `4:268901.9-271503` (a 400 that named no argument) and
+  # cached the answer under a key no whole-bound call can ever hit.  The same
+  # rule as `genome_seq()`/`normalise_region()`: whole, positive, ordered
+  # (ADR 0071, 0116).
+  chrom <- check_chrom_name(chrom)
+  if (is.null(chrom)) {
+    abort_msg("`chrom` must be one chromosome name.")
+  }
+  start <- check_coord(start, "start")
+  end <- check_coord(end, "end")
+  if (start > end) {
+    abort_msg("`start` ({start}) must not be past `end` ({end}).")
+  }
   fs::dir_create(cache)
   region <- glue::glue("{sub('^Chr', '', chrom)}:{start}-{end}")
   path <- fs::path(cache, glue::glue("{species}_var_{region}.json"))

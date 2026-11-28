@@ -67,8 +67,13 @@ merge_iupac <- function(seqs) {
 #' the ALT set is not encodable or when an ALT is not a SNP.  The weak 3'
 #' mismatch is the G:T / A:C *wobble* (see [wobble_mismatch()], the soft
 #' `gate_wobble`) - a per-allele penalty, not a site class.
-#' @param ref REF allele (a single base).
-#' @param alts character vector of ALT alleles at the site.
+#' @param ref REF allele (a single base).  An allele is compared
+#'   case-insensitively: `"a"` and `"A"` are one allele, not two.  A REF that is
+#'   not one `A`/`C`/`G`/`T` base is not a SNP reference - a multi-base REF is a
+#'   deletion, and an unset one names no site - so it is never reported as
+#'   `"biallelic"` (ADR 0117).
+#' @param alts character vector of ALT alleles at the site, compared
+#'   case-insensitively.
 #' @return a one-row tibble: `class`, `disc` (designable at all?), `code` (the
 #'   IUPAC ALT code for `"degenerate"`, else `NA`), `n_alt`.
 #' @examples
@@ -78,14 +83,34 @@ merge_iupac <- function(seqs) {
 #' @family design
 #' @export
 marker_site_class <- function(ref, alts) {
-  ref <- as.character(ref)[1L]
-  alts <- as.character(alts)
-  alts <- alts[!is.na(alts) & nzchar(alts)]
-  alts <- alts[alts != ref]
-  snp <- unique(alts[nchar(alts) == 1L & grepl("^[ACGT]$", alts)])
+  # The REF allele is judged before the ALT roster is read (ADR 0117): the
+  # variants path reports this class as the marker's `site$class`, so a
+  # lowercase REF or a multi-base (deletion) REF must not come out "biallelic".
+  # Alleles are compared case-insensitively, as `toupper()` on alleles does
+  # throughout the package; the classification is a value, not an error, so a
+  # non-SNP REF is routed to the indel bucket exactly like a non-SNP ALT.
+  ref <- toupper(as.character(ref)[1L])
+  ref_snp <- !is.na(ref) && nchar(ref) == 1L && grepl("^[ACGT]$", ref)
+  alts <- toupper(as.character(alts))
+  alts <- unique(alts[!is.na(alts) & nzchar(alts)])
+  if (!is.na(ref)) {
+    alts <- alts[alts != ref]
+  }
   out <- function(class, disc, code = NA_character_) {
     tibble::tibble(class = class, disc = disc, code = code, n_alt = length(alts))
   }
+  if (is.na(ref) || !nzchar(ref)) {
+    # an unset REF names no site, so nothing can discriminate there
+    return(out("none", FALSE))
+  }
+  if (!ref_snp) {
+    # a multi-base REF is a deletion, and a single REF outside A/C/G/T is not a
+    # SNP reference either; both are the junction path's business, never
+    # "biallelic"
+    cls <- if (length(alts)) "indel" else "none"
+    return(out(cls, cls == "indel"))
+  }
+  snp <- unique(alts[nchar(alts) == 1L & grepl("^[ACGT]$", alts)])
   if (!length(snp)) {
     # an indel is designable by the junction path; only a ref-only site is not
     cls <- if (length(alts)) "indel" else "none"

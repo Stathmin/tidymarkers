@@ -212,3 +212,18 @@ test_that("ensembl_variants refuses a start that is not whole", {
   writeLines('[{"id":"v1","seq_region_name":"4","start":"268901.9","alleles":"A/G"}]', path)
   expect_error(ensembl_variants("Chr4", 268901, 271503, cache = cache), "not a positive whole")
 })
+
+# The region is an argument too: `start`/`end`/`chrom` become the REST path and
+# the cache name, so a fractional or inverted bound asked the server a question
+# no whole-bound call can share a cache entry with (ADR 0116).
+test_that("ensembl_variants judges its own region before the request", {
+  cache <- withr::local_tempdir()
+  expect_error(ensembl_variants("Chr4", 268901.9, 271503, cache = cache), "`start`")
+  expect_error(ensembl_variants("Chr4", "268901.9", 271503, cache = cache), "`start`")
+  expect_error(ensembl_variants("Chr4", 268901, 271503.5, cache = cache), "`end`")
+  expect_error(ensembl_variants("Chr4", 271503, 268901, cache = cache), "past")
+  expect_error(ensembl_variants("Chr4", c(1, 2), 271503, cache = cache), "`start`")
+  expect_error(ensembl_variants(NA_character_, 268901, 271503, cache = cache), "chromosome name")
+  # nothing was asked and nothing was cached under the refused spelling
+  expect_equal(length(fs::dir_ls(cache)), 0L)
+})

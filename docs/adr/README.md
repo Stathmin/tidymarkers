@@ -179,4 +179,7 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0113](0113-a-variant-row-chromosome-is-one-name.md) | A variant-row chromosome selector is one name | accepted |
 | [0114](0114-a-chunk-window-is-a-position-before-it-slices.md) | A chunk window is a position before it slices | accepted |
 | [0115](0115-a-feature-interval-is-ordered-before-the-table-keeps-it.md) | A feature interval is ordered before the table keeps it | accepted |
-| [0116](0116-a-dead-code-audit-counts-calls-not-words.md) | A dead-code audit counts calls, not words | accepted |
+| [0116](0116-a-requested-region-is-judged-before-the-request.md) | A requested region is judged before the request | accepted |
+| [0117](0117-a-site-class-judges-the-reference-allele.md) | A site class judges the reference allele | accepted |
+| [0118](0118-an-allele-roster-is-compared-without-case.md) | An allele roster is compared without case | accepted |
+| [0119](0119-a-dead-code-audit-counts-calls-not-words.md) | A dead-code audit counts calls, not words | accepted |

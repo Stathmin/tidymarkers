@@ -45,11 +45,17 @@ tidy_as_candidates <- function(x) {
 #' @keywords internal
 #' @noRd
 marker_snp_alts <- function(snp) {
-  alts_in <- unique(c(
+  alts_in <- c(
     as.character(unlist(snp$alt)),
     if ("alt2" %in% names(snp)) as.character(snp$alt2) else character(0)
-  ))
+  )
   alts_in <- alts_in[!is.na(alts_in) & nzchar(alts_in)]
+  # An allele is not a spelling: REF and ALTs are compared in one case, as
+  # marker_site_class() and the rest of the package do (ADR 0118).  Without
+  # this, alt2 = "A" under ref = "a" is not the REF and enters the degenerate
+  # 3' code, so the "ALT" primer also extends the reference template.
+  alts_in <- unique(toupper(alts_in))
+  ref <- toupper(as.character(snp$ref)[1L])
   # An "ALT" that is the REF base is not an ALT.  If it were kept, REF would enter
   # the degenerate 3' code and the "ALT" primer would also extend the reference
   # template - i.e. discriminate nothing - so it is dropped from the consensus
@@ -57,7 +63,7 @@ marker_snp_alts <- function(snp) {
   # untouched, so the single-ALT fallback and `is_indel` are unchanged.
   snp_alts <- setdiff(
     unique(alts_in[nchar(alts_in) == 1L & grepl("^[ACGT]$", alts_in)]),
-    snp$ref
+    ref
   )
   degenerate <- length(snp_alts) > 1L && length(snp_alts) == length(alts_in)
   alt_pass <- if (degenerate) snp_alts else alts_in[1L]

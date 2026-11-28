@@ -506,7 +506,23 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `start > end`, so a GFF gene `2900..2801` came back with width `-99`. The
   inverted row is now refused by number, like the VCF and region readers.
 
-- [ADR 0116](adr/0116-a-dead-code-audit-counts-calls-not-words.md) —
+- [ADR 0116](adr/0116-a-requested-region-is-judged-before-the-request.md) —
+  `ensembl_variants()` judged the Ensembl response but not its own arguments:
+  a fractional `start` asked the server for a region that does not exist and
+  minted a cache key no whole-bound call can share. `chrom`, `start` and `end`
+  are now judged before the request.
+
+- [ADR 0117](adr/0117-a-site-class-judges-the-reference-allele.md) — a site
+  class judged the ALT roster and took `ref` as given: a one-base deletion was
+  reported as `biallelic`, and a lower-case REF was a different allele from its
+  upper-case spelling. The REF is now judged before the roster is read.
+
+- [ADR 0118](adr/0118-an-allele-roster-is-compared-without-case.md) —
+  `marker_snp_alts()` compared REF and ALTs exactly, so an `alt2 = "A"` under
+  `ref = "a"` entered the degenerate 3' code and the "ALT" primer also matched
+  the reference. The roster and the REF are now compared without case.
+
+- [ADR 0119](adr/0119-a-dead-code-audit-counts-calls-not-words.md) —
   `dev/audit-deps.R` counted words, so a function named only in a comment passed
   as live and "0 dead" read as a fact. A reference is now parsed code: comments
   are gone, a `glue`/`cli` brace is a call, vignette prose is not, and

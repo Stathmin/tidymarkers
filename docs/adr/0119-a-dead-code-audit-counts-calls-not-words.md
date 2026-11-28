@@ -1,4 +1,4 @@
-# ADR 0116 — A dead-code audit counts calls, not words
+# ADR 0119 — A dead-code audit counts calls, not words
 
 - Status: accepted
 - Date: 2026-11-29
