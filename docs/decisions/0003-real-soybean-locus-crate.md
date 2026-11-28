@@ -15,82 +15,91 @@ soybean loci, but its README forbids publishing the genotype, phenotype or
 result tables outside that project. Those rows cannot enter this repository, not
 even as a fixture.
 
-The public alternative is a 2026 soybean GWAS of 328 accessions genotyped with
-SoySNP50K:
+The public alternative is a 2026 multi-season soybean GWAS:
 
-- Plants 2026, DOI [10.3390/plants15060924](https://doi.org/10.3390/plants15060924),
-  PMC13030290, "Genome-Wide Identification of Candidate Loci Associated with the
-  Regulation of the Protein, Oil, and Carbohydrate Content in Soybean".
-- Table 2 gives the lead SNP, chromosome, alleles, Wm82.a2.v1 position,
-  `-log10(P)` and MAF for protein, oil and carbohydrate.
-- Table 3 gives the allele counts and trait means per lead SNP.
-- Table 4 gives the candidate genes in each QTL interval with Wm82.a2.v1
-  coordinates and annotations.
-- Figure 4 and the text give the qProOil.4 haplotype sequences `AGGAGAG` /
-  `GAAGAGA` and the qOilCarb.6 sequences `CCAGTCATCA` / `TTGACTCGTC`.
+- Plants 2026, DOI [10.3390/plants15182800](https://doi.org/10.3390/plants15182800),
+  PMC13610494, "Multi-Season Multi-Model GWAS Prioritizes Stable Genomic Loci
+  and Candidate Genes for Six Agronomic Traits in Soybean Under Conditions in
+  Southeastern Kazakhstan".
+- 252 accessions, six growing seasons (2018–2023), 2,019,772 SNPs.
+- Table 2 gives 21 stable lead SNPs with chromosome, Wm82.a2.v1 position, QTL
+  interval, p-value and PVE.
+- Table S5 gives 112 prioritized candidate genes with Wm82.a2.v1 IDs,
+  coordinates, gene symbols, descriptions and biological mechanisms.
+
+The earlier candidate paper (PMC13030290, protein/oil/carbohydrate) was rejected
+for this fixture: its exact lead SNPs are absent from the public GmHapMap panel,
+so its leads have no comparable population LD. The Kazakhstan leads below are
+present in GmHapMap at the exact Wm82.a2.v1 positions.
 
 Population data comes from SoyBase, not from the paper's accessions:
 
 - **GmHapMap** (Torkamaneh et al. 2021, DOI
   [10.1111/pbi.13466](https://doi.org/10.1111/pbi.13466)): 1,007 resequenced
-  accessions, 14.9 M variants. The SoyBase data store publishes the VCF, the
-  per-gene genotype table and the accession table.
-- **SoySNP50K** (Song et al. 2015): 20,087 accessions on the same 42,508-SNP
-  platform as the paper. The SoyBase `Wm82.gnm1.div.Song_Hyten_2015` collection
-  publishes the VCF, HMP and allele counts.
-
-The paper and both population resources use the Williams 82 **Wm82.a2.v1**
-coordinate system (`Gmax_275_v2.0`); the SoyBase genome collection is
-`Wm82.gnm1.FCtY`.
+  accessions, 14.9 M variants, unphased `GT` genotypes.
+  `Wm82.gnm2.div.Torkamaneh_Laroche_2019.SNPdata.vcf.gz` is the source VCF.
+- The reference bases were read from Ensembl Plants `glycine_max`
+  `Glycine_max_v2.1` (GCA_000004515.4), the Wm82.a2.v1 coordinate system. Every
+  selected REF allele was checked against the GmHapMap record and the genome
+  slice before the fixture was accepted.
 
 ## Measurements
 
+| locus | lead SNP | chr:pos | alleles | lead MAF | LD tag | tag r² | tag MAF | p | PVE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| q.VER2.06-1 | S06_18429048 | Gm06:18,429,048 | C>T | 0.1087 | 18,428,226 A>C | 0.8565 | 0.0979 | 5.22e-38 | 5.99 |
+| q.VER8.15-1 | S15_5260173 | Gm15:5,260,173 | G>T | 0.1078 | 5,253,945 C>G | 0.9368 | 0.1054 | 3.75e-22 | 1.00 |
+| q.PH.19-2 | S19_48204814 | Gm19:48,204,814 | G>A | 0.3575 | 48,204,885 G>T | 0.9439 | 0.3488 | 5.99e-27 | 5.99 |
+| q.NSP.10-1 | S10_45323146 | Gm10:45,323,146 | T>C | 0.2505 | 45,329,231 G>A | 0.8889 | 0.2351 | 2.42e-9 | 1.01 |
+
 | item | value | source |
 | --- | --- | --- |
-| paper accessions | 328 | PMC13030290 |
-| SoySNP50K accessions | 20,087 | SoyBase `Song_Hyten_2015` |
+| paper accessions | 252 | PMC13610494 |
+| growing seasons | 6 (2018–2023) | PMC13610494 |
+| SNPs in paper | 2,019,772 | PMC13610494 |
+| loci used | 4 | PMC13610494 Table 2 |
+| candidate genes used | 30 | PMC13610494 Table S5 |
 | GmHapMap accessions | 1,007 | SoyBase `Torkamaneh_Laroche_2019` |
-| lead SNPs used | 4 | PMC13030290 Table 2 |
-| candidate genes used | 9 | PMC13030290 Table 4 |
-| reference assembly | Wm82.a2.v1 / Gmax_275_v2.0 | SoyBase `Wm82.gnm1.FCtY` |
-| population build recorded | `Wm82.a2.v1` | crate `genome_build` |
-| committed fixture genome | four locus slices, real sequence | SoyBase FASTA |
-| LD estimator | pairwise r² from biallelic dosages | SoySNP50K VCF |
-| MAF estimator | `pmin(alt_freq, 1 - alt_freq)` | SoySNP50K VCF |
+| LD estimator | pairwise r² from biallelic dosages | GmHapMap VCF |
+| MAF estimator | `pmin(alt_freq, 1 - alt_freq)` | GmHapMap VCF |
+| call-rate floor | 0.90 | fixture filter |
+| MAF floor for tags | 0.05 | fixture filter |
+| reference assembly | Wm82.a2.v1 | paper; Ensembl `Glycine_max_v2.1` bases |
+| committed fixture genome | four locus slices, real sequence | Ensembl Plants REST |
 
-Every committed number is derived from the files named above; the derivation
-script is `dev/build-soybean-crate-fixture.R` and the fixture carries the source
-hash in `tests/testthat/fixtures/scenarios/j8_soy_sources.tsv`.
+Every committed number is derived from the files named above. The derivation
+script is `dev/build-soybean-crate-fixture.R`; the fixture carries the source
+URLs, regions and SHA-256 in
+`tests/testthat/fixtures/scenarios/j8_soy_sources.tsv`.
 
 ## Decision
 
-1. **Use four public loci, not the private table.** `qProOil.4`, `qOilCarb.6`,
-   `qOil.8` and `qProOil.16` cover protein, oil and carbohydrate and include the
-   two loci with published haplotype sequences. They are enough to exercise
-   multi-locus selection, one-pot multiplexing and per-locus specificity without
-   turning the fixture into a chromosome dump.
-2. **Stay in Wm82.a2.v1.** Lead positions, gene coordinates, the genome slices
-   and the genotype VCF all use that build. A lifted-over coordinate is not
-   accepted: a locus whose REF allele disagrees with the slice aborts the
-   fixture build.
+1. **Use four public loci, not the private table.** `q.VER2.06-1`,
+   `q.VER8.15-1`, `q.PH.19-2` and `q.NSP.10-1` cover reproductive period,
+   maturity, plant height and seeds per plant. Each lead is genotyped in
+   GmHapMap and each locus has a local LD tag with r² ≥ 0.85 and MAF ≥ 0.09.
+2. **Stay in Wm82.a2.v1 coordinates.** The paper coordinates, the candidate-gene
+   coordinates and the recorded `genome_build` all use that build. A slice whose
+   base at a selected SNP disagrees with the GmHapMap REF allele aborts the
+   fixture build; no lifted-over allele is relabelled.
 3. **Candidate variants are real SNPs, not invented positions.** Each locus
-   keeps its lead SNP and at least one polymorphic SoySNP50K SNP within the QTL
-   interval. LD is the pairwise r² of alt-allele dosages against the lead; MAF is
-   the minor-allele frequency in the same population. Variants with call rate
-   below 0.90 or MAF below 0.05 are dropped.
-4. **The dossier is a real literature dossier.** Rows are PMC13030290 Table 4
-   genes with the paper's annotation and the paper citation. Confidence is 0.95
-   for the five genes the paper highlights and 0.80 for the other interval
-   genes. Source is `Plants-2026`, version `PMC13030290`, retrieved 2026-11-28.
-   The two published haplotype sequences and their allele counts are recorded in
-   the dossier notes. They are not expanded into synthetic per-variant
-   haplotypes, because the crate's haplotype table models one variant per row
-   and the paper does not give genomic positions for all seven or ten bases.
-5. **Specificity is locus-scoped, and says so.** The committed index scans the
+   keeps its lead SNP and the best local LD tag from GmHapMap. LD is the
+   pairwise r² of alt-allele dosages against the lead; MAF is the minor-allele
+   frequency in the same 1,007-accession panel. Variants with call rate below
+   0.90 or MAF below 0.05 are dropped.
+4. **No synthetic haplotypes.** The GmHapMap VCF is unphased, and the crate's
+   haplotype table models one variant per row, so it cannot represent a phased
+   multi-SNP haplotype honestly. The LD tag carries the local haplotype context;
+   the crate records `haplotypes = not_supplied` as a limitation.
+5. **The dossier is a real literature dossier.** Rows are PMC13610494 Table S5
+   genes with the paper's Wm82.a2.v1 IDs, coordinates, symbols, descriptions and
+   biological mechanisms. Source is `Plants-2026`, version `PMC13610494`,
+   retrieved 2026-11-28, confidence 0.90 (paper-prioritized candidates).
+6. **Specificity is locus-scoped, and says so.** The committed index scans the
    four real slices, not all 20 soybean chromosomes. The crate limitation list
    and the test both record `specificity_scope = "locus_slices"`. A whole-genome
    index is an operator run against the full FASTA, not a committed fixture.
-6. **No private material leaves GWASILIY.** No row, allele count or locus from
+7. **No private material leaves GWASILIY.** No row, allele count or locus from
    that project is copied into this repository or into the fixture.
 
 ## Consequences
@@ -98,6 +107,6 @@ hash in `tests/testthat/fixtures/scenarios/j8_soy_sources.tsv`.
 - The crate test can run offline, deterministically and byte-for-byte on real
   public sequence, real population frequencies and real literature genes.
 - The fixture proves the contract; it does not prove whole-genome specificity,
-  and it does not cover all ten paper loci. Those remain operator runs.
-- A future Wm82.a4.v1 re-annotation reopens this decision: coordinates and REF
+  and it does not cover all 21 paper loci. Those remain operator runs.
+- A later Wm82 assembly or annotation reopens this decision: coordinates and REF
   alleles must be re-derived, not relabelled.
