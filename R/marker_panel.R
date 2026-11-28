@@ -55,6 +55,8 @@
 #'   `SOURCE_DATE_EPOCH`, then the current time (see [marker_artefact()]).
 #' @param ... passed to the per-scheme designer through [marker_solve()] (e.g.
 #'   `flank`, `cores`).
+#' @param scenario the executable scenario the artefact names (`"J1"`-`"J7"` or
+#'   `"unspecified"`), default `"J3"`; [marker_locus_crate()] passes its own.
 #' @return A `marker_panel` list:
 #' * `targets` - one row per input target: `target` (the label), `assay` (the
 #'   designed `marker_assay`, or `NULL`), `scheme` (the chemistry that designed
@@ -95,7 +97,8 @@
 marker_design_panel <- function(genome, variants = NULL, haplotypes = NULL,
                                 chemistries, targets = NULL, region = NULL,
                                 ld = NULL, costs = NULL, created = NULL,
-                                dir = tempdir(), ...) {
+                                dir = tempdir(), scenario = "J3", ...) {
+  scenario <- check_scenario(scenario)
   if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
     abort_msg(
       "`genome` must be a DNAStringSet or a marker_genome (see marker_genome())."
@@ -160,7 +163,7 @@ marker_design_panel <- function(genome, variants = NULL, haplotypes = NULL,
   plan$ld <- ldres$record
 
   solved <- marker_solve(plan, progress = FALSE, ...)
-  solved$scenario <- "J3"
+  solved$scenario <- scenario
   targets_tbl <- panel_targets(solved)
   if (!any(targets_tbl$ok)) {
     cli::cli_abort(c(
@@ -204,7 +207,7 @@ marker_design_panel <- function(genome, variants = NULL, haplotypes = NULL,
       one_pot = one_pot,
       artefact = marker_artefact(
         solved,
-        dir = dir, created = created, scenario = "J3"
+        dir = dir, created = created, scenario = scenario
       ),
       solved = solved,
       ld = ldres$record,

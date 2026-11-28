@@ -413,6 +413,9 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
                                index_dir = tempdir(), scenario = "J3") {
   doss <- marker_locus_dossier(dossier)
   strategy <- match.arg(strategy)
+  # the crate used to accept `scenario` and leave the panel's fixed "J3" in the
+  # artefact, so a crate asked for J5 said J3 (ADR 0105)
+  scenario <- check_scenario(scenario)
   targets <- tibble::tibble(
     label = doss$loci$label, chrom = doss$loci$chrom, pos = doss$loci$pos,
     ref = doss$loci$ref, alt = doss$loci$alt
@@ -439,7 +442,8 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
     genome,
     variants = variants, haplotypes = haplotypes, chemistries = chemistries,
     targets = targets, ld = ld, costs = costs, flank = flank,
-    created = created, dir = tempfile("panel-artefact")
+    created = created, dir = tempfile("panel-artefact"),
+    scenario = scenario
   )
   if (!any(panel$targets$ok)) {
     abort_msg("No chemistry designed any locus in the dossier.")

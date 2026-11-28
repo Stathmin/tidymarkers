@@ -454,3 +454,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `specificity_fm()` judges `max_mismatches` before `check_installed()` and
   the mapper; a pair was recycled per primer inside C and `NA` named no
   argument.
+- [ADR 0105](adr/0105-an-artefact-names-the-scenario-its-caller-states.md) —
+  `marker_locus_crate(scenario = )` was never read and the panel re-stamped a
+  fixed `"J3"`; the label now reaches the artefact, and `check_scenario()` is
+  the single allow-list.

@@ -560,6 +560,18 @@ artefact_created <- function(created = NULL) {
   format(at, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 }
 
+# The allowed artefact scenario labels, checked where the artefact is stamped:
+# the panel and the crate both reach here, and `scenario` is hashed into the id.
+check_scenario <- function(scenario) {
+  if (
+    !is.character(scenario) || length(scenario) != 1L || is.na(scenario) ||
+      !scenario %in% c(paste0("J", 1:7), "unspecified")
+  ) {
+    abort_msg("`scenario` must be one of J1-J7 or \"unspecified\".")
+  }
+  scenario
+}
+
 #' Write a self-documenting artefact for a solved plan
 #'
 #' Writes, into `dir`: `artefact.json` (the manifest), `decisions.csv` (one row
@@ -615,12 +627,9 @@ marker_artefact <- function(solved, dir = tempdir(), created = NULL,
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
-  if (
-    !is.character(scenario) || length(scenario) != 1L || is.na(scenario) ||
-      !scenario %in% c(paste0("J", 1:7), "unspecified")
-  ) {
-    abort_msg("`scenario` must be one of J1-J7 or \"unspecified\".")
-  }
+  # one definition of the allowed labels: the panel and the crate both stamp an
+  # artefact, and a wrong label is hashed into the id (ADR 0105)
+  scenario <- check_scenario(scenario)
   fs::dir_create(dir)
   written <- c(
     "decisions.csv", "checks.csv", "why.csv", "signals.csv", "targets.csv",

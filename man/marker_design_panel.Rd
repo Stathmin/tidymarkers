@@ -15,6 +15,7 @@ marker_design_panel(
   costs = NULL,
   created = NULL,
   dir = tempdir(),
+  scenario = "J3",
   ...
 )
 }
@@ -55,6 +56,9 @@ cheapest-first order is a seam (see \code{\link[=marker_costs]{marker_costs()}})
 \code{SOURCE_DATE_EPOCH}, then the current time (see \code{\link[=marker_artefact]{marker_artefact()}}).}
 
 \item{dir}{directory the artefact is written to (see \code{\link[=marker_artefact]{marker_artefact()}}).}
+
+\item{scenario}{the executable scenario the artefact names (\code{"J1"}-\code{"J7"} or
+\code{"unspecified"}), default \code{"J3"}; \code{\link[=marker_locus_crate]{marker_locus_crate()}} passes its own.}
 
 \item{...}{passed to the per-scheme designer through \code{\link[=marker_solve]{marker_solve()}} (e.g.
 \code{flank}, \code{cores}).}

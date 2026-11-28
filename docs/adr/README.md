@@ -168,3 +168,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0102](0102-a-limit-is-a-two-number-window.md) | An acceptance limit is a two-number window before the design reads it | accepted |
 | [0103](0103-a-haplotype-window-is-one-whole-width.md) | A haplotype window is a positive whole width before the template signature | accepted |
 | [0104](0104-an-fm-mismatch-budget-is-judged-before-the-mapper.md) | An FM mismatch budget is judged before the mapper | accepted |
+| [0105](0105-an-artefact-names-the-scenario-its-caller-states.md) | An artefact names the scenario its caller states | accepted |
