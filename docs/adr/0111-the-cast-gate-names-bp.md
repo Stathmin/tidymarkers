@@ -53,3 +53,11 @@ invisible.
   renamed on the way in (`pos <- doc$locus$bp` is covered through `pos`) need
   a row like this one; the self-test makes a broken row loud, not a missing
   spelling.
+
+## Amendment 2026-11-28 — the raw copy counts as the same position
+
+The roster named the field (`bp`) but not the local copy a guard reads
+(`bp_raw`), so `as.integer(bp_raw)` after `bad_position(bp_raw)` was invisible
+to the gate: the guard could be dropped and the gate would still pass. The
+roster now names `bp`, `bp_raw` and `abd_raw` (ZV154), and the self-test
+fixture `unguarded_bp_raw` proves the raw spelling is scanned.
