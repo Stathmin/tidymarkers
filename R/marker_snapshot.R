@@ -122,6 +122,12 @@ design_snapshot_marker <- function(genome, snp, flank = 250L,
                                    ext_tm = SNAPSHOT_EXT_TM,
                                    ext_gc = SNAPSHOT_EXT_GC,
                                    limits = KASP_LIMITS, engines = NULL) {
+  # both pairs of windows filter candidates; judge them before the template so
+  # a percent, NA or reversed window names itself (ADR 0088, ZV118)
+  amp_tm <- check_window(amp_tm, "amp_tm")
+  amp_gc <- check_window(amp_gc, "amp_gc", unit = c(0, 1))
+  ext_tm <- check_window(ext_tm, "ext_tm")
+  ext_gc <- check_window(ext_gc, "ext_gc", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
