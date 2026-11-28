@@ -159,6 +159,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   max_gc <- gc[[2L]]
   tm_range <- check_window(tm_range, "tm_range")
   com_tm_range <- check_optional_window(com_tm_range, "com_tm_range")
+  as_tm_target <- check_target(as_tm_target, "as_tm_target")
+  com_tm_target <- check_target(com_tm_target, "com_tm_target")
   call <- sys.call()
   if (contracts_enabled()) contract_assay_input(genome, snp, call)
   if (is.null(BPPARAM)) BPPARAM <- marker_bpparam(cores)

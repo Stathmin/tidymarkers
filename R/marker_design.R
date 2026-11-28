@@ -56,6 +56,8 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
   min_gc <- gc[[1L]]
   max_gc <- gc[[2L]]
   tm_range <- check_window(tm_range, "tm_range")
+  target_tm <- check_target(target_tm, "target_tm")
+  n <- check_scan_radius(n, "n", min = 1L)
   plus <- identical(strand, "+")
   grid <- tidyr::crossing(L = lengths, gap = gaps)
 

@@ -66,6 +66,28 @@ check_window <- function(x, arg, unit = NULL) {
   x
 }
 
+#' Check a ranking target before it ranks
+#'
+#' A designer ranks its candidates by `abs(value - target)`, so a `target` that
+#' is not one finite number silently removes the ranking: `NA` makes every gap
+#' `NA` (the input order survives), and a pair is recycled across the column and
+#' changes which candidate wins.  The check runs on the value the caller gave and
+#' returns it unchanged (ADR 0089).
+#' @param x the candidate target: one finite number.
+#' @param arg the argument name for the message.
+#' @return the target, unchanged.
+#' @keywords internal
+#' @noRd
+check_target <- function(x, arg) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x)) {
+    abort_msg(paste0(
+      "`{arg}` must be one finite number; got [",
+      paste(format(x), collapse = ", "), "]."
+    ))
+  }
+  x
+}
+
 #' Check an optional window before it filters
 #'
 #' Several entries take `gc_range`/`tm_range` as an optional window where

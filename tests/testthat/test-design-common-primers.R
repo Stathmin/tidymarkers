@@ -39,3 +39,16 @@ test_that("the GC and Tm windows are judged under their own names", {
   expect_error(call(tm_range = c(65, 55)), "`tm_range`.*increasing")
   expect_error(call(tm_range = c(57, NA)), "`tm_range`.*got \\[57, NA\\]")
 })
+
+test_that("a ranking target is one finite number before it ranks", {
+  # `target_tm` is subtracted from every candidate's `com_tm`, so NA made every
+  # gap NA (the input order survived as a fake ranking) and a pair was recycled
+  # across the column, silently changing which primers won (ZV119)
+  w <- Biostrings::DNAString("ACGTACGTACGTACGT")
+  call <- function(...) design_common_primers(w, 8L, ...)
+  expect_error(call(target_tm = NA_real_), "`target_tm` must be one finite number")
+  expect_error(call(target_tm = c(50, 70)), "`target_tm` must be one finite number")
+  expect_error(call(target_tm = Inf), "`target_tm` must be one finite number")
+  expect_error(call(n = 2.5), "`n` must be one positive whole number")
+  expect_error(call(n = NA_integer_), "`n` must be one positive whole number")
+})

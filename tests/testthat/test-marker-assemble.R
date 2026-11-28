@@ -73,3 +73,19 @@ test_that("a fixed SNP position is whole in its spelling (ADR 0075)", {
     "positive whole-number position"
   )
 })
+
+test_that("the KASP ranking targets are one finite number each", {
+  # both targets reach the lexicographic graders as `abs(tm - target)`: NA
+  # erased the ranking and a pair was recycled, changing the winner (ZV119)
+  f <- snp_fixture()
+  for (bad in list(NA_real_, c(50, 70), Inf)) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, flank = 150L, as_tm_target = bad),
+      "`as_tm_target` must be one finite number"
+    )
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, flank = 150L, com_tm_target = bad),
+      "`com_tm_target` must be one finite number"
+    )
+  }
+})
