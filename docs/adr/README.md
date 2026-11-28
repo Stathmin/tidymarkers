@@ -163,3 +163,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0097](0097-a-recombination-rate-is-one-number-before-it-ranks.md) | A recombination rate is one number before it ranks | accepted |
 | [0098](0098-a-temperature-is-above-absolute-zero.md) | A temperature is above absolute zero before either dG engine runs | accepted |
 | [0099](0099-a-salt-concentration-is-not-negative.md) | A salt concentration is non-negative before either dG engine runs | accepted |
+| [0100](0100-an-annealing-temperature-is-one-number.md) | An annealing temperature is one number before the efficiency is computed | accepted |

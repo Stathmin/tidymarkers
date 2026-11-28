@@ -19,7 +19,8 @@ pcr_efficiency(
 \item{targets}{character vector (same length) with the reverse-complement of
 the binding site (as in \code{?DECIPHER::CalculateEfficiencyPCR}).}
 
-\item{temp}{annealing temperature (C).}
+\item{temp}{annealing temperature (C), one finite number above absolute
+zero; a vector is refused rather than recycled across primer/target pairs.}
 
 \item{P}{primer concentration (M).}
 

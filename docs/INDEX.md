@@ -435,3 +435,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `na` is refused by name in both dG engines (UNAFold printed `-2147480`
   kcal/mol), and `na = 0` returns `NA` everywhere instead of `+1.96` from one
   engine.
+- [ADR 0100](adr/0100-an-annealing-temperature-is-one-number.md) —
+  `pcr_efficiency()` refuses a vector, a string, `NA` or a below-zero-Celsius
+  `temp` by name; a pair used to be recycled into two efficiencies and `-300`
+  returned a plausible `0`.

@@ -133,3 +133,21 @@ test_that("pcr_efficiency() names the cores count before the engine", {
   local_mocked_bindings(has_oligoarrayaux = function() FALSE, .package = "tidymarkers")
   expect_error(pcr_efficiency("ACGT", "ACGT", cores = 1L), "OligoArrayAux", fixed = TRUE)
 })
+
+test_that("pcr_efficiency() refuses a temperature that is not one number", {
+  # a pair used to be recycled across the primer/target rows, so the call
+  # answered two efficiencies; -300 C came back as a plausible 0
+  for (bad in list(NA_real_, c(37, 60), "37", -300)) {
+    expect_error(
+      pcr_efficiency("ACGT", "ACGT", temp = bad),
+      "temp",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+  skip_if_not(has_oligoarrayaux())
+  expect_equal(
+    pcr_efficiency("GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC"),
+    0.9672243,
+    tolerance = 1e-4
+  )
+})

@@ -979,7 +979,8 @@ amplicon_fold_row <- function(seq, kind, conditions, min_single_stranded, max_le
 #' @param primers character vector, 5'->3'.
 #' @param targets character vector (same length) with the reverse-complement of
 #'   the binding site (as in `?DECIPHER::CalculateEfficiencyPCR`).
-#' @param temp annealing temperature (C).
+#' @param temp annealing temperature (C), one finite number above absolute
+#'   zero; a vector is refused rather than recycled across primer/target pairs.
 #' @param P primer concentration (M).
 #' @param ions monovalent + divalent salt (M).
 #' @param cores processors for the vectorised DECIPHER call, one positive whole
@@ -995,6 +996,7 @@ amplicon_fold_row <- function(seq, kind, conditions, min_single_stranded, max_le
 pcr_efficiency <- function(primers, targets, temp = PCR_EFF$temp,
                            P = PCR_EFF$P, ions = PCR_EFF$ions,
                            cores = getOption("tidymarkers.cores", 1L)) {
+  temp <- check_temperature(temp, "temp")
   cores <- check_worker_count(cores, "cores")
   rlang::check_installed("DECIPHER")
   if (!has_oligoarrayaux()) {
