@@ -736,6 +736,12 @@ primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "C
   if (!is_whole_number(gap, min = 0L)) {
     abort_msg("`gap` must be one whole number of base pairs; got {format(gap)}.")
   }
+  # Anything that was not `"+"` fell to the minus branch, so a typed `"x"`, a
+  # blank or an `NA` from a failed join silently built the other strand's window
+  # -- a wrong amplicon from the same table, with no message (ADR 0125).
+  if (!(identical(strand, "+") || identical(strand, "-"))) {
+    abort_msg("`strand` must be \"+\" or \"-\"; got {encodeString(format(strand), quote = '\"')}.")
+  }
   if (identical(role, "AS")) {
     if (identical(strand, "+")) {
       IRanges::IRanges(snp_pos - length + 1L, snp_pos)

@@ -8472,3 +8472,31 @@ Tm, неотличимый от «шаблон слишком короткий, 
 - следствие: верхний регистр не меняется, поэтому существующие Tm, гейты и
   золотой набор сохраняют числа; `NA` заменяется значением, которое у этой
   молекулы было всегда.
+
+## ZV173. Значение вне набора отвергается, а не подменяется
+
+`primer_interval()` строила окно праймера ветвью «не `"+"` — значит минус»:
+`"x"`, `""` и `NA` (типично — из джойна, потерявшего колонку `strand`) молча
+получали окно другой цепи, то есть другой праймер в том же ответе, без
+сообщения. Рядом `genome_length()` искала имя через `genome[[chrom]]`: для
+голого `DNAStringSet` отсутствующее имя даёт `NULL` и `length` 0, для
+`marker_genome` — «subscript out of bounds» до собственной проверки `is.null()`,
+поэтому `snp_template()` на неизвестной хромосоме ругался на координату
+(«`end` must be one positive whole number; got 0»). `genome_seq()` этот отказ
+получил в ADR 0123, соседний доступ — нет.
+- правка: `primer_interval()` (`R/marker_core.R`) отвергает цепь, которая не
+  `"+"` и не `"-"`, называя значение; `genome_length()` (`R/marker_genome.R`)
+  проверяет имя по именам последовательностей для обоих видов генома и отвечает
+  `Unknown sequence: {chrom}`. Правило — ADR 0125.
+- проверка: `tests/testthat/test-geometry.R`, «primer_interval() names a strand
+  it cannot read» (обе цепи и четыре нечитаемых значения);
+  `tests/testthat/test-genome.R`, «genome_length() names a sequence the set does
+  not have» (голый `DNAStringSet` и `marker_genome`); `Rscript dev/test.R
+  "geometry|design"` — 0 fail, `Rscript dev/test.R "genome"` — 0 fail кроме
+  известного `specificity_fm` (внешний движок Rsubread, `.stop_quietly()`,
+  воспроизводится без правки), логи `/tmp/opencode/test-step4c.log` и
+  `/tmp/opencode/test-step4d.log`.
+- блокер: нет.
+- следствие: `"+"`/`"-"` дают прежнюю геометрию, поэтому существующие окна,
+  праймеры и вердикты золотого набора не меняются; нечитаемое значение — ошибка
+  с названным значением, а не правдоподобное окно не той цепи.

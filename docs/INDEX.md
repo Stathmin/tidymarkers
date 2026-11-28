@@ -561,3 +561,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   ("fewer than two A/C/G/T/I bases remained") where the upper case answered
   58.48 °C. The boundary now upper-cases, as every other sequence boundary does;
   the dG paths were already case-blind.
+
+- [ADR 0125](adr/0125-a-value-outside-the-allowed-set-is-refused.md) —
+  `primer_interval()` read "not `+`" as minus, so `"x"`, `""` or `NA` silently
+  built the other strand's window; `genome_length()` looked a name up with
+  `[[`, which is `length 0` for a bare `DNAStringSet` and a subscript error for
+  a `marker_genome`, so `snp_template()` refused a coordinate instead of naming
+  the missing sequence. Both boundaries now name the value they could not read.

@@ -498,9 +498,16 @@ genome_chroms <- function(genome) {
 #' @export
 genome_length <- function(genome, chrom) {
   if (!inherits(genome, "marker_genome")) {
-    return(length(genome[[chrom]]))
+    # `genome[[chrom]]` is NULL for a name the set does not have, and
+    # `length(NULL)` is 0, so an unknown (or NA) name reached the caller as a
+    # zero-length chromosome: `snp_template()` then refused with "`end` must be
+    # one positive whole number; got 0" instead of naming the name (ADR 0125,
+    # the same guard `genome_seq()` got in ADR 0123).
+    len <- if (chrom %in% names(genome)) length(genome[[chrom]]) else NULL
+    if (is.null(len)) abort_msg("Unknown sequence: {chrom}")
+    return(len)
   }
-  len <- genome$lengths[[chrom]]
+  len <- if (chrom %in% names(genome$lengths)) genome$lengths[[chrom]] else NULL
   if (is.null(len)) abort_msg("Unknown sequence: {chrom}")
   len
 }

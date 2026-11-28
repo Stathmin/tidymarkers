@@ -75,3 +75,16 @@ test_that("the geometry helpers refuse a number that is not whole", {
   expect_equal(IRanges::width(primer_interval(1000, "+", 20)), 20L)
   expect_equal(as_anchor(1000, 1, "+", variant_offset = 0), 1000)
 })
+
+test_that("primer_interval() names a strand it cannot read", {
+  # Anything that was not "+" fell to the minus branch, so "x", "" or an NA
+  # from a failed join silently built the other strand's window (ADR 0125).
+  plus <- primer_interval(100L, "+", 20L)
+  minus <- primer_interval(100L, "-", 20L)
+  expect_equal(IRanges::start(plus), 81L)
+  expect_equal(IRanges::start(minus), 100L)
+  expect_error(primer_interval(100L, "x", 20L), "strand")
+  expect_error(primer_interval(100L, "", 20L), "strand")
+  expect_error(primer_interval(100L, NA_character_, 20L), "strand")
+  expect_error(primer_interval(100L, "*", 20L), "strand")
+})

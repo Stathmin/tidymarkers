@@ -25,6 +25,18 @@ test_that("a marker_genome reads the same regions as an in-memory DNAStringSet",
   )
 })
 
+test_that("genome_length() names a sequence the set does not have", {
+  # `length(genome[[chrom]])` is 0 for a name the set lacks, so both genome
+  # kinds reported a zero-length chromosome and the caller's own check refused
+  # the wrong thing (ADR 0125).
+  fa <- make_fa(withr::local_tempfile(fileext = ".fa"))
+  mem <- read_genome_fasta(fa, chrom_map = ATH_CHROM_MAP, use_index = FALSE)
+  for (g in list(mem, marker_genome(fa, chrom_map = ATH_CHROM_MAP))) {
+    expect_error(genome_length(g, "Chr9"), "Unknown sequence: Chr9")
+    expect_error(genome_length(g, NA_character_), "Unknown sequence: NA")
+  }
+})
+
 test_that("a whole-sequence read is cached on the object", {
   skip_if_not_installed("Rsamtools")
   fa <- make_fa(withr::local_tempfile(fileext = ".fa"))
