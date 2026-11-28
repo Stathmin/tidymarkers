@@ -39,8 +39,8 @@ Other vignettes:
 ## Developer docs
 
 - [dev/README](../dev/README.md) — the internal checks, renderers and benchmarks.
-- [dev/dag-rebuild-plan](../dev/dag-rebuild-plan.md) — the decision-DAG rebuild:
-  plan, invariants (C1–C14), agent scopes.
+- [dev/dag-rebuild-plan](../dev/dag-rebuild-plan.md) — the decision-DAG rebuild
+  (closed 2026-11-19, §8): plan, invariants (C1–C14), agent scopes.
 - [docs/plans/2026-11-27-integration-3day](plans/2026-11-27-integration-3day.md)
   — the three-day integration programme: J1–J7, parallel streams, gates and
   failure criteria.

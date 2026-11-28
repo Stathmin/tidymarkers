@@ -158,5 +158,7 @@ artifact hashes. `--full` adds `R CMD check --as-cran` locally.
 
 ## Current work
 
-The decision DAGs are being rebuilt by a 10-agent effort; the plan, the invariants
-(C1–C14) and each agent's scope/brief are in `dev/dag-rebuild-plan.md`.
+The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-11-29 that is
+`T11` (CI performance gate) and `ZV12` (CI timing baseline), both waiting on a CI
+runner; the 2026-11-27 integration programme and the DAG rebuild
+(`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.
