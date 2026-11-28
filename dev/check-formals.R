@@ -15,10 +15,14 @@
 #  so a scan that only looks at symbols would call every message helper dead.
 #
 #  Skipped in the script, because the language owns the argument:
-#    - `...`, which a body may forward without naming;
 #    - an S3 generic or method whose body calls `UseMethod()`/`NextMethod()`;
 #    - `x`, `y`, `to` in a `vec_*` method (the vctrs protocol).
 #  Everything else is either read or registered.
+#
+#  `...` is not a ledger formal: a body may forward it without naming it, so the
+#  symbol scan cannot tell "forwarded" from "dropped".  For an exported function
+#  that is not an S3 method or generic, the gate requires `...` to be read or
+#  forwarded (ZV144 removed the last five that were neither).
 #
 #  Fails when:
 #    - an unread formal has no ledger entry          (new dead argument)
@@ -126,7 +130,7 @@ unread_keys <- function(unit, fn) {
   dead
 }
 
-scan_all <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
+scan_units <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
   units <- list()
   for (file in files) {
     exprs <- tryCatch(parse(file, keep.source = FALSE), error = function(e) NULL)
@@ -135,9 +139,43 @@ scan_all <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
     }
     for (expr in as.list(exprs)) units <- collect_units(expr, units)
   }
+  units
+}
+
+scan_all <- function(units) {
   keys <- character()
   for (unit in names(units)) keys <- c(keys, unread_keys(unit, units[[unit]]))
   sort(unique(keys))
+}
+
+# Exported names that are plain functions.  An S3 method carries its generic's
+# `...` by contract, and a generic dispatches on the object rather than reading.
+exported_plain <- function(units) {
+  lines <- readLines("NAMESPACE")
+  exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", lines, value = TRUE))
+  exports <- gsub("[\"`]", "", exports)
+  methods <- grep("^S3method\\(", lines, value = TRUE)
+  parts <- regmatches(
+    methods,
+    regexec("^S3method\\([\"`]?([^,\"`]+)[\"`]?,\\s*[\"`]?([^,\"`)]+)", methods)
+  )
+  method_names <- vapply(parts, function(z) paste0(z[[2L]], ".", z[[3L]]), character(1))
+  setdiff(intersect(exports, names(units)), method_names)
+}
+
+# An exported plain function may not accept an argument it cannot read: `...`
+# that no body names is not forwarding, it is a silent drop.
+unread_dots <- function(units, exported) {
+  bad <- character()
+  for (unit in exported) {
+    fn <- units[[unit]]
+    if (!("..." %in% names(fn[[2L]])) || dispatches(fn[[3L]]) ||
+      "..." %in% body_names(fn)) {
+      next
+    }
+    bad <- c(bad, unit)
+  }
+  bad
 }
 
 registry <- function() {
@@ -196,7 +234,10 @@ self_test <- function() {
     vec_probe = "function(x, y, ...) NULL",
     plain_x = "function(x) 1",
     forwarded = "function(...) list(...)",
-    unread_pair = "function(a, b) a"
+    unread_pair = "function(a, b) a",
+    dots_drop = "function(x, ...) x",
+    dots_forward = "function(x, ...) list(..., x)",
+    dots_dispatch = "function(x, ...) UseMethod(\"f\")"
   )
   units <- list()
   for (name in names(texts)) {
@@ -210,6 +251,10 @@ self_test <- function() {
   expected <- c("dead|a", "plain_x|x", "unread_pair|b")
   if (!identical(keys, expected)) {
     stop("self-test: scanner did not report the dead formals")
+  }
+  bad_dots <- unread_dots(units, c("dots_drop", "dots_forward", "dots_dispatch"))
+  if (!identical(bad_dots, "dots_drop")) {
+    stop("self-test: an exported unread `...` was not caught")
   }
   empty <- check_formals(list(), keys)
   if (length(empty) != length(keys)) {
@@ -242,9 +287,18 @@ self_test <- function() {
 }
 
 self_test()
-keys <- scan_all()
+units <- scan_units()
+keys <- scan_all(units)
 entries <- registry()
 problems <- check_formals(entries, keys)
+exported <- exported_plain(units)
+bad_dots <- unread_dots(units, exported)
+if (length(bad_dots)) {
+  problems <- c(
+    problems,
+    paste0("exported `...` with no reader (forward it, or remove it): ", bad_dots)
+  )
+}
 
 if (length(problems)) {
   cat("formal gate failed:\n")
@@ -254,6 +308,7 @@ if (length(problems)) {
 cat(
   "  ok   ", length(keys), " registered unread formal(s), ",
   length(entries), " ledger entr", if (length(entries) == 1L) "y" else "ies",
+  "; `...` read by ", length(exported), " exported function(s)",
   "; self-test passed\n",
   sep = ""
 )

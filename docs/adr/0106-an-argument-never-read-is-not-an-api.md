@@ -58,7 +58,9 @@ never forwarded or listed it — `plot_alignment()`, `marker_patent_export()`,
 `design_taqman_marker()` — and four documented it as "reserved for future
 options". It swallowed every misspelled argument silently. It is removed from
 all five; `...` stays only where the body forwards it, or where an S3 method
-must accept the generic's arguments.
+must accept the generic's arguments. `dev/check-formals.R` now enforces this for
+every exported plain function: an unread `...` is a red gate, not a review note
+(ZV146).
 
 ## Rejected alternatives
 
