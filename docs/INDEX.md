@@ -503,3 +503,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `marker_features()` judged both bounds whole and positive but kept a row with
   `start > end`, so a GFF gene `2900..2801` came back with width `-99`. The
   inverted row is now refused by number, like the VCF and region readers.
+
+- [ADR 0116](adr/0116-a-requested-region-is-judged-before-the-request.md) —
+  `ensembl_variants()` judged the Ensembl response but not its own arguments:
+  a fractional `start` asked the server for a region that does not exist and
+  minted a cache key no whole-bound call can share. `chrom`, `start` and `end`
+  are now judged before the request.
