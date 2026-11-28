@@ -413,3 +413,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   whole well count) before the arithmetic: a negative or missing total no longer
   prints as a pipetting plan, and a fractional well count no longer becomes a
   different number of wells.
+- [ADR 0095](adr/0095-both-dg-adapters-judge-salt-and-temperature.md) — both
+  dG adapters judge `na` and `temp` as one finite number before the model: the
+  pure-R adapter no longer keeps a pair's first value, turns `NA` into an `NA`
+  dG or `"37"` into a base R arithmetic error, and the engine option no longer
+  changes what is accepted.
