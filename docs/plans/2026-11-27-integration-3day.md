@@ -118,6 +118,10 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   Релизный гейт
   `dev/check.R --full` в ночную смену 2026-11-27 не прогонялся (R CMD check,
   ~7 мин); ZV12 ждёт CI-раннер. Дни 1–3 закрыты своими гейтами; см. §8.
+- Ночная смена 2026-11-28 (третья) нашла дефект воспроизводимости: соль
+  `marker_export_outcomes()` сдвигала глобальный `.Random.seed`, и засеянный
+  скрипт после выгрузки давал другие числа; закрыты ZV147 и ZV148, решение —
+  [ADR 0108](../adr/0108-a-drawn-nonce-leaves-the-callers-stream-alone.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

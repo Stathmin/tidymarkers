@@ -8021,15 +8021,15 @@ ZV143 закрыл мёртвые формалы, но `...` в нём был и
 числа во всех следующих вызовах — воспроизводимость зависела от наличия
 побочного шага, а не от входа (ADR 0108).
 
-- [ ] **ZV147. Соль рисуется под `withr::with_preserve_seed()`.**
+- [x] **ZV147. Соль рисуется под `withr::with_preserve_seed()`.**
     - правка: `R/marker_export_outcomes.R` — соль берётся после `set.seed(NULL)`
       внутри `withr::with_preserve_seed()`, поток вызывающего восстанавливается;
       псевдонимы двух выгрузок по-прежнему разные.
     - проверка: `tests/testthat/test-outcomes-crate.R` — тест «an export with no
       trustee leaves the caller's RNG stream alone» (seed фиксирован, `.Random.seed`
       сравнивается до/после); до правки падал на `Expected .Random.seed to be
-      identical to before`.
-    - блокер: нет; соль остаётся часовой, а не криптографической — предел назван
+      identical to before`, после — `dev/test.R outcomes` даёт 234 pass, 0 fail.
+    - блокер: нет; соль часовая, а не криптографическая — предел назван
       в ADR 0108.
     - следствие: выгрузка исходов больше не меняет вердикты последующих бросков
       в сеансе вызывающего.
@@ -8040,14 +8040,16 @@ ZV143 закрыл мёртвые формалы, но `...` в нём был и
 повторила бы первый вариант. Скан `R/` нашёл два броска: соль выгрузки и
 синтетика `reprex_from_seq()` (уже под `withr::with_seed(1L)`).
 
-- [ ] **ZV148. `dev/check-rng.R` и `dev/rng.yml` держат правило.**
+- [x] **ZV148. `dev/check-rng.R` и `dev/rng.yml` держат правило.**
     - правка: новый `dev/check-rng.R` — функция в `R/` с примитивом ГПСЧ
       (`sample`, `sample.int`, `runif`, `rnorm`, `rbinom`, `rmultinom`, `rpois`,
       `rexp`) должна рисовать под `with_seed()`/`with_preserve_seed()` или быть
       в `dev/rng.yml` с причиной; шаг `2b3c` в `dev/check.R`; встроенный
       self-test на каждом прогоне.
-    - проверка: `Rscript dev/check-rng.R` — реальный прогон плюс негативный
-      контроль (временная копия с голым `sample()` падает ключом `unit|primitive`).
+    - проверка: `Rscript dev/check-rng.R` — `ok 1 declared RNG draw(s), 1 ledger
+      entry; self-test passed`; негативный контроль (`R/zzz-probe-rng.R` с голым
+      `sample()`) падает строкой `probe_draw|sample`; `dev/check.R --quick
+      --no-render` зелёный.
     - блокер: нет; `dev/`-скрипты не сканируются, правило про код пакета.
     - следствие: новый бросок без объявления — красный гейт, а не находка
       следующей ночной смены.
