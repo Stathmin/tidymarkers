@@ -369,6 +369,8 @@ test_that("a limits list is judged by field shape, not only finiteness", {
 })
 
 test_that("a criteria table carries the limits it rendered and feeds them back", {
+  # the design path ranks by pcr_efficiency(), which needs the engine
+  skip_if_no_oligoarrayaux()
   crit <- marker_criteria()
   expect_s3_class(crit, "criteria")
   expect_identical(as_limits(crit), KASP_LIMITS)

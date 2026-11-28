@@ -10,6 +10,10 @@
 #  Coordinates are window-relative (see the dossier gaps), so this file tests
 #  the chain, not an assembly address.
 # =============================================================================
+# The crate runs marker_design_panel(), whose AS ranking needs OligoArrayAux
+# (pcr_efficiency); without it the panel cannot choose a survivor, so the
+# chain is not testable.  CI installs the tool on Linux and Windows.
+skip_if_no_oligoarrayaux()
 
 locus_crate_dir <- function() {
   system.file("extdata", "locus-crate", "soybean", package = "tidymarkers", mustWork = TRUE)
