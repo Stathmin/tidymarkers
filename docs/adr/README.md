@@ -187,7 +187,7 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0121](0121-a-chromosome-name-that-was-not-given-is-not-a-chromosome.md) | A chromosome name that was not given is not a chromosome | accepted |
 | [0122](0122-a-lower-case-sequence-is-the-same-sequence.md) | A lower-case sequence is the same sequence | accepted |
 | [0123](0123-a-target-that-names-no-allele-is-refused.md) | A target that names no allele is refused, not dropped | accepted |
-| [0124](0124-a-lower-case-oligo-melts-at-the-same-temperature.md) | A lower-case oligo melts at the same temperature | accepted |
+| [0124](0124-a-lower-case-oligo-melts-at-the-same-temperature.md) | A lower-case oligo melts at the same temperature | accepted (amended) |
 | [0125](0125-a-value-outside-the-allowed-set-is-refused.md) | A value outside the allowed set is refused, not mapped to one of it | accepted |
 | [0126](0126-a-target-strand-outside-the-set-is-refused.md) | A target strand outside the set is refused before the orientation is chosen | accepted |
 | [0127](0127-a-registered-scheme-is-resolved-in-the-registry.md) | A registered scheme is resolved in the registry, not a static table | accepted |

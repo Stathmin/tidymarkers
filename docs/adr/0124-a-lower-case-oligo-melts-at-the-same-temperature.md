@@ -1,6 +1,6 @@
 # ADR 0124 — A lower-case oligo melts at the same temperature
 
-- Status: accepted
+- Status: accepted (amended)
 - Date: 2026-11-30
 - Builds on: ADR 0122 (a lower-case sequence is the same sequence), ADR 0117
   (an allele is compared case-insensitively)
@@ -55,3 +55,15 @@ because Biostrings normalises the string on construction.
   the same molecule always had.
 - `test-thermo.R` pins both spellings, mixed case, a vector of both and a
   degenerate base.
+
+## Amendment 2026-11-30 — a character outside the alphabet was dropped, not refused
+
+The Consequences above said a sequence "still unreadable after upper-casing (an
+empty string, a digit) answers `NA` with the dependency's message". Measured,
+only the empty string does. `TmCalculator` keeps `A`/`C`/`G`/`T`/`I` and drops
+every other character, so `primer_tm("ACGT1ACGTAC")` answered 22.06 — the Tm of
+`ACGTACGTAC` — and this paragraph's own `primer_tm("ACGTRYKM") # -58.32` is the
+same mechanism: the degeneracy was deleted and the remaining bases scored.
+ADR 0128 now refuses a character outside the alphabet at the same boundary, so
+the case rule of this decision stands and the leniency it claimed never
+existed. Numbers for a DNA oligo are unchanged.

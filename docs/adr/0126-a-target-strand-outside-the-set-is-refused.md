@@ -1,7 +1,7 @@
 # ADR 0126 — A target strand outside the two-value set is refused before the orientation is chosen
 
 - Status: accepted
-- Date: 2026-11-29
+- Date: 2026-11-30
 - Builds on: ADR 0125 (a value outside the allowed set is refused, not mapped
   to one of it), ADR 0090 (a strand is a two-value set)
 

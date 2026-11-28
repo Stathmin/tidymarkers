@@ -1,7 +1,7 @@
 # ADR 0128 — A character outside the Tm alphabet is refused, not dropped
 
 - Status: accepted
-- Date: 2026-11-29
+- Date: 2026-11-30
 - Builds on: ADR 0124 (a lower-case oligo melts at the same temperature),
   ADR 0125 (a value outside the allowed set is refused, not mapped to one of it)
 
