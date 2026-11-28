@@ -126,3 +126,8 @@ test_that("a duplicated locus dooms the design through the hard uniqueness gate 
 test_that("indel_size DAG obeys the contract", {
   expect_dag_invariants("indel_size")
 })
+
+test_that("a malformed InDel-size window is refused by name", {
+  expect_error(design_indel_size_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
+  expect_error(design_indel_size_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
+})

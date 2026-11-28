@@ -148,3 +148,8 @@ test_that("a repeat scan names whole units and copies", {
 test_that("ssr DAG obeys the contract", {
   expect_dag_invariants("ssr")
 })
+
+test_that("a malformed SSR window is refused by name", {
+  expect_error(design_ssr_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
+  expect_error(design_ssr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
+})

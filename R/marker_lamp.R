@@ -633,6 +633,11 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
   # 0057).  Check the caller's values here, where the names are theirs.
   arm_lengths <- check_nucleotide_length(arm_lengths, "arm_lengths", multi = TRUE)
   outer_lengths <- check_nucleotide_length(outer_lengths, "outer_lengths", multi = TRUE)
+  # a malformed window reached `mean()` and the filters as a fact, and the
+  # caller saw only "no LAMP primer set passed" (ADR 0088)
+  inner_tm <- check_window(inner_tm, "inner_tm")
+  outer_tm <- check_window(outer_tm, "outer_tm")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   q <- tmpl$snp_i
   target_tm <- mean(inner_tm)

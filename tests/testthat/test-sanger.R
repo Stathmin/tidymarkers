@@ -297,3 +297,14 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
   expect_equal(nrow(m2$allele_dropout), 0L)
   expect_output(print(m2), "marker_sanger")
 })
+
+test_that("a malformed Sanger window is refused by name", {
+  expect_error(
+    design_sanger_marker(NULL, NULL, tm_range = c(65, 55)),
+    "`tm_range`.*increasing"
+  )
+  expect_error(
+    design_sanger_marker(NULL, NULL, gc_range = c(40, 60)),
+    "`gc_range`.*fractions in \\[0, 1\\]"
+  )
+})

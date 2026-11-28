@@ -326,3 +326,20 @@ test_that("the strict dimer rung keeps zero slack and is reported as relaxed", {
   expect_identical(unname(m$relaxed), c("gate_lamp_outer_tm", "gate_lamp_cross_dimer"))
   expect_identical(unname(m$amplicon$start), 213L)
 })
+
+test_that("a malformed LAMP window is refused by name, not reported as no set", {
+  # the window is judged before the template is read, so the guard answers even
+  # when the design would end at "no LAMP primer set passed" (ADR 0088)
+  expect_error(
+    design_lamp_marker(NULL, NULL, inner_tm = c(55, NA)),
+    "`inner_tm`.*got \\[55, NA\\]"
+  )
+  expect_error(
+    design_lamp_marker(NULL, NULL, outer_tm = c(62, 55)),
+    "`outer_tm`.*increasing"
+  )
+  expect_error(
+    design_lamp_marker(NULL, NULL, gc_range = c(40, 60)),
+    "`gc_range`.*fractions in \\[0, 1\\]"
+  )
+})

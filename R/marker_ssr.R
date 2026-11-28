@@ -199,6 +199,9 @@ design_ssr_marker <- function(genome, snp, flank = 250L,
                               lengths = 18:25, units = 2:4,
                               min_copies = KASP_SSR_LIMITS$min_copies,
                               tm_range = KASP_SSR_LIMITS$tm, gc_range = KASP_SSR_LIMITS$gc, ...) {
+  # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   span <- ssr_span_at(tmpl$seq, tmpl$snp_i, units, min_copies)
   if (is.null(span)) {

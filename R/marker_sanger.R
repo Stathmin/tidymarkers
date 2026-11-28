@@ -509,6 +509,9 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
                                  gc_range = KASP_SANGER_LIMITS$gc,
                                  check_unique = TRUE, population = NULL, ..., engines = NULL) {
   min_dist <- check_base_pairs(min_dist, "min_dist")
+  # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   si <- tmpl$snp_i
   amp_pad <- KASP_SANGER_FLOOR$amplicon

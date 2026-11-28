@@ -143,6 +143,9 @@ design_indel_size_marker <- function(genome, snp, flank = 250L,
                                      tm_range = KASP_INDEL_SIZE_LIMITS$tm,
                                      gc_range = KASP_LIMITS$gc, ..., engines = NULL) {
   min_gap <- check_base_pairs(min_gap, "min_gap")
+  # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) == nchar(alt)) {

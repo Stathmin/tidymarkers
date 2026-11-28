@@ -32,6 +32,40 @@ is_whole_number <- function(x, min = 1L, max = .Machine$integer.max) {
     x >= min && x <= max && x == round(x)
 }
 
+#' Check a numeric window before it is used
+#'
+#' A Tm or GC window is a promise about the candidates the designer accepts:
+#' `inner_tm = c(55, NA)`, a reversed `c(65, 55)` and a percent
+#' `gc_range = c(40, 60)` all reached `mean()` and the filters as a fact, and
+#' the caller saw only "no LAMP primer set passed" (ADR 0088).  The check runs
+#' on the value the caller gave and returns it unchanged.
+#' @param x the candidate window: one finite number, or an increasing pair.
+#' @param arg the argument name for the message.
+#' @param unit the accepted interval of one bound; `c(0, 1)` for a proportion
+#'   window, `NULL` when any finite number is a bound.
+#' @return the window, unchanged.
+#' @keywords internal
+#' @noRd
+check_window <- function(x, arg, unit = NULL) {
+  ok <- is.numeric(x) && length(x) %in% 1:2 && all(is.finite(x)) &&
+    (length(x) == 1L || x[[1L]] <= x[[2L]])
+  if (ok && !is.null(unit)) {
+    ok <- all(x >= unit[[1L]] & x <= unit[[2L]])
+  }
+  if (!ok) {
+    abort_msg(paste0(
+      "`{arg}` must be ",
+      if (is.null(unit)) {
+        "one or two increasing numbers"
+      } else {
+        paste0("one or two increasing fractions in [", unit[[1L]], ", ", unit[[2L]], "]")
+      },
+      "; got [", paste(format(x), collapse = ", "), "]."
+    ))
+  }
+  x
+}
+
 #' Check a whole-number search radius before the cast
 #'
 #' `as.integer()` truncates `1.9` to `1`, so a search silently uses a narrower
