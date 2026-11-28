@@ -388,6 +388,7 @@ design_crispr_marker <- function(genome, snp, flank = 200L,
   } else {
     check_nucleotide_length(spacer_lengths, "spacer_lengths", multi = TRUE)
   }
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
   strict_gc <- gc_range %||% c(0.35, 0.65)
   # the relaxation floors (bounded; C8): a guide a little outside the ideal
   # window still works, so these gates are soft, but never widened without bound.

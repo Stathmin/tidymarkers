@@ -307,3 +307,16 @@ test_that("the CRISPR readout stays unsimulated: no reporter kinetics model", {
   expect_false(crispr_seed_evidence()$calibrated)
   expect_equal(crispr_seed_evidence()$magnitude, "unknown - no model predicts the ratio for a target")
 })
+
+test_that("design_crispr_marker judges gc_range before the template", {
+  # NULL selects the default 0.35-0.65; a percent or reversed window used to be
+  # filtered as a proportion and looked like "no guide" (ADR 0088, ZV118)
+  expect_error(
+    design_crispr_marker(NULL, NULL, gc_range = c(40, 60)),
+    "`gc_range`.*fractions in \\[0, 1\\]"
+  )
+  expect_error(
+    design_crispr_marker(NULL, NULL, gc_range = c(0.6, 0.4)),
+    "`gc_range`.*increasing"
+  )
+})

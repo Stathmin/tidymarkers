@@ -66,6 +66,26 @@ check_window <- function(x, arg, unit = NULL) {
   x
 }
 
+#' Check an optional window before it filters
+#'
+#' Several entries take `gc_range`/`tm_range` as an optional window where
+#' `NULL` means "no window".  `NULL` is allowed; any other value is judged by
+#' [check_window()], so a percent, `NA` or reversed window names its argument
+#' instead of looking like "no candidates" (ADR 0088, ZV118).
+#' @param x the window or `NULL`.
+#' @param arg the argument name for the message.
+#' @param unit the accepted interval of one bound; `c(0, 1)` for a proportion
+#'   window, `NULL` when any finite number is a bound.
+#' @return the window, unchanged, or `NULL`.
+#' @keywords internal
+#' @noRd
+check_optional_window <- function(x, arg, unit = NULL) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  check_window(x, arg, unit = unit)
+}
+
 #' Check a whole-number search radius before the cast
 #'
 #' `as.integer()` truncates `1.9` to `1`, so a search silently uses a narrower

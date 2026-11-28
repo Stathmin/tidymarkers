@@ -264,6 +264,8 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   if (any(nchar(alts) != ref_len)) {
     abort_msg("every `alt` allele must be as long as `ref`")
   }
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
+  tm_range <- check_optional_window(tm_range, "tm_range")
   # IRanges truncates a fractional anchor and `as.integer()` truncates the
   # reported coordinates, so 30.9 built the primer for 30, and 1.9 moved the
   # ALT block while the anchor stayed at 1, so the reported geometry and the
@@ -710,6 +712,8 @@ design_as_primers_indel <- function(ref_tmpl, snp_i, ref, alt,
     )
   }
   at <- allele_templates(ref_tmpl, snp_i, ref, alt)
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
+  tm_range <- check_optional_window(tm_range, "tm_range")
 
   # The OTHER allele's version of a window on THIS template: the window's block
   # overlap is replaced by the other allele, flanks kept.  Windows that miss the

@@ -146,3 +146,14 @@ test_that("a multi-allelic SNP is designed as one degenerate ALT primer", {
   chk <- marker_design_checks(a)
   expect_true(chk$pass[chk$criterion == "ALT primer covers all ALTs"])
 })
+
+test_that("design_as_primers judges an optional window before it filters", {
+  # gc_range = NULL means "no window", but a percent, reversed or NA window used
+  # to reach the filter and return the empty table as if no candidate existed
+  # (ADR 0088, ZV118)
+  call <- function(...) design_as_primers(W, SNP_I, ref = "A", alt = "G", strands = "+", ...)
+  expect_error(call(gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(call(gc_range = c(0.6, 0.4)), "`gc_range`.*increasing")
+  expect_error(call(tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
+  expect_error(call(tm_range = c(65, 55)), "`tm_range`.*increasing")
+})
