@@ -375,6 +375,13 @@ check_proportion <- function(x, arg) {
 #' @return the coordinate as a single integer.
 #' @keywords internal
 #' @noRd
+check_coord <- function(x, arg) {
+  if (length(x) != 1L || bad_position(x)) {
+    abort_msg("`{arg}` must be one positive whole number; got {format(x)}.")
+  }
+  as.integer(x)
+}
+
 #' Check a chromosome selector is one name
 #'
 #' A chromosome selector is a name, not a set: each reader compares the
@@ -395,12 +402,6 @@ check_chrom_name <- function(chrom) {
   chrom
 }
 
-check_coord <- function(x, arg) {
-  if (length(x) != 1L || bad_position(x)) {
-    abort_msg("`{arg}` must be one positive whole number; got {format(x)}.")
-  }
-  as.integer(x)
-}
 
 #' Check one or more nucleotide lengths before the design grid
 #'
