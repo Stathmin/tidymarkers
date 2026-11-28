@@ -9,9 +9,10 @@ internal_hairpin_dg(seq1, na = 0.05, temp = 37)
 \arguments{
 \item{seq1}{oligo(s) 5'->3'; a vector is answered element-wise.}
 
-\item{na}{sodium concentration (M); zero or negative gives \code{NA}.}
+\item{na}{sodium concentration (M), one finite number; zero or negative
+gives \code{NA}.}
 
-\item{temp}{temperature (C).}
+\item{temp}{temperature (C), one finite number.}
 }
 \value{
 a numeric vector of dG (kcal/mol, more negative = a more stable
