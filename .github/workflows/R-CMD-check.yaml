@@ -37,7 +37,9 @@ name: R-CMD-check
 
 on:
     push:
-        branches: [main]
+        # main is the gate; chore/** lets a work branch test itself by pushing,
+        # which is how the hygiene branch is verified before it can reach main.
+        branches: [main, "chore/**"]
     pull_request:
         branches: [main]
     schedule:
