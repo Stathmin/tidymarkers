@@ -483,3 +483,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0111](adr/0111-the-cast-gate-names-bp.md) — the cast gate knew six
   spellings of a position and not `bp`, the field the ZV151 dossier uses; the
   roster now names it, with a self-test fixture so the row is exercised.
+
+- [ADR 0112](adr/0112-a-dossier-chromosome-is-compared-with-its-association.md) —
+  the dossier repeats the locus in `locus` and `associations[[1]]`; only `bp`
+  was compared, so two chromosomes reached the genome lookup. Both names are
+  now compared after a `Chr`-prefix normalisation.

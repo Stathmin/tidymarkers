@@ -105,6 +105,18 @@ locus_dossier_locus <- function(doc, path) {
   }
   bp <- as.integer(bp_raw)
   abd <- if (is.null(abd_raw)) NA_integer_ else as.integer(abd_raw)
+  # The record states the chromosome twice as well; only the first statement
+  # reaches the genome lookup, so a disagreement would design at the locus
+  # chromosome with the association's alleles (ADR 0112).  `Chr6` and `6` are
+  # the same name; anything else must match.
+  chrom_key <- function(x) sub("^chr", "", tolower(trimws(as.character(x))))
+  a_chrom <- assoc$chrom
+  if (!is.null(a_chrom) && !identical(chrom_key(locus$chrom), chrom_key(a_chrom))) {
+    abort_msg(
+      "The dossier at {.path {path}} disagrees with itself about the locus chromosome.",
+      x = "locus.chrom = {.val {as.character(locus$chrom)}}, associations[[1]]$chrom = {.val {as.character(a_chrom)}}."
+    )
+  }
   if (!is.na(abd) && abd != bp) {
     abort_msg(
       "The dossier at {.path {path}} disagrees with itself about the locus position.",

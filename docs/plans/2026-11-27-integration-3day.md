@@ -66,6 +66,10 @@
   Гейт приведения теперь называет и `bp` — третье написание позиции, с
   self-test-фикстурой (ZV152,
   [ADR 0111](../adr/0111-the-cast-gate-names-bp.md)).
+  Тот же обход показал, что запись повторяет локус дважды, а сравнивался
+  только `bp`: `assoc$chrom` не читался, и окно одной хромосомы строилось с
+  аллелями другой; закрыт ZV153, решение —
+  [ADR 0112](../adr/0112-a-dossier-chromosome-is-compared-with-its-association.md).
   Смена 2026-11-28 (третья) закрыла остаток той же семьи в нормализаторах
   входа: позиция диагностической маски (ZV101, [ADR 0073](../adr/0073-a-diagnostic-mask-position-is-whole-in-its-spelling.md)),
   токен аллеля GT (ZV102, [ADR 0074](../adr/0074-a-gt-allele-index-is-whole-in-its-spelling.md)),

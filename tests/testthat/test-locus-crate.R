@@ -75,6 +75,21 @@ test_that("a dossier position is whole in its spelling, not truncated", {
   expect_error(marker_locus_dossier(path), "positive whole number", class = "rlang_error")
 })
 
+test_that("a dossier that disagrees about the chromosome is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  path <- withr::local_tempfile(fileext = ".json")
+
+  doc$associations[[1]]$chrom <- "19"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "locus chromosome", class = "rlang_error")
+
+  # `Chr6` and `6` are the same chromosome name
+  doc$associations[[1]]$chrom <- "Chr6"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_no_error(marker_locus_dossier(path))
+})
+
 test_that("a dossier with the wrong schema is refused by name", {
   src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
   doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
