@@ -47,6 +47,29 @@ test_that("find_caps_enzymes flags the enzyme the variant turns on or off", {
   expect_false(identical(eco$fragments_ref[[1L]], eco$fragments_alt[[1L]]))
 })
 
+test_that("the caps band-gap threshold is judged before it is compared", {
+  withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 400L, TRUE), collapse = ""))
+  substr(w, 200L, 205L) <- "GAATTC"
+  genome <- Biostrings::DNAStringSet(c(Chr1 = w))
+  snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "G", alt = "A")
+  for (bad in list(NA_real_, c(10L, 50L), "50", -1L)) {
+    expect_error(
+      find_caps_enzymes(genome, snp, flank = 150L, min_gap = bad),
+      "min_gap",
+      info = paste("natural", paste(bad, collapse = ","))
+    )
+    expect_error(
+      find_dcaps_enzymes(genome, snp, flank = 150L, min_gap = bad),
+      "min_gap",
+      info = paste("dcaps", paste(bad, collapse = ","))
+    )
+  }
+  # zero stays the documented "keep everything that differs" threshold
+  zero <- find_caps_enzymes(genome, snp, flank = 150L, min_gap = 0L)
+  expect_false(anyNA(zero$resolvable))
+  expect_equal(zero$resolvable, zero$site_change & is.finite(zero$gap))
+})
+
 test_that("design_caps_marker returns a classed marker whose pair spans the site", {
   withr::with_seed(2L, w <- paste(sample(c("A", "C", "G", "T"), 600L, TRUE), collapse = ""))
   substr(w, 300L, 305L) <- "GAATTC"
