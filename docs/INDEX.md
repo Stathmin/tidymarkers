@@ -418,3 +418,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   pure-R adapter no longer keeps a pair's first value, turns `NA` into an `NA`
   dG or `"37"` into a base R arithmetic error, and the engine option no longer
   changes what is accepted.
+- [ADR 0096](adr/0096-an-impossible-read-count-carries-no-confidence.md) — a
+  pair of read counts that cannot be true (`alt_depth > depth`, a negative ALT
+  count, an infinite depth) yields `NA` fraction and weight and no confident
+  call, instead of a confident homozygote from impossible input.
