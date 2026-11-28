@@ -383,3 +383,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0087](adr/0087-a-frequency-ranks-nothing-until-it-is-a-proportion.md) —
   `pop_freq` is judged as a proportion before it ranks: a percent table no
   longer chooses the less common locus in the MAF tie-break.
+- [ADR 0088](adr/0088-a-window-is-judged-before-it-filters.md) —
+  a Tm or GC window is judged at the public entry: an `NA`, reversed or percent
+  window names its argument instead of reporting "no primer set passed".
