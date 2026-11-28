@@ -6,6 +6,18 @@
 
 ## 0.4.1 (в работе)
 
+### Предел подложки праймера — счётчик или явный `Inf` (2026-11-28)
+
+- **Класс изменения: исправление.**
+- `assemble_kasp_assay(max_footprint_variants = NA)` молча выключал жёсткий
+  предел вариантов под AS-праймером (`is.finite(NA)` — `FALSE`), `clean_3p = NA`
+  объявлял пустое 3'-окно у каждого кандидата, `min_disc = NA` возвращал
+  «No AS primer survived even the relaxed constraints» без имени аргумента, а
+  дробные `clean_3p`/`max_footprint_variants` усекались. Теперь все четыре
+  параметра (`clean_3p`, `max_footprint_variants`, `min_disc`,
+  `specificity_candidates`) судятся на входе; `Inf` остаётся законным «без
+  предела» (ADR 0101). ZV131.
+
 ### Температура отжига в `pcr_efficiency()` судится (2026-11-28)
 
 - **Класс изменения: исправление.**

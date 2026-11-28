@@ -133,6 +133,36 @@ test_that("a fractional pair_screen is refused before any design work", {
   }
 })
 
+test_that("the AS-zone and ranking knobs are judged before any design work", {
+  f <- snp_fixture()
+  for (x in list(NA_real_, -1L, 2.5, "2", c(0L, 5L))) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, max_footprint_variants = x, cores = 1L),
+      "max_footprint_variants` must be one non-negative whole number or"
+    )
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, clean_3p = x, cores = 1L),
+      "clean_3p` must be one non-negative whole number"
+    )
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, specificity_candidates = x, cores = 1L),
+      "specificity_candidates` must be one non-negative whole number"
+    )
+  }
+  for (x in list(NA_real_, -0.1, 1.5, Inf, TRUE, c(0.1, 0.5))) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, min_disc = x, cores = 1L),
+      "min_disc` must be one proportion in \\[0, 1\\]"
+    )
+  }
+  # `Inf` is the documented "only penalise" cap, not an unknown count
+  skip_if_no_oligoarrayaux()
+  a <- suppressWarnings(
+    assemble_kasp_assay(f$genome, f$snp, max_footprint_variants = Inf, cores = 1L)
+  )
+  expect_false(is.na(a$assay$com[1L]))
+})
+
 test_that("the pair screen swaps a top pairing with an off-target duplicate for a clean sibling", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()

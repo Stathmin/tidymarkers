@@ -439,3 +439,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `pcr_efficiency()` refuses a vector, a string, `NA` or a below-zero-Celsius
   `temp` by name; a pair used to be recycled into two efficiencies and `-300`
   returned a plausible `0`.
+- [ADR 0101](adr/0101-a-cap-is-a-count-or-inf.md) —
+  `assemble_kasp_assay()` judges `clean_3p`, `max_footprint_variants`,
+  `min_disc` and `specificity_candidates` at entry; `NA` used to disable the
+  hard footprint cap silently and a vector reached base R's `if`.

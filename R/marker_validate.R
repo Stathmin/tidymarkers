@@ -179,6 +179,27 @@ check_scan_radius <- function(x, arg, min = 0L) {
   as.integer(x)
 }
 
+#' Check a count cap that may be switched off with `Inf`
+#'
+#' A cap is either a count or the explicit `Inf` for "no cap".  `NA` is not a
+#' synonym for `Inf`: `is.finite(NA)` is `FALSE`, so the footprint cap of
+#' `assemble_kasp_assay()` silently disappeared, and a pair reached base R's
+#' `if` as "the condition has length > 1" (ADR 0101).
+#' @param x the candidate cap.
+#' @param arg the argument name for the message.
+#' @return the cap as a single integer, or `Inf`.
+#' @keywords internal
+#' @noRd
+check_count_cap <- function(x, arg) {
+  if (identical(x, Inf)) {
+    return(Inf)
+  }
+  if (!is_whole_number(x, min = 0L)) {
+    abort_msg("`{arg}` must be one non-negative whole number or `Inf`; got {format(x)}.")
+  }
+  as.integer(x)
+}
+
 #' Check a base-pair threshold before the cast
 #'
 #' `as.integer()` truncates `5.9` to `5`, so a design gate silently accepts a
