@@ -579,8 +579,20 @@ marker_population_checks <- function(marker, min_alt_freq = NULL) {
   )
   hits <- marker$haplotype_hits
   if (!is.null(hits) && nrow(hits) && "binds" %in% names(hits)) {
-    total <- sum(hits$freq, na.rm = TRUE)
-    cov <- if (total > 0) sum(hits$freq[hits$binds], na.rm = TRUE) / total else NA_real_
+    # A haplotype the table does not describe has no weight, but an *unmeasured*
+    # one is not a zero-weight haplotype: `na.rm = TRUE` on both sides of the
+    # ratio read the covered part of the known population as the whole
+    # population (one 5 % binder beside two unmeasured non-binders answered
+    # "100%"), while `panel_footprint_dropout()` said `NA` for the same marker.
+    # An unmeasured share or an unresolved binding makes the coverage unknown;
+    # the display vocabulary spells that "-" and the gate grades it `unknown`,
+    # never a pass (ADR 0130).
+    cov <- if (anyNA(hits$freq) || anyNA(hits$binds)) {
+      NA_real_
+    } else {
+      total <- sum(hits$freq)
+      if (total > 0) sum(hits$freq[hits$binds]) / total else NA_real_
+    }
     out <- dplyr::bind_rows(out, tibble::tibble(
       level = "site", name = "hap covered",
       status = if (is.finite(cov) && cov >= 0.95) "ok" else "broken",

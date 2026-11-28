@@ -133,6 +133,38 @@ test_that("a frequency floor is a proportion (ADR 0086)", {
   expect_equal(marker_population_checks(m, min_alt_freq = 0.7)$status[1L], "broken")
 })
 
+test_that("a coverage ratio needs every weight, an unmeasured one is unknown", {
+  mk <- function(freqs, binds) {
+    list(
+      population = tibble::tibble(
+        alt_freq = sum(freqs, na.rm = TRUE), n_haplotypes = length(freqs),
+        n_alt_haplotypes = 1L, min_alt_freq = 0.01
+      ),
+      haplotype_hits = tibble::tibble(
+        haplotype = paste0("H", seq_along(freqs)), freq = freqs, binds = binds
+      )
+    )
+  }
+  row <- function(m) {
+    pop <- tidymarkers:::marker_population_checks(m)
+    pop[pop$name == "hap covered", ]
+  }
+  # every share known: the ratio is the population's coverage
+  expect_equal(row(mk(c(0.05, 0.475, 0.475), c(TRUE, FALSE, FALSE)))$value, "5%")
+  expect_equal(row(mk(c(0.05, 0.475, 0.475), c(TRUE, FALSE, FALSE)))$status, "broken")
+  expect_equal(row(mk(c(0.98, 0.01, 0.01), c(TRUE, TRUE, TRUE)))$status, "ok")
+  # an unmeasured share is not a zero-weight haplotype: dropping it from both
+  # sides of the ratio reported the known part as the whole population
+  # (5% + NA + NA answered "100%" and `ok`), ADR 0130
+  expect_equal(row(mk(c(0.05, NA, NA), c(TRUE, FALSE, FALSE)))$value, "-")
+  expect_equal(row(mk(c(0.05, NA, NA), c(TRUE, FALSE, FALSE)))$status, "broken")
+  # an unresolved binding is unknown for the same reason
+  expect_equal(row(mk(c(0.5, 0.5), c(TRUE, NA)))$value, "-")
+  # and the gate grades that "-" as unknown, never a pass
+  g <- tidymarkers:::marker_population_gate(mk(c(0.05, NA, NA), c(TRUE, FALSE, FALSE)))
+  expect_true(is.na(g$pass[g$name == "hap covered"]))
+})
+
 test_that("assemble_kasp_assay accepts haplotypes and reports the hits", {
   skip_if_no_oligoarrayaux()
   m <- hap_fixture()
