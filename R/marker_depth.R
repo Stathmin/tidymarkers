@@ -246,7 +246,9 @@ vcf_count <- function(x) {
 #'
 #' Adds, to a table of `chrom`/`pos`/`depth` (and optional `alt_depth`/`genotype`):
 #'
-#' - `alt_fraction` = `alt_depth / depth` (`NA` when either is `NA` or `depth` is 0);
+#' - `alt_fraction` = `alt_depth / depth` (`NA` when either is `NA`, `depth` is
+#'   0, or the pair cannot be true: a negative or infinite count, or
+#'   `alt_depth > depth`);
 #' - `genotype_class` from GT when present: a biallelic `0`/`1` call in either
 #'   order and either phase separator (`"0/1"`, `"1/0"`, `"0|1"`, `"1|0"` ->
 #'   `"het"`, `"0/0"` -> `"hom_ref"`, `"1/1"` -> `"hom_alt"`, otherwise
@@ -256,7 +258,8 @@ vcf_count <- function(x) {
 #'   **every** genotype (so the weight rises with depth; the penalty falls).  A
 #'   `"het"` with an `alt_fraction` is multiplied by the balance term
 #'   `pmax(0, 1 - abs(alt_fraction - 0.5) / 0.5)`; homozygotes are never penalised
-#'   (their fraction is legitimately 0 or 1).  `NA` depth -> `NA` weight.
+#'   (their fraction is legitimately 0 or 1).  `NA` depth or a read count that
+#'   cannot be true -> `NA` weight.
 #' - `confident` = `!is.na(weight) & depth > 0 & weight >= min_weight`.
 #'
 #' The depth term is the point of roadmap Y5.3: low coverage degrades every
@@ -294,6 +297,15 @@ variant_confidence <- function(depth, min_depth = 3L, min_weight = 0.5) {
   gt <- if ("genotype" %in% names(x)) as.character(x$genotype) else rep(NA_character_, nrow(x))
 
   alt_fraction <- ifelse(is.na(d) | is.na(ad) | d == 0, NA_real_, ad / d)
+  # A table can say 20 ALT reads out of 10, a negative ALT count, or an infinite
+  # depth.  Dividing such a pair produces a "fraction" above 1 (or `Inf`) and a
+  # homozygote keeps the full depth weight, so the row reads as a confident
+  # call from impossible input.  It carries no evidence: fraction and weight go
+  # `NA`, which `confident` already refuses (ADR 0096).  A negative DP stays on
+  # ADR 0039's floor: it means "no reads", weight 0, not an abort.
+  impossible <- (!is.na(d) & !is.finite(d)) |
+    (!is.na(ad) & (!is.finite(ad) | ad < 0 | (!is.na(d) & ad > d)))
+  alt_fraction[impossible] <- NA_real_
   genotype_class <- genotype_class(gt, alt_fraction)
 
   # A negative DP is not evidence of anything; without the floor the depth term
@@ -303,6 +315,7 @@ variant_confidence <- function(depth, min_depth = 3L, min_weight = 0.5) {
   balance[is.na(balance)] <- 1 # no alt_fraction -> no balance penalty
   weight <- depth_weight * ifelse(genotype_class == "het", balance, 1)
   weight[is.na(d)] <- NA_real_
+  weight[impossible] <- NA_real_
 
   out <- x
   out$alt_fraction <- alt_fraction

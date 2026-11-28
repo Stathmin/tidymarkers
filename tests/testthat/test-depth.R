@@ -276,3 +276,29 @@ test_that("read_variant_depth refuses a sample index it would have truncated", {
   expect_equal(read_variant_depth(two, sample = 2L)$depth, 20)
   expect_equal(read_variant_depth(two, sample = "S2")$depth, 20)
 })
+
+test_that("an impossible read count is not evidence", {
+  # AD above DP, a negative AD and an infinite DP all used to divide into a
+  # "fraction" and keep the full depth weight, so a homozygote read as
+  # confident from input that cannot exist (ADR 0096)
+  bad <- tibble::tibble(
+    chrom = "Chr1", pos = 1:4, depth = c(10, 10, Inf, 10),
+    alt_depth = c(20, -5, 0, Inf), genotype = c("0/0", "0/0", "0/0", "0/0")
+  )
+  v <- variant_confidence(bad)
+  expect_true(all(is.na(v$alt_fraction)))
+  expect_true(all(is.na(v$weight)))
+  expect_false(any(v$confident))
+  # the same pairs without a GT still carry no evidence
+  v2 <- variant_confidence(bad[, c("chrom", "pos", "depth", "alt_depth")])
+  expect_true(all(is.na(v2$weight)))
+  expect_false(any(v2$confident))
+  # a legal pair and an absent AD keep their weights
+  ok <- variant_confidence(tibble::tibble(
+    chrom = "Chr1", pos = 1:3, depth = c(10, 10, 10),
+    alt_depth = c(10, 0, NA), genotype = c("1/1", "0/0", "0/0")
+  ))
+  expect_true(all(ok$confident))
+  expect_equal(ok$alt_fraction[1:2], c(1, 0))
+  expect_true(is.na(ok$alt_fraction[3]))
+})
