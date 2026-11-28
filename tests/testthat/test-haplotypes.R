@@ -201,4 +201,19 @@ test_that("a haplotype row is admitted only with a real frequency and locus", {
   expect_error(do.call(hp, utils::modifyList(ok, list(pos = 250.9))), "positive integer")
   expect_error(do.call(hp, utils::modifyList(ok, list(chrom = ""))), "chromosome")
   expect_error(do.call(hp, utils::modifyList(ok, list(alt = "G?"))), "DNA alleles")
+  # a proportion is judged in its spelling: the cast answers a factor as its
+  # code (`0.4` became 1, a share of 100 %) and an unparseable share as `NA`,
+  # which is the documented "unmeasured" value (ADR 0129).
+  expect_error(
+    do.call(hp, utils::modifyList(ok, list(freq = factor("0.4")))),
+    "got factor 0.4"
+  )
+  expect_error(
+    suppressWarnings(do.call(hp, utils::modifyList(ok, list(freq = "60%")))),
+    "got character 60%"
+  )
+  expect_error(
+    suppressWarnings(do.call(hp, utils::modifyList(ok, list(freq = "0,6")))),
+    "got character 0,6"
+  )
 })

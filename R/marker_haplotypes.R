@@ -27,10 +27,14 @@ normalise_haplotypes <- function(haplotypes) {
     arg = "haplotypes"
   )
   raw_pos <- tibble::as_tibble(haplotypes)$pos
+  raw_freq <- tibble::as_tibble(haplotypes)$freq
+  # `as.numeric()` warns on a share it cannot parse; the spelling check below
+  # names that row, so the coercion's own warning would only repeat it.
+  cast_freq <- suppressWarnings(as.numeric(raw_freq))
   h <- tibble::as_tibble(haplotypes) |>
     dplyr::transmute(
       haplotype = as.character(.data$haplotype),
-      freq = as.numeric(.data$freq),
+      freq = cast_freq,
       chrom = as.character(.data$chrom),
       pos = as.integer(.data$pos),
       ref = toupper(as.character(.data$ref)),
@@ -39,6 +43,19 @@ normalise_haplotypes <- function(haplotypes) {
   known <- !is.na(h$freq) & is.finite(h$freq) & h$freq >= 0 & h$freq <= 1
   if (any(is.nan(h$freq) | (!is.na(h$freq) & !known))) {
     abort_msg("`freq` must be NA or one finite value in [0, 1] per haplotype.")
+  }
+  # The cast above already answers a value; it cannot answer a *spelling*.  A
+  # factor column arrives as its integer code (`factor("0.4")` is 1, a share of
+  # 100 %) and an unparseable share ("60%", "0,6") arrives as `NA`, which here
+  # means "not measured".  Judge the cell the caller gave (ADR 0086/0129).
+  misspelled <- bad_proportion(raw_freq) & !is.na(raw_freq)
+  if (any(misspelled)) {
+    i <- which(misspelled)[[1L]]
+    got <- raw_freq[[i]]
+    abort_msg(gettextf(
+      "Haplotype row %d needs `freq` as NA or one proportion in [0, 1]; got %s %s.",
+      i, class(got)[1L], format(got)
+    ))
   }
   seen <- dplyr::filter(h, !is.na(.data$freq))
   # summarise() on zero rows still evaluates min(), which warns "no non-missing
