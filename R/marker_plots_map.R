@@ -43,6 +43,14 @@ normalise_features <- function(features, span, chrom = NULL) {
   } else {
     NA_character_
   }
+  # `as.integer(10.5)` is 10: a fractional feature bound would move the
+  # annotation, so judge the spelling before the cast (ADR 0078).
+  bad <- bad_position(features$start) | bad_position(features$end)
+  if (any(bad)) {
+    abort_msg(
+      "`features` needs a positive whole `start`/`end` on every row."
+    )
+  }
   feat <- tibble::tibble(
     start = as.integer(features$start), end = as.integer(features$end),
     forward = if ("strand" %in% names(features)) features$strand != "-" else TRUE,

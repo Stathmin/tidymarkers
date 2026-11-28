@@ -109,6 +109,68 @@ test_that("the identity map stays outside the crate and maps back", {
   }
 })
 
+test_that("a trailing slash does not put the identity map inside the handover", {
+  fx <- outcomes_corpus_fixture()
+  dir <- paste0(withr::local_tempdir(), "/out/")
+  map <- marker_export_outcomes(fx$corpus, dir, trustee = "lab-a")
+  # the map is a sibling of the directory, so it cannot travel with the crates
+  expect_true(fs::file_exists(paste0(fs::path_abs(dir), "-identity.csv")))
+  expect_false(fs::file_exists(fs::path(dir, "-identity.csv")))
+  expect_length(fs::dir_ls(fs::path(dir, "crates")), nrow(map))
+})
+
+test_that("the handover refuses to write its identity map through a link", {
+  fx <- outcomes_corpus_fixture()
+  dir <- paste0(withr::local_tempdir(), "/out")
+  outside <- fs::path(withr::local_tempdir(), "identity.csv")
+  writeLines("keep", outside)
+  skip_if_not(
+    file.symlink(outside, paste0(dir, "-identity.csv")),
+    "this filesystem cannot make a symlink"
+  )
+
+  expect_error(
+    marker_export_outcomes(fx$corpus, dir, trustee = "lab-a"),
+    "which is a link"
+  )
+  expect_identical(readLines(outside), "keep")
+  expect_false(fs::dir_exists(fs::path(dir, "crates")))
+})
+
+test_that("the handover refuses to write its crates through a link", {
+  fx <- outcomes_corpus_fixture()
+
+  # a link at the crates directory itself sends every later crate outside `dir`
+  dir <- fs::path(withr::local_tempdir(), "out")
+  fs::dir_create(dir)
+  outside <- withr::local_tempdir()
+  skip_if_not(
+    file.symlink(outside, fs::path(dir, "crates")),
+    "this filesystem cannot make a symlink"
+  )
+  expect_error(
+    marker_export_outcomes(fx$corpus, dir, trustee = "lab-a"),
+    "which is a link"
+  )
+  expect_length(fs::dir_ls(outside), 0L)
+  expect_false(fs::file_exists(paste0(dir, "-identity.csv")))
+
+  # a link at one crate's pseudonym sends that crate outside `dir` too
+  dir <- fs::path(withr::local_tempdir(), "out")
+  fs::dir_create(fs::path(dir, "crates"))
+  outside <- withr::local_tempdir()
+  pseudonym <- paste0("site-", substr(hash_object("lab-abatch-a"), 1L, 8L))
+  skip_if_not(
+    file.symlink(outside, fs::path(dir, "crates", pseudonym)),
+    "this filesystem cannot make a symlink"
+  )
+  expect_error(
+    marker_export_outcomes(fx$corpus, dir, trustee = "lab-a"),
+    "which is a link"
+  )
+  expect_length(fs::dir_ls(outside), 0L)
+})
+
 test_that("the pseudonym is reproducible from the salt alone", {
   fx <- outcomes_corpus_fixture()
   expected <- paste0("site-", substr(hash_object("lab-abatch-a"), 1L, 8L))
@@ -120,6 +182,15 @@ test_that("the pseudonym is reproducible from the salt alone", {
   expect_identical(again$pseudonym, fx$map$pseudonym)
 })
 
+test_that("an export with no trustee leaves the caller's RNG stream alone", {
+  fx <- outcomes_corpus_fixture()
+  set.seed(20261128)
+  before <- .Random.seed
+  map <- marker_export_outcomes(fx$corpus, paste0(tempfile("handover"), "/out"))
+  expect_identical(.Random.seed, before)
+  expect_length(map$pseudonym, 2L)
+})
+
 test_that("a corpus row cannot name a directory outside the scanned root", {
   fx <- outcomes_corpus_fixture()
   tampered <- fx$corpus
@@ -128,6 +199,20 @@ test_that("a corpus row cannot name a directory outside the scanned root", {
     marker_export_outcomes(tampered, paste0(tempfile("handover"), "/out")),
     "outside its scanned root"
   )
+})
+
+test_that("a handover linked into the corpus is refused", {
+  fx <- outcomes_corpus_fixture()
+  link <- fs::path(withr::local_tempdir(), "out")
+  target <- fs::path(fx$root, "handover")
+  fs::dir_create(target)
+  # the spelling of `dir` is outside the root; its target is not
+  file.symlink(target, link)
+  expect_error(
+    marker_export_outcomes(fx$corpus, link, trustee = "lab-a"),
+    "outside the scanned corpus root"
+  )
+  expect_false(fs::dir_exists(fs::path(target, "crates")))
 })
 
 test_that("a corpus without a scanned root or an export inside it is refused", {

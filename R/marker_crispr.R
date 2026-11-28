@@ -332,7 +332,8 @@ crispr_default_spacer <- function(cas) {
 #'   pre-amplification's T7 promoter turns into the target RNA); pass `strand`
 #'   when that orientation is known, otherwise both are tried and the choice is
 #'   the caller's to validate.
-#' @param spacer_lengths guide spacer lengths to try (default: 20-23 nt for
+#' @param spacer_lengths positive whole numbers of nucleotides to try
+#'   (default: 20-23 nt for
 #'   Cas12a, 26-28 nt for Cas13a/`"cas13"` around the ~28 nt LwaCas13a spacer,
 #'   and 28-30 nt for Cas13b).
 #' @param gc_range accepted guide GC window (default 0.35-0.65).
@@ -385,8 +386,12 @@ design_crispr_marker <- function(genome, snp, flank = 200L,
   strict_spacer <- if (is.null(spacer_lengths)) {
     crispr_default_spacer(cas)
   } else {
-    as.integer(spacer_lengths)
+    check_nucleotide_length(spacer_lengths, "spacer_lengths", multi = TRUE)
   }
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   strict_gc <- gc_range %||% c(0.35, 0.65)
   # the relaxation floors (bounded; C8): a guide a little outside the ideal
   # window still works, so these gates are soft, but never widened without bound.
@@ -565,7 +570,6 @@ marker_print_crispr <- function(x, ...) {
 #' @return a list with the scheme identity, readout, gates, relax set, tiers and
 #'   the label / limit lookups the decision graph and text export need.
 #' @keywords internal
-#' @noRd
 #' @noRd
 marker_map_crispr <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)

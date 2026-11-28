@@ -31,6 +31,37 @@ test_that("pick_target_snp with a scheme warns and returns the best when none de
   expect_equal(pick_target_snp(variants, genome, gene)$id, "v")
 })
 
+test_that("the target pick names its whole tuning counts before the scan", {
+  seq <- strrep("ACGT", 20L)
+  genome <- Biostrings::DNAStringSet(c(Chr1 = seq))
+  gene <- list(chrom = "Chr1", symbol = "X", start = 1L, end = nchar(seq), strand = 1L)
+  variants <- tibble::tibble(
+    id = "v", chrom = "Chr1", pos = 20L,
+    ref_genome = list(c("T", "A")), consequence = "missense_variant"
+  )
+  # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`, so 2.9 built
+  # the 2-base guard and 0.5 still ran one attempt; a fractional
+  # `specificity_candidates` reached dplyr's own "`n` must be a round number"
+  # (ADR 0061)
+  expect_error(
+    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, clean_3p = 2.9),
+    "`clean_3p` must be one positive whole number of nucleotides"
+  )
+  expect_error(
+    pick_target_snp(variants, genome, gene, specificity_candidates = 1.9),
+    "`specificity_candidates` must be one non-negative whole number"
+  )
+  expect_error(
+    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, max_tries = 0.5),
+    "`max_tries` must be one positive whole number"
+  )
+  expect_error(
+    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, max_tries = Inf),
+    "`max_tries` must be one positive whole number"
+  )
+  expect_equal(pick_target_snp(variants, genome, gene)$id, "v")
+})
+
 test_that("design_auto_marker walks the chemistries and returns the first that works", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
@@ -97,4 +128,87 @@ test_that("ensembl_transient retries the statuses Ensembl refuses a client with"
   expect_false(ensembl_transient(httr2::response(200L)))
   expect_false(ensembl_transient(httr2::response(404L)))
   expect_false(ensembl_transient(httr2::response(400L)))
+})
+
+# A cache file is written by the call, so a link at the cache name is refused
+# rather than followed: before the fix the response replaced the outside file.
+test_that("the Ensembl cache refuses to write through a link", {
+  httr2::local_mocked_responses(function(req) {
+    httr2::response(200L, body = charToRaw("{}"))
+  })
+  cache <- withr::local_tempdir()
+  calls <- list(
+    "arabidopsis_thaliana_AT4G00650.json" = function() {
+      ensembl_gene("AT4G00650", cache = cache)
+    },
+    "arabidopsis_thaliana_var_4:268901-271503.json" = function() {
+      ensembl_variants("Chr4", 268901, 271503, cache = cache)
+    }
+  )
+  for (name in names(calls)) {
+    outside <- fs::path(withr::local_tempdir(), name)
+    skip_if(
+      !file.symlink(outside, fs::path(cache, name)),
+      "this filesystem cannot make a symlink"
+    )
+    expect_error(calls[[name]](), "which is a link", info = name)
+    expect_false(fs::file_exists(outside), info = name)
+  }
+})
+
+# The read side of the same rule: a linked name is not a cache hit, so a valid
+# file behind the link is refused rather than parsed as the Ensembl response.
+test_that("the Ensembl cache does not read a hit through a link", {
+  cache <- withr::local_tempdir()
+  hits <- list(
+    "arabidopsis_thaliana_AT4G00650.json" = function() {
+      ensembl_gene("AT4G00650", cache = cache)
+    },
+    "arabidopsis_thaliana_var_4:268901-271503.json" = function() {
+      ensembl_variants("Chr4", 268901, 271503, cache = cache)
+    }
+  )
+  for (name in names(hits)) {
+    outside <- fs::path(withr::local_tempdir(), name)
+    writeLines('{"id": "foreign"}', outside)
+    skip_if(
+      !file.symlink(outside, fs::path(cache, name)),
+      "this filesystem cannot make a symlink"
+    )
+    expect_error(hits[[name]](), "which is a link", info = name)
+    expect_equal(readLines(outside), '{"id": "foreign"}', info = name)
+    fs::file_delete(fs::path(cache, name))
+  }
+})
+
+# The Ensembl getters are a trust boundary: a record that is not whole must be
+# refused rather than truncated into another locus (ADR 0083).
+test_that("ensembl_gene refuses a record that is not whole", {
+  cache <- withr::local_tempdir()
+  path <- fs::path(cache, "arabidopsis_thaliana_AT4G00650.json")
+  writeLines(
+    '{"id":"AT4G00650","seq_region_name":"4","start":268901.5,"end":271503,"strand":1,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "start/end")
+  writeLines(
+    '{"id":"AT4G00650","seq_region_name":"4","start":268901,"end":271503.5,"strand":1,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "start/end")
+  # `as.integer(1.5)` is `1`, and the strand decides which side the arms sit on
+  writeLines(
+    '{"id":"AT4G00650","seq_region_name":"4","start":268901,"end":271503,"strand":1.5,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "strand")
+})
+
+test_that("ensembl_variants refuses a start that is not whole", {
+  cache <- withr::local_tempdir()
+  path <- fs::path(cache, "arabidopsis_thaliana_var_4:268901-271503.json")
+  writeLines('[{"id":"v1","seq_region_name":"4","start":268901.9,"alleles":"A/G"}]', path)
+  expect_error(ensembl_variants("Chr4", 268901, 271503, cache = cache), "not a positive whole")
+  writeLines('[{"id":"v1","seq_region_name":"4","start":"268901.9","alleles":"A/G"}]', path)
+  expect_error(ensembl_variants("Chr4", 268901, 271503, cache = cache), "not a positive whole")
 })

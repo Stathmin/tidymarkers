@@ -1,0 +1,23 @@
+# =============================================================================
+#  RNG ledger.
+#
+#  ADR 0108: a draw in package code is declared.  A top-level function in R/
+#  that calls any random-variate function `stats` exports -- `runif()`,
+#  `rgamma()`, `rWishart()` and the rest -- or base's `sample()` must draw under
+#  `withr::with_seed()` (the seed is named) or `withr::with_preserve_seed()`
+#  (the caller's stream is restored), or be registered here with a reason.
+#  `set.seed()`, `RNGkind()` and `RNGversion()` alone are not wrappers: they
+#  reset or change the stream the rule protects.  ADR 0109 made the gate name
+#  every primitive and the seed reset; a primitive R core adds later needs a
+#  roster row in the gate.
+#
+#  Register only a draw that must stay outside a wrapper.  A draw that only
+#  needed a seed is wrapped, not registered (ZV147).
+# =============================================================================
+
+entries:
+    - symbol: reprex_synthetic
+      reason: >-
+          A synthetic sequence is drawn only from `reprex_from_seq()`, which
+          calls it inside `withr::with_seed(1L, ...)`; the seed is named at the
+          one call site, so the helper itself stays a plain draw.

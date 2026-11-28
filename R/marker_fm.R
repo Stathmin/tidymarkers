@@ -61,15 +61,17 @@ marker_fm_index <- function(genome, basename = fs::path(fs::path_temp(), "marker
     "The FM index is not used by the design pipeline: specificity_fm() is a read mapper.
      For the design scan use marker_bowtie_index() / specificity_bowtie()."
   ))
-  if (fs::file_exists(paste0(basename, ".files"))) {
+  if (cache_present(paste0(basename, ".files"))) {
     cli::cli_alert_info(gettext("Reusing the existing FM-index at {.path {basename}}."))
     return(basename)
   }
+  declared_index(basename, c(".files", ".log"))
   fasta <- if (inherits(genome, "marker_genome")) {
     genome$path
   } else {
     p <- paste0(basename, ".fa")
     fs::dir_create(fs::path_dir(p))
+    declared_path(p)
     gs <- genome
     nm <- names(gs)
     if (is.null(nm)) nm <- rep("", length(gs))
@@ -121,6 +123,11 @@ marker_fm_index <- function(genome, basename = fs::path(fs::path_temp(), "marker
 #' @family specificity
 #' @export
 specificity_fm <- function(primers, index, max_mismatches = FM_MISMATCH, nthreads = 1L) {
+  nthreads <- check_worker_count(nthreads, "nthreads")
+  # The bowtie adapter on this seam judges the same value (ADR 0047); passing it
+  # raw let `NA`, a pair or `"3"` reach Rsubread's C call, which names no
+  # argument (ADR 0104).
+  max_mismatches <- check_scan_radius(max_mismatches, "max_mismatches")
   rlang::check_installed("Rsubread", reason = gettext("for the FM-index genome scan"))
   rlang::check_installed("Rsamtools", reason = gettext("to read the alignments"))
   index <- as.character(index) # Rsubread wants a plain string

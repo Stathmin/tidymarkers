@@ -1,0 +1,189 @@
+# =============================================================================
+#  test-locus-crate.R  --  the dossier -> panel -> index -> RO-Crate chain
+# =============================================================================
+#  The fixture is real soybean data: two windows of GCF_000004515.6 around
+#  loci from the worked panel, with dossiers in Merovingen's contract.  The
+#  crate must read them, check the alleles against the genome, design both
+#  markers, grade them through a genome_index, and pack the run; the second
+#  half of the file pins the run's determinism and the dossier's edge cases.
+#
+#  Coordinates are window-relative (see the dossier gaps), so this file tests
+#  the chain, not an assembly address.
+# =============================================================================
+# The crate runs marker_design_panel(), whose AS ranking needs OligoArrayAux
+# (pcr_efficiency); without it the panel cannot choose a survivor, so the
+# chain is not testable.  CI installs the tool on Linux and Windows.
+skip_if_no_oligoarrayaux()
+
+locus_crate_dir <- function() {
+  system.file("extdata", "locus-crate", "soybean", package = "tidymarkers", mustWork = TRUE)
+}
+
+locus_crate_genome <- function() {
+  read_genome_fasta(file.path(locus_crate_dir(), "soybean_windows.fa"))
+}
+
+# one crate serves the read-only assertions: four builds would be four times the
+# cost for the same bytes
+locus_crate_built <- local({
+  cache <- NULL
+  function() {
+    if (is.null(cache)) {
+      cache <<- marker_locus_crate(
+        locus_crate_dir(), locus_crate_genome(),
+        dir = tempfile("locus-crate-"), created = "2026-01-01T00:00:00Z"
+      )
+    }
+    cache
+  }
+})
+
+test_that("a dossier reads into one row per locus, with its alleles", {
+  dossier <- marker_locus_dossier(locus_crate_dir())
+  expect_s3_class(dossier, "locus_dossiers")
+  expect_equal(nrow(dossier$loci), 2L)
+  expect_setequal(dossier$loci$label, c("AGP10_branch_chr6_13.30Mb", "AGP9_habit_chr19_44.43Mb"))
+  expect_equal(dossier$build, "GCF_000004515.6#window")
+  expect_equal(dossier$species_taxid, "3847")
+  expect_true(all(nchar(dossier$loci$ref) == 1L))
+  expect_true(all(nchar(dossier$loci$alt) == 1L))
+  expect_equal(dossier$loci$pos, c(25001L, 25001L))
+  # the FASTA and the dossier hashes are the record, not a temp path
+  expect_true(all(file.exists(dossier$paths)))
+})
+
+test_that("a dossier that names no allele is refused, not completed", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$associations <- list()
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "names no allele", class = "rlang_error")
+})
+
+test_that("a dossier position is whole in its spelling, not truncated", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 25001.5
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "positive whole number", class = "rlang_error")
+
+  doc$locus$bp <- 25001
+  doc$associations[[1]]$bp <- 25001.5
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "positive whole number", class = "rlang_error")
+})
+
+test_that("a dossier that disagrees about the chromosome is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  path <- withr::local_tempfile(fileext = ".json")
+
+  doc$associations[[1]]$chrom <- "19"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "locus chromosome", class = "rlang_error")
+
+  # `Chr6` and `6` are the same chromosome name
+  doc$associations[[1]]$chrom <- "Chr6"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_no_error(marker_locus_dossier(path))
+})
+
+test_that("a dossier with the wrong schema is refused by name", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$schema <- "gwas-locus-dossier-v0"
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "gwas-locus-dossier-v1")
+})
+
+test_that("the crate runs the chain on the soybean fixture", {
+  crate <- locus_crate_built()
+  expect_s3_class(crate, "marker_locus_crate")
+  files <- list.files(crate$crate, recursive = TRUE)
+  expect_true(all(c(
+    "ro-crate-metadata.json", "artefact.json", "provenance.json",
+    "specificity.csv", "specificity-verdict.csv", "multiplex.csv",
+    "multiplex-policy.csv", "dossier/AGP10_branch_chr6_13.30Mb.json"
+  ) %in% files))
+  # both loci designed, and both graded through the index
+  expect_true(all(crate$panel$targets$ok))
+  expect_equal(nrow(crate$specificity$scan), 4L)
+  expect_true(all(crate$specificity$scan$build == "GCF_000004515.6#window"))
+  expect_equal(nrow(crate$specificity$verdict), 2L)
+  expect_true(all(crate$specificity$verdict$verdict %in% c("pass", "fail", "unknown")))
+  # the one-pot grouping is the panel's, carried into the crate
+  expect_equal(nrow(readr::read_csv(file.path(crate$crate, "multiplex.csv"), show_col_types = FALSE)), 2L)
+  # provenance names the dossiers the run came from
+  prov <- jsonlite::fromJSON(file.path(crate$crate, "provenance.json"), simplifyVector = FALSE)
+  expect_equal(prov$contract, "gwas-locus-dossier-v1")
+  expect_equal(prov$steps$dossier$n_loci, 2L)
+  expect_true(prov$steps$dossier$alleles_checked)
+})
+
+test_that("the crate metadata keeps the artefact and adds the dossier", {
+  crate <- locus_crate_built()
+  meta <- jsonlite::fromJSON(file.path(crate$crate, "ro-crate-metadata.json"), simplifyVector = FALSE)
+  graph <- meta[["@graph"]]
+  ids <- vapply(graph, function(e) as.character(e[["@id"]]), character(1))
+  expect_true("dossier/AGP10_branch_chr6_13.30Mb.json" %in% ids)
+  root <- graph[[match("./", ids)]]
+  derived <- vapply(root[[paste0(PROV_NS, "wasDerivedFrom")]], `[[`, character(1), "@id")
+  expect_true(all(crate$provenance$files[grepl("^dossier/", crate$provenance$files)] %in% derived))
+  # every declared member is carried and hashed
+  members <- ids[!startsWith(ids, "#") & ids != "ro-crate-metadata.json" & ids != "./"]
+  expect_true(all(file.exists(file.path(crate$crate, members))))
+})
+
+test_that("a crate imports back as the artefact it carries", {
+  crate <- locus_crate_built()
+  back <- marker_import_rocrate(crate$crate)
+  expect_s3_class(back, "marker_artefact")
+  expect_identical(back$id, crate$artefact$id)
+})
+
+test_that("two runs are byte-identical", {
+  genome <- locus_crate_genome()
+  one <- marker_locus_crate(
+    locus_crate_dir(), genome,
+    dir = withr::local_tempdir(), created = "2026-01-01T00:00:00Z"
+  )
+  two <- marker_locus_crate(
+    locus_crate_dir(), genome,
+    dir = withr::local_tempdir(), created = "2026-01-01T00:00:00Z"
+  )
+  files <- list.files(one$crate, recursive = TRUE)
+  expect_identical(files, list.files(two$crate, recursive = TRUE))
+  hashes <- vapply(files, function(f) hash_file(file.path(one$crate, f)), character(1))
+  hashes_two <- vapply(files, function(f) hash_file(file.path(two$crate, f)), character(1))
+  expect_identical(hashes, hashes_two)
+})
+
+test_that("a dossier allele the genome does not carry is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$associations[[1L]]$ref <- "T"
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(
+    marker_locus_crate(path, locus_crate_genome(), dir = withr::local_tempdir()),
+    "does not carry the dossier's REF allele",
+    class = "tidymarkers_locus_allele_error"
+  )
+})
+
+test_that("dossiers from two builds cannot share one crate", {
+  doc <- jsonlite::fromJSON(
+    readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),
+    simplifyVector = FALSE
+  )
+  other <- doc
+  other$locus$locus_id <- "other"
+  other$locus$genome_build <- "GCF_000004515.6"
+  dir <- withr::local_tempdir()
+  file.copy(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json"), file.path(dir, "a.json"))
+  writeLines(jsonlite::toJSON(other, auto_unbox = TRUE), file.path(dir, "b.json"))
+  expect_error(marker_locus_dossier(dir), "span builds")
+})

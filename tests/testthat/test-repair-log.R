@@ -1,7 +1,13 @@
 # A self-repair row is only useful if its duration is measured (ZV14).  The
 # helper writes the journal row and the repair metric from one start/end pair.
 
-repair_script <- function() testthat::test_path("..", "..", "dev", "repair.R")
+repair_script <- function() {
+  path <- testthat::test_path("..", "..", "dev", "repair.R")
+  # dev/ is repo tooling and is not part of the built package, so R CMD check
+  # has no copy; only a dev checkout can exercise the script.
+  testthat::skip_if_not(file.exists(path), "dev/repair.R is not shipped in the build")
+  path
+}
 
 repair_run <- function(args) {
   quoted <- vapply(args, shQuote, character(1))
@@ -55,6 +61,15 @@ test_that("a repair row is appended with its measured duration", {
   expect_equal(rows$duration_ms[[1L]], 30 * 60 * 1000)
   expect_identical(rows$status[[1L]], "ok")
   expect_identical(rows$object_id[[1L]], "an_example_blocker___with_a_pipe")
+
+  # the reader must count the written row: the escaped pipe is text, not a
+  # column break (ZV63)
+  env <- new.env(parent = globalenv())
+  sys.source(testthat::test_path("..", "..", "dev", "metrics.R"), envir = env)
+  st <- env$repair_stats(log)
+  expect_equal(st$rows, 2L)
+  expect_equal(st$fixed, 2L)
+  expect_equal(st$malformed, 0L)
 })
 
 test_that("a repair row without an end time writes nothing", {

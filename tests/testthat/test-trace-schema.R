@@ -127,6 +127,34 @@ test_that("the artefact id is a frozen hash of the decision core", {
   expect_identical(tidymarkers:::artefact_id(c(list(noise = TRUE), core)), tidymarkers:::artefact_id(core))
 })
 
+# The id a record stores has to be the hash of the record it stores.  Before the
+# canonical `na = "null"`, an absent engine (`NA_character_` in memory, `null`
+# on disk) hashed as the string "NA" in one form and as `null` in the other, so
+# no reader could re-derive the id of a record it had just read.
+test_that("the artefact id re-derives from the manifest on disk", {
+  art <- new_artefact()
+  read_back <- marker_artefact_read(art$dir)
+  expect_identical(tidymarkers:::artefact_id(read_back$manifest), art$manifest$id)
+
+  # the same manifest with a character NA hashes the same before and after the
+  # JSON round trip, which is the field the reader sees as `null`
+  manifest <- art$manifest
+  manifest$engine_stamp[["absent engine"]] <- NA_character_
+  disk <- jsonlite::fromJSON(
+    as.character(jsonlite::toJSON(
+      manifest,
+      auto_unbox = TRUE, null = "null", na = "null", digits = NA
+    )),
+    simplifyVector = FALSE
+  )
+  expect_identical(tidymarkers:::artefact_id(disk), tidymarkers:::artefact_id(manifest))
+
+  # a changed decision core renumbers; the id is not a constant
+  tampered <- read_back$manifest
+  tampered$contract$scenario <- "J1"
+  expect_false(identical(tidymarkers:::artefact_id(tampered), art$manifest$id))
+})
+
 test_that("a solved plan gives the same trace without writing an artefact", {
   solved <- trace_fixture_solve()
   art <- new_artefact()
@@ -160,6 +188,17 @@ test_that("a trace survives a write and a read unchanged", {
   expect_identical(back$decisions, tr$decisions)
   expect_identical(back$counts, tr$counts)
   expect_identical(back$id, tr$id)
+})
+
+test_that("marker_trace_write() refuses to write through a link", {
+  tr <- marker_trace_from_artefact(new_artefact())
+  dir <- withr::local_tempdir()
+  outside <- fs::path(dir, "outside.rds")
+  saveRDS("keep", outside)
+  link <- fs::path(dir, "trace.rds")
+  skip_if(!file.symlink(outside, link), "this filesystem cannot make a symlink")
+  expect_error(marker_trace_write(tr, link), "which is a link")
+  expect_identical(readRDS(outside), "keep")
 })
 
 # --- migration ---------------------------------------------------------------
@@ -282,6 +321,39 @@ test_that("an artefact reader refuses a schema it does not know and names it", {
   expect_match(conditionMessage(err), "No artefact.json", fixed = TRUE)
 })
 
+test_that("an artefact reader refuses a manifest edited after it was written", {
+  art <- new_artefact()
+  path <- fs::path(art$dir, "artefact.json")
+  # the untouched record still reads, id and all
+  expect_identical(marker_artefact_read(art$dir)$id, art$manifest$id)
+
+  json <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  json$contract$scenario <- "edited after the fact"
+  writeLines(
+    jsonlite::toJSON(json, auto_unbox = TRUE, null = "null", na = "null", digits = NA),
+    path
+  )
+
+  err <- tryCatch(marker_artefact_read(art$dir), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "does not match its own manifest", fixed = TRUE)
+  expect_match(conditionMessage(err), "edited after it was written", fixed = TRUE)
+
+  err <- tryCatch(marker_trace_from_artefact(art$dir), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "does not match its own manifest", fixed = TRUE)
+})
+
+test_that("an artefact with no id is refused by name, not with an empty message", {
+  dir <- withr::local_tempdir("idless-artefact-")
+  writeLines('{"schema": "tidymarkers/artefact@2"}', fs::path(dir, "artefact.json"))
+
+  err <- tryCatch(marker_artefact_read(dir), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "names no id to check", fixed = TRUE)
+  expect_false(grepl("manifest: \\.$", conditionMessage(err)))
+})
+
 test_that("migrating a trace@1 is identity and idempotent", {
   tr <- marker_trace_from_artefact(new_artefact())
 
@@ -292,6 +364,21 @@ test_that("migrating a trace@1 is identity and idempotent", {
   expect_false(inherits(plain, "marker_trace"))
   expect_identical(marker_trace_migrate(plain), tr)
   expect_identical(marker_trace_migrate(marker_trace_migrate(plain)), tr)
+})
+
+test_that("a second write replaces solved.rds instead of another design's", {
+  dir <- withr::local_tempdir("rewritten-artefact-")
+  solved <- trace_fixture_solve()
+  first <- marker_artefact(solved, dir = dir, scenario = "J1")
+  second <- marker_artefact(
+    suppressWarnings(marker_solve(solved$plan, min_disc = 0.9, progress = FALSE)),
+    dir = dir,
+    scenario = "J2"
+  )
+
+  expect_false(identical(first$id, second$id))
+  # the manifest is the new design; a replay must re-solve the same one
+  expect_identical(readRDS(fs::path(dir, "solved.rds"))$knobs$min_disc, 0.9)
 })
 
 test_that("an unknown or newer schema aborts and names the version", {

@@ -92,12 +92,32 @@ test_that("a target row needs a chromosome and a positive POS", {
       marker_targets(chrom = NA_character_, pos = 4L, ref = "A", alt = "G"),
     "no chromosome name"
   )
+  # a fraction used to be truncated to a locus nobody named
+  expect_error(
+    dummy_plan() + marker_targets(chrom = "Chr1", pos = 250.9, ref = "A", alt = "G"),
+    "positive integer `pos`.*row 1 is 250.9"
+  )
+  expect_error(
+    dummy_plan() + marker_targets(chrom = "Chr1", pos = Inf, ref = "A", alt = "G"),
+    "positive integer `pos`.*row 1 is Inf"
+  )
+  # a non-number used to reach round() and raise a base R error instead
+  expect_error(
+    dummy_plan() + marker_targets(chrom = "Chr1", pos = "abc", ref = "A", alt = "G"),
+    "positive integer `pos`.*row 1 is abc"
+  )
   # a data table goes through the same admission, not only the grammar form
   expect_error(
     dummy_plan() + marker_targets(data = tibble::tibble(
       chrom = "Chr1", pos = -1L, ref = "A", alt = "G"
     )),
     "positive integer `pos`"
+  )
+  expect_error(
+    dummy_plan() + marker_targets(data = tibble::tibble(
+      chrom = "Chr1", pos = 250.9, ref = "A", alt = "G"
+    )),
+    "positive integer `pos`.*row 1 is 250.9"
   )
 })
 
@@ -217,6 +237,15 @@ test_that("a region expands only to its in-block variants and sweeps them", {
     tidymarkers:::normalise_region(list(chrom = "", start = 1L, end = 10L)),
     "valid 1-based"
   )
+  # a fractional bound is not a coordinate: as.integer() used to shift it
+  expect_error(
+    tidymarkers:::normalise_region(list(chrom = "Chr1", start = 10.5, end = 20L)),
+    "whole"
+  )
+  expect_error(
+    tidymarkers:::normalise_region(list(chrom = "Chr1", start = 10L, end = "20.5")),
+    "whole"
+  )
 })
 
 test_that("a solved region carries a haplotype -> signal table inside the block", {
@@ -296,6 +325,55 @@ test_that("marker_solve reuses its cache", {
   )
   expect_identical(s1$report$scheme, s2$report$scheme)
   expect_identical(s1$report$marker[[1L]], s2$report$marker[[1L]])
+})
+
+test_that("a target's design key includes alt2 and strand", {
+  # two rows at one locus can ask for different designs: the allele on the other
+  # strand, or a second ALT.  The de-dup/cache key must not collapse them.
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
+  tagged <- function(tag) {
+    structure(list(scheme = "snp", tag = tag), class = c("marker_assay", "marker"))
+  }
+  seed <- function(tg, tags) {
+    cache <- new.env(parent = emptyenv())
+    for (i in seq_len(nrow(tg))) {
+      assign(
+        paste(target_key(tg[i, , drop = FALSE]), "snp", "", sep = "||"),
+        tagged(tags[[i]]),
+        envir = cache
+      )
+    }
+    cache
+  }
+  base <- marker_plan(genome) + marker_tech(schemes = "snp")
+  strands <- base +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "-") +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "+")
+  tg <- strands$targets
+  solved <- marker_solve(strands, cache = seed(tg, c("minus", "plus")), progress = FALSE)
+  expect_identical(
+    unname(vapply(solved$report$marker, function(m) m$tag, character(1))),
+    c("minus", "plus")
+  )
+  multi <- base +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", alt2 = "A") +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G")
+  tg <- multi$targets
+  solved <- marker_solve(multi, cache = seed(tg, c("multi", "single")), progress = FALSE)
+  expect_identical(
+    unname(vapply(solved$report$marker, function(m) m$tag, character(1))),
+    c("multi", "single")
+  )
+  # the same row twice is still one design, not two solves
+  twice <- base +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G") +
+    marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G")
+  tg <- twice$targets
+  solved <- marker_solve(twice, cache = seed(tg, c("b", "b")), progress = FALSE)
+  expect_identical(
+    unname(vapply(solved$report$marker, function(m) m$tag, character(1))),
+    c("b", "b")
+  )
 })
 
 test_that("marker_primers pulls the oligos out of a solved marker", {
@@ -531,6 +609,16 @@ test_that("marker_replay re-runs the design and compares the verdicts", {
   expect_false(any(out$calibrated))
 })
 
+test_that("marker_replay carries no reserved-but-unread argument (ZV140)", {
+  expect_false("tolerance" %in% names(formals(marker_replay)))
+  solved <- rejected_solve()
+  art <- marker_artefact(solved, dir = withr::local_tempdir())
+  expect_error(
+    suppressWarnings(marker_replay(art, tolerance = 1e-6)),
+    "unused argument"
+  )
+})
+
 test_that("a replay from replay.csv never opens solved.rds (ZV13.3)", {
   solved <- rejected_solve()
   dir <- withr::local_tempdir()
@@ -553,6 +641,69 @@ test_that("a replay from replay.csv never opens solved.rds (ZV13.3)", {
   expect_identical(rp2$table$recorded_verdict, "pass")
 })
 
+test_that("a trusted solve cannot replay a record that recorded no verdicts", {
+  # artefact@1 has no replay.csv: its verdicts live only in its own RDS, so a
+  # trusted `solved` would be compared with itself and always match
+  solved <- rejected_solve()
+  dir <- withr::local_tempdir()
+  art <- marker_artefact(solved, dir = dir)
+  fs::file_delete(fs::path(dir, "replay.csv"))
+  expect_error(
+    suppressWarnings(marker_replay(art, solved = solved)),
+    "compared with itself"
+  )
+  # its own RDS is the documented artefact@1 path and still replays
+  rp <- suppressWarnings(marker_replay(art))
+  expect_true(rp$match)
+})
+
+test_that("a replay checks the record's row set, not just the rows it kept", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 800L)))
+  plan <- marker_plan(genome) +
+    marker_targets(chrom = "Chr1", pos = c(300L, 500L), ref = "A", alt = "G") +
+    marker_tech(schemes = "snp")
+  solved <- suppressWarnings(marker_solve(plan, min_disc = 0.4, progress = FALSE))
+  dir <- withr::local_tempdir()
+  art <- marker_artefact(solved, dir = dir)
+  path <- fs::path(dir, "replay.csv")
+  recorded <- utils::read.csv(path, colClasses = "character")
+  expect_equal(nrow(recorded), 2L)
+  fs::file_delete(fs::path(dir, "solved.rds"))
+  # a record that dropped a verdict must not pass by never mentioning the target
+  utils::write.csv(recorded[-1L, ], path, row.names = FALSE)
+  rp <- suppressWarnings(marker_replay(art, solved = solved))
+  expect_false(rp$match)
+  expect_equal(nrow(rp$table), 2L)
+  expect_true(any(is.na(rp$table$recorded_verdict)))
+  # a table with a header and no rows claims nothing, so it cannot pass
+  utils::write.csv(recorded[0L, ], path, row.names = FALSE)
+  expect_false(suppressWarnings(marker_replay(art, solved = solved))$match)
+  # the complete record still matches
+  utils::write.csv(recorded, path, row.names = FALSE)
+  expect_true(suppressWarnings(marker_replay(art, solved = solved))$match)
+})
+
+test_that("a replay refuses a table that does not name one verdict per target", {
+  solved <- rejected_solve()
+  dir <- withr::local_tempdir()
+  art <- marker_artefact(solved, dir = dir)
+  path <- fs::path(dir, "replay.csv")
+  recorded <- utils::read.csv(path, colClasses = "character")
+  fs::file_delete(fs::path(dir, "solved.rds"))
+  # two verdicts for one target: the record does not say which one is its claim
+  utils::write.csv(rbind(recorded, recorded), path, row.names = FALSE)
+  expect_error(
+    suppressWarnings(marker_replay(art, solved = solved)),
+    "names a target twice"
+  )
+  recorded$label[[1L]] <- ""
+  utils::write.csv(recorded, path, row.names = FALSE)
+  expect_error(
+    suppressWarnings(marker_replay(art, solved = solved)),
+    "names no target"
+  )
+})
+
 test_that("a replay names the engine that moved, not the model (ZW2.3)", {
   solved <- rejected_solve()
   dir <- withr::local_tempdir()
@@ -561,6 +712,8 @@ test_that("a replay names the engine that moved, not the model (ZW2.3)", {
   path <- fs::path(dir, "artefact.json")
   json <- jsonlite::fromJSON(path, simplifyVector = FALSE)
   json$engine_stamp[["Biostrings"]] <- "9.9.9"
+  # a record written under that engine would carry its own id; the reader checks it
+  json$id <- tidymarkers:::artefact_id(json)
   writeLines(
     jsonlite::toJSON(json, auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA),
     path

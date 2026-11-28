@@ -22,6 +22,51 @@ test_that("the reaction volumes add up to the requested total", {
   expect_equal(rx$total_uL, rx$per_rxn_uL * total_rxn)
 })
 
+test_that("kasp_mix_recipe() judges every amount before the arithmetic", {
+  amounts <- list(NA_real_, 0, -1, Inf, "10", c(5, 10))
+  for (arg in c(
+    "mix_uL", "stock_uM", "as_uM", "com_uM", "reaction_uL", "master_mix_conc"
+  )) {
+    for (bad in amounts) {
+      args <- list(bad)
+      names(args) <- arg
+      expect_error(
+        do.call(kasp_mix_recipe, args),
+        arg,
+        info = paste(arg, deparse(bad))
+      )
+    }
+  }
+  for (bad in list(NA_real_, -1, Inf, "1", c(1, 2))) {
+    expect_error(
+      kasp_mix_recipe(dna_uL = bad),
+      "dna_uL",
+      info = paste("dna_uL", deparse(bad))
+    )
+  }
+  for (bad in list(NA_real_, -1, 2, "10%", c(0.1, 0.2))) {
+    expect_error(
+      kasp_mix_recipe(overfill = bad),
+      "overfill",
+      info = paste("overfill", deparse(bad))
+    )
+  }
+  for (bad in list(0L, 96.5, -1L, NA_integer_, Inf, c(96L, 384L), "96")) {
+    expect_error(
+      kasp_mix_recipe(n_reactions = bad),
+      "n_reactions",
+      info = paste("n_reactions", deparse(bad))
+    )
+  }
+})
+
+test_that("the legal boundaries stay legal and the totals stay non-negative", {
+  # one well, no overfill, no template: every printed volume is a real amount
+  r <- kasp_mix_recipe(n_reactions = 1L, overfill = 0, dna_uL = 0)
+  expect_true(all(r$total_uL >= 0))
+  expect_equal(sum(dplyr::filter(r, .data$stage == "primer mix")$total_uL), 100)
+})
+
 test_that("a too-concentrated working mix is rejected", {
   withr::local_envvar(LANGUAGE = "en")
   expect_error(kasp_mix_recipe(stock_uM = 40, as_uM = 12, com_uM = 30), "stock")

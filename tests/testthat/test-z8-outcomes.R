@@ -373,6 +373,52 @@ test_that("Z8: a failure without a reason is refused, so is an unknown target", 
   expect_equal(nrow(marker_outcomes(dir)), 0L)
 })
 
+test_that("Z8: a zero-byte outcomes.csv is the empty table, not a parse error", {
+  dir <- outcome_fixture(withr::local_tempdir())
+  fs::file_create(fs::path(dir, "outcomes.csv"))
+
+  expect_silent(out <- marker_outcomes(dir))
+  expect_equal(out, outcome_empty())
+
+  # recording appends to it with the header, rather than refusing the file
+  out <- marker_record_outcome(dir, "works", target = "t1")
+  expect_equal(nrow(out), 1L)
+  expect_identical(names(out), outcome_columns())
+})
+
+test_that("Z8: an outcome is not bound to a manifest edited after it was written", {
+  dir <- withr::local_tempdir("outcome-tamper-")
+  path <- fs::path(dir, "artefact.json")
+  writeLines(
+    jsonlite::toJSON(
+      list(schema = "tidymarkers/artefact@2", files = list(targets = "targets.csv")),
+      auto_unbox = TRUE, null = "null", na = "null", digits = NA
+    ),
+    path
+  )
+  stored <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  stored$id <- tidymarkers:::artefact_id(stored)
+  writeLines(
+    jsonlite::toJSON(stored, auto_unbox = TRUE, null = "null", na = "null", digits = NA),
+    path
+  )
+  readr::write_csv(tibble::tibble(target = "t1"), fs::path(dir, "targets.csv"))
+
+  out <- marker_record_outcome(dir, "works", target = "t1")
+  expect_identical(out$id[[1L]], stored$id)
+
+  # the observation lane reads the manifest through the verifier too
+  stored$contract <- list(version = "tidymarkers/contract@1", scenario = "J2")
+  writeLines(
+    jsonlite::toJSON(stored, auto_unbox = TRUE, null = "null", na = "null", digits = NA),
+    path
+  )
+  err <- tryCatch(marker_record_outcome(dir, "works", target = "t1"), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "does not match its own manifest", fixed = TRUE)
+  expect_equal(nrow(marker_outcomes(dir)), 1L)
+})
+
 # =============================================================================
 #  Z8.2  --  the operator panel's per-assay label, joined to the gate verdicts
 # =============================================================================
@@ -516,6 +562,16 @@ test_that("ZY26: a corpus with no recorded outcome is empty, not an error", {
   expect_identical(names(corpus), c("artefact_id", "artefact", outcome_columns()))
 })
 
+test_that("ZY26: a zero-byte outcomes.csv joins the corpus as no rows", {
+  root <- withr::local_tempdir()
+  a <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
+  fs::file_create(fs::path(a, "outcomes.csv"))
+  corpus <- marker_outcome_corpus(root)
+  expect_equal(nrow(corpus), 0L)
+  expect_identical(names(corpus), c("artefact_id", "artefact", outcome_columns()))
+})
+
+
 test_that("ZY26: a row's recorded id is not relabelled by its directory", {
   root <- withr::local_tempdir()
   dir <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
@@ -536,4 +592,73 @@ test_that("ZY26: a row's recorded id is not relabelled by its directory", {
 
 test_that("ZY26: a corpus takes a directory", {
   expect_error(marker_outcome_corpus(tempfile("absent")), "directory")
+})
+
+test_that("ZY25.3: a target table cannot link out of the record", {
+  root <- withr::local_tempdir()
+  dir <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
+  outside <- fs::path(withr::local_tempdir(), "targets.csv")
+  fs::file_copy(fs::path(dir, "targets.csv"), outside)
+  fs::file_delete(fs::path(dir, "targets.csv"))
+  skip_if_not(file.symlink(outside, fs::path(dir, "targets.csv")), "this filesystem cannot make a symlink")
+
+  # Recording an outcome validates the target against the record's own table.
+  expect_error(marker_record_outcome(dir, "works", target = "t1"), "resolves to", class = "rlang_error")
+})
+
+test_that("ZY25.4: recording an outcome does not write through a link", {
+  root <- withr::local_tempdir()
+  dir <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
+  marker_record_outcome(dir, "works", target = "t1")
+  outside <- fs::path(withr::local_tempdir(), "outcomes.csv")
+  fs::file_copy(fs::path(dir, "outcomes.csv"), outside)
+  fs::file_delete(fs::path(dir, "outcomes.csv"))
+  skip_if_not(file.symlink(outside, fs::path(dir, "outcomes.csv")), "this filesystem cannot make a symlink")
+  before <- nrow(utils::read.csv(outside))
+
+  expect_error(marker_record_outcome(dir, "works", target = "t2"), "which is a link", class = "rlang_error")
+  expect_equal(nrow(utils::read.csv(outside)), before)
+})
+
+test_that("ZY25.5: exporting outcomes does not write through a link", {
+  root <- withr::local_tempdir()
+  dir <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
+  marker_record_outcome(dir, "works", target = "t1")
+  corpus <- marker_outcome_corpus(root)
+
+  first <- tempfile("handover-")
+  marker_export_outcomes(corpus, first, trustee = "lab-a")
+  name <- fs::path_file(fs::dir_ls(fs::path(first, "crates")))
+  second <- tempfile("handover-")
+  crate <- fs::dir_create(fs::path(second, "crates", name))
+  outside <- fs::path(withr::local_tempdir(), "outcomes.csv")
+  writeLines("keep", outside)
+  skip_if_not(file.symlink(outside, fs::path(crate, "outcomes.csv")), "this filesystem cannot make a symlink")
+
+  expect_error(
+    marker_export_outcomes(corpus, second, trustee = "lab-a"),
+    "which is a link",
+    class = "rlang_error"
+  )
+  expect_identical(readLines(outside), "keep")
+})
+
+test_that("ZY25.1: an outcomes table cannot link out of the record", {
+  root <- withr::local_tempdir()
+  dir <- corpus_fixture(root, "batch-a", "aaaaaaaaaaaaaaaa")
+  marker_record_outcome(dir, "works", target = "t1")
+  outside <- fs::path(withr::local_tempdir(), "outcomes.csv")
+  fs::file_copy(fs::path(dir, "outcomes.csv"), outside)
+  fs::file_delete(fs::path(dir, "outcomes.csv"))
+  skip_if_not(file.symlink(outside, fs::path(dir, "outcomes.csv")), "this filesystem cannot make a symlink")
+
+  expect_error(marker_outcomes(dir), "resolves to", class = "rlang_error")
+
+  corpus <- tibble::tibble(artefact = "batch-a", artefact_id = "aaaaaaaaaaaaaaaa")
+  attr(corpus, "root") <- root
+  expect_error(
+    marker_export_outcomes(corpus, tempfile("handover"), trustee = "lab-a"),
+    "resolves to",
+    class = "rlang_error"
+  )
 })

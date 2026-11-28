@@ -19,15 +19,16 @@ pcr_efficiency(
 \item{targets}{character vector (same length) with the reverse-complement of
 the binding site (as in \code{?DECIPHER::CalculateEfficiencyPCR}).}
 
-\item{temp}{annealing temperature (C).}
+\item{temp}{annealing temperature (C), one finite number above absolute
+zero; a vector is refused rather than recycled across primer/target pairs.}
 
 \item{P}{primer concentration (M).}
 
 \item{ions}{monovalent + divalent salt (M).}
 
-\item{cores}{processors for the vectorised DECIPHER call (default
-\code{getOption("tidymarkers.cores", 1L)}; the many OligoArrayAux subprocesses are
-the hot spot, so >1 helps a lot, and 1 keeps CRAN happy).}
+\item{cores}{processors for the vectorised DECIPHER call, one positive whole
+number (default \code{getOption("tidymarkers.cores", 1L)}; the many OligoArrayAux
+subprocesses are the hot spot, so >1 helps a lot, and 1 keeps CRAN happy).}
 }
 \value{
 a numeric vector of efficiencies (0-1), one per primer/target pair.

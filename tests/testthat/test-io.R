@@ -52,10 +52,71 @@ test_that("write_variants_vcf round-trips SNP, InDel and multi-allelic through V
   expect_match(readLines(f)[1L], "^##fileformat=VCFv4.2$")
 })
 
+test_that("write_variants_vcf refuses to write through a link", {
+  dir <- withr::local_tempdir()
+  outside <- fs::path(dir, "outside.vcf")
+  writeLines("keep", outside)
+  link <- fs::path(dir, "out.vcf")
+  skip_if(!file.symlink(outside, link), "this filesystem cannot make a symlink")
+  v <- tibble::tibble(chrom = "4", pos = 100L, ref = "A", alt = "G")
+  expect_error(write_variants_vcf(v, link), "which is a link")
+  expect_identical(readLines(outside), "keep")
+})
+
+test_that("write_variants_vcf refuses a row its own readers drop or reinterpret", {
+  v <- function(chrom = "4", pos = 100L, ref = "A", alt = "G", depth = NA_real_) {
+    tibble::tibble(chrom = chrom, pos = pos, ref = ref, alt = alt, depth = depth)
+  }
+  # a reader drops these with a counter, so a written row would vanish on read
+  expect_error(write_variants_vcf(v(alt = "")), "symbolic or absent")
+  expect_error(write_variants_vcf(v(alt = "<DEL>")), "symbolic or absent")
+  expect_error(write_variants_vcf(v(ref = "*")), "symbolic or absent")
+  # the readers refuse the whole file on POS outside the integer range
+  expect_error(write_variants_vcf(v(pos = 0L)), "positive integer")
+  expect_error(write_variants_vcf(v(pos = 3e9)), "positive integer")
+  expect_error(write_variants_vcf(v(pos = 100.5)), "positive integer")
+  # a character column is judged by its spelling, not by what as.integer() makes
+  expect_error(write_variants_vcf(v(pos = "100.5")), "positive integer")
+  expect_error(write_variants_vcf(v(pos = "1e3")), "positive integer")
+  # a tab or line break becomes another column instead of staying in the field
+  expect_error(write_variants_vcf(v(ref = "A\tB")), "tab or line break")
+  expect_error(write_variants_vcf(v(chrom = "4\n1")), "tab or line break")
+  # the readers normalise these to `N`; the file would name a different allele
+  expect_error(write_variants_vcf(v(ref = "R")), "outside ACGTN")
+  # DP=NA is what `as.integer(1e10)` writes, with a warning; refuse instead
+  expect_error(write_variants_vcf(v(depth = 1e10)), "non-negative integer")
+  expect_error(write_variants_vcf(v(depth = -1)), "non-negative integer")
+  expect_error(write_variants_vcf(v(depth = "30.9")), "non-negative integer")
+})
+
+test_that("write_variants_vcf writes one record per ALT, as it reads back", {
+  skip_if_not_installed("vroom")
+  f <- withr::local_tempfile(fileext = ".vcf")
+  expect_invisible(write_variants_vcf(
+    tibble::tibble(chrom = "4", pos = 100L, ref = "A", alt = "G,T"), f
+  ))
+  got <- read_variants_vcf(f)
+  expect_equal(got$alt, c("G", "T"))
+})
+
+test_that("write_variants_vcf writes lowercase alleles as the readers read them", {
+  skip_if_not_installed("vroom")
+  f <- withr::local_tempfile(fileext = ".vcf")
+  expect_invisible(write_variants_vcf(
+    tibble::tibble(chrom = "4", pos = 100L, ref = "a", alt = "g"), f
+  ))
+  got <- read_variants_vcf(f)
+  expect_equal(got$ref, "A")
+  expect_equal(got$alt, "G")
+})
+
 # Input readers: VCF (SNP/MNP/InDel/multiallelic) and arbitrary FASTA.
 
 test_that("a reader names a path that is not one existing file", {
-  readers <- list(read_variants_vcf, read_variant_genotypes, read_genome_fasta)
+  readers <- list(
+    read_variants_vcf, read_variant_genotypes, read_genome_fasta,
+    read_transcripts, marker_features, read_genbank
+  )
   for (reader in readers) {
     # `file_exists(NULL)` is a base R error, and a directory passes it: both
     # must be the reader's own named refusal, not "argument is not a character
@@ -64,6 +125,56 @@ test_that("a reader names a path that is not one existing file", {
     expect_error(reader(character()), "must be one", class = "rlang_error")
     expect_error(reader(tempdir()), "names a directory", class = "rlang_error")
   }
+})
+
+test_that("a VCF header past 1000 lines is still found", {
+  skip_if_not_installed("vroom")
+  # GATK-style headers carry more than a thousand `##` lines; a 1000-line cap
+  # turned such a legal file into "no '#CHROM' header line" for the depth
+  # reader while `read_variants_vcf()` read it fine (ADR 0021)
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    sprintf("##INFO=<ID=L%04d,Number=1,Type=String,Description=\"line\">", 1:1200),
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    "1\t250\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:5,5:10"
+  ), vcf)
+  d <- suppressMessages(read_variant_depth(vcf))
+  expect_equal(nrow(d), 1L)
+  expect_equal(d$chrom, "Chr1")
+  g <- suppressMessages(read_variant_genotypes(vcf))
+  expect_equal(nrow(g), 1L)
+  expect_equal(g$genotype, 1)
+})
+
+test_that("read_variant_depth reports only counts the writer accepts (ADR 0038)", {
+  skip_if_not_installed("vroom")
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    "1\t100\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:-5,10:-5",
+    "1\t200\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:6,4.5:10.5",
+    "1\t300\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:1,1:1e10",
+    "1\t400\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:6,4:10",
+    "1\t500\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:0,0:0"
+  ), vcf)
+  d <- suppressMessages(read_variant_depth(vcf))
+
+  # a negative, fractional or overflowing count is not a depth (ADR 0038)
+  expect_equal(d$depth, c(NA, NA, NA, 10, 0))
+  expect_equal(d$alt_depth, c(NA, NA, 1, 4, 0))
+  expect_silent(write_variants_vcf(d[, c("chrom", "pos", "ref", "alt", "depth")]))
+
+  sites <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+    "1\t100\t.\tA\tG\t.\t.\tDP=-5",
+    "1\t200\t.\tA\tG\t.\t.\tDP=7"
+  ), sites)
+  s <- suppressMessages(read_variant_depth(sites))
+  expect_equal(s$depth, c(NA, 7))
 })
 
 test_that("read_variants_vcf keeps SNP, InDel and multiallelic records", {
@@ -157,6 +268,36 @@ test_that("read_variants_vcf filters by region", {
     "1\t90\t.\tA\tT\t.\t.\t."
   ), vcf)
   expect_setequal(read_variants_vcf(vcf, chrom = "Chr1", start = 20L, end = 60L)$pos, 50L)
+})
+
+test_that("read_variants_vcf filters by chromosome alone", {
+  skip_if_not_installed("vroom")
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+    "1\t10\t.\tA\tG\t.\t.\t.",
+    "2\t20\t.\tA\tC\t.\t.\t."
+  ), vcf)
+  # the `chrom` argument once resolved to the data column inside dplyr::filter(),
+  # so any name matched itself and the selector did nothing
+  expect_equal(read_variants_vcf(vcf, chrom = "Chr2")$pos, 20L)
+  expect_equal(nrow(read_variants_vcf(vcf, chrom = "Chr9")), 0L)
+  expect_error(read_variants_vcf(vcf, chrom = NA), "chrom")
+})
+
+test_that("read_variants_vcf refuses a window bound that is not a position", {
+  skip_if_not_installed("vroom")
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+    "1\t10\t.\tA\tG\t.\t.\t.",
+    "1\t50\t.\tA\tC\t.\t.\t."
+  ), vcf)
+  expect_error(read_variants_vcf(vcf, start = NA), "start")
+  expect_error(read_variants_vcf(vcf, start = 20.5), "start")
+  expect_error(read_variants_vcf(vcf, end = "abc"), "end")
+  expect_error(read_variants_vcf(vcf, start = 60L, end = 20L), "start")
+  expect_equal(read_variants_vcf(vcf, start = 20L)$pos, 50L)
 })
 
 test_that("normalise_allele folds IUPAC codes and case to ACGTN", {
@@ -297,6 +438,69 @@ test_that("read_genome_fasta refuses a base outside the DNA alphabet", {
   )
 })
 
+test_that("read_transcripts refuses a base outside the DNA alphabet", {
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">t1", "ACGTNXYZ"), fa)
+  expect_error(
+    read_transcripts(fa),
+    "outside the DNA/IUPAC alphabet",
+    class = "rlang_error"
+  )
+  # IUPAC ambiguity is still a legal transcript base
+  iupac <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">t1", "ACGTRYSWKM"), iupac)
+  expect_equal(as.character(read_transcripts(iupac)[[1L]]), "ACGTRYSWKM")
+})
+
+test_that("fasta_index names a path that is not one existing file", {
+  skip_if_not_installed("Rsamtools")
+  expect_error(
+    fasta_index(NULL), "must be one FASTA file path",
+    class = "rlang_error"
+  )
+  dir <- withr::local_tempdir()
+  expect_error(fasta_index(dir), "names a directory", class = "rlang_error")
+})
+
+test_that("fasta_index refuses an invalid base before writing the plain copy", {
+  skip_if_not_installed("Rsamtools")
+  gz <- withr::local_tempfile(fileext = ".fa.gz")
+  con <- gzfile(gz, "wt")
+  writeLines(c(">Chr1", "ACGTXCGT"), con)
+  close(con)
+  expect_error(
+    fasta_index(gz), "outside the DNA/IUPAC alphabet",
+    class = "rlang_error"
+  )
+  expect_false(file.exists(sub("\\.gz$", "", gz)))
+})
+
+test_that("fasta_index refuses a link at the plain copy or the .fai", {
+  skip_if_not_installed("Rsamtools")
+  dir <- withr::local_tempdir()
+  gz <- fs::path(dir, "in.fa.gz")
+  con <- gzfile(gz, "wt")
+  writeLines(c(">Chr1", "ACGTACGT"), con)
+  close(con)
+  outside <- fs::path(dir, "outside.txt")
+  writeLines("keep", outside)
+
+  # a link where the decompressed copy would go is not a cache
+  plain <- fs::path(dir, "in.fa")
+  skip_if(!file.symlink(outside, plain), "this filesystem cannot make a symlink")
+  expect_error(fasta_index(gz), "which is a link", class = "rlang_error")
+  expect_equal(readLines(outside), "keep")
+  file.remove(plain)
+
+  # a link where the .fai would go is not a ready index
+  fasta_index(gz)
+  fai <- paste0(plain, ".fai")
+  expect_true(file.remove(fai))
+  skip_if(!file.symlink(outside, fai), "this filesystem cannot make a symlink")
+  expect_error(fasta_index(gz), "which is a link", class = "rlang_error")
+  expect_equal(readLines(outside), "keep")
+})
+
 test_that("a FASTA with one name twice is refused on both backends", {
   fa <- withr::local_tempfile(fileext = ".fa")
   writeLines(c(">Chr1", "ACGTACGTAC", ">Chr1", "TTTTGGGGCC"), fa)
@@ -434,6 +638,27 @@ test_that("read_genbank parses features, caches an index and reuses it", {
   expect_equal(nrow(w), 5L)
 })
 
+test_that("read_genbank declines to cache through a link", {
+  dir <- withr::local_tempdir()
+  gb <- file.path(dir, "test.gbk")
+  writeLines(c(
+    "LOCUS       TESTLOCUS         60 bp    DNA     linear   UNK 01-JAN-2026",
+    "FEATURES             Location/Qualifiers",
+    "     source          1..60",
+    "ORIGIN",
+    "        1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt",
+    "//"
+  ), gb)
+  outside <- file.path(dir, "outside.rds")
+  saveRDS("keep", outside)
+  skip_if(!file.symlink(outside, paste0(gb, ".gbidx")), "symlinks are not supported")
+
+  x <- read_genbank(gb)
+  expect_equal(nrow(x), 1L)
+  expect_true(attr(x, "file_reads") >= 1L)
+  expect_identical(readRDS(outside), "keep")
+})
+
 test_that("read_genbank keeps a nested complement inside join as mixed strand", {
   gb <- withr::local_tempfile(fileext = ".gbk")
   unlink(paste0(gb, ".gbidx"))
@@ -451,6 +676,21 @@ test_that("read_genbank keeps a nested complement inside join as mixed strand", 
   expect_equal(cds$start, 10L)
   expect_equal(cds$end, 60L)
   expect_equal(cds$strand, "*")
+})
+
+test_that("read_genbank refuses a location that is not a whole range", {
+  gb <- withr::local_tempfile(fileext = ".gbk")
+  unlink(paste0(gb, ".gbidx"))
+  writeLines(c(
+    "LOCUS       TESTLOCUS         60 bp    DNA     linear   UNK 01-JAN-2026",
+    "FEATURES             Location/Qualifiers",
+    "     source          1..60",
+    "     CDS             100.5..120",
+    "ORIGIN",
+    "        1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt",
+    "//"
+  ), gb)
+  expect_error(read_genbank(gb), "100\\.5.*not a whole range")
 })
 
 test_that("read_genbank folds a wrapped qualifier value into one feature", {
@@ -533,6 +773,37 @@ test_that("read_variant_genotypes reads GT/AD into long dosage rows", {
   expect_error(read_variant_genotypes(vcf, samples = "nope"), "no sample")
 })
 
+test_that("a GT naming a missing allele is NA, not a guess from AD", {
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    # biallelic records: allele `2` does not exist, so these GTs are not calls
+    "1\t500\t.\tA\tG\t.\t.\t.\tGT:AD\t2/2:6,4",
+    "1\t600\t.\tA\tG\t.\t.\t.\tGT:AD\t0/2:6,4",
+    "1\t700\t.\tA\tG\t.\t.\t.\tGT:AD\t0/1:6,4",
+    # an absent call is not an invalid one: AD still decides it
+    "1\t800\t.\tA\tG\t.\t.\t.\tGT:AD\t.:6,4",
+    "1\t900\t.\tA\tG\t.\t.\t.\tGT:AD\t./.:6,4",
+    # a negative allele index names nothing either; it is not a dosage of -1
+    "1\t1000\t.\tA\tG\t.\t.\t.\tGT:AD\t-1/0:6,4",
+    "1\t1100\t.\tA\tG\t.\t.\t.\tGT:AD\t-1/-1:6,4"
+  ), vcf)
+  g <- read_variant_genotypes(vcf)
+  at <- function(pos) g$genotype[g$pos == pos][[1L]]
+  expect_true(is.na(at(500L)))
+  expect_true(is.na(at(600L)))
+  expect_equal(at(700L), 1)
+  expect_equal(at(800L), 1)
+  # a no-call is not an invalid call: AD still fills it, as it always did
+  expect_equal(at(900L), 1)
+  # an allele index outside 0/1 is not estimable, and is not a negative dosage
+  expect_true(is.na(at(1000L)))
+  expect_true(is.na(at(1100L)))
+  # the read is dropped from the dosage, not from the depth
+  expect_equal(g$depth, rep(10, 7))
+})
+
 test_that("genotypes feed marker_informativeness", {
   vcf <- withr::local_tempfile(fileext = ".vcf")
   writeLines(c(
@@ -566,6 +837,13 @@ test_that("as_variant_row gives exactly one typed row", {
   expect_error(as_variant_row(two), "exactly one variant")
   expect_error(as_variant_row(two, pos = 99L), "exactly one variant")
 
+  # a selector names a locus; 10.9 used to match the row at 10 (ADR 0068)
+  expect_error(as_variant_row(two, pos = 10.9), "whole number")
+  expect_error(as_variant_row(two, pos = Inf), "whole number")
+  # and the chosen row is admitted before the cast, not after it
+  fraction <- tibble::tibble(chrom = "Chr1", pos = 250.9, ref = "A", alt = "G")
+  expect_error(as_variant_row(fraction), "positive integer `pos`")
+
   # the selected row is admitted before ath_chrom() can turn "" into "ChrNA"
   bad <- tibble::tibble(chrom = "", pos = 10L, ref = "A", alt = "G")
   expect_error(as_variant_row(bad), "chromosome name")
@@ -581,6 +859,19 @@ test_that("as_variant_row gives exactly one typed row", {
     bad$alt <- alt
     expect_error(as_variant_row(bad), "concrete REF and ALT")
   }
+})
+
+test_that("as_variant_row takes one chromosome name, not a recycled vector", {
+  x <- tibble::tibble(
+    chrom = c("Chr2", "Chr1", "Chr1"), pos = c(10L, 20L, 30L),
+    ref = "A", alt = "G"
+  )
+  # the pair used to be recycled against the table: row 3 was kept silently
+  expect_error(as_variant_row(x, chrom = c("Chr1", "Chr2")), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = NA_character_), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = ""), "one chromosome name")
+  expect_error(as_variant_row(x, chrom = character()), "one chromosome name")
+  expect_identical(as_variant_row(x, chrom = "Chr2")$pos, 10L)
 })
 
 test_that("a VCF POS outside integer range is refused by every reader", {
@@ -600,6 +891,15 @@ test_that("a VCF POS outside integer range is refused by every reader", {
     "record 1 has a POS outside the positive integer range"
   )
   expect_error(read_variant_depth(path), "positive integer range")
+
+  # a fractional POS is malformed too: as.integer() used to make it 2801
+  # (ADR 0068); the same spelling rule answers on the raw column
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    "Chr1\t2801.5\t.\tA\tC\t.\t.\t.\tGT\t0/1"
+  ), path)
+  expect_error(read_variant_genotypes(path), "positive integer range")
 })
 
 test_that("a VCF record with no chromosome is refused", {
@@ -656,6 +956,30 @@ test_that("read_variant_genotypes drops a symbolic or absent ALT like the varian
   expect_identical(v$pos, g$pos)
 })
 
+test_that("an absent REF or ALT is dropped by every reader, not a raw failure", {
+  skip_if_not_installed("vroom")
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    "1\t100\t.\tA\t\t.\t.\t.\tGT:AD\t0/1:5,5",
+    "1\t200\t.\t\tG\t.\t.\t.\tGT:AD\t0/1:5,5",
+    "1\t300\t.\tA\tG\t.\t.\t.\tGT:AD\t0/1:5,5"
+  ), vcf)
+
+  # an empty field used to reach `if (NA > 0L)` in the variant reader and
+  # raise a base-R error; the other two readers disagreed (one kept the row)
+  expect_message(v <- read_variants_vcf(vcf), "2 VCF records")
+  expect_message(g <- read_variant_genotypes(vcf), "2 VCF records")
+  d <- suppressMessages(read_variant_depth(vcf))
+
+  expect_identical(v$pos, 300L)
+  expect_identical(g$pos, 300L)
+  expect_identical(d$pos, 300L)
+  expect_identical(d$ref, "A")
+  expect_false(anyNA(v$ref) || anyNA(v$alt) || any(!nzchar(v$alt)))
+})
+
 test_that("a truncated VCF record is counted as short, not as missing FORMAT", {
   vcf <- withr::local_tempfile(fileext = ".vcf")
   writeLines(c(
@@ -666,4 +990,87 @@ test_that("a truncated VCF record is counted as short, not as missing FORMAT", {
   ), vcf)
   expect_message(g <- read_variant_genotypes(vcf), "fewer columns")
   expect_identical(g$pos, 100L)
+})
+
+test_that("a VCF with no #CHROM line is refused by name, not read as empty", {
+  skip_if_not_installed("vroom")
+  no_header <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c("##fileformat=VCFv4.2", "##source=test"), no_header)
+  expect_error(
+    read_variant_depth(no_header), "has no '#CHROM' header line",
+    class = "rlang_error"
+  )
+  expect_error(
+    read_variant_genotypes(no_header), "has no '#CHROM' header line",
+    class = "rlang_error"
+  )
+  other_first <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c("##fileformat=VCFv4.2", "not-a-header\t1\t2"), other_first)
+  expect_error(
+    read_variant_depth(other_first), "does not start with '#CHROM'",
+    class = "rlang_error"
+  )
+})
+
+test_that("an AD the writer refuses is not a depth the reader reports", {
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    # AD is Number=R Integer: negative, fractional and overflowing counts are
+    # not read counts, and write_variants_vcf() refuses them (ADR 0038)
+    "1\t100\t.\tA\tG\t.\t.\t.\tGT:AD\t0/1:-5,10",
+    "1\t200\t.\tA\tG\t.\t.\t.\tGT:AD\t0/1:5,-10",
+    "1\t300\t.\tA\tG\t.\t.\t.\tGT:AD\t0/1:6,4.5",
+    "1\t400\t.\tA\tG\t.\t.\t.\tGT:AD\t.:1e10,1e10",
+    "1\t500\t.\tA\tG\t.\t.\t.\tGT:AD\t.:6,4"
+  ), vcf)
+  g <- read_variant_genotypes(vcf)
+  at <- function(pos, col) g[[col]][g$pos == pos][[1L]]
+  expect_true(all(is.na(g$depth[1:4])))
+  # a valid GT is still a call; only its depth annotation is unusable
+  expect_equal(at(100L, "genotype"), 1)
+  expect_equal(at(200L, "genotype"), 1)
+  expect_equal(at(300L, "genotype"), 1)
+  # a no-call with an unusable AD has no estimate at all
+  expect_true(is.na(at(400L, "genotype")))
+  # the control row is unchanged
+  expect_equal(at(500L, "genotype"), 1)
+  expect_equal(at(500L, "depth"), 10)
+})
+
+test_that("a biallelic VCF call doses by allele multiset", {
+  dose <- tidymarkers:::biallelic_gt_dosage
+  expect_equal(dose(c("0/1", "1/0", "0|1", "1|0")), c(1L, 1L, 1L, 1L))
+  expect_equal(dose(c("0/0", "1/1")), c(0L, 2L))
+  # a third allele, a triploid call, a bare allele and a no-call are not doses
+  expect_equal(dose(c("0/2", "1/0/1", "1", "./.", NA)), rep(NA_integer_, 5))
+})
+
+test_that("a GT allele index is whole in its spelling (ADR 0074)", {
+  skip_if_not_installed("vroom")
+  vcf <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
+    "1\t100\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0.9/1:5,5:10",
+    "1\t200\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t1.5/1:5,5:10",
+    "1\t300\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t1e0/1:5,5:10",
+    "1\t400\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t-1/0:5,5:10",
+    "1\t500\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t0/1:5,5:10",
+    "1\t600\t.\tA\tG\t.\t.\t.\tGT:AD:DP\t1/1:0,10:10"
+  ), vcf)
+  g <- suppressMessages(read_variant_genotypes(vcf))
+  # a fractional or exponent token names no allele this record has: the call is
+  # absent, not rounded to 0/1 or 1/1
+  expect_equal(g$genotype, c(NA, NA, NA, NA, 1, 2))
+  expect_equal(g$depth, rep(10, 6))
+})
+
+test_that("marker_as_granges refuses a position that is not whole", {
+  skip_if_not_installed("GenomicRanges")
+  v <- tibble::tibble(chrom = "Chr1", pos = 10.9, ref = "A", alt = "G")
+  expect_error(marker_as_granges(v), "positive integer range")
+  v$pos <- -5
+  expect_error(marker_as_granges(v), "positive integer range")
 })

@@ -114,6 +114,11 @@ gc_frac <- function(seq) {
 #' @keywords internal
 #' @noRd
 repeat_regex <- function(unit, min_copies = 3L) {
+  # `as.integer()` truncated both counts: `units = 2.9` scanned unit 2 and
+  # `min_copies = 2.9` accepted a 2-copy repeat (ADR 0058).  Check the caller's
+  # values before the cast that builds the quantifier.
+  unit <- check_nucleotide_length(unit, "units", multi = TRUE)
+  min_copies <- check_scan_radius(min_copies, "min_copies", min = 1L)
   # sprintf, not glue: this is called once per sequence per unit on the candidate
   # grid, and glue's data masking dominated the design profile
   sprintf("([ACGT]{%d})\\1{%d,}", as.integer(unit), as.integer(min_copies) - 1L)
@@ -230,8 +235,8 @@ serial_backend <- function(BPPARAM) {
 #' homopolymers.  Returns, for each input, the repeated units of length `units`
 #' occurring at least `min_copies` times in tandem.
 #' @param seq character vector of DNA sequences.
-#' @param units repeat-unit lengths to test.
-#' @param min_copies tandem copies required for a hit.
+#' @param units repeat-unit lengths to test, as positive whole numbers.
+#' @param min_copies tandem copies required for a hit, as one positive whole number.
 #' @return a list, one character vector per input, of the repeated units (unique,
 #'   possibly empty).
 #' @examples
@@ -249,8 +254,8 @@ find_repeats <- function(seq, units = 2:4, min_copies = 3L) {
 
 #' Does a sequence contain an SSR? (see [find_repeats()])
 #' @param seq character vector of DNA sequences.
-#' @param units repeat-unit lengths to test.
-#' @param min_copies tandem copies required for a hit.
+#' @param units repeat-unit lengths to test, as positive whole numbers.
+#' @param min_copies tandem copies required for a hit, as one positive whole number.
 #' @return a logical vector, one per input sequence.
 #' @examples
 #' has_repeat(c("ACACACAC", "ACGT"))
@@ -286,6 +291,12 @@ has_repeat <- function(seq, units = 2:4, min_copies = 3L) {
 #' @family QC
 #' @export
 find_palindromes <- function(seq, min_armlength = 4L, max_looplength = 6L, max_mismatch = 0L) {
+  # The same three counts `has_palindrome()` names (ADR 0052), checked here
+  # too: Biostrings truncates `4.9` to a 4 nt arm and raises its own message
+  # (or none) for `0` and `Inf` (ADR 0063).
+  min_armlength <- check_scan_radius(min_armlength, "min_armlength", min = 1L)
+  max_looplength <- check_scan_radius(max_looplength, "max_looplength", min = 0L)
+  max_mismatch <- check_scan_radius(max_mismatch, "max_mismatch")
   nm <- names(seq)
   hits <- purrr::map(as.character(seq), function(s) {
     h <- Biostrings::findPalindromes(Biostrings::DNAString(s),
@@ -313,9 +324,12 @@ find_palindromes <- function(seq, min_armlength = 4L, max_looplength = 6L, max_m
 #' test.  Wildcard matching needs `max_mismatch = 0`; a degenerate oligo asked
 #' for mismatches is still screened by `findPalindromes()`, symbol-exactly.
 #' @param seq character vector of DNA sequences.
-#' @param min_armlength minimum arm length of a palindromic hit.
-#' @param max_looplength maximum loop (spacer) length.
-#' @param max_mismatch mismatches allowed in the arms.
+#' @param min_armlength minimum arm length of a palindromic hit, in nt (one
+#'   positive whole number).
+#' @param max_looplength maximum loop (spacer) length, in nt (one non-negative
+#'   whole number).
+#' @param max_mismatch mismatches allowed in the arms (one non-negative whole
+#'   number).
 #' @return a logical vector, one per input sequence.
 #' @examples
 #' has_palindrome(c("ACGTACGT", "AACCGG"))
@@ -327,17 +341,14 @@ has_palindrome <- function(seq, min_armlength = 4L, max_looplength = 6L, max_mis
   # `findPalindromes()` plus a tibble per sequence cost ~1.2 ms (measured); the
   # question is only "does any arm pair exist".  For a plain-ACGT oligo that is
   # a few vectorised substring comparisons (~60 us); an IUPAC one is the same
-  # scan on 4-bit base masks.  Mismatch tolerance, or a non-default argument,
-  # still takes the Biostrings path, so the fast path cannot change an answer
-  # it does not cover.
+  # scan on 4-bit base masks.  A mismatch tolerance still takes the
+  # Biostrings path, so the fast path cannot change an answer it does not
+  # cover.
   seq <- as.character(seq)
-  fast <- is.numeric(max_mismatch) && identical(as.integer(max_mismatch), 0L) &&
-    is.numeric(min_armlength) && length(min_armlength) == 1L &&
-    is.finite(min_armlength) && min_armlength >= 2 &&
-    min_armlength == floor(min_armlength) &&
-    is.numeric(max_looplength) && length(max_looplength) == 1L &&
-    is.finite(max_looplength) && max_looplength >= 0 &&
-    max_looplength == floor(max_looplength)
+  max_mismatch <- check_scan_radius(max_mismatch, "max_mismatch")
+  min_armlength <- check_scan_radius(min_armlength, "min_armlength", min = 1L)
+  max_looplength <- check_scan_radius(max_looplength, "max_looplength", min = 0L)
+  fast <- identical(max_mismatch, 0L) && min_armlength >= 2L
   # unname(): the old `map_int(...) > 0L` dropped names because a comparison
   # strips attributes; callers must not start seeing names on this vector
   unname(vapply(seq, function(s) {
@@ -592,7 +603,7 @@ with_unafloddat <- function(path, code) {
 #' @keywords internal
 #' @noRd
 marker_bpparam <- function(cores = getOption("tidymarkers.cores", 1L)) {
-  n <- max(1L, as.integer(cores))
+  n <- check_worker_count(cores, "cores")
   if (n <= 1L) {
     return(NULL)
   }
@@ -903,6 +914,11 @@ amplicon_fold_check <- function(seq, kind = c("DNA", "RNA"), conditions = NULL,
   kind <- match.arg(kind)
   seq <- gsub("[[:space:]]", "", as.character(seq))
   if (!length(seq) || !all(nzchar(seq))) abort_msg("`seq` must hold a sequence.")
+  # both limits judge the value the caller wrote, before any fold: `NA` or a
+  # vector reached base R through the row helper, and `-1` passed every fold
+  # (ADR 0093, ZV123)
+  min_single_stranded <- check_proportion(min_single_stranded, "min_single_stranded")
+  max_length <- check_scan_radius(max_length, "max_length", min = 1L)
   purrr::map(seq, \(s) amplicon_fold_row(s, kind, conditions, min_single_stranded, max_length)) |>
     purrr::list_rbind()
 }
@@ -963,12 +979,13 @@ amplicon_fold_row <- function(seq, kind, conditions, min_single_stranded, max_le
 #' @param primers character vector, 5'->3'.
 #' @param targets character vector (same length) with the reverse-complement of
 #'   the binding site (as in `?DECIPHER::CalculateEfficiencyPCR`).
-#' @param temp annealing temperature (C).
+#' @param temp annealing temperature (C), one finite number above absolute
+#'   zero; a vector is refused rather than recycled across primer/target pairs.
 #' @param P primer concentration (M).
 #' @param ions monovalent + divalent salt (M).
-#' @param cores processors for the vectorised DECIPHER call (default
-#'   `getOption("tidymarkers.cores", 1L)`; the many OligoArrayAux subprocesses are
-#'   the hot spot, so >1 helps a lot, and 1 keeps CRAN happy).
+#' @param cores processors for the vectorised DECIPHER call, one positive whole
+#'   number (default `getOption("tidymarkers.cores", 1L)`; the many OligoArrayAux
+#'   subprocesses are the hot spot, so >1 helps a lot, and 1 keeps CRAN happy).
 #' @return a numeric vector of efficiencies (0-1), one per primer/target pair.
 #' @examples
 #' \dontrun{
@@ -979,6 +996,8 @@ amplicon_fold_row <- function(seq, kind, conditions, min_single_stranded, max_le
 pcr_efficiency <- function(primers, targets, temp = PCR_EFF$temp,
                            P = PCR_EFF$P, ions = PCR_EFF$ions,
                            cores = getOption("tidymarkers.cores", 1L)) {
+  temp <- check_temperature(temp, "temp")
+  cores <- check_worker_count(cores, "cores")
   rlang::check_installed("DECIPHER")
   if (!has_oligoarrayaux()) {
     abort_msg("OligoArrayAux ('hybrid-min') is required for PCR efficiencies.",
@@ -991,6 +1010,6 @@ pcr_efficiency <- function(primers, targets, temp = PCR_EFF$temp,
     primer = Biostrings::DNAStringSet(primers),
     target = Biostrings::DNAStringSet(targets),
     temp = temp, P = P, ions = ions, taqEfficiency = TRUE,
-    processors = max(1L, as.integer(cores))
+    processors = cores
   )))
 }

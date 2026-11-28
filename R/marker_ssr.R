@@ -124,8 +124,8 @@ KASP_GATE_HARD_LABEL_SSR <- c(
 #' whose midpoint is closest.
 #' @param seq the template (plus strand).
 #' @param anchor template coordinate of the locus anchor.
-#' @param units repeat-unit lengths to search for.
-#' @param min_copies tandem copies required for a repeat call.
+#' @param units repeat-unit lengths to search for, as positive whole numbers.
+#' @param min_copies tandem copies required for a repeat call, as one positive whole number.
 #' @return a one-row tibble (`start`, `end`, `unit`, `copies`) in template
 #'   coordinates, or `NULL`.
 #' @keywords internal
@@ -178,8 +178,8 @@ ssr_span_at <- function(seq, anchor, units = 2:4, min_copies = KASP_SSR_LIMITS$m
 #' @param flank template half-width.
 #' @param min_product,max_product the accepted amplicon window (SSR size marker).
 #' @param lengths primer lengths to try.
-#' @param units repeat-unit lengths to search for.
-#' @param min_copies tandem copies required for a repeat call.
+#' @param units repeat-unit lengths to search for, as positive whole numbers.
+#' @param min_copies tandem copies required for a repeat call, as one positive whole number.
 #' @param tm_range,gc_range accepted primer windows.
 #' @param ... passed to [in_silico_pcr()] (e.g. `BPPARAM`).
 #' @return a `marker_ssr` list (`snp`, `primers`, `amplicon`, `repeat`,
@@ -199,6 +199,12 @@ design_ssr_marker <- function(genome, snp, flank = 250L,
                               lengths = 18:25, units = 2:4,
                               min_copies = KASP_SSR_LIMITS$min_copies,
                               tm_range = KASP_SSR_LIMITS$tm, gc_range = KASP_SSR_LIMITS$gc, ...) {
+  # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   span <- ssr_span_at(tmpl$seq, tmpl$snp_i, units, min_copies)
   if (is.null(span)) {
@@ -339,7 +345,6 @@ marker_print_ssr <- function(x, ...) {
 #'   `gate_short`, `gate_limit`, `gate_floor_label`, `gate_hard_label`,
 #'   `stage_label`).
 #' @keywords internal
-#' @noRd
 #' @noRd
 marker_map_ssr <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)

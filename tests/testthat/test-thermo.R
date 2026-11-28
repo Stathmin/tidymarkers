@@ -103,3 +103,51 @@ test_that("amplicon_fold_check() is unknown past max_length and empty input erro
   expect_error(amplicon_fold_check(c("ACGT", "")), "sequence")
   expect_error(amplicon_fold_check(character(0)), "sequence")
 })
+
+test_that("amplicon_fold_check() judges both fold limits before folding", {
+  local_mocked_bindings(has_oligoarrayaux = function() FALSE, .package = "tidymarkers")
+  for (bad in list(NA_real_, c(0.1, 0.9), 2, -1)) {
+    expect_error(
+      amplicon_fold_check(AMP, min_single_stranded = bad),
+      "min_single_stranded",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+  for (bad in list(NA_integer_, c(300L, 400L), 30.5, 0L, "300")) {
+    expect_error(
+      amplicon_fold_check(AMP, max_length = bad),
+      "max_length",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+})
+
+test_that("pcr_efficiency() names the cores count before the engine", {
+  for (bad in list(1.5, 0, -1, Inf, c(1, 2), "2")) {
+    expect_error(
+      pcr_efficiency("ACGT", "ACGT", cores = bad),
+      "positive whole number of workers",
+      fixed = TRUE
+    )
+  }
+  local_mocked_bindings(has_oligoarrayaux = function() FALSE, .package = "tidymarkers")
+  expect_error(pcr_efficiency("ACGT", "ACGT", cores = 1L), "OligoArrayAux", fixed = TRUE)
+})
+
+test_that("pcr_efficiency() refuses a temperature that is not one number", {
+  # a pair used to be recycled across the primer/target rows, so the call
+  # answered two efficiencies; -300 C came back as a plausible 0
+  for (bad in list(NA_real_, c(37, 60), "37", -300)) {
+    expect_error(
+      pcr_efficiency("ACGT", "ACGT", temp = bad),
+      "temp",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+  skip_if_not(has_oligoarrayaux())
+  expect_equal(
+    pcr_efficiency("GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC"),
+    0.9672243,
+    tolerance = 1e-4
+  )
+})

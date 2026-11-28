@@ -166,6 +166,7 @@ GENOME_INDEX_CAPABILITIES <- list(
 #' @export
 genome_index <- function(genome, strategy = c("memory", "bowtie", "blast", "fm"),
                          chroms = NULL, dir = NULL, threads = 1L, build = NULL) {
+  threads <- check_worker_count(threads, "threads")
   strategy <- match.arg(strategy)
   build <- check_genome_build(build)
   if (is.list(genome) && !is.object(genome)) {
@@ -200,7 +201,7 @@ genome_index <- function(genome, strategy = c("memory", "bowtie", "blast", "fm")
     list(
       genome = genome, strategy = strategy,
       capabilities = GENOME_INDEX_CAPABILITIES[[strategy]],
-      chroms = chroms, dir = dir, threads = as.integer(threads),
+      chroms = chroms, dir = dir, threads = threads,
       build = index_genome_build(genome),
       manifest = index_shards(genome, strategy, chroms, dir)
     ),
@@ -405,7 +406,9 @@ genome_fasta_path <- function(genome, call) {
   # `getSeq()` names the DNAStringSet, so the FASTA carries the genome's names
   if (inherits(genome, "BSgenome")) {
     path <- fs::path(fs::path_temp(), paste0("genome-", bsgenome_fasta_key(genome), ".fa"))
-    if (!file.exists(path)) {
+    # the name is content-keyed, and a link at it is not a cache hit (ADR 0033)
+    if (!cache_present(path)) {
+      declared_path(path)
       Biostrings::writeXStringSet(BSgenome::getSeq(genome), path)
     }
     return(path)
@@ -509,6 +512,7 @@ genome_length <- function(genome, chrom) {
 #' @param genome a `marker_genome` or a `DNAStringSet`.
 #' @param chrom sequence name (as returned by [genome_chroms()]).
 #' @param start,end 1-based inclusive coordinates; default to the whole sequence.
+#'   Each must be one positive whole number and `start` must not be past `end`.
 #' @return a `DNAString` for the requested interval.
 #' @examples
 #' fa <- withr::local_tempfile(fileext = ".fa")
@@ -517,8 +521,11 @@ genome_length <- function(genome, chrom) {
 #' @family input
 #' @export
 genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, chrom)) {
-  start <- as.integer(start)
-  end <- as.integer(end)
+  start <- check_coord(start, "start")
+  end <- check_coord(end, "end")
+  if (start > end) {
+    abort_msg("`start` ({start}) must not be past `end` ({end}).")
+  }
   if (!inherits(genome, "marker_genome")) {
     # the whole sequence needs no copy: `subseq()` of a full range memcpys the
     # chromosome, and a genome-scale scan asks for it once per primer pair

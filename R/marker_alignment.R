@@ -32,10 +32,10 @@
 #' @family haplotypes
 #' @export
 read_transcripts <- function(path, merge_accessions = TRUE) {
-  if (!fs::file_exists(path)) {
-    abort_msg("FASTA not found: {path}")
-  }
-  s <- Biostrings::readDNAStringSet(path)
+  path <- reader_path(path, "FASTA")
+  # Biostrings warns and drops an unknown letter, moving every later base
+  # (ADR 0022); the genome reader already refuses that file (ZV16)
+  s <- read_fasta_strict(path, function() Biostrings::readDNAStringSet(path))
   if (!merge_accessions) {
     return(s)
   }
@@ -195,6 +195,17 @@ normalise_hap_freq <- function(freq, nms) {
   }
   if (is.data.frame(freq)) {
     need_cols(freq, c("haplotype", "freq"), arg = "freq")
+  }
+  raw <- if (is.data.frame(freq)) freq$freq else freq
+  # an unparseable share used to become 0 below, removing that haplotype from
+  # the population without a word (ADR 0086); a *missing row* is still an
+  # absence and keeps its documented 0
+  if (any(is.na(raw) | bad_proportion(raw))) {
+    abort_msg(
+      "`freq` must be one finite proportion in [0, 1] for every haplotype it names."
+    )
+  }
+  if (is.data.frame(freq)) {
     v <- stats::setNames(as.numeric(freq$freq), as.character(freq$haplotype))
     out <- v[nms]
     out[is.na(out)] <- 0
@@ -241,7 +252,20 @@ apply_maf <- function(v, maf = NULL) {
     abort_msg("A `maf` table needs `pos`, `ref`, `alt` and `maf`/`freq`.")
   }
   m <- m[, c(intersect("chrom", names(m)), "pos", "ref", "alt", fcol)]
+  # a fractional `pos` matched no variant, so the override was silently lost;
+  # a percent or negative `maf` was joined as if it were a frequency (ADR 0086)
+  if (any(bad_position(m$pos))) {
+    abort_msg("A `maf` table needs a positive whole `pos` on every row.")
+  }
+  bad <- bad_proportion(m[[fcol]])
+  if (any(bad)) {
+    abort_msg(
+      "A `maf` table needs one frequency in [0, 1] per row; row {which(bad)[[1L]]} is {format(m[[fcol]][bad][[1L]])}."
+    )
+  }
   names(m)[names(m) == fcol] <- "maf"
+  m$pos <- as.integer(m$pos)
+  m$maf <- suppressWarnings(as.numeric(m$maf))
   by <- intersect(c("chrom", "pos", "ref", "alt"), names(m))
   v <- dplyr::left_join(v, m, by = by, suffix = c("", "_maf"))
   v$pop_freq <- dplyr::coalesce(v$maf, v$pop_freq)
@@ -263,14 +287,13 @@ apply_maf <- function(v, maf = NULL) {
 #' @param features optional feature table (`start`, `end` in reference
 #'   coordinates; optional `name`/`symbol`, `strand`) drawn as a `feature` track
 #'   under the alignment (e.g. the GenBank `gene`/`CDS` of the reference).
-#' @param ... reserved for future options.
 #' @return a `ggplot`.
 #' @examples
 #' f <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
 #' plot_alignment(haplotypes_from_alignment(read_transcripts(f), chrom = "SAT2"))
 #' @family haplotypes
 #' @export
-plot_alignment <- function(hp, type = c("variants", "all"), features = NULL, ...) {
+plot_alignment <- function(hp, type = c("variants", "all"), features = NULL) {
   rlang::check_installed("ggplot2", reason = gettext("to plot an alignment"))
   if (!is.list(hp) || is.null(hp$alignment)) {
     abort_msg("`hp` must come from haplotypes_from_alignment().")

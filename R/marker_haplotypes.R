@@ -26,6 +26,7 @@ normalise_haplotypes <- function(haplotypes) {
     haplotypes, c("haplotype", "freq", "chrom", "pos", "ref", "alt"),
     arg = "haplotypes"
   )
+  raw_pos <- tibble::as_tibble(haplotypes)$pos
   h <- tibble::as_tibble(haplotypes) |>
     dplyr::transmute(
       haplotype = as.character(.data$haplotype),
@@ -39,14 +40,20 @@ normalise_haplotypes <- function(haplotypes) {
   if (any(is.nan(h$freq) | (!is.na(h$freq) & !known))) {
     abort_msg("`freq` must be NA or one finite value in [0, 1] per haplotype.")
   }
-  bad <- h |>
-    dplyr::filter(!is.na(.data$freq)) |>
-    dplyr::summarise(lo = min(.data$freq), hi = max(.data$freq), .by = "haplotype") |>
-    dplyr::filter(.data$lo != .data$hi)
+  seen <- dplyr::filter(h, !is.na(.data$freq))
+  # summarise() on zero rows still evaluates min(), which warns "no non-missing
+  # arguments"; an all-NA column is a legitimate unmeasured frequency.
+  bad <- if (nrow(seen)) {
+    seen |>
+      dplyr::summarise(lo = min(.data$freq), hi = max(.data$freq), .by = "haplotype") |>
+      dplyr::filter(.data$lo != .data$hi)
+  } else {
+    seen
+  }
   if (nrow(bad)) {
     abort_msg("`freq` must be one value in [0, 1] per haplotype.")
   }
-  loci_bad <- is.na(h$chrom) | !nzchar(h$chrom) | is.na(h$pos) | h$pos < 1L
+  loci_bad <- is.na(h$chrom) | !nzchar(h$chrom) | bad_position(raw_pos)
   if (any(loci_bad)) {
     i <- which(loci_bad)[[1L]]
     abort_msg(gettextf(
@@ -121,8 +128,9 @@ haplotype_variants <- function(haplotypes, snp) {
 #' @param haplotypes a tidy haplotype table (`haplotype`, `freq`, `chrom`, `pos`,
 #'   `ref`, `alt`).
 #' @param snp one-row target (`pos`).
-#' @param window half-width (bp) of the primer window around the target; `NULL`
-#'   uses the longest KASP AS primer (`KASP_AS_LENGTHS`).
+#' @param window half-width (bp) of the primer window around the target, as one
+#'   positive whole number; `NULL` uses the longest KASP AS primer
+#'   (`KASP_AS_LENGTHS`).
 #' @return a tibble `haplotype`, `group` (the group's allele signature).
 #' @examples
 #' snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
@@ -145,7 +153,10 @@ haplotype_variants <- function(haplotypes, snp) {
 #' @export
 haplotype_groups <- function(haplotypes, snp, window = NULL) {
   h <- normalise_haplotypes(haplotypes)
-  window <- window %||% max(KASP_AS_LENGTHS)
+  # The half-width was compared raw: `NA` made every signature `NA:NA:NA`, a
+  # vector was recycled per table row, and `0`/`-5` left no flanking base at
+  # all, so distinct templates read as one group (ADR 0103).
+  window <- check_scan_radius(window %||% max(KASP_AS_LENGTHS), "window", min = 1L)
   hp <- unique(h$haplotype)
   sig <- vapply(hp, function(x) {
     hap_signature(h, x, snp, snp$pos - window, snp$pos + window)
@@ -395,6 +406,7 @@ haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = characte
 #' @export
 marker_attach_haplotypes <- function(marker, haplotypes, snp = marker$snp,
                                      min_alt_freq = 0.01) {
+  min_alt_freq <- check_proportion(min_alt_freq, "min_alt_freq")
   if (is.null(snp) || !nrow(snp)) {
     abort_msg("The marker has no `snp` row to anchor haplotypes.")
   }
@@ -530,7 +542,11 @@ marker_population_checks <- function(marker, min_alt_freq = NULL) {
   if (is.null(pop) || !nrow(pop)) {
     return(tibble::tibble())
   }
-  thr <- min_alt_freq %||% pop$min_alt_freq[1L] %||% 0.01
+  thr <- if (is.null(min_alt_freq)) {
+    pop$min_alt_freq[1L] %||% 0.01
+  } else {
+    check_proportion(min_alt_freq, "min_alt_freq")
+  }
   out <- tibble::tibble(
     level = "site",
     name = c("ALT freq", "haplotypes", "ALT haplotypes"),

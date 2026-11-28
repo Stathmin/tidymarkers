@@ -149,7 +149,6 @@ taqman_mismatch_dg <- function(probe, variant_pos, alt, engines = NULL) {
 #' @param min_centrality least variant centrality within each probe (`[0, 1]`).
 #' @param engines optional `marker_engines` adapter list (see `engine_has()`);
 #'   `NULL` reads the session default.  It gates the mismatch dG and dimer screens.
-#' @param ... reserved for future design options.
 #' @return a `marker_taqman` list (`snp`, `primers`, `probes` - one row per allele -,
 #'   `amplicon`, `compatibility` - the joint dimer/hairpin screen over the pair and
 #'   both probes, and `readout` - the per-allele probe discrimination when
@@ -169,7 +168,12 @@ design_taqman_marker <- function(genome, snp, flank = 150L,
                                  probe_tm = c(56, 72),
                                  probe_modification = c("none", "mgb", "lna"),
                                  gc_range = KASP_LIMITS$gc, min_centrality = 0.5,
-                                 engines = NULL, ...) {
+                                 engines = NULL) {
+  # a primer/probe window is a promise about the candidates; judge each one
+  # under its own name before the template (ADR 0088, ZV118)
+  primer_tm <- check_window(primer_tm, "primer_tm")
+  probe_tm <- check_window(probe_tm, "probe_tm")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
@@ -355,7 +359,6 @@ marker_print_taqman <- function(x, ...) {
 #' per scheme, see `R/marker_scheme_registry.R`).
 #' @return a named list with the scheme row fields plus the gate/tier vocabulary.
 #' @keywords internal
-#' @noRd
 #' @noRd
 marker_map_taqman <- function(marker, scheme = NULL, ...) {
   probe_map_spec(marker)

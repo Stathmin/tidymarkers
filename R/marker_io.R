@@ -57,10 +57,27 @@ normalise_allele <- function(x) {
   gsub("[^ACGTN]", "N", x)
 }
 
-# The one admission rule both VCF readers apply: a symbolic REF/ALT (`<DEL>`)
-# or an absent allele (`*`, `.`) is unrepresentable, because
-# `normalise_allele()` would turn it into a fake `N`.
-vcf_symbolic_allele <- function(x) stringr::str_detect(x, "^<|[*.]")
+# The one admission rule both VCF readers apply: a symbolic REF/ALT (`<DEL>`),
+# an absent allele (`*`, `.`) or a missing one (`NA`, an empty field) is
+# unrepresentable, because `normalise_allele()` would turn it into a fake `N`.
+# A missing value is admitted here too: `NA` in a logical test is not a
+# "keep", it is `if (NA > 0L)` and a base-R error (ADR 0019).
+vcf_symbolic_allele <- function(x) {
+  is.na(x) | !nzchar(x) | stringr::str_detect(x, "^<|[*.]")
+}
+
+# Counted message for that rule, one text for all three readers (ADR 0018/19).
+inform_absent_alleles <- function(n) {
+  if (n == 0L) {
+    return(invisible(n))
+  }
+  cli::cli_inform(gettext(paste0(
+    "{n} VCF record{?s} with a symbolic or absent ALT ",
+    "(e.g. `<DEL>`, `*`) dropped: short oligos cannot be designed ",
+    "across structural alleles."
+  )))
+  invisible(n)
+}
 
 #' Read variants from a VCF/BCF file (streaming, memory-mapped)
 #'
@@ -68,7 +85,9 @@ vcf_symbolic_allele <- function(x) stringr::str_detect(x, "^<|[*.]")
 #'   `vroom`, so no external decompression is needed (pair with `tabix` for a
 #'   random-access index on very large files).
 #' @param chrom,start,end optional region filter (chromosome is normalised with
-#'   `ath_chrom()`, so `"4"` and `"Chr4"` both work).
+#'   `ath_chrom()`, so `"4"` and `"Chr4"` both work).  A selector is checked
+#'   before the read: one non-empty chromosome name, whole positive `start`/`end`,
+#'   and `start <= end`.
 #' @param backend `"vroom"` (default) streams the four columns we need and is
 #'   best for large files; `"VariantAnnotation"` parses with the Bioconductor
 #'   canonical reader (`readVcf`) and is the safer choice for complex records
@@ -76,8 +95,9 @@ vcf_symbolic_allele <- function(x) stringr::str_detect(x, "^<|[*.]")
 #'   tabix-indexed file are given, `readVcf` streams just that region
 #'   (`ScanVcfParam(which=)`); both backends return the same tibble.
 #' @return a tibble with columns `chrom`, `pos`, `ref`, `alt`, one row per ALT
-#'   allele; symbolic/absent ALT alleles (e.g. `<DEL>`, `*`, `.`) are dropped
-#'   with a message naming how many, and the kept alleles are normalised with
+#'   allele; symbolic/absent ALT alleles (e.g. `<DEL>`, `*`, `.`) and an empty
+#'   or missing REF/ALT are dropped with a message naming how many, and the kept
+#'   alleles are normalised with
 #'   [normalise_allele()].  A short oligo cannot be designed across a
 #'   structural allele, so those records are unrepresentable rather than lost
 #'   in silence.
@@ -94,6 +114,16 @@ vcf_symbolic_allele <- function(x) stringr::str_detect(x, "^<|[*.]")
 read_variants_vcf <- function(path, chrom = NULL, start = NULL, end = NULL,
                               backend = c("vroom", "VariantAnnotation")) {
   backend <- match.arg(backend)
+  # Resolve the selector before the file: `ath_chrom(chrom)` inside
+  # `dplyr::filter()` reads `chrom` as the data column, so any name matched
+  # itself and the filter did nothing (ADR 0070).
+  chrom <- check_chrom_name(chrom)
+  chrom_key <- if (is.null(chrom)) NULL else ath_chrom(as.character(chrom))
+  if (!is.null(start)) start <- check_coord(start, "start")
+  if (!is.null(end)) end <- check_coord(end, "end")
+  if (!is.null(start) && !is.null(end) && start > end) {
+    abort_msg("`start` must not be greater than `end`.")
+  }
   path <- reader_path(path, "VCF")
 
   v <- switch(backend,
@@ -109,21 +139,15 @@ read_variants_vcf <- function(path, chrom = NULL, start = NULL, end = NULL,
     ))
   }
 
-  if (!is.null(chrom)) v <- dplyr::filter(v, .data$chrom == ath_chrom(chrom))
+  if (!is.null(chrom_key)) v <- dplyr::filter(v, .data$chrom == chrom_key)
   if (!is.null(start)) v <- dplyr::filter(v, .data$pos >= start)
   if (!is.null(end)) v <- dplyr::filter(v, .data$pos <= end)
 
-  # drop symbolic/absent alleles (`<DEL>`, `*`, `.`) before normalisation, so
-  # they are not mangled into a fake `N` allele - and say how many went
+  # drop symbolic/absent alleles (`<DEL>`, `*`, `.`) and a missing one before
+  # normalisation, so they are not mangled into a fake `N` allele - and say how
+  # many went
   drop_sym <- vcf_symbolic_allele(v$ref) | vcf_symbolic_allele(v$alt)
-  n_dropped <- sum(drop_sym)
-  if (n_dropped > 0L) {
-    cli::cli_inform(gettext(paste0(
-      "{n_dropped} VCF record{?s} with a symbolic or absent ALT ",
-      "(e.g. `<DEL>`, `*`) dropped: short oligos cannot be designed ",
-      "across structural alleles."
-    )))
-  }
+  inform_absent_alleles(sum(drop_sym))
 
   v |>
     dplyr::filter(!drop_sym) |>
@@ -144,15 +168,17 @@ read_variants_vcf <- function(path, chrom = NULL, start = NULL, end = NULL,
 #'
 #' The record is biallelic: a multi-allelic site is dropped and counted, because
 #' a dosage against "the ALT" is ambiguous once a record carries two of them.
-#' A symbolic or absent ALT (`<DEL>`, `*`, `.`) is dropped and counted for the
-#' same reason [read_variants_vcf()] drops it: no short oligo exists for it, and
+#' A symbolic, absent or empty ALT (`<DEL>`, `*`, `.`, `""`) is dropped and
+#' counted for the same reason [read_variants_vcf()] drops it: no short oligo exists for it, and
 #' `normalise_allele()` would otherwise turn it into a fake `N` allele.  A
 #' record with fewer columns than the header names, or with neither `GT` nor
 #' `AD`, is dropped and counted: there is nothing left to read.  A `POS` that is
 #' not a positive integer is an error, as in the other two VCF readers (ADR
 #' 0018).  Dosage comes from `GT`; when `GT` is missing, `AD` decides it (rounded
 #' `2 * alt / (ref + alt)`).  A genotype naming an allele other than REF/ALT
-#' is `NA`, never silently folded to the first ALT.
+#' is `NA`, never silently folded to the first ALT — and never replaced by the
+#' `AD` estimate, which is only a fallback for an absent or no-call `GT` (ADR
+#' 0020).
 #' @param path VCF path, plain or bgzipped.
 #' @param samples optional sample names to keep; `NULL` keeps every sample.
 #' @return a tibble with columns `line`, `chrom`, `pos`, `ref`, `alt`,
@@ -219,13 +245,14 @@ read_variant_genotypes <- function(path, samples = NULL) {
         n_sym <- n_sym + 1L
         next
       }
-      pos <- suppressWarnings(as.integer(f[[2L]]))
-      if (is.na(pos) || pos < 1L) {
+      pos_raw <- f[[2L]]
+      if (bad_position(pos_raw)) {
         abort_msg(gettextf(
           "VCF record %d has a POS outside the positive integer range.",
           n_rec
         ))
       }
+      pos <- as.integer(pos_raw)
       fmt <- strsplit(f[[9L]], ":", fixed = TRUE)[[1L]]
       gi <- match("GT", fmt)
       ai <- match("AD", fmt)
@@ -257,11 +284,7 @@ read_variant_genotypes <- function(path, samples = NULL) {
     )))
   }
   if (n_sym > 0L) {
-    cli::cli_inform(gettext(paste0(
-      "{n_sym} VCF record{?s} with a symbolic or absent ALT ",
-      "(e.g. `<DEL>`, `*`) dropped: short oligos cannot be designed ",
-      "across structural alleles."
-    )))
+    inform_absent_alleles(n_sym)
   }
   if (n_short > 0L) {
     cli::cli_inform(gettext(
@@ -286,37 +309,72 @@ read_variant_genotypes <- function(path, samples = NULL) {
   out
 }
 
+#' ALT dosage of a biallelic VCF genotype call (internal)
+#'
+#' `0/1` and `1|0` are the same call: the dose is the allele multiset, not the
+#' order or the phase separator (ADR 0041). A call that is not exactly two
+#' alleles of 0 or 1 is `NA`.
+#' @keywords internal
+#' @noRd
+biallelic_gt_dosage <- function(gt) {
+  gt <- as.character(gt)
+  out <- rep(NA_integer_, length(gt))
+  ok <- !is.na(gt) & grepl("[/|]", gt)
+  if (!any(ok)) {
+    return(out)
+  }
+  parts <- strsplit(gt[ok], "[/|]", perl = TRUE)
+  alleles <- lapply(parts, function(z) {
+    # an allele index is a whole number in its own spelling: `as.integer("0.9")`
+    # is 0 and `"1.5"` is 1, so a bad call would become a confident genotype
+    # (ADR 0074)
+    if (any(!grepl("^[0-9]+$", z))) {
+      return(rep(NA_integer_, length(z)))
+    }
+    suppressWarnings(as.integer(z))
+  })
+  good <- vapply(alleles, function(a) {
+    length(a) == 2L && !anyNA(a) && all(a >= 0L & a <= 1L)
+  }, logical(1))
+  out[which(ok)[good]] <- vapply(alleles[good], sum, integer(1))
+  out
+}
+
 #' ALT dosage and depth from one FORMAT field (internal)
 #' @keywords internal
 #' @noRd
 genotype_call <- function(gt, ad) {
   ref_depth <- alt_depth <- NA_real_
   if (!is.na(ad) && nzchar(ad) && ad != ".") {
-    d <- suppressWarnings(as.numeric(strsplit(ad, ",", fixed = TRUE)[[1L]]))
-    if (length(d) >= 2L && all(is.finite(d[1:2]))) {
-      ref_depth <- d[[1L]]
-      alt_depth <- d[[2L]]
+    d <- strsplit(ad, ",", fixed = TRUE)[[1L]]
+    # AD is Number=R Integer (VCF spec): a negative, fractional or overflowing
+    # value is not a read count, and the writer refuses such a depth (ADR 0038).
+    counts <- vcf_count(d[seq_len(min(2L, length(d)))])
+    if (length(counts) == 2L && !anyNA(counts) && sum(counts) <= .Machine$integer.max) {
+      ref_depth <- counts[[1L]]
+      alt_depth <- counts[[2L]]
     }
   }
   depth <- if (is.na(ref_depth)) NA_real_ else ref_depth + alt_depth
-  dosage <- if (is.na(gt) || gt %in% c(".", "./.", ".|.")) {
-    NA_real_
-  } else {
-    alleles <- strsplit(gt, "[/|]", perl = TRUE)[[1L]]
-    a <- suppressWarnings(as.integer(alleles))
-    a <- a[!is.na(a)]
-    if (length(a) != 2L || any(a > 1L)) NA_real_ else sum(a)
-  }
-  if (is.na(dosage) && !is.na(depth) && depth > 0) {
+  # A GT that names an allele this biallelic record does not have is not
+  # estimable: `2/2` is not "hom alt", and AD must not answer in its place
+  # (ADR 0020).  Only an absent or no-call GT leaves AD to decide.
+  no_call <- is.na(gt) || !nzchar(gt) || gt %in% c(".", "./.", ".|.")
+  dosage <- if (no_call) NA_real_ else as.numeric(biallelic_gt_dosage(gt))
+  if (no_call && !is.na(depth) && depth > 0) {
     dosage <- round(2 * alt_depth / depth)
   }
   c(genotype = dosage, depth = depth)
 }
 
-#' The sample names of a VCF, scanned without a line cap (internal)
+#' The `#CHROM` header line of a VCF, found by scanning (internal)
+#'
+#' A real header is not bounded by a line count: GATK-style VCFs carry more
+#' than a thousand `##INFO`/`##FORMAT` lines.  A cap silently turns a legal
+#' file into "no '#CHROM' header line" (ADR 0021).
 #' @keywords internal
 #' @noRd
-vcf_sample_names <- function(path) {
+vcf_header_line <- function(path) {
   con <- file(path, "r")
   on.exit(close(con), add = TRUE)
   repeat {
@@ -328,9 +386,23 @@ vcf_sample_names <- function(path) {
     if (!startsWith(line, "#CHROM")) {
       abort_msg("{path}: the first non-'##' line does not start with '#CHROM'.")
     }
-    nms <- strsplit(sub("^#", "", line), "\t", fixed = TRUE)[[1L]]
-    return(if (length(nms) > 9L) nms[-(1:9)] else character())
+    return(line)
   }
+}
+
+#' The columns of a VCF's `#CHROM` line, split once (internal)
+#' @keywords internal
+#' @noRd
+vcf_header_fields <- function(path) {
+  strsplit(sub("^#", "", vcf_header_line(path)), "\t", fixed = TRUE)[[1L]]
+}
+
+#' The sample names of a VCF, scanned without a line cap (internal)
+#' @keywords internal
+#' @noRd
+vcf_sample_names <- function(path) {
+  nms <- vcf_header_fields(path)
+  if (length(nms) > 9L) nms[-(1:9)] else character()
 }
 
 #' One variant row, as a typed input
@@ -339,9 +411,9 @@ vcf_sample_names <- function(path) {
 #' tibble that still claims to be many.  `as_variant_row()` selects exactly one
 #' row and names the contract: columns `chrom`, `pos`, `ref`, `alt`, class
 #' `variant`.  Zero or several matching rows is an error, not a silent
-#' first-row choice.  A symbolic or absent allele (`<DEL>`, `*`, `.`) is
-#' refused before `normalise_allele()` can turn it into a fake `N` (ADR 0016,
-#' 0018); the readers drop such a record, but a selector that asked for one row
+#' first-row choice.  A symbolic, absent or empty allele (`<DEL>`, `*`, `.`,
+#' `NA`) is refused before `normalise_allele()` can turn it into a fake `N` (ADR
+#' 0016, 0018, 0019); the readers drop such a record, but a selector that asked for one row
 #' has no other record to fall back to.
 #' @param x a variants tibble (`chrom`, `pos`, `ref`, `alt`).
 #' @param id,chrom,pos optional selectors; give at most what names one row.
@@ -358,9 +430,13 @@ as_variant_row <- function(x, id = NULL, chrom = NULL, pos = NULL) {
     x <- x[!is.na(x$id) & as.character(x$id) %in% as.character(id), , drop = FALSE]
   }
   if (!is.null(chrom)) {
-    x <- x[as.character(x$chrom) == ath_chrom(chrom), , drop = FALSE]
+    chrom <- check_chrom_name(chrom)
+    x <- x[!is.na(x$chrom) & as.character(x$chrom) == ath_chrom(chrom), , drop = FALSE]
   }
   if (!is.null(pos)) {
+    if (any(bad_position(pos))) {
+      abort_msg("`pos` must be one or more positive whole numbers; got {format(pos)}.")
+    }
     x <- x[as.integer(x$pos) %in% as.integer(pos), , drop = FALSE]
   }
   if (nrow(x) != 1L) {
@@ -372,12 +448,12 @@ as_variant_row <- function(x, id = NULL, chrom = NULL, pos = NULL) {
   if (is.na(x$chrom[[1L]]) || !nzchar(x$chrom[[1L]])) {
     abort_msg("The variant row needs a chromosome name.")
   }
-  pos_raw <- suppressWarnings(as.integer(x$pos[[1L]]))
-  if (is.na(pos_raw) || pos_raw < 1L) {
+  pos_raw <- x$pos[[1L]]
+  if (bad_position(pos_raw)) {
     abort_msg("The variant row needs a positive integer `pos`.")
   }
   alleles <- c(x$ref[[1L]], x$alt[[1L]])
-  bad <- is.na(alleles) | vcf_symbolic_allele(alleles)
+  bad <- vcf_symbolic_allele(alleles)
   if (any(bad)) {
     abort_msg(gettextf(
       "The variant row needs concrete REF and ALT alleles; got %s.",
@@ -435,29 +511,15 @@ read_variants_vcf_vroom <- function(path) {
 #' @keywords internal
 #' @noRd
 vcf_header_names <- function(path) {
-  con <- file(path, "r")
-  on.exit(close(con), add = TRUE)
-  repeat {
-    line <- readLines(con, n = 1L, warn = FALSE)
-    if (!length(line)) {
-      abort_msg("{path} has no '#CHROM' header line.")
-    }
-    if (startsWith(line, "##") || !nzchar(line)) next
-    if (!startsWith(line, "#CHROM")) {
-      abort_msg(
-        "{path}: the first non-'##' line does not start with '#CHROM'."
-      )
-    }
-    nms <- strsplit(sub("^#", "", line), "\t", fixed = TRUE)[[1L]]
-    missing <- setdiff(c("CHROM", "POS", "REF", "ALT"), nms)
-    if (length(missing)) {
-      abort_msg(
-        "{path}: the '#CHROM' header is missing column {.val {missing}}.",
-        i = "A VCF must carry CHROM, POS, REF and ALT for read_variants_vcf()."
-      )
-    }
-    return(nms)
+  nms <- vcf_header_fields(path)
+  missing <- setdiff(c("CHROM", "POS", "REF", "ALT"), nms)
+  if (length(missing)) {
+    abort_msg(
+      "{path}: the '#CHROM' header is missing column {.val {missing}}.",
+      i = "A VCF must carry CHROM, POS, REF and ALT for read_variants_vcf()."
+    )
   }
+  nms
 }
 
 #' Canonical VCF reader (`VariantAnnotation::readVcf`)
@@ -468,6 +530,7 @@ vcf_header_names <- function(path) {
 #' @keywords internal
 #' @noRd
 read_variants_vcf_va <- function(path, chrom = NULL, start = NULL, end = NULL) {
+  chrom <- check_chrom_name(chrom)
   load_namespace_quietly("VariantAnnotation", reason = gettext("for the readVcf backend"))
   param <- VariantAnnotation::ScanVcfParam()
   if (!is.null(chrom) && !is.null(start) && !is.null(end)) {
@@ -515,13 +578,24 @@ read_variants_vcf_va <- function(path, chrom = NULL, start = NULL, end = NULL) {
 #' @export
 fasta_index <- function(path) {
   rlang::check_installed("Rsamtools", reason = gettext("for indexed FASTA random access"))
-  if (!fs::file_exists(path)) abort_msg("FASTA not found: {path}")
-  plain <- if (grepl("\\.gz$", path)) sub("\\.gz$", "", path) else path
+  path <- reader_path(path, "FASTA")
+  plain <- if (grepl("\\.gz$", path)) {
+    out <- sub("\\.gz$", "", path)
+    # the decompressed copy is ours: a link is not a cached copy (ADR 0033)
+    declared_path(out)
+    out
+  } else {
+    path
+  }
   if (!fs::file_exists(plain)) {
     cli::cli_alert_info(gettext("Decompressing {.file {fs::path_file(path)}} for indexing (one-off)."))
-    Biostrings::writeXStringSet(Biostrings::readDNAStringSet(path), plain)
+    # A dropped base would be baked into the index, not just one read (ADR 0022)
+    plain_seqs <- read_fasta_strict(path, function() Biostrings::readDNAStringSet(path))
+    Biostrings::writeXStringSet(plain_seqs, plain)
   }
   fai <- paste0(plain, ".fai")
+  # the .fai is this function's product too; a link is not a ready index
+  declared_path(fai)
   if (!fs::file_exists(fai)) Rsamtools::indexFa(plain)
   plain
 }
@@ -540,6 +614,10 @@ fasta_index <- function(path) {
 #' @export
 mask_positions <- function(seq, positions) {
   s <- Biostrings::DNAString(as.character(seq))
+  # any whole number is a position; out-of-range stays ignored, as documented
+  if (any(bad_position(positions, min = -.Machine$integer.max))) {
+    abort_msg("`positions` must be whole numbers.")
+  }
   positions <- as.integer(positions)
   positions <- positions[!is.na(positions) & positions >= 1L & positions <= length(s)]
   if (!length(positions)) {
@@ -581,6 +659,13 @@ marker_example <- function(type = NULL) {
   ex
 }
 
+abort_fasta_alphabet <- function(path) {
+  abort_msg(
+    "FASTA {path} has bases outside the DNA/IUPAC alphabet; refusing to shift coordinates silently.",
+    class = "tidymarkers_fasta_alphabet"
+  )
+}
+
 read_fasta_strict <- function(path, read) {
   # Biostrings warns and silently drops a letter it does not know; every base
   # after it moves, so a shortened sequence is worse than no sequence
@@ -589,17 +674,13 @@ read_fasta_strict <- function(path, read) {
       read(),
       warning = function(w) {
         if (grepl("invalid one-letter sequence codes", conditionMessage(w))) {
-          abort_msg(
-            "FASTA {path} has bases outside the DNA/IUPAC alphabet; refusing to shift coordinates silently."
-          )
+          abort_fasta_alphabet(path)
         }
       }
     ),
     error = function(e) {
       if (grepl("invalid DNA letters", conditionMessage(e))) {
-        abort_msg(
-          "FASTA {path} has bases outside the DNA/IUPAC alphabet; refusing to shift coordinates silently."
-        )
+        abort_fasta_alphabet(path)
       }
       stop(e)
     }
@@ -795,6 +876,14 @@ marker_as_granges <- function(x, extra = NULL) {
   if (any(is.na(ref) | !nzchar(ref))) {
     abort_msg("`ref` must be a non-empty allele string on every row.")
   }
+  bad <- bad_position(df$pos)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    abort_msg(gettextf(
+      "Variant %d has a POS outside the positive integer range (%s).",
+      i, encodeString(as.character(df$pos[[i]]))
+    ))
+  }
   gr <- GenomicRanges::GRanges(
     seqnames = as.character(df$chrom),
     ranges = IRanges::IRanges(as.integer(df$pos), width = nchar(ref))
@@ -827,9 +916,17 @@ marker_from_granges <- function(x) {
 #'
 #' Writes exactly the four columns [read_variants_vcf()] consumes, one record per
 #' ALT allele (a multi-allelic site is written once per allele, as it reads back)
-#' and `depth` as `INFO/DP` when the column is present.  The round trip is
-#' lossless for `chrom` (via `ath_chrom()` on read), `pos`, `ref`, `alt` and
-#' `depth`; other columns (e.g. `pop_freq`) are not written.
+#' and `depth` as `INFO/DP` when the column is present.  [read_variants_vcf()]
+#' returns the four allele columns losslessly (`chrom` via `ath_chrom()` on
+#' read); `depth` is not one of them and reads back through
+#' [read_variant_depth()], as in the round-trip test.  Other columns (e.g.
+#' `pop_freq`) are not written.
+#'
+#' A row is checked against the same admission rule the readers apply (ADR
+#' 0028): a symbolic or absent allele, a tab or line break in a field, an allele
+#' outside `ACGTN`, a `pos` outside the positive integer range and a non-missing
+#' `depth` outside the non-negative integer range are refused by record number.
+#' Alleles are upper-cased, so a lowercase table reads back as written.
 #' @param x a variants tibble (`chrom`, `pos`, `ref`, `alt`, optional `depth`).
 #' @param path output VCF path; `NULL` writes a temporary file you own.
 #' @return the path written (invisibly when `path` is given).
@@ -843,14 +940,72 @@ write_variants_vcf <- function(x, path = NULL) {
   need_cols(x, c("chrom", "pos", "ref", "alt"))
   x <- tibble::as_tibble(x)
   if (!"depth" %in% names(x)) x$depth <- NA_real_
+  # a multi-allelic ALT is written once per allele, as it reads back
+  x <- tidyr::separate_longer_delim(x, "alt", delim = ",")
   if (any(is.na(x$chrom) | is.na(x$pos) | is.na(x$ref) | is.na(x$alt))) {
     abort_msg("`x` must have no `NA` in `chrom`/`pos`/`ref`/`alt`.")
   }
+  # One admission rule with the readers (ADR 0018, 0028): a row they would
+  # drop or reinterpret is refused here, before a file the writer cannot read.
+  absent <- vcf_symbolic_allele(x$ref) | vcf_symbolic_allele(x$alt)
+  if (any(absent)) {
+    first <- which(absent)[[1L]]
+    abort_msg(
+      gettextf(
+        "Variant %d has a symbolic or absent allele (%s / %s); the VCF readers drop it.",
+        first, encodeString(x$ref[[first]]), encodeString(x$alt[[first]])
+      ),
+      i = "A VCF written here must read back with read_variants_vcf()."
+    )
+  }
+  broken <- !nzchar(x$chrom) |
+    grepl("[\t\r\n]", x$chrom) | grepl("[\t\r\n]", x$ref) | grepl("[\t\r\n]", x$alt)
+  if (any(broken)) {
+    abort_msg(
+      gettextf(
+        "Variant %d has a chromosome or allele with a tab or line break.",
+        which(broken)[[1L]]
+      ),
+      i = "A VCF record is tab-separated; such a field would become another column."
+    )
+  }
+  bad_base <- !grepl("^[ACGTN]+$", toupper(x$ref), perl = TRUE) |
+    !grepl("^[ACGTN]+$", toupper(x$alt), perl = TRUE)
+  if (any(bad_base)) {
+    first <- which(bad_base)[[1L]]
+    abort_msg(
+      gettextf(
+        "Variant %d has an allele outside ACGTN (%s / %s).",
+        first, encodeString(x$ref[[first]]), encodeString(x$alt[[first]])
+      ),
+      i = "The readers fold every other character to `N`, so the file would name a different base."
+    )
+  }
+  bad_pos <- bad_position(x$pos)
+  if (any(bad_pos)) {
+    abort_msg(
+      gettextf(
+        "Variant %d has a POS outside the positive integer range (%s).",
+        which(bad_pos)[[1L]], encodeString(as.character(x$pos[[which(bad_pos)[[1L]]]]))
+      )
+    )
+  }
+  pos <- as.integer(x$pos)
+  bad_depth <- !is.na(x$depth) & bad_position(x$depth, min = 0L)
+  if (any(bad_depth)) {
+    abort_msg(
+      gettextf(
+        "Variant %d has a depth outside the non-negative integer range (%s).",
+        which(bad_depth)[[1L]], encodeString(as.character(x$depth[[which(bad_depth)[[1L]]]]))
+      )
+    )
+  }
+  dep <- as.integer(x$depth)
   records <- paste(
-    as.character(x$chrom), as.integer(x$pos), ".", as.character(x$ref),
-    as.character(x$alt), ".", ".",
-    vapply(x$depth, function(d) {
-      if (is.na(d)) "." else paste0("DP=", as.integer(d))
+    as.character(x$chrom), pos, ".", toupper(x$ref),
+    toupper(x$alt), ".", ".",
+    vapply(dep, function(d) {
+      if (is.na(d)) "." else paste0("DP=", d)
     }, character(1)),
     sep = "\t"
   )
@@ -860,11 +1015,14 @@ write_variants_vcf <- function(x, path = NULL) {
     "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
     records
   )
-  if (is.null(path)) {
+  own <- is.null(path)
+  if (own) {
     path <- tempfile(fileext = ".vcf")
-    readr::write_lines(body, path)
+  }
+  refuse_links(dirname(path), basename(path))
+  readr::write_lines(body, path)
+  if (own) {
     return(path)
   }
-  readr::write_lines(body, path)
   invisible(path)
 }

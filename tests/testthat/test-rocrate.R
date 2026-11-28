@@ -27,7 +27,7 @@ rocrate_fixture <- local({
       plan <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "hrm")
       solved <- suppressWarnings(marker_solve(plan, progress = FALSE))
       artefact <- marker_artefact(solved, dir = tempfile("rocrate-ref"))
-      value <<- list(artefact = artefact)
+      value <<- list(artefact = artefact, solved = solved)
     }
     value
   }
@@ -79,10 +79,93 @@ test_that("a manifest path cannot escape the artefact directory", {
   )
   manifest$files$decisions <- "../escape.csv"
   writeLines(
-    jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE),
+    jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA),
     fs::path(dst, "artefact.json")
   )
   expect_error(marker_artefact_read(dst), "unsafe file path")
+})
+
+test_that("marker_export refuses to write its own members through a link", {
+  fixture <- rocrate_fixture()
+  for (name in c("markers.csv", "attempts.csv", "primers.csv", "solved.rds")) {
+    dir <- withr::local_tempdir()
+    outside <- fs::path(withr::local_tempdir(), name)
+    writeLines("keep", outside)
+    skip_if_not(
+      file.symlink(outside, fs::path(dir, name)),
+      "this filesystem cannot make a symlink"
+    )
+    expect_error(marker_export(fixture$solved, dir = dir), "which is a link", info = name)
+    expect_identical(readLines(outside), "keep", info = name)
+  }
+})
+
+test_that("the artefact writer refuses to write through a link", {
+  fixture <- rocrate_fixture()
+  dir <- withr::local_tempdir()
+  outside <- fs::path(withr::local_tempdir(), "decisions.csv")
+  writeLines("keep", outside)
+  skip_if_not(file.symlink(outside, fs::path(dir, "decisions.csv")), "this filesystem cannot make a symlink")
+
+  expect_error(marker_artefact(fixture$solved, dir = dir), "which is a link", class = "rlang_error")
+  expect_identical(readLines(outside), "keep")
+})
+
+test_that("the crate export refuses to write through a link", {
+  fixture <- rocrate_fixture()
+  dir <- withr::local_tempdir()
+  outside <- fs::path(withr::local_tempdir(), "decisions.csv")
+  writeLines("keep", outside)
+  skip_if_not(file.symlink(outside, fs::path(dir, "decisions.csv")), "this filesystem cannot make a symlink")
+
+  expect_error(
+    marker_export_rocrate(fixture$artefact, dir = dir),
+    "which is a link",
+    class = "rlang_error"
+  )
+  expect_identical(readLines(outside), "keep")
+})
+
+test_that("an artefact sidecar cannot link out of the record", {
+  dir <- withr::local_tempdir()
+  outside <- fs::path(withr::local_tempdir(), "outside.csv")
+  writeLines("label", outside)
+  skip_if_not(file.symlink(outside, fs::path(dir, "decisions.csv")), "this filesystem cannot make a symlink")
+  path <- fs::path(dir, "artefact.json")
+  writeLines(
+    jsonlite::toJSON(
+      list(schema = "tidymarkers/artefact@2", files = list(decisions = "decisions.csv")),
+      auto_unbox = TRUE, null = "null", na = "null", digits = NA
+    ),
+    path
+  )
+  # a record the reader can verify: its id is the hash of what it stores
+  stored <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  stored$id <- tidymarkers:::artefact_id(stored)
+  writeLines(
+    jsonlite::toJSON(stored, auto_unbox = TRUE, null = "null", na = "null", digits = NA),
+    path
+  )
+
+  # The name is one component but the bytes are not the record's: both the
+  # reader and the crate writer refuse the link instead of following it.
+  expect_error(marker_artefact_read(dir), "resolves to", class = "rlang_error")
+  art <- structure(
+    list(id = "x", dir = dir, manifest = list(files = list(decisions = "decisions.csv"))),
+    class = "marker_artefact"
+  )
+  expect_error(marker_export_rocrate(art, dir = tempfile("crate")), "resolves to", class = "rlang_error")
+})
+
+test_that("a crate descriptor cannot link out of the crate", {
+  dir <- withr::local_tempdir()
+  outside <- fs::path(withr::local_tempdir(), "ro-crate-metadata.json")
+  writeLines('{"@context":"https://w3id.org/ro/crate/1.1/context","@graph":[]}', outside)
+  skip_if_not(file.symlink(outside, fs::path(dir, "ro-crate-metadata.json")), "this filesystem cannot make a symlink")
+
+  # The descriptor is the crate's own file; a link would make the import read
+  # and vouch for metadata the crate does not carry.
+  expect_error(marker_import_rocrate(dir), "resolves to", class = "rlang_error")
 })
 
 test_that("the metadata graph describes one run over the manifest inputs", {
@@ -149,6 +232,10 @@ test_that("a crate round-trips back to the same artefact", {
   expect_identical(back$manifest$plan$layers, ref$manifest$plan$layers)
   expect_identical(back$manifest$counts, ref$manifest$counts)
   expect_identical(back$manifest$inputs, ref$manifest$inputs)
+
+  # the declared verdicts travel too, so an imported crate replays without its RDS
+  expect_identical(fs::path_file(back$manifest$files$replay), "replay.csv")
+  expect_true(fs::file_exists(fs::path(back$dir, "replay.csv")))
 
   # The descriptor inside a crate is also a valid entry point.
   from_meta <- marker_import_rocrate(fs::path(crate, "ro-crate-metadata.json"))

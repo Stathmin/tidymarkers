@@ -29,7 +29,12 @@ target_snp <- function(row) {
 #' A design-cache key for one target
 #' @keywords internal
 #' @noRd
-target_key <- function(tg) paste(tg$chrom, tg$pos, tg$ref, tg$alt, sep = "|")
+target_key <- function(tg) {
+  alt2 <- if ("alt2" %in% names(tg)) tg$alt2 else rep(NA_character_, nrow(tg))
+  alt2[is.na(alt2)] <- ""
+  strand <- if ("strand" %in% names(tg)) tg$strand else rep("+", nrow(tg))
+  paste(tg$chrom, tg$pos, tg$ref, tg$alt, alt2, strand, sep = "|")
+}
 
 #' A cache key that also varies with the design knobs
 #' @keywords internal
@@ -262,7 +267,6 @@ print.marker_solved <- function(x, ...) {
 #' shaded by cost, labelled with the outcome - the cheapest chemistry that
 #' designs each target is the leftmost "solved" tile.
 #' @param solved a `marker_solved` (see [marker_solve()]).
-#' @param ... reserved for future options.
 #' @return a `ggplot`.
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -277,7 +281,7 @@ print.marker_solved <- function(x, ...) {
 #' marker_plot(solved)
 #' @family plan
 #' @export
-marker_plot <- function(solved, ...) {
+marker_plot <- function(solved) {
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
@@ -332,6 +336,9 @@ marker_export <- function(solved, dir = tempdir(), artefact = TRUE) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
   fs::dir_create(dir)
+  # the same rule as marker_artefact() (ADR 0025 p.5): create the files, never
+  # write through a link that would put them outside the directory
+  refuse_links(dir, c("markers.csv", "attempts.csv", "primers.csv", "solved.rds"))
   readr::write_csv(
     solved$report[setdiff(names(solved$report), "marker")], fs::path(dir, "markers.csv")
   )

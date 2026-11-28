@@ -28,6 +28,11 @@ normalise_fixed_snp <- function(snp) {
     abort_msg("`snp` must be a one-row table (or list) with `chrom`, `pos`, `ref`, `alt`.")
   }
   need_cols(snp, c("chrom", "pos", "ref", "alt"), arg = "snp")
+  # a fixed SNP names one base: 10.9 used to become 10 and -5 passed, so the
+  # assay could be built on a locus the caller never named (ADR 0075)
+  if (bad_position(snp$pos[[1L]])) {
+    abort_msg("`snp` needs a non-missing chromosome and a positive whole-number position.")
+  }
   out <- tibble::tibble(
     chrom = as.character(snp$chrom[[1L]]),
     pos = as.integer(snp$pos[[1L]]),
@@ -156,6 +161,7 @@ assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
                                   cores = getOption("tidymarkers.cores", 1L),
                                   BPPARAM = NULL,
                                   diagnostic_positions = NULL, engines = NULL) {
+  flank <- check_base_pairs(flank, "flank")
   if (is.null(BPPARAM)) BPPARAM <- marker_bpparam(cores)
   mask <- normalise_diagnostic_positions(diagnostic_positions)
   conditions <- scheme_conditions(scheme)
@@ -234,7 +240,7 @@ assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
 
   # --- template (symmetric, so `design_window()` reads the right flank) -------
   needed <- max(abs(c(as_start, as_end, com_start, com_end) - snp$pos)) + 10L
-  half <- max(as.integer(flank), as.integer(needed))
+  half <- max(flank, as.integer(needed))
   if (snp$pos - half < 1L) {
     abort_msg("The amplicon runs off the start of {snp$chrom}; cannot build a template around {snp$pos}.")
   }

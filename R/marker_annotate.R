@@ -114,11 +114,13 @@ marker_bsgenome <- function(package = "BSgenome.Athaliana.TAIR.TAIR9") {
 #' @family annotation
 #' @export
 marker_ensdb <- function(gtf = NULL, cache = marker_cache_dir(), release = 63L) {
-  rlang::check_installed("ensembldb", reason = gettext("for an EnsDb gene model"))
   fs::dir_create(cache)
   if (is.null(gtf)) {
     gtf <- fs::path(cache, glue::glue("Arabidopsis_thaliana.TAIR10.{release}.gtf.gz"))
-    if (!fs::file_exists(gtf)) {
+    # a cache name is declared before use: a link is not a cache hit, and the
+    # download must not land on its target (ADR 0033)
+    declared_path(gtf)
+    if (!cache_present(gtf)) {
       url <- glue::glue(
         "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-{release}/gtf/",
         "arabidopsis_thaliana/Arabidopsis_thaliana.TAIR10.{release}.gtf.gz"
@@ -128,7 +130,10 @@ marker_ensdb <- function(gtf = NULL, cache = marker_cache_dir(), release = 63L) 
     }
   }
   out <- fs::path(cache, "Arabidopsis_thaliana.EnsDb.sqlite")
-  if (!fs::file_exists(out)) {
+  # the built model is a cache too: a linked name is refused, not read (ADR 0033)
+  declared_path(out)
+  rlang::check_installed("ensembldb", reason = gettext("for an EnsDb gene model"))
+  if (!cache_present(out)) {
     cli::cli_alert_info(gettext("Building the EnsDb (one-off) from {.file {fs::path_file(gtf)}}."))
     ensembldb::ensDbFromGtf(
       gtf = as.character(gtf), outfile = as.character(out),
@@ -235,21 +240,47 @@ txdb_seqname_map <- function(chrom, txdb) {
 #' @family annotation
 #' @export
 annotate_variants <- function(variants, txdb = NULL, seqsource = NULL, gene = NULL) {
-  load_namespace_quietly("VariantAnnotation", reason = "for structured annotation")
-  txdb <- txdb %||% marker_txdb()
+  # `IRanges::IRanges(269745.5, width = 1)` is `269745-269745` with no warning,
+  # so a fractional row would be annotated at a base the table does not name
+  # (ADR 0045, 0084). Judge before the TxDb load: the refusal needs no model.
+  bad <- bad_position(variants$pos)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    abort_msg(gettextf(
+      "Variant %d has a `pos` that is not a positive whole number (%s).",
+      i, encodeString(as.character(variants$pos[[i]]))
+    ))
+  }
+  # The documentation promises a locus filter, and a locus has bounds: the
+  # model is only asked about the rows the caller kept (ADR 0084).
+  if (!is.null(gene) && !is.null(gene$chrom)) {
+    variants <- dplyr::filter(variants, .data$chrom == ath_chrom(gene$chrom))
+  }
+  if (!is.null(gene) && (!is.null(gene$start) || !is.null(gene$end))) {
+    if (
+      (!is.null(gene$start) && bad_position(gene$start)) ||
+        (!is.null(gene$end) && bad_position(gene$end))
+    ) {
+      abort_msg("`gene$start`/`gene$end` must be positive whole numbers.")
+    }
+    lo <- gene$start %||% 1L
+    hi <- gene$end %||% Inf
+    variants <- dplyr::filter(
+      variants, .data$pos >= lo, .data$pos <= hi
+    )
+  }
   if (nrow(variants) == 0L) {
     return(variants)
   }
 
-  if (!is.null(gene) && !is.null(gene$chrom)) {
-    variants <- dplyr::filter(variants, .data$chrom == ath_chrom(gene$chrom))
-  }
+  load_namespace_quietly("VariantAnnotation", reason = "for structured annotation")
+  txdb <- txdb %||% marker_txdb()
 
   refs <- purrr::map_chr(variants$ref_genome, 1L)
   alts <- purrr::map_chr(variants$ref_genome, 2L)
   gr <- GenomicRanges::GRanges(
     txdb_seqname_map(variants$chrom, txdb),
-    IRanges::IRanges(variants$pos, width = nchar(refs)),
+    IRanges::IRanges(as.integer(variants$pos), width = nchar(refs)),
     ref = refs, alt = alts
   )
 
@@ -341,7 +372,7 @@ gff_attribute <- function(attributes) {
 #' the genome's names.  Gzip is detected from the `.gz` suffix.
 #'
 #' @param path NCBI feature table or GFF3 path (optionally gzipped).
-#' @param chrom optional chromosome to keep (applied after `chrom_map`).
+#' @param chrom optional chromosome name to keep (applied after `chrom_map`).
 #' @param feature feature type to keep; `"gene"` by default.  `NULL` keeps every
 #'   type the file carries (NCBI class or GFF3 type).
 #' @param chrom_map optional named character vector translating file sequence
@@ -360,10 +391,7 @@ gff_attribute <- function(attributes) {
 #' @family annotation
 #' @export
 marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NULL) {
-  path <- fs::path(path)
-  if (!fs::file_exists(path)) {
-    abort_msg("`path` does not exist: {.path {path}}.")
-  }
+  path <- reader_path(path, "GFF")
   open_con <- function() if (grepl("\\.gz$", path)) gzfile(path, "rt") else file(path, "rt")
   read_head <- function(n) {
     con <- open_con()
@@ -419,6 +447,15 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
     name_v <- gff_attribute(d[[9L]])
   }
 
+  bad <- bad_position(start_v) | bad_position(end_v)
+  if (any(bad)) {
+    abort_msg("`path` has a start/end that is not a positive whole number (row {which(bad)[1L]}).")
+  }
+  inverted <- as.integer(start_v) > as.integer(end_v)
+  if (any(inverted)) {
+    abort_msg("`path` has a start greater than its end (row {which(inverted)[1L]}).")
+  }
+
   out <- tibble::tibble(
     chrom = as.character(chrom_v),
     start = as.integer(start_v),
@@ -430,6 +467,7 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
   if (!is.null(chrom_map)) {
     out$chrom <- dplyr::coalesce(unname(chrom_map[out$chrom]), out$chrom)
   }
+  chrom <- check_chrom_name(chrom)
   if (!is.null(chrom)) {
     out <- out[!is.na(out$chrom) & out$chrom == as.character(chrom), , drop = FALSE]
   }

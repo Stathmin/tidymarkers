@@ -301,7 +301,7 @@ hrm_flanking_pair <- function(seq, lo, hi, lengths, min_product, max_product,
 #' @param snp one-row target (`chrom`, `pos`, `ref`, `alt`).
 #' @param flank template half-width.
 #' @param min_product,max_product the accepted amplicon window (HRM wants short).
-#' @param lengths primer lengths to try.
+#' @param lengths primer lengths to try, as positive whole numbers.
 #' @param tm_range,gc_range accepted primer windows.
 #' @return a `marker_hrm` list (`scheme`, `snp`, `primers`, `amplicon`,
 #'   `selection`), or `NULL` (with a message) when no flanking pair passes the
@@ -321,6 +321,13 @@ design_hrm_marker <- function(genome, snp, flank = 150L,
                               min_product = KASP_LIMITS$amplicon[1L],
                               max_product = KASP_LIMITS$amplicon[2L], lengths = 18:25,
                               tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
+  # the same windows reach primer_candidates() directly; judge them before the
+  # template (ADR 0088, ZV118)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   ref <- toupper(as.character(snp$ref)[1L])
   alt <- toupper(as.character(snp$alt)[1L])
   if (nchar(ref) == 1L && nchar(alt) == 1L && ref %in% c("A", "T") && alt %in% c("A", "T")) {

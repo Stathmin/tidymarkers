@@ -200,7 +200,7 @@ index_manifest_row <- function(row, source_sha256) {
 #' Fills the ADR 0005 manifest columns from the shards on disk: byte size, a
 #' SHA-256 over the artefact set, the source hash and the creation time.  Rows
 #' for a shard that has not been built keep `NA` bytes/hash.  Called by tests,
-#' [index_verify()] and anyone who wants to record what a run used; opening the
+#' `index_verify()` and anyone who wants to record what a run used; opening the
 #' index never reads the shards.
 #' @param index a `genome_index`.
 #' @return a tibble with `INDEX_MANIFEST_COLUMNS`.
@@ -298,6 +298,7 @@ index_write_chrom_fasta <- function(seq, chrom, path) {
   gs <- Biostrings::DNAStringSet(seq)
   names(gs) <- chrom
   fs::dir_create(fs::path_dir(path))
+  declared_path(path)
   Biostrings::writeXStringSet(gs, path)
   path
 }
@@ -350,7 +351,7 @@ index_build <- function(index) {
 }
 
 index_build_bowtie_shard <- function(genome, row, threads) {
-  if (fs::file_exists(paste0(row$path, ".1.ebwt"))) {
+  if (cache_present(paste0(row$path, ".1.ebwt"))) {
     return(row$path)
   }
   if (is.na(row$chrom)) {
@@ -365,7 +366,7 @@ index_build_bowtie_shard <- function(genome, row, threads) {
 }
 
 index_build_blast_shard <- function(genome, row) {
-  if (fs::file_exists(paste0(row$path, ".nsq"))) {
+  if (cache_present(paste0(row$path, ".nsq"))) {
     return(row$path)
   }
   if (is.na(row$chrom) && inherits(genome, "marker_genome") && !is.null(genome$path)) {
@@ -390,7 +391,7 @@ index_build_blast_shard <- function(genome, row) {
 }
 
 index_build_fm_shard <- function(genome, row) {
-  if (fs::file_exists(paste0(row$path, ".files"))) {
+  if (cache_present(paste0(row$path, ".files"))) {
     return(row$path)
   }
   marker_fm_index(genome, basename = row$path)

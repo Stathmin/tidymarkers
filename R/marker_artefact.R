@@ -468,16 +468,15 @@ artefact_limitations <- function(solved) {
 #' @noRd
 artefact_replay_table <- function(solved) {
   r <- solved$report
+  # A named `scheme` would carry its names into the table, so a replay from a
+  # replay.csv (unnamed) and one from solved.rds (named) would not be identical.
   tibble::tibble(
-    label = r$label,
-    scheme = r$scheme,
+    label = unname(r$label),
+    scheme = unname(r$scheme),
     verdict = unname(purrr::map2_chr(r$ok, r$marker, artefact_verdict))
   )
 }
 
-#' A stable id for the design, independent of when it was written
-#' @keywords internal
-#' @noRd
 #' The `plan` block shared by the artefact and the trace
 #' @keywords internal
 #' @noRd
@@ -493,12 +492,22 @@ artefact_plan <- function(solved, targets) {
   )
 }
 
+#' A stable id for the design, independent of when it was written
+#' @keywords internal
+#' @noRd
 artefact_id <- function(manifest) {
   core <- manifest[c(
     "schema", "contract", "package", "engine_stamp", "inputs", "plan",
     "parameters", "overrides"
   )]
-  hash_object(jsonlite::toJSON(core, auto_unbox = TRUE, null = "null", digits = NA))
+  # Hash the JSON `artefact.json` actually stores, not an in-memory variant: a
+  # character NA (an absent engine's version) would otherwise hash as "NA" while
+  # the file says null, and the id could never be re-derived from the record.
+  # The explicit `na` is what makes the id checkable; the default is not null.
+  hash_object(jsonlite::toJSON(
+    core,
+    auto_unbox = TRUE, null = "null", na = "null", digits = NA
+  ))
 }
 
 #' The manifest timestamp: explicit value, then SOURCE_DATE_EPOCH, then now
@@ -549,6 +558,18 @@ artefact_created <- function(created = NULL) {
     abort_msg("`created` must be an ISO timestamp such as 2026-01-01T00:00:00Z.")
   }
   format(at, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+}
+
+# The allowed artefact scenario labels, checked where the artefact is stamped:
+# the panel and the crate both reach here, and `scenario` is hashed into the id.
+check_scenario <- function(scenario) {
+  if (
+    !is.character(scenario) || length(scenario) != 1L || is.na(scenario) ||
+      !scenario %in% c(paste0("J", 1:7), "unspecified")
+  ) {
+    abort_msg("`scenario` must be one of J1-J7 or \"unspecified\".")
+  }
+  scenario
 }
 
 #' Write a self-documenting artefact for a solved plan
@@ -606,13 +627,15 @@ marker_artefact <- function(solved, dir = tempdir(), created = NULL,
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
-  if (
-    !is.character(scenario) || length(scenario) != 1L || is.na(scenario) ||
-      !scenario %in% c(paste0("J", 1:7), "unspecified")
-  ) {
-    abort_msg("`scenario` must be one of J1-J7 or \"unspecified\".")
-  }
+  # one definition of the allowed labels: the panel and the crate both stamp an
+  # artefact, and a wrong label is hashed into the id (ADR 0105)
+  scenario <- check_scenario(scenario)
   fs::dir_create(dir)
+  written <- c(
+    "decisions.csv", "checks.csv", "why.csv", "signals.csv", "targets.csv",
+    "replay.csv", "artefact.json", "solved.rds"
+  )
+  refuse_links(dir, written)
   pkg_dir <- artefact_pkg_root()
   knobs <- solved$knobs %||% list()
   decisions <- artefact_decisions(solved)
@@ -667,13 +690,7 @@ marker_artefact <- function(solved, dir = tempdir(), created = NULL,
     # list in the JSON (`I()` keeps a one-element vector an array), empty when
     # no chosen design uses a deliberate mismatch.
     limitations = I(as.character(artefact_limitations(solved))),
-    counts = list(
-      targets = nrow(solved$report),
-      solved = sum(solved$report$ok),
-      attempts = nrow(decisions),
-      rejected = sum(decisions$outcome == "rejected"),
-      signals = if (is.null(signals)) 0L else nrow(signals)
-    ),
+    counts = artefact_counts(solved, decisions, signals),
     files = list(
       decisions = "decisions.csv",
       checks = if (is.null(checks)) NA_character_ else "checks.csv",
@@ -693,9 +710,10 @@ marker_artefact <- function(solved, dir = tempdir(), created = NULL,
     jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA),
     fs::path(dir, "artefact.json")
   )
-  if (!fs::file_exists(fs::path(dir, "solved.rds"))) {
-    saveRDS(solved, fs::path(dir, "solved.rds"))
-  }
+  # The record names one design. Keeping an older solved.rds while the manifest
+  # is rewritten would make a replay re-solve the design the manifest no longer
+  # describes.
+  saveRDS(solved, fs::path(dir, "solved.rds"))
   structure(
     list(
       id = manifest$id, dir = as.character(dir), manifest = manifest,
@@ -735,12 +753,69 @@ artefact_safe_name <- function(file) {
   file
 }
 
+# A sidecar name inside the record can still be a link that leaves it: the
+# lexical check above is not enough for a record a stranger wrote.
+artefact_member_path <- function(dir, file) {
+  path <- fs::path(dir, file)
+  if (fs::file_exists(path)) {
+    target <- fs::path_real(path)
+    root <- fs::path_real(dir)
+    if (!identical(target, root) && !fs::path_has_parent(target, root)) {
+      abort_msg(
+        "The record names {.file {file}}, which resolves to {.path {target}} outside {.path {dir}}.",
+        i = "A record carries files, not links out of itself."
+      )
+    }
+  }
+  path
+}
+
+#' Refuse to write a record member through an existing link
+#'
+#' The writer creates each member.  A link at the name would send the write to
+#' its target, and a dangling link would create the target outside the record.
+#' @keywords internal
+#' @noRd
+refuse_links <- function(dir, names) {
+  linked <- names[fs::is_link(fs::path(dir, names))]
+  if (length(linked)) {
+    abort_msg(
+      c(
+        "The record writes {.file {linked[[1L]]}}, which is a link.",
+        i = "A record creates its own files; remove the link first."
+      )
+    )
+  }
+  invisible(NULL)
+}
+
+# A cache file and a rendered file are declared names like any other: the call
+# creates them, it does not write through a link a caller left at the name
+# (ADR 0029, ADR 0033).
+declared_path <- function(path) {
+  refuse_links(fs::path_dir(path), fs::path_file(path))
+  path
+}
+
+# An index is a multi-file write by an external engine: every name it creates is
+# declared before the build, and a linked file is not a finished index (ADR 0034).
+declared_index <- function(prefix, suffixes) {
+  refuse_links(fs::path_dir(prefix), paste0(fs::path_file(prefix), suffixes))
+  invisible(prefix)
+}
+
+# A cache hit is a file this package created: a link at the name is not one
+# (ADR 0033).  An index build treats the linked name as absent and lets the
+# declared-name guard refuse; a cache reader must not read through it either.
+cache_present <- function(path) {
+  fs::file_exists(path) && !nzchar(Sys.readlink(path))
+}
+
 artefact_sidecar <- function(dir, file, empty) {
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file)) {
     return(empty())
   }
-  file <- artefact_safe_name(file)
-  path <- fs::path(dir, file)
+  path <- artefact_member_path(dir, artefact_safe_name(file))
   if (!fs::file_exists(path)) {
     return(empty())
   }
@@ -754,8 +829,7 @@ artefact_recorded_replay <- function(dir, manifest) {
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file)) {
     return(NULL)
   }
-  file <- artefact_safe_name(file)
-  path <- fs::path(dir, file)
+  path <- artefact_member_path(dir, artefact_safe_name(file))
   if (!fs::file_exists(path)) {
     return(NULL)
   }
@@ -767,6 +841,16 @@ artefact_recorded_replay <- function(dir, manifest) {
   if (!all(c("label", "scheme", "verdict") %in% names(tab))) {
     abort_msg(
       "The artefact's replay table {.val {file}} must carry `label`, `scheme` and `verdict`."
+    )
+  }
+  if (anyNA(tab$label) || !all(nzchar(tab$label))) {
+    abort_msg("The artefact's replay table {.val {file}} names no target on a row.")
+  }
+  dup <- unique(tab$label[duplicated(tab$label)])
+  if (length(dup)) {
+    # two verdicts for one target: the record does not say which one is its claim
+    abort_msg(
+      "The artefact's replay table {.val {file}} names a target twice: {.val {dup}}."
     )
   }
   tab[, c("label", "scheme", "verdict")]
@@ -846,15 +930,57 @@ artefact_dir <- function(artefact) {
   abort_msg("`artefact` must be a marker_artefact or a directory.")
 }
 
+# The trace and the manifest publish the same counts; one definition keeps
+# them from drifting apart.
+artefact_counts <- function(solved, decisions, signals) {
+  list(
+    targets = nrow(solved$report),
+    solved = sum(solved$report$ok),
+    attempts = nrow(decisions),
+    rejected = sum(decisions$outcome == "rejected"),
+    signals = if (is.null(signals)) 0L else nrow(signals)
+  )
+}
+
 #' Read an artefact's manifest back
 #' @keywords internal
 #' @noRd
 artefact_manifest <- function(dir) {
-  path <- fs::path(dir, "artefact.json")
+  path <- artefact_member_path(dir, "artefact.json")
   if (!fs::file_exists(path)) {
     abort_msg("No artefact.json in {.path {dir}}; write one with marker_artefact().")
   }
-  jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  manifest <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  artefact_verify_id(manifest, path)
+  manifest
+}
+
+# The id is the hash of the manifest's own core, so a reader can check it. An
+# artefact@1 record predates `contract`, and its core cannot be re-derived;
+# every artefact@2 was written by this package, so the check costs nothing there.
+# A newer schema is refused by the reader for that reason alone, not for its id.
+artefact_verify_id <- function(manifest, path) {
+  parts <- trace_schema_parts(manifest$schema)
+  verifiable <- !is.null(parts) && parts$kind == "artefact" &&
+    parts$version >= 2L && parts$version <= TRACE_FORMATS[["artefact"]]
+  if (!verifiable) {
+    return(invisible(NULL))
+  }
+  expected <- artefact_id(manifest)
+  stored <- manifest$id
+  if (!is.character(stored) || length(stored) != 1L || is.na(stored)) {
+    abort_msg(
+      "The record in {.path {path}} names no id to check.",
+      i = "A manifest truncated after it was written hashes to {.val {expected}}."
+    )
+  }
+  if (!identical(stored, expected)) {
+    abort_msg(
+      "The id in {.path {path}} does not match its own manifest: {.val {stored}}.",
+      i = "The manifest hashes to {.val {expected}}; it was edited after it was written."
+    )
+  }
+  invisible(NULL)
 }
 
 #' Do the inputs still hash to what the artefact recorded?
@@ -927,11 +1053,11 @@ artefact_engine_match <- function(recorded, now = marker_engine_stamp()) {
 #'   solve's `cache` to make replay free, `NULL` (the default) to force the
 #'   design to run again - which is the only version that tests anything.
 #' @param progress show a progress bar (default: not, the replay is a check).
-#' @param tolerance accepted; reserved for numeric comparison of the markers.
 #' @param solved a `marker_solved` you trust (see [marker_solve()]).  When given,
 #'   its plan is re-solved and compared with the recorded `replay.csv`, and
 #'   `solved.rds` is never read.  This is the way to replay a record from an
-#'   untrusted source.
+#'   untrusted source.  A record that names no `replay.csv` has no verdicts of
+#'   its own to compare, so it is refused instead of passing on your own solve.
 #' @return a `marker_replay`: `id`, `match` (one logical for the whole run),
 #'   `inputs_match`, `engine_match` (`NA` when the artefact recorded no stamp),
 #'   `engines_changed` (names whose version differs), and `table` (one row per
@@ -948,13 +1074,13 @@ artefact_engine_match <- function(recorded, now = marker_engine_stamp()) {
 #' marker_replay(art)$match
 #' @family plan
 #' @export
-marker_replay <- function(artefact, cache = NULL, progress = FALSE, tolerance = NULL,
-                          solved = NULL) {
+marker_replay <- function(artefact, cache = NULL, progress = FALSE, solved = NULL) {
   dir <- artefact_dir(artefact)
   manifest <- artefact_manifest(dir)
   recorded <- artefact_recorded_replay(dir, manifest)
-  if (is.null(solved)) {
-    path <- fs::path(dir, "solved.rds")
+  trusted <- !is.null(solved)
+  if (!trusted) {
+    path <- artefact_member_path(dir, "solved.rds")
     if (!fs::file_exists(path)) {
       abort_msg(
         "No solved.rds in {.path {dir}}; the artefact cannot be replayed.",
@@ -970,6 +1096,14 @@ marker_replay <- function(artefact, cache = NULL, progress = FALSE, tolerance = 
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
   if (is.null(recorded)) {
+    if (trusted) {
+      # Without a replay.csv the record's verdicts live only in its RDS, and a
+      # trusted `solved` replayed against itself always matches (ADR 0024).
+      abort_msg(
+        "The artefact records no verdicts of its own, so a trusted `solved` would be compared with itself.",
+        i = "Replay it without `solved` to read its own `solved.rds`, or use a record that names `replay.csv`."
+      )
+    }
     recorded <- artefact_replay_table(solved)
   }
   inputs_match <- artefact_inputs_match(manifest$inputs, solved$plan)
@@ -990,15 +1124,20 @@ marker_replay <- function(artefact, cache = NULL, progress = FALSE, tolerance = 
     cache = cache, progress = isTRUE(progress)
   )
   rep_ <- again$report
-  j <- match(recorded$label, rep_$label)
-  replayed_verdict <- unname(purrr::map2_chr(rep_$ok[j], rep_$marker[j], artefact_verdict))
-  replayed_scheme <- rep_$scheme[j]
+  # A row missing from either side is a difference, not a silence: a record that
+  # dropped a verdict must not pass by never mentioning that target.
+  labels <- unique(c(recorded$label, rep_$label))
+  rec <- recorded[match(labels, recorded$label), ]
+  rep2 <- rep_[match(labels, rep_$label), ]
+  replayed_verdict <- unname(purrr::map2_chr(rep2$ok, rep2$marker, artefact_verdict))
   tbl <- tibble::tibble(
-    target = recorded$label,
-    recorded_scheme = recorded$scheme, replayed_scheme = replayed_scheme,
-    recorded_verdict = recorded$verdict, replayed_verdict = replayed_verdict
+    target = labels,
+    recorded_scheme = rec$scheme, replayed_scheme = rep2$scheme,
+    recorded_verdict = rec$verdict, replayed_verdict = replayed_verdict
   )
-  tbl$match <- identical_na(tbl$recorded_scheme, tbl$replayed_scheme) &
+  tbl$match <- !is.na(match(labels, recorded$label)) &
+    !is.na(match(labels, rep_$label)) &
+    identical_na(tbl$recorded_scheme, tbl$replayed_scheme) &
     identical_na(tbl$recorded_verdict, tbl$replayed_verdict)
   structure(
     list(

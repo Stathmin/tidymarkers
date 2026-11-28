@@ -181,10 +181,7 @@ exact_hit_table <- function(sequences, genome, max_mismatch = 0L, BPPARAM = NULL
   if (!is.character(sequences) || !length(sequences)) {
     abort_msg("`sequences` must be a non-empty character vector of oligos.")
   }
-  max_mismatch <- as.integer(max_mismatch)
-  if (is.na(max_mismatch) || max_mismatch < 0L) {
-    abort_msg("`max_mismatch` must be a non-negative integer.")
-  }
+  max_mismatch <- check_scan_radius(max_mismatch, "max_mismatch")
   nm <- names(sequences)
   if (is.null(nm)) {
     nm <- unname(sequences)
@@ -327,6 +324,11 @@ exact_hit_table <- function(sequences, genome, max_mismatch = 0L, BPPARAM = NULL
 #' @family specificity
 #' @export
 offtarget_profile <- function(hits, primers = NULL, genome, scheme = "pcr", seed_len = NA_integer_) {
+  # `seed_len` reaches `mismatch_weights()` as a raw index: `Inf` seeded every
+  # position (penalty 1 -> 3 on an inner mismatch), `-1` grew the weight vector
+  # past the primer, and a fraction was truncated silently (ADR 0066).  `NA` is
+  # the documented "use the policy's seed" sentinel.
+  seed_len <- if (isTRUE(is.na(seed_len))) NA_integer_ else check_scan_radius(seed_len, "seed_len", min = 1L)
   need_cols(hits, c("primer", "chrom", "start", "end", "strand"), arg = "hits")
   if (is.null(primers)) {
     if (!"sequence" %in% names(hits)) {
@@ -358,9 +360,15 @@ offtarget_profile <- function(hits, primers = NULL, genome, scheme = "pcr", seed
       "`hits$strand` must be {.val {c('+', '-')}}; got {.val {unique(strand[bad_strand])}}."
     )
   }
-  start <- hits$start
-  if (!is.numeric(start) || anyNA(start) || any(start < 1) || any(start != floor(start))) {
+  # `hits$start` was checked by hand, but `hits$end` was cast straight to
+  # integer: a hit ending at 31.5 was read as a 21 bp alignment at 31 and
+  # graded a perfect match.  Both bounds are judged by spelling before the
+  # cast, like every other position (ADR 0082).
+  if (any(bad_position(hits$start))) {
     abort_msg("`hits$start` must be a positive integer.")
+  }
+  if (any(bad_position(hits$end))) {
+    abort_msg("`hits$end` must be a positive integer.")
   }
   missing_primers <- setdiff(unique(primer_name), names(primers))
   if (length(missing_primers)) {

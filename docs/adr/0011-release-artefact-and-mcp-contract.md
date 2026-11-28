@@ -65,7 +65,7 @@ A release is not “`R CMD check` is green”. It is all of:
 
 ```sh
 Rscript dev/check.R                 # local gate, including docs/artifacts
-Rscript dev/check-user-api.R        # 207 exports / 48 S3 / CSV / DOT
+Rscript dev/check-user-api.R        # 213 exports / 52 S3 / CSV / DOT
 Rscript dev/check-mcp-parity.R      # tools / schema / handlers / inventory
 Rscript dev/test.R --full           # the full suite
 Rscript dev/check.R --full          # adds R CMD check --as-cran
@@ -288,6 +288,22 @@ baseline delta for every stage and route.
   numbers only; content in a metrics file is a privacy and size problem, and
   the validator rejects it.
 
+## Blocker
+
+Status stays `proposed` because gate 5 (the release dry run) has not been run
+since this ADR was written. Gate 5 needs `dev/check.R --full`, which runs
+`R CMD check --as-cran`; the 2026-11-28 night shift may not run the full suite.
+Gate 6 was run on 2026-11-28: the day's JSONL passes
+`dev/metrics.R --check 2026-11-28` (29 rows) and `--report` writes
+`data/metrics/metrics-2026-11-28.md`. Its §5 comparison cells are `not_run`
+with n = 0 and the reason "no current rows", because no J1–J7 route ran that
+day; the day's rows are all `stage = "repair"`. That is the named-`not_run`
+form gate 6 allows, not a green p95 or cost claim. Gates 1–4 are green:
+`test-scenario-j6.R` passes, `dev/check-mcp-parity.R` prints `ok mcp-parity`,
+and `dev/check-user-api.R` prints `ok user-api` at 213 exports / 52 S3 methods.
+The ADR becomes `accepted` in the commit that runs the dry run; until then
+`proposed` names a specific unmet gate, per plan §8.
+
 ## Revisit trigger
 
 A second consumer that cannot read R and needs the artefact schema as a
@@ -312,3 +328,14 @@ version, is the thing to re-open.
 - [`docs/user-api-surface.md`](../user-api-surface.md) — the export and class
   inventory the parity gate reads.
 - [`ROADMAP.md`](../../ROADMAP.md) — `ZT T8`, `T10`, §ZV (ZV9, ZV10).
+
+## Amendment 2026-11-28 — the row count is a snapshot, not a gate
+
+The Blocker above records gate 6 as passing `dev/metrics.R --check 2026-11-28`
+with 29 rows. Later the same night two repair rows were added (ZV56, ZV57), so
+the same command now prints 32 rows and the report is regenerated. The count
+was never part of the gate: gate 6 is a validator exit status and a report
+whose §5 says `not_run` with its reason, not a fixed number of rows. The
+sentence stays as the dated measurement it was; a reader comparing it with the
+current file should expect the repair log to grow and should read the exit
+status, not the count.

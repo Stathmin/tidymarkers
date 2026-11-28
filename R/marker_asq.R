@@ -56,7 +56,7 @@ ASQ_COM_TM_LIMITS <- c(62, 68) # C
 #' [design_asq_marker()] carries this object as `$limits`, and every acceptance
 #' check and verdict reads it, so ASQ is never graded against KASP's 50-100 bp /
 #' 55-65 C optimum.
-#' @param amplicon the amplicon window (bp).
+#' @param amplicon the amplicon window (bp): two increasing positive numbers.
 #' @param as_tm the AS-primer Tm window (C).
 #' @param com_tm the COM-primer Tm window (C).
 #' @return a named list, the same shape as `KASP_LIMITS`.
@@ -67,10 +67,10 @@ ASQ_COM_TM_LIMITS <- c(62, 68) # C
 asq_limits <- function(amplicon = ASQ_AMPLICON, as_tm = ASQ_AS_TM_LIMITS,
                        com_tm = ASQ_COM_TM_LIMITS) {
   out <- KASP_LIMITS
-  out$amplicon <- as.numeric(amplicon)
-  out$as_tm <- as.numeric(as_tm)
-  out$com_tm <- as.numeric(com_tm)
-  out
+  out$amplicon <- amplicon
+  out$as_tm <- as_tm
+  out$com_tm <- com_tm
+  check_limit_values(out)
 }
 
 #' Design an ASQ / PACE marker (variant at the penultimate 3' base)

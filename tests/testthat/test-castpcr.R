@@ -151,3 +151,9 @@ test_that("scheme_def_castpcr describes the chemistry's gates, tiers and stage",
 test_that("the castpcr DAG obeys the contract", {
   expect_dag_invariants("castpcr")
 })
+
+test_that("design_castpcr_marker judges its Tm and GC windows before the template", {
+  expect_error(design_castpcr_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_castpcr_marker(NULL, NULL, tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
+  expect_error(design_castpcr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+})

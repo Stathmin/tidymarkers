@@ -112,6 +112,44 @@ test_that("haplotype frequencies may be given as a table", {
   expect_true(all(unique(hp3$haplotypes$freq) %in% tab$freq))
 })
 
+test_that("a MAF override is a proportion at a whole position (ADR 0086)", {
+  skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
+  v <- sat2_hp$variants
+  target <- v[!duplicated(v[, c("pos", "ref", "alt")]), ][1L, ]
+  # a percent-scale MAF, and a fractional position, are refused rather than
+  # joined as a weight, or silently matching nothing
+  expect_error(
+    haplotypes_from_alignment(
+      read_transcripts(sat2_path),
+      chrom = "SAT2",
+      maf = tibble::tibble(pos = target$pos, ref = target$ref, alt = target$alt, maf = 5)
+    ),
+    "\\[0, 1\\]"
+  )
+  expect_error(
+    haplotypes_from_alignment(
+      read_transcripts(sat2_path),
+      chrom = "SAT2",
+      maf = tibble::tibble(pos = target$pos + 0.5, ref = target$ref, alt = target$alt, maf = 0.02)
+    ),
+    "whole `pos`"
+  )
+})
+
+test_that("a haplotype share must be a proportion, not an NA turned into 0", {
+  skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
+  nms <- names(read_transcripts(sat2_path))
+  expect_error(
+    haplotypes_from_alignment(read_transcripts(sat2_path), chrom = "SAT2", freq = c(1.5, rep(0, length(nms) - 1L))),
+    "\\[0, 1\\]"
+  )
+  tab <- tibble::tibble(haplotype = nms, freq = c(NA, rep(1 / (length(nms) - 1L), length(nms) - 1L)))
+  expect_error(
+    haplotypes_from_alignment(read_transcripts(sat2_path), chrom = "SAT2", freq = tab),
+    "finite proportion"
+  )
+})
+
 test_that("plot_alignment returns a ggplot", {
   skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
   skip_if_not_installed("ggplot2")
@@ -163,6 +201,22 @@ test_that("marker_chunk slices a haplotype set to a local, window-local chunk", 
   expect_output(print(ch), "marker_chunk")
 })
 
+test_that("a chunk window is a position before it slices (ADR 0114)", {
+  skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
+  # from = 350.5 used to substr() the reference to 350 but take alignment
+  # columns from 350.5: the alignment was one column narrower than the
+  # reference and the variant positions came back fractional
+  expect_error(marker_chunk(sat2_hp, from = 350.5, to = 550), "`from` must be one positive whole number")
+  expect_error(marker_chunk(sat2_hp, from = 350, to = 550.5), "`to` must be one positive whole number")
+  # a character spelling of a whole number is admitted by ADR 0068; a
+  # fractional spelling is not
+  expect_error(marker_chunk(sat2_hp, from = "350.5", to = 550), "`from` must be one positive whole number")
+  ch <- marker_chunk(sat2_hp, from = 350, to = 550)
+  expect_identical(nchar(as.character(chunk_reference(ch))), 201L)
+  expect_identical(nchar(as.character(chunk_alignment(ch))[[1L]]), 201L)
+  expect_true(all(chunk_variants(ch)$pos == as.integer(chunk_variants(ch)$pos)))
+})
+
 test_that("a chunk round-trips between the representations", {
   skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
   ch <- marker_chunk(sat2_hp, from = 281L, to = 581L)
@@ -183,4 +237,18 @@ test_that("chunk_weight applies MAF-style weights", {
   ch2 <- chunk_weight(ch, tibble::tibble(pos = t1$pos, ref = t1$ref, alt = t1$alt, maf = 0.02))
   got <- chunk_variants(ch2)
   expect_equal(got$pop_freq[got$pos == t1$pos & got$alt == t1$alt][[1L]], 0.02)
+})
+
+test_that("a chunk table position is whole in its spelling (ADR 0075)", {
+  ref <- paste(rep("A", 30), collapse = "")
+  expect_error(
+    marker_chunk(data.frame(pos = 10.9, ref = "A", alt = "T"), reference = ref),
+    "positive whole `pos`"
+  )
+  expect_error(
+    marker_chunk(data.frame(pos = -5, ref = "A", alt = "T"), reference = ref),
+    "positive whole `pos`"
+  )
+  ch <- marker_chunk(data.frame(pos = c(10L, 20L), ref = "A", alt = c("T", "G")), reference = ref)
+  expect_identical(ch$variants$pos, c(10L, 20L))
 })

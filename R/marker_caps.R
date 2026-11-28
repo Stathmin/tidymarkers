@@ -267,6 +267,10 @@ digest_gap <- function(a, b) {
 #' @export
 find_caps_enzymes <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
                               min_gap = 50L) {
+  # `min_gap` was compared raw: NA made every `resolvable` NA, the character
+  # "50" compared lexicographically (every gap below "50") and a vector was
+  # recycled across enzymes, none naming the argument (ADR 0092, ZV122)
+  min_gap <- check_scan_radius(min_gap, "min_gap")
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   ref_amp <- tmpl$seq
   ref_len <- nchar(as.character(snp$ref)[1L])
@@ -339,6 +343,9 @@ site_mismatches <- function(window, site) {
 #' @export
 find_dcaps_enzymes <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
                                min_gap = 50L) {
+  # the same rule as find_caps_enzymes(): judge the band-gap threshold before
+  # any digest is compared with it (ADR 0092, ZV122)
+  min_gap <- check_scan_radius(min_gap, "min_gap")
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {

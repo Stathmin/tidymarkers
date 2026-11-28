@@ -10,13 +10,14 @@ internal_duplex_dg(seq1, seq2, na = 0.05, temp = 37)
 \item{seq1, seq2}{oligos 5'->3'; \code{seq2} must be the reverse complement of
 \code{seq1}.  Both are recycled over their common length.}
 
-\item{na}{sodium concentration (M); zero or negative gives \code{NA}.}
+\item{na}{sodium concentration (M), one finite non-negative number; zero
+gives \code{NA}, a negative value is refused by name.}
 
-\item{temp}{temperature (C).}
+\item{temp}{temperature (C), one finite number above absolute zero.}
 }
 \value{
 a numeric vector of dG (kcal/mol, more negative = more stable).
-\code{NA} for a non-duplex call, an ambiguous base, \code{na <= 0}, or a \code{seq2} that
+\code{NA} for a non-duplex call, an ambiguous base, \code{na = 0}, or a \code{seq2} that
 is not the reverse complement of \code{seq1} - never a guessed number.
 }
 \description{

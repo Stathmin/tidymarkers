@@ -34,6 +34,21 @@ test_that("design_lamp_marker returns a 4-primer LAMP set with the variant at FI
   expect_output(print(m), "FIP:")
 })
 
+test_that("a fractional LAMP arm or outer length is refused, not read as no set", {
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture()
+  # safe_candidates() swallows the grid's error, so 20.9 used to end at "No
+  # LAMP primer set passed" (ADR 0057); the guard now names the caller's value
+  expect_error(
+    design_lamp_marker(f$genome, f$snp, flank = 150L, arm_lengths = 20.9),
+    "positive whole numbers of nucleotides"
+  )
+  expect_error(
+    design_lamp_marker(f$genome, f$snp, flank = 150L, outer_lengths = 21.9),
+    "positive whole numbers of nucleotides"
+  )
+})
+
 test_that("LAMP cross-dimer dG is evaluated at the LAMP temperature, not 37 C (Z3)", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
@@ -263,7 +278,7 @@ test_that("the pair says why it could not be built instead of failing silently",
   # instead of returning an empty pair
   snp <- list(ref = "AT", alt = "A")
   p <- lamp_paired_set(
-    "ACGTACGT", 4L, list(primer = "ACGT"), snp, 20:24, c(55, 65), c(0.4, 0.6), 58
+    "ACGTACGT", 4L, snp, 20:24, c(55, 65), c(0.4, 0.6), 58
   )
   expect_identical(p$status, "not_applicable")
   expect_match(p$note, "single-base")
@@ -310,4 +325,21 @@ test_that("the strict dimer rung keeps zero slack and is reported as relaxed", {
   expect_match(w[[1L]], "3' end folds back on an internal region", fixed = TRUE)
   expect_identical(unname(m$relaxed), c("gate_lamp_outer_tm", "gate_lamp_cross_dimer"))
   expect_identical(unname(m$amplicon$start), 213L)
+})
+
+test_that("a malformed LAMP window is refused by name, not reported as no set", {
+  # the window is judged before the template is read, so the guard answers even
+  # when the design would end at "no LAMP primer set passed" (ADR 0088)
+  expect_error(
+    design_lamp_marker(NULL, NULL, inner_tm = c(55, NA)),
+    "`inner_tm`.*got \\[55, NA\\]"
+  )
+  expect_error(
+    design_lamp_marker(NULL, NULL, outer_tm = c(62, 55)),
+    "`outer_tm`.*increasing"
+  )
+  expect_error(
+    design_lamp_marker(NULL, NULL, gc_range = c(40, 60)),
+    "`gc_range`.*fractions in \\[0, 1\\]"
+  )
 })

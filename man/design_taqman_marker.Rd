@@ -17,8 +17,7 @@ design_taqman_marker(
   probe_modification = c("none", "mgb", "lna"),
   gc_range = KASP_LIMITS$gc,
   min_centrality = 0.5,
-  engines = NULL,
-  ...
+  engines = NULL
 )
 }
 \arguments{
@@ -46,8 +45,6 @@ gain, a rule of thumb), or \code{"lna"} (unsupported; the source has no LNA arm)
 
 \item{engines}{optional \code{marker_engines} adapter list (see \code{engine_has()});
 \code{NULL} reads the session default.  It gates the mismatch dG and dimer screens.}
-
-\item{...}{reserved for future design options.}
 }
 \value{
 a \code{marker_taqman} list (\code{snp}, \code{primers}, \code{probes} - one row per allele -,

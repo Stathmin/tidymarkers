@@ -37,6 +37,18 @@ kasp_mix_recipe <- function(n_reactions = 96L, mix_uL = 100,
                             stock_uM = 100, as_uM = 12, com_uM = 30,
                             reaction_uL = 10, master_mix_conc = 2,
                             dna_uL = 1, overfill = 0.10) {
+  # a recipe is a pipetting plan: an unjudged amount prints negative volumes,
+  # an `NA` total or a "-2x" master mix that the caller never named (ADR 0094)
+  n_reactions <- check_scan_radius(n_reactions, "n_reactions", min = 1L)
+  mix_uL <- check_amount(mix_uL, "mix_uL")
+  stock_uM <- check_amount(stock_uM, "stock_uM")
+  as_uM <- check_amount(as_uM, "as_uM")
+  com_uM <- check_amount(com_uM, "com_uM")
+  reaction_uL <- check_amount(reaction_uL, "reaction_uL")
+  master_mix_conc <- check_amount(master_mix_conc, "master_mix_conc")
+  dna_uL <- check_amount(dna_uL, "dna_uL", allow_zero = TRUE)
+  overfill <- check_proportion(overfill, "overfill")
+
   ratios <- c(AS1_FAM = as_uM, AS2_HEX = as_uM, COM = com_uM)
   stock_share <- ratios / stock_uM # fraction of the mix
   water_share <- 1 - sum(stock_share)

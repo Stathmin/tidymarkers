@@ -104,6 +104,215 @@ Other vignettes:
 - [ADR 0018](adr/0018-one-allele-and-position-rule-for-three-vcf-readers.md) —
   all three VCF readers admit the same alleles and refuse the same positions,
   so a depth table and a variant table join on one key.
+- [ADR 0019](adr/0019-an-absent-allele-is-not-a-base.md) — a missing or empty
+  REF/ALT is the absent state, dropped by the same rule before
+  normalisation, so an empty field cannot become a base-R error or an empty
+  allele.
+- [ADR 0020](adr/0020-a-gt-that-names-a-missing-allele-is-not-a-call.md) — a
+  `GT` naming an allele the record does not have is `NA`; the `AD` fallback
+  answers only for an absent or no-call `GT`.
+- [ADR 0021](adr/0021-one-path-and-one-header-rule-for-three-vcf-readers.md) —
+  all three VCF readers name a bad path the same way and find the `#CHROM`
+  line by scanning, not by a 1000-line cap.
+- [ADR 0022](adr/0022-a-fasta-base-outside-the-alphabet-is-refused-by-every-reader.md) —
+  a FASTA base outside the DNA/IUPAC alphabet is a named refusal in the
+  transcript reader too, not a silently shortened sequence.
+- [ADR 0023](adr/0023-a-refusal-that-a-retry-cannot-fix-carries-a-class.md) —
+  a refusal a retry cannot fix (bad alphabet) carries a condition class, so a
+  reader that refetches a broken cache does not retry the unfixable case.
+- [ADR 0024](adr/0024-a-replay-compares-only-the-records-own-verdicts.md) —
+  a replay compares only the record's own verdicts; a record with no
+  `replay.csv` is refused when replayed with a trusted `solved`, instead of
+  passing on the caller's own solve.
+- [ADR 0025](adr/0025-a-record-member-is-resolved-not-only-named.md) — every
+  member a record names (sidecar, outcomes, targets, crate descriptor, copied
+  file) is resolved under the record's real root before it is opened; a
+  symlink out is a named refusal, not a read of the neighbour's file.
+- [ADR 0026](adr/0026-an-artefacts-id-is-the-hash-of-what-it-stores.md) — an
+  artefact's id is the hash of the JSON it stores and is recomputed on read; a
+  manifest edited after it was written is refused instead of replayed.
+- [ADR 0027](adr/0027-a-record-directory-holds-one-design.md) — writing a
+  design into a directory replaces the whole record, including `solved.rds`,
+  so a rewritten manifest never replays the design it replaced.
+- [ADR 0028](adr/0028-a-vcf-writer-emits-only-records-its-readers-admit.md) —
+  `write_variants_vcf()` refuses a row its three readers would drop or
+  reinterpret (symbolic/absent allele, POS outside the integer range, a tab in
+  a field, a non-ACGTN allele, a non-representable depth), so a written VCF
+  reads back as written.
+- [ADR 0029](adr/0029-an-output-writer-creates-its-files-not-writes-through-a-link.md)
+  — `write_marker_results()` and `export_primers()` declare every file they
+  create and refuse to write through a link, the same rule and message as the
+  record writers (ADR 0025 point 5), so an output set is never written outside
+  its directory.
+- [ADR 0030](adr/0030-a-derived-path-component-is-a-declared-name.md) —
+  every path component a writer derives is a declared name: the outcomes
+  handover refuses a link at `crates` or at a crate's pseudonym before the first
+  crate exists, not only at the files inside it.
+- [ADR 0031](adr/0031-a-named-root-is-normalised-before-a-sibling-is-derived.md)
+  — the handover normalises `dir` before deriving `<dir>-identity.csv` from it;
+  a trailing separator used to move the identity map inside the handover, where
+  it would travel with the pseudonymised crates.
+- [ADR 0032](adr/0032-the-corpus-exclusion-check-reads-the-resolved-directory.md)
+  — the handover decides "outside the scanned corpus root" on `fs::path_real()`
+  after creating `dir`, so a link at `dir` whose target is inside the corpus is
+  refused instead of writing crates the next scan reads back.
+- [ADR 0033](adr/0033-a-cache-and-a-rendered-file-are-declared-names.md) — a
+  cache entry and a rendered medium are declared names too: `ensembl_gene()`,
+  `ensembl_variants()`, `tair10_download()`, `marker_ensdb()` and
+  `assemble_gif()` refuse a link at the name they are about to write.
+- [ADR 0034](adr/0034-an-index-build-declares-every-file-it-writes.md) — a genome
+  index is a declared set of names too: the bowtie, BLAST and FM builders refuse
+  a link at any file the engine creates, and a linked `.1.ebwt`/`.nsq`/`.files`
+  is not counted as a finished index.
+- [ADR 0035](adr/0035-a-guard-refuses-a-name-a-hit-test-only-reports-one.md) —
+  the writer gate's guard list names only calls that refuse a name; a cache hit
+  test reports and is not a guard, and the write scanner matches the imported
+  call form as well as the namespaced one.
+- [ADR 0036](adr/0036-a-nested-closure-is-a-writer-of-its-own.md) — a closure
+  inside a function is its own writer: the guard must be in the closure that
+  writes, and a primitive built as text is not a write.
+- [ADR 0037](adr/0037-the-write-vocabulary-names-every-primitive.md) — the write
+  vocabulary names every primitive that creates a file: `writeXStringSet()` is
+  a writer, and the self-test proves the list cannot silently shrink.
+- [ADR 0038](adr/0038-a-depth-the-writer-refuses-is-not-a-depth-the-reader-reports.md) —
+  the `AD` fallback admits only non-negative whole counts within integer range;
+  a depth the writer refuses is `NA`, not a dosage outside `0`/`1`/`2`/`NA`.
+- [ADR 0039](adr/0039-a-negative-depth-carries-no-confidence.md) — the depth
+  term of `variant_confidence()` is floored at zero, so `weight` stays in
+  `[0, 1]` and a negative `DP` weighs nothing rather than less than nothing.
+- [ADR 0040](adr/0040-a-validator-enforces-the-unit-the-contract-names.md) —
+  the metrics validator enforces the unit the contract names: integer fields
+  are whole numbers, and `gpu_util` is a fraction in `[0, 1]`, not a
+  percentage.
+- [ADR 0041](adr/0041-a-genotype-is-its-allele-multiset.md) — a biallelic
+  genotype is classified by its allele multiset, so `1/0` and `1|0` get the
+  same `het` class, weight and depth-gate verdict as `0/1`.
+- [ADR 0042](adr/0042-a-threshold-is-a-count-not-a-number-to-truncate.md) — a
+  sample-size threshold is validated as a whole number before the cast, so
+  `min_lines = 4.9` no longer passes a four-line panel.
+- [ADR 0043](adr/0043-a-panel-gives-one-call-per-line-and-target.md) — a panel
+  carries one call per line and target; two different calls are refused
+  instead of resolved by file order.
+- [ADR 0044](adr/0044-a-count-has-one-definition.md) — one
+  `is_whole_number()` predicate backs `min_lines`, `max_markers`,
+  `spacer_len` and `min_evidence`, so `Inf` reaches each gate's own message.
+- [ADR 0045](adr/0045-a-position-is-a-whole-number-before-the-cast.md) — a
+  `pos` is checked before `as.integer()`, so a panel row at 250.9 no longer
+  scores the target at 250.
+- [ADR 0046](adr/0046-a-design-key-names-every-input-the-design-reads.md) — a
+  design key names `alt2` and `strand`, so two rows at one locus are no longer
+  answered by one design.
+- [ADR 0047](adr/0047-a-search-radius-is-a-whole-number-before-the-cast.md) — a
+  `max_mismatch` or `k` is checked before `as.integer()`, so `1.9` no longer
+  scans radius 1 and `Inf` no longer reaches a base R error.
+- [ADR 0048](adr/0048-a-base-pair-threshold-is-a-whole-number-before-the-cast.md) — a
+  `min_dist`, `min_gap` or `flank` is checked before `as.integer()`, so `5.9`
+  no longer lowers a resolvable-gap floor to 5.
+- [ADR 0049](adr/0049-a-worker-count-is-a-whole-number-before-the-cast.md) — a
+  `threads`, `nthreads` or `cores` is one positive whole number before the cast,
+  so `0.5` no longer becomes 0 workers and `Inf` no longer reaches an engine as
+  `NA`.
+- [ADR 0050](adr/0050-a-genomic-interval-is-whole-before-the-read.md) — a
+  `start` or `end` is checked before `as.integer()`, so `2.9` no longer reads
+  from base 2, `NA` no longer reads from base 1 on one backend and fails on the
+  other, and a reversed interval gets the package message.
+- [ADR 0051](adr/0051-a-nucleotide-length-is-whole-before-the-design-grid.md) — a
+  guide spacer or target-site length is one or more positive whole numbers of
+  nucleotides, so `20.9` no longer designs a 20 nt guide or a 20-position
+  weight ladder, and `NA` no longer reaches a base R `if`.
+- [ADR 0052](adr/0052-a-palindrome-count-is-whole-before-the-scan.md) — the arm
+  length, loop length and mismatch budget of `has_palindrome()` are whole
+  before `findPalindromes()`, so `max_mismatch = 1.9` no longer loosens the
+  answer and `NA` no longer raises Biostrings' message.
+- [ADR 0053](adr/0053-a-sample-selector-names-a-row-it-does-not-round.md) —
+  `read_variant_depth(sample = )` refuses a fractional index instead of reading
+  the VCF row below it.
+- [ADR 0054](adr/0054-a-stabilising-mismatch-is-a-whole-distance-inside-the-primer.md) —
+  `design_as_primers()` checks `lengths` and `stab_ats` before the grid, so
+  `2.9` no longer places the mismatch at 3 and labels it -2, `0.5` no longer
+  replaces the 3'-terminal allele base, and a position past the 5' end no
+  longer prepends a base.
+- [ADR 0055](adr/0055-a-common-primer-search-names-whole-lengths-gaps-and-anchor.md) —
+  `design_common_primers()` checks `snp_i`, `lengths` and `gaps` before the
+  grid, so `lengths = 20.9` no longer records `len` 20.9 for a 20 nt primer
+  and `snp_i = 80.9` no longer reports start 100.9.
+- [ADR 0056](adr/0056-the-shared-primer-grid-names-whole-lengths.md) —
+  `primer_candidates()` checks `lengths` before the grid, so
+  `design_hrm_marker(lengths = 20.9)` no longer records `product` 86.9 for a
+  20 nt pair, and every designer that passes its `lengths` through the grid
+  inherits the refusal.
+- [ADR 0057](adr/0057-a-lamp-length-is-checked-before-the-swallowed-grid.md) —
+  `design_lamp_marker()` checks `arm_lengths` and `outer_lengths` at the
+  entry, so a fraction is refused by name instead of being swallowed by
+  `safe_candidates()` and reported as "No LAMP primer set passed".
+- [ADR 0058](adr/0058-a-repeat-scan-names-whole-units-and-copies.md) —
+  `repeat_regex()` checks `units` and `min_copies` before it builds the
+  back-reference, so `find_repeats(min_copies = 2.9)` no longer accepts a
+  2-copy repeat, `0.5` no longer reaches a stringi interval error, and
+  `design_ssr_marker()` refuses a fractional repeat by name.
+- [ADR 0059](adr/0059-an-as-primer-anchor-is-whole-before-the-window.md) —
+  `design_as_primers()` checks `v_start`, `variant_offset` and a `linked`
+  offset before it builds the template, so a fraction is refused by name
+  instead of truncating into a different molecule.
+- [ADR 0060](adr/0060-a-target-window-names-its-whole-locus.md) —
+  `snp_template()` names `pos` before it cuts the window, and
+  `strand_gc_hint()` names `pos` and `flank`, so every single-locus designer
+  refuses a fraction instead of building for a different SNP.
+- [ADR 0061](adr/0061-a-target-pick-names-its-whole-tuning-counts.md) —
+  `pick_target_snp()` names `clean_3p`, `specificity_candidates` and
+  `max_tries` before the ranking scan, so a fraction no longer truncates a
+  guard band or reaches dplyr`s own "`n` must be a round number".
+- [ADR 0062](adr/0062-a-target-screen-names-its-whole-window-and-budget.md) —
+  `screen_snp_targets()` names `lengths`, `clean_3p` and `hotzone` before the
+  placement grid, so a fraction no longer shifts the window into a `start`/`end`
+  error and `hotzone = 7.9` no longer tolerates one variant fewer.
+- [ADR 0063](adr/0063-a-palindrome-scan-names-the-same-counts-as-its-fast-sibling.md) —
+  `find_palindromes()` names `min_armlength`, `max_looplength` and
+  `max_mismatch` with the same bounds as `has_palindrome()`, so the two entry
+  points to one Biostrings scan answer a fraction the same way.
+- [ADR 0064](adr/0064-a-terminal-window-is-whole-before-it-is-cut.md) —
+  `terminal_dg()` names `n` before `substr()`, so `n = 5.9` no longer anneals
+  a 6-mer and returns its dG under a 5-mer label.
+- [ADR 0065](adr/0065-two-pool-limits-are-whole-base-pair-counts.md) —
+  `primer_set_compatibility()` names `min_cross_run` and `max_selfcomp` as
+  whole bp counts, so `min_cross_run = 6.5` no longer lets a 6 bp cross dimer
+  pass a threshold the caller set above 6.
+- [ADR 0066](adr/0066-an-off-target-seed-length-is-whole-before-it-becomes-an-index.md) —
+  `offtarget_profile()` names `seed_len` before `mismatch_weights()`, so `Inf`
+  no longer seeds the whole primer and `-1` no longer grows the weight vector
+  past the oligo.
+- [ADR 0067](adr/0067-a-frame-rate-is-positive-and-a-hold-is-whole.md) — an
+  `fps` is one positive finite number and `hold` one non-negative whole count
+  before the GIF is stitched, so `0` no longer gives `-delay Inf`.
+- [ADR 0068](adr/0068-a-position-column-is-whole-in-its-spelling.md) — a
+  character position is judged by its spelling and `as_variant_row()` checks
+  its selector and its chosen row before the cast, so `2801.5` cannot become
+  2801.
+- [ADR 0069](adr/0069-a-genbank-location-is-read-whole-or-refused.md) — every
+  boundary of a GenBank feature location is a whole positive number before the
+  cast, so `100.5..120` is refused by the location, not shortened to
+  `100..120`.
+- [ADR 0070](adr/0070-a-selector-is-resolved-outside-the-data-mask.md) — the
+  VCF chromosome selector is resolved before `dplyr::filter()`, so a bare name
+  cannot read the data column and turn the filter into a no-op.
+- [ADR 0071](adr/0071-a-region-bound-is-a-coordinate-before-the-cast.md) — a
+  data-frame/list region bound is judged by its spelling before
+  `as.integer()`, so `10.5` is refused instead of read as 10.
+- [ADR 0072](adr/0072-a-feature-chromosome-is-one-name.md) — a feature
+  chromosome selector is one non-empty name compared with the column, so a
+  vector or `NA` cannot recycle into a different row set.
+- [ADR 0073](adr/0073-a-diagnostic-mask-position-is-whole-in-its-spelling.md) —
+  a diagnostic-mask position is judged by its spelling before `as.integer()`,
+  so `10.9` is refused instead of flagging base 10.
+- [ADR 0074](adr/0074-a-gt-allele-index-is-whole-in-its-spelling.md) — a GT
+  allele token must be digits before the cast, so `1.5/1` is an absent call,
+  not a hom-alt genotype.
+- [ADR 0075](adr/0075-a-fixed-input-position-is-whole-before-the-cast.md) — a
+  fixed SNP and a chunk table check `pos` by its spelling before
+  `as.integer()`, so `10.9` and `-5` are refused, not shifted.
+- [ADR 0076](adr/0076-a-panel-variant-table-position-is-whole-in-its-spelling.md) —
+  a panel variant table is checked at its seam, so `20.9` cannot answer for the
+  haplotype variant at 20.
 
 ## Operator decisions
 
@@ -141,3 +350,156 @@ Rscript dev/check-artifacts.R      # stale/orphan gate (exit 1)
 Rscript dev/check-docs.R           # orphans, links, include_graphics, backlinks
 Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a graph)
 ```
+- [ADR 0077](adr/0077-a-locus-row-and-its-range-bridge-are-whole-in-their-spelling.md) —
+  the shared locus row and the exported `GRanges` bridge judge `pos` before the
+  cast, so `10.9` and `-5` are refused, not designed or ranged.
+- [ADR 0078](adr/0078-a-plotted-feature-interval-is-whole-in-its-spelling.md) —
+  the feature table behind a plotted annotation judges `start`/`end` before the
+  cast, so `10.9` and `-5` are refused, not drawn a base off.
+- [ADR 0079](adr/0079-the-cast-gate-judges-an-interval-too.md) — the cast gate
+  judges `start`/`end` like `pos`, so an unguarded interval cast fails the
+  check instead of waiting for an audit.
+- [ADR 0080](adr/0080-the-gate-checks-the-days-run-metrics.md) — the internal
+  gate validates the current day's run metrics, so a row with a prose id fails
+  on the day it lands instead of a later manual report.
+- [ADR 0081](adr/0081-a-threshold-is-whole-in-its-spelling-before-the-cast.md) —
+  a base-pair/copy threshold is judged whole before the cast, and the cast gate
+  sees a direct `min_*`/`max_*` cast too.
+- [ADR 0082](adr/0082-a-guard-covers-the-cast-it-names.md) — a guard covers the
+  cast it names, so one checked column no longer blesses its neighbour's cast;
+  `offtarget_profile()` judges both hit bounds.
+- [ADR 0083](adr/0083-an-external-record-is-judged-before-its-cast.md) — the
+  Ensembl getters judge `start`/`end`/`strand` from the cached record before
+  the cast, so a fractional record is refused instead of truncated.
+- [ADR 0084](adr/0084-annotation-is-asked-about-the-rows-the-caller-named.md) —
+  `annotate_variants()` judges `pos` before `IRanges()` can truncate it and
+  applies the documented `gene` bounds, not only the chromosome.
+- [ADR 0085](adr/0085-the-geometry-helpers-judge-their-numbers.md) —
+  `primer_interval()`, `as_3p_interval()` and `as_anchor()` judge the numbers
+  they are built from, so a fractional length no longer yields a wider primer.
+- [ADR 0086](adr/0086-a-frequency-is-a-proportion-before-it-weighs-anything.md) —
+  a `pop_freq`, a MAF override and a haplotype share are judged as proportions
+  before they weight anything, and an unknown weight counts one variant.
+- [ADR 0087](adr/0087-a-frequency-ranks-nothing-until-it-is-a-proportion.md) —
+  `pop_freq` is judged as a proportion before it ranks: a percent table no
+  longer chooses the less common locus in the MAF tie-break.
+- [ADR 0088](adr/0088-a-window-is-judged-before-it-filters.md) —
+  a Tm or GC window is judged at the public entry: an `NA`, reversed or percent
+  window names its argument instead of reporting "no primer set passed".
+- [ADR 0089](adr/0089-a-ranking-target-is-one-number-before-it-ranks.md) —
+  a preferred Tm (`target_tm`, `as_tm_target`, `com_tm_target`) is one finite
+  number before it ranks: `NA` no longer leaves the grid order posing as a
+  ranking, and a pair is no longer recycled across the column.
+- [ADR 0090](adr/0090-a-strand-is-one-of-two-names-before-it-places-a-primer.md) —
+  a strand selector is `"+"` or `"-"` before it places a primer, so an unknown
+  spelling can no longer design the minus-strand molecule under the caller's
+  label.
+- [ADR 0091](adr/0091-an-amplicon-window-is-a-window-before-it-filters.md) —
+  the amplicon window (`min_product`/`max_product`, `min_amplicon`/`max_amplicon`)
+  is one increasing pair before it filters: `NA` no longer dies inside `.PDict()`,
+  a reversed pair no longer survives as its degenerate centre, and a pair is no
+  longer recycled across the candidate column.
+- [ADR 0092](adr/0092-a-band-gap-threshold-is-a-count-of-base-pairs-before-it-filters.md) —
+  the CAPS/dCAPS `min_gap` is one non-negative whole number before it filters:
+  `NA` no longer blanks every `resolvable` verdict, the string `"50"` no longer
+  compares lexicographically and a vector is no longer recycled across enzymes.
+- [ADR 0093](adr/0093-a-fold-window-is-judged-before-the-amplicon-is-folded.md) —
+  the fold window (`min_single_stranded`, `max_length`) is judged before the
+  amplicon is folded: an out-of-range fraction no longer turns every status into
+  `warn`/`pass`, and `max_length` no longer reaches `sprintf()` as a string or a
+  fraction.
+- [ADR 0094](adr/0094-a-recipe-amount-is-judged-before-the-arithmetic.md) — every
+  `kasp_mix_recipe()` amount is a positive number (a fraction of overfill, a
+  whole well count) before the arithmetic: a negative or missing total no longer
+  prints as a pipetting plan, and a fractional well count no longer becomes a
+  different number of wells.
+- [ADR 0095](adr/0095-both-dg-adapters-judge-salt-and-temperature.md) — both
+  dG adapters judge `na` and `temp` as one finite number before the model: the
+  pure-R adapter no longer keeps a pair's first value, turns `NA` into an `NA`
+  dG or `"37"` into a base R arithmetic error, and the engine option no longer
+  changes what is accepted.
+- [ADR 0096](adr/0096-an-impossible-read-count-carries-no-confidence.md) — a
+  pair of read counts that cannot be true (`alt_depth > depth`, a negative ALT
+  count, an infinite depth) yields `NA` fraction and weight and no confident
+  call, instead of a confident homozygote from impossible input.
+- [ADR 0097](adr/0097-a-recombination-rate-is-one-number-before-it-ranks.md)
+  — `marker_pareto()` judges `recombination` as one finite non-negative number
+  before Haldane's conversion; a pair used to be multiplied row-wise into two
+  different rates, and `NA`/`Inf` only failed later under the derived
+  `linkage_risk` name.
+- [ADR 0098](adr/0098-a-temperature-is-above-absolute-zero.md) — both dG
+  engines and the `reaction_conditions()` constructor refuse a Celsius
+  temperature at or below absolute zero by name; a negative temperature
+  flipped the sign of `dH - T*dS` and read as a very stable duplex.
+- [ADR 0099](adr/0099-a-salt-concentration-is-not-negative.md) — a negative
+  `na` is refused by name in both dG engines (UNAFold printed `-2147480`
+  kcal/mol), and `na = 0` returns `NA` everywhere instead of `+1.96` from one
+  engine.
+- [ADR 0100](adr/0100-an-annealing-temperature-is-one-number.md) —
+  `pcr_efficiency()` refuses a vector, a string, `NA` or a below-zero-Celsius
+  `temp` by name; a pair used to be recycled into two efficiencies and `-300`
+  returned a plausible `0`.
+- [ADR 0101](adr/0101-a-cap-is-a-count-or-inf.md) —
+  `assemble_kasp_assay()` judges `clean_3p`, `max_footprint_variants`,
+  `min_disc` and `specificity_candidates` at entry; `NA` used to disable the
+  hard footprint cap silently and a vector reached base R's `if`.
+- [ADR 0102](adr/0102-a-limit-is-a-two-number-window.md) — `asq_limits()`
+  judges `amplicon`, `as_tm` and `com_tm` as two-number increasing windows;
+  a one-number slot left an `NA` bound and every candidate silently failed.
+- [ADR 0103](adr/0103-a-haplotype-window-is-one-whole-width.md) —
+  `haplotype_groups()` judges `window` as one positive whole number before the
+  template signature; `NA` made every group share `NA:NA:NA` and `0` left an
+  empty signature, so distinct templates read as one group.
+- [ADR 0104](adr/0104-an-fm-mismatch-budget-is-judged-before-the-mapper.md) —
+  `specificity_fm()` judges `max_mismatches` before `check_installed()` and
+  the mapper; a pair was recycled per primer inside C and `NA` named no
+  argument.
+- [ADR 0105](adr/0105-an-artefact-names-the-scenario-its-caller-states.md) —
+  `marker_locus_crate(scenario = )` was never read and the panel re-stamped a
+  fixed `"J3"`; the label now reaches the artefact, and `check_scenario()` is
+  the single allow-list.
+- [ADR 0106](adr/0106-an-argument-never-read-is-not-an-api.md) —
+  `in_silico_pcr(pam = )` promised a PAM/PFS check and never read it; the
+  argument is removed, and `specificity_verdict()` stays the only PAM entry.
+- [ADR 0107](adr/0107-the-unread-formal-rule-is-a-checked-ledger.md) —
+  the rule that closed `pam`, `tolerance` and two internal formals by hand is
+  now `dev/check-formals.R` step `2b3b`: an unread formal fails unless the
+  interface is justified in `dev/formals.yml`.
+- [ADR 0108](adr/0108-a-drawn-nonce-leaves-the-callers-stream-alone.md) —
+  the salt of `marker_export_outcomes()` advanced the caller's `.Random.seed`;
+  a draw now preserves the stream, and `dev/check-rng.R` (step `2b3c`) holds
+  every RNG use to the rule through `dev/rng.yml`.
+- [ADR 0109](adr/0109-the-rng-roster-names-every-primitive.md) — the gate from
+  0108 named eight primitives, so a bare `rgamma()` passed, and a bare
+  `set.seed()` reset the stream the gate protects. The roster is now every
+  primitive in `?Random` plus the seed setters, probed one by one on every run.
+
+- [ADR 0110](adr/0110-a-dossier-position-is-whole-before-it-is-compared.md) —
+  `locus_dossier_locus()` cast `bp` with `as.integer()` before judging it, so a
+  fractional dossier position designed at the base below it and the record's
+  self-disagreement check compared two truncations. Both recorded positions are
+  now judged in their recorded form before the cast.
+
+- [ADR 0111](adr/0111-the-cast-gate-names-bp.md) — the cast gate knew six
+  spellings of a position and not `bp`, the field the ZV151 dossier uses; the
+  roster now names it, with a self-test fixture so the row is exercised.
+
+- [ADR 0112](adr/0112-a-dossier-chromosome-is-compared-with-its-association.md) —
+  the dossier repeats the locus in `locus` and `associations[[1]]`; only `bp`
+  was compared, so two chromosomes reached the genome lookup. Both names are
+  now compared after a `Chr`-prefix normalisation.
+
+- [ADR 0113](adr/0113-a-variant-row-chromosome-is-one-name.md) — the
+  chromosome selector of `as_variant_row()` was compared with base recycling:
+  a pair of names kept one arbitrary row. The rule ADR 0072 set for
+  `marker_features()` now applies to the variant-row selector too.
+
+- [ADR 0114](adr/0114-a-chunk-window-is-a-position-before-it-slices.md) — the
+  `from`/`to` window of `marker_chunk()` reached `substr()` and `:` unwatched:
+  `from = 350.5` gave a 201-base reference, a 200-column alignment and
+  fractional variant positions. Both bounds are now whole before the slice.
+
+- [ADR 0115](adr/0115-a-feature-interval-is-ordered-before-the-table-keeps-it.md) —
+  `marker_features()` judged both bounds whole and positive but kept a row with
+  `start > end`, so a GFF gene `2900..2801` came back with width `-99`. The
+  inverted row is now refused by number, like the VCF and region readers.

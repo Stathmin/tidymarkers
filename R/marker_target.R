@@ -48,7 +48,10 @@ ensembl_gene <- function(gene_id, species = "arabidopsis_thaliana",
                          cache = marker_cache_dir()) {
   fs::dir_create(cache)
   path <- fs::path(cache, glue::glue("{species}_{gene_id}.json"))
-  if (!fs::file_exists(path)) {
+  if (!cache_present(path)) {
+    # the name is declared before the request: a link is not a cache hit, and
+    # the download must not land on its target (ADR 0033)
+    declared_path(path)
     resp <- httr2::request("https://rest.ensembl.org") |>
       httr2::req_url_path_append("lookup", "id", gene_id) |>
       httr2::req_url_query(expand = 1) |>
@@ -61,6 +64,21 @@ ensembl_gene <- function(gene_id, species = "arabidopsis_thaliana",
     arg = "record",
     i = gettext("The Ensembl REST schema may have changed.")
   )
+  # The record is a trust boundary, not a schema guarantee: `as.integer()` of
+  # `268901.5` is `268901`, so a changed schema or a proxied response would
+  # move the gene's window without a message (ADR 0045, 0083).
+  if (bad_position(j$start) || bad_position(j$end)) {
+    abort_msg(gettextf(
+      "Ensembl record %s has a start/end that is not a positive whole number (%s, %s).",
+      j$id, encodeString(as.character(j$start)), encodeString(as.character(j$end))
+    ))
+  }
+  if (!is_whole_number(j$strand, min = -1L, max = 1L)) {
+    abort_msg(gettextf(
+      "Ensembl record %s has a strand that is not -1, 0 or 1 (%s).",
+      j$id, format(j$strand)
+    ))
+  }
   tibble::tibble(
     gene_id = j$id, symbol = j$display_name %||% j$id,
     chrom = ath_chrom(j$seq_region_name),
@@ -93,7 +111,9 @@ ensembl_variants <- function(chrom, start, end,
   fs::dir_create(cache)
   region <- glue::glue("{sub('^Chr', '', chrom)}:{start}-{end}")
   path <- fs::path(cache, glue::glue("{species}_var_{region}.json"))
-  if (!fs::file_exists(path)) {
+  if (!cache_present(path)) {
+    # same rule as the gene cache: declare before the request (ADR 0033)
+    declared_path(path)
     resp <- httr2::request("https://rest.ensembl.org") |>
       httr2::req_url_path_append("overlap", "region", species, region) |>
       httr2::req_url_query(feature = "variation") |>
@@ -107,10 +127,20 @@ ensembl_variants <- function(chrom, start, end,
     i = gettext("The Ensembl REST schema may have changed.")
   )
   if (!"consequence_type" %in% names(df)) df$consequence_type <- NA_character_
+  # same trust boundary as `ensembl_gene()`: `"268901.9"` and `268901.9` both
+  # cast to `268901` and would place the variant at another locus (ADR 0083)
+  bad <- bad_position(df$start)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    abort_msg(gettextf(
+      "Ensembl variant %s has a start that is not a positive whole number (%s).",
+      df$id[[i]], encodeString(as.character(df$start[[i]]))
+    ))
+  }
   df |>
     dplyr::transmute(
       id = .data$id, chrom = ath_chrom(.data$seq_region_name),
-      pos = as.integer(.data$start), ref_genome = .data$alleles,
+      pos = as.integer(df$start), ref_genome = .data$alleles,
       consequence = .data$consequence_type
     )
 }
@@ -122,7 +152,7 @@ ensembl_variants <- function(chrom, start, end,
 #' otherwise bloat anything we serialise (e.g. the saved assay).
 #' @param genome DNAStringSet.
 #' @param chrom chromosome name.
-#' @param pos variant position.
+#' @param pos variant position, as one positive whole number.
 #' @param flank window half-width (bp).
 #' @return a list with `seq` (the window as a standalone `DNAString`) and
 #'   `snp_i` (the variant's coordinate within it).
@@ -132,11 +162,16 @@ ensembl_variants <- function(chrom, start, end,
 #' @family input
 #' @export
 snp_template <- function(genome, chrom, pos, flank = 150L) {
+  flank <- check_base_pairs(flank, "flank")
+  # `as.integer(pos)` truncated a fractional locus, so the window (and every
+  # designer using it) was built for a different SNP than the table named
+  # (ADR 0060).  Name the coordinate before the window is cut.
+  pos <- check_coord(pos, "pos")
   # a target nearer an end than `flank` gets the window it has: asking for
   # coordinates past the sequence raises, and a clipped window is still a window
   len <- genome_length(genome, chrom)
-  lo <- max(1L, as.integer(pos) - as.integer(flank))
-  hi <- min(len, as.integer(pos) + as.integer(flank))
+  lo <- max(1L, as.integer(pos) - flank)
+  hi <- min(len, as.integer(pos) + flank)
   seq <- get_region(genome, chrom, lo, hi)
   seq <- Biostrings::DNAString(as.character(seq))
   list(seq = seq, snp_i = as.integer(pos) - lo + 1L)
@@ -148,8 +183,8 @@ snp_template <- function(genome, chrom, pos, flank = 150L) {
 #' +/-`flank` bases sit closest to 45%.  Returned here as a diagnostic.
 #' @param genome DNAStringSet.
 #' @param chrom chromosome name.
-#' @param pos variant position.
-#' @param flank bases to look at on each side.
+#' @param pos variant position, as one positive whole number.
+#' @param flank bases to look at on each side, as a positive whole number.
 #' @return a tibble with `side` (`upstream`/`downstream`), `gc` and
 #'   `distance_to_45`.
 #' @examples
@@ -158,6 +193,10 @@ snp_template <- function(genome, chrom, pos, flank = 150L) {
 #' @family design
 #' @export
 strand_gc_hint <- function(genome, chrom, pos, flank = 25L) {
+  # a fractional coordinate reached `get_region()` and was reported as `start`
+  # or `end`, not as the argument the caller named (ADR 0060)
+  pos <- check_coord(pos, "pos")
+  flank <- check_base_pairs(flank, "flank")
   up <- as.character(get_region(genome, chrom, max(1L, pos - flank), pos - 1L))
   dn <- as.character(get_region(genome, chrom, pos + 1L, pos + flank))
   tibble::tibble(side = c("upstream", "downstream"), gc = c(gc_frac(up), gc_frac(dn))) |>
@@ -240,12 +279,14 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #' @param gene one-row gene record.
 #' @param variant_id force a specific variant by id.
 #' @param clean_3p number of flanking bases of the AS primer that should be free
-#'   of *other* variants.  Because the AS primer may be placed on either strand,
+#'   of *other* variants, as one positive whole number of nucleotides.  Because
+#'   the AS primer may be placed on either strand,
 #'   the "clean" count is the best (smallest) of the two orientations: the chosen
 #'   variant just has to be clean in *at least one* direction.
 #' @param specificity_candidates how many top-ranked loci to check for 3'-seed
 #'   specificity.  The seed scan is genome-wide, so only this many of the best
-#'   candidates (by the other criteria) are checked; set `0` to skip it.  Loci
+#'   candidates (by the other criteria) are checked, as one non-negative whole
+#'   number; set `0` to skip it.  Loci
 #'   outside the shortlist keep `seed_hits = NA`, which sorts last (an unscreened
 #'   row can never outrank a screened one) but means *not screened*, not *not
 #'   specific*.
@@ -256,7 +297,8 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #'   (`marker_design_at()`) and the first *designable* one is returned - "doomed"
 #'   depends on the marker type, so a KASP-doomed locus may still make a CAPS or
 #'   ARMS marker.  `NULL` keeps the plain best-by-criteria pick.
-#' @param max_tries how many ranked candidates to try when `scheme` is given.
+#' @param max_tries how many ranked candidates to try when `scheme` is given,
+#'   as one positive whole number.
 #' @return a one-row tibble for the chosen variant (`id`, `chrom`, `pos`,
 #'   `consequence`, `ref`, `alt`, `ref_len`, `transition`, `n_3p`, `seed_hits`);
 #'   with `scheme`, the designed marker is attached as the `"marker"` attribute.
@@ -301,6 +343,15 @@ pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p 
     )
   }
   if (!is.null(variant_id)) variants <- dplyr::filter(variants, .data$id == variant_id)
+  # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`; a fractional
+  # `specificity_candidates` reached dplyr's own "`n` must be a round number"
+  # (ADR 0061).  Name the tuning counts before the scan.
+  clean_3p <- check_nucleotide_length(clean_3p, "clean_3p")
+  specificity_candidates <- check_scan_radius(
+    specificity_candidates, "specificity_candidates",
+    min = 0L
+  )
+  max_tries <- check_scan_radius(max_tries, "max_tries", min = 1L)
 
   # REF length comes from the VCF (its first allele); the reference bases are
   # then read from the genome, which is the truth we design against.
@@ -335,8 +386,18 @@ pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p 
   # is NULL when the column is absent.)
   impact <- v[["impact"]]
   # optional population frequency: prefer the more informative (higher-MAF) locus
-  # as a tie-break; absent, `maf` is all `NA` and changes nothing
+  # as a tie-break; absent, `maf` is all `NA` and changes nothing.  `pmin(pf,
+  # 1 - pf)` is a MAF only for a proportion: a percent table inverted the
+  # tie-break (5 beat 50) and no later seam reads this column (ADR 0087).  An
+  # absent value stays absent; only a present one outside the domain refuses.
   pf <- v[["pop_freq"]]
+  pf_bad <- if (is.null(pf)) NULL else bad_proportion(pf)
+  if (any(pf_bad)) {
+    abort_msg(paste0(
+      "`pop_freq` must be one frequency in [0, 1] per variant; row ",
+      which(pf_bad)[[1L]], " is ", format(pf[pf_bad][[1L]]), "."
+    ))
+  }
 
   ranked <- v |>
     dplyr::mutate(

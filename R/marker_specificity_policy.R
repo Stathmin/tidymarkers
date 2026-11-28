@@ -189,8 +189,9 @@ tail_terminal <- function(n_nt) {
 #'
 #' @param scheme a scheme name (`"pcr"`, `"rpa"`, `"crispr"`, `"paralog"`) or a
 #'   chemistry alias (`"kasp"`, `"lamp"`, `"cas12a"`, `"homeolog"`, ...).
-#' @param length optional target-site length; when given, the returned object
-#'   carries a named `weight` vector with the per-position ladder (5'->3').
+#' @param length optional target-site length in nt; when given, the returned
+#'   object carries a named `weight` vector with the per-position ladder
+#'   (5'->3').  Must be one positive whole number.
 #' @param spacer_len spacer (guide) length in nt for `"crispr"`; one of the
 #'   published series (`16`, `20`, `23`, `28`) sets the mismatch budget and, for
 #'   `20`, an intolerant middle window.  An unlisted length keeps the scheme's
@@ -219,10 +220,7 @@ specificity_policy <- function(scheme = "pcr", length = NULL, spacer_len = NULL)
     abort_msg("`scheme` must be a single scheme name.")
   }
   if (!is.null(spacer_len)) {
-    n <- if (is.numeric(spacer_len)) spacer_len else NA_real_
-    whole <- length(n) == 1L && is.finite(n) && n >= 1 &&
-      n <= .Machine$integer.max && n == round(n)
-    if (!whole) {
+    if (!is_whole_number(spacer_len)) {
       abort_msg(
         "`spacer_len` must be a single positive whole number of nucleotides."
       )
@@ -271,7 +269,9 @@ specificity_policy <- function(scheme = "pcr", length = NULL, spacer_len = NULL)
     requires_pam = pol$requires_pam, calibrated = FALSE
   )
   if (!is.null(length)) {
-    pol$weight <- mismatch_weights(as.integer(length), pol$mode, pol$seed_len)
+    pol$weight <- mismatch_weights(
+      check_nucleotide_length(length, "length"), pol$mode, pol$seed_len
+    )
   }
   structure(pol, class = c("specificity_policy", "list"))
 }
@@ -518,7 +518,7 @@ specificity_verdict <- function(hits, scheme = "pcr", genome = NULL, pam = NULL,
   }
   central_bad <- central_violated(products, pol)
   products$tolerated <- pcr_products_tolerated(products, pol) & !central_bad
-  products$violations <- mapply(pcr_violations,
+  products$violations <- Map(pcr_violations,
     n_mismatch = products$n_mismatch, seed_mismatch = products$seed_mismatch,
     three_prime_mismatch = products$three_prime_mismatch,
     three_prime_terminal = products$three_prime_terminal,

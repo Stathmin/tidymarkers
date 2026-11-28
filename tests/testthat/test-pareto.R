@@ -106,3 +106,32 @@ test_that("malformed candidates are rejected, not guessed", {
     "quality"
   )
 })
+
+test_that("the recombination rate is one number before the front is ranked", {
+  fake <- structure(
+    list(
+      report = tibble::tibble(
+        label = c("near", "far"), chrom = "Chr1", pos = c(1000L, 101000L),
+        cost = c(1, 1)
+      ),
+      plan = list(region = NULL)
+    ),
+    class = "marker_solved"
+  )
+  # a pair used to multiply row-wise (10x the rate on one candidate), and
+  # `NA`/`Inf` only failed later under the derived `linkage_risk` name
+  for (bad in list(NA_real_, Inf, -1e-8, c(1e-8, 1e-7), "1e-8", TRUE)) {
+    expect_error(
+      marker_pareto(fake, quality = c(0.8, 0.8), anchor = 1000L, recombination = bad),
+      "recombination",
+      info = paste(deparse(bad), collapse = " ")
+    )
+  }
+  # zero is a legal no-recombination model, and the default keeps its risk
+  expect_equal(
+    marker_pareto(fake, quality = c(0.8, 0.8), anchor = 1000L, recombination = 0)$linkage_risk,
+    c(0, 0)
+  )
+  far <- marker_pareto(fake, quality = c(0.8, 0.8), anchor = 1000L)$linkage_risk[2]
+  expect_equal(far, (1 - exp(-2 * 1e5 * 1e-8)) / 2)
+})

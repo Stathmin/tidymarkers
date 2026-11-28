@@ -104,3 +104,17 @@ test_that("the junction wobble asks about equal-length primers only", {
   # no wobble for a same-base terminal pair
   expect_false(wobble_mismatch(plus_3p_base("ACGTACGTG", "+"), plus_3p_base("ACGTACGTG", "+")))
 })
+
+test_that("design_as_primers_indel judges an optional window before it filters", {
+  # the same optional contract as design_as_primers(): NULL means no window,
+  # anything else is judged by name (ADR 0088, ZV118)
+  W <- Biostrings::DNAString(bseq(160, 19))
+  expect_error(
+    design_as_primers_indel(W, 80L, "A", "ATTG", gc_range = c(40, 60)),
+    "`gc_range`.*fractions in \\[0, 1\\]"
+  )
+  expect_error(
+    design_as_primers_indel(W, 80L, "A", "ATTG", tm_range = c(65, 55)),
+    "`tm_range`.*increasing"
+  )
+})

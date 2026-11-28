@@ -15,6 +15,58 @@ test_that("specificity_seed returns zero hits for an absent seed", {
   expect_equal(specificity_seed(primers, genome, k = 9L, max_mismatch = 0L)$hits, 0L)
 })
 
+test_that("a worker count is a positive whole number before the cast", {
+  primer <- "TTTTTTAAACCCGGG"
+  bad <- list(0.5, 0L, -1L, Inf, "4", c(4L, 8L))
+  for (x in bad) {
+    expect_error(
+      specificity_bowtie(c(P = primer), "idx", nthreads = x),
+      "positive whole number of workers"
+    )
+    expect_error(
+      specificity_fm(c(P = primer), "idx", nthreads = x),
+      "positive whole number of workers"
+    )
+  }
+})
+
+test_that("a search radius is a whole number before the cast", {
+  genome <- Biostrings::DNAStringSet(c(chr1 = "AAACCCGGGTTTAAACCCGGGTTT"))
+  primer <- "TTTTTTAAACCCGGG"
+  bad <- list(1.9, -1L, Inf, "1", c(0L, 1L))
+  for (x in bad) {
+    expect_error(
+      in_silico_pcr(primer, primer, genome, max_mismatch = x),
+      "non-negative whole number"
+    )
+    expect_error(
+      in_silico_pcr_pool(list(P = list(F = primer, R = primer)), genome, max_mismatch = x),
+      "non-negative whole number"
+    )
+    expect_error(
+      exact_hit_table(c(P = primer), genome, max_mismatch = x),
+      "non-negative whole number"
+    )
+    expect_error(
+      specificity_seed(c(P = primer), genome, k = 9L, max_mismatch = x),
+      "non-negative whole number"
+    )
+    expect_error(
+      specificity_of(c(P = primer), genome, k = 9L, max_mismatch = x),
+      "non-negative whole number"
+    )
+  }
+  for (x in list(2.5, 0L, -1L, Inf)) {
+    expect_error(
+      specificity_seed(c(P = primer), genome, k = x),
+      "positive whole number"
+    )
+  }
+  # the controls still run
+  expect_s3_class(specificity_seed(c(P = primer), genome, k = 9L, max_mismatch = 0L), "tbl_df")
+  expect_s3_class(exact_hit_table(c(P = primer), genome, max_mismatch = 1L), "tbl_df")
+})
+
 test_that("the mismatch scan is invariant to the parallel backend", {
   skip_if_not_installed("BiocParallel")
   genome <- Biostrings::DNAStringSet(c(
@@ -790,4 +842,40 @@ test_that("the CRISPR mismatch evidence ships with the package", {
   expect_true(all(csv$family == "crispr"))
   # the 20-nt middle window's provenance: the fixed match for "+7 to +9"
   expect_true(any(grepl("+7 to +9", csv$mismatch_position, fixed = TRUE)))
+})
+
+test_that("specificity_policy refuses a target length it would have truncated", {
+  # 20.9 used to become a 20-position weight ladder for an oligo nobody named
+  for (bad in list(20.9, 0L, -1L, NA, Inf, c(20L, 21L), "x")) {
+    expect_error(
+      specificity_policy(length = bad),
+      "positive whole number of nucleotides"
+    )
+  }
+  expect_length(specificity_policy(length = 20L)$weight, 20L)
+  expect_length(specificity_policy(length = "20")$weight, 20L)
+})
+
+test_that("a verdict over exactly one product keeps its violations as a list", {
+  # `mapply()` simplifies a one-row answer to a matrix, which a tibble refuses;
+  # the fix is `Map()`, and the wrapper below is the smallest table that shows it
+  one <- empty_pcr_products()[0, , drop = FALSE]
+  one[1L, ] <- list(
+    chrom = "chr1", start = 10L, end = 60L, width = 51L, n_mismatch = 0L,
+    mismatch_positions = list(integer()), f_mismatch_positions = list(integer()),
+    r_mismatch_positions = list(integer()), three_prime_mismatch = 0L,
+    seed_mismatch = 0L, three_prime_terminal = FALSE, penalty = 0,
+    f_penalty = 0, r_penalty = 0
+  )
+  v <- specificity_verdict(one, "kasp")
+  expect_equal(nrow(v$products), 1L)
+  expect_type(v$products$violations[[1L]], "character")
+})
+
+test_that("in_silico_pcr does not accept a PAM it never reads (ZV140)", {
+  expect_false("pam" %in% names(formals(in_silico_pcr)))
+  expect_error(
+    in_silico_pcr("ACGTACGTACGTACGTACGT", "ACGTACGTACGTACGTACGT", "x", pam = "TTTA"),
+    "unused argument"
+  )
 })

@@ -15,8 +15,8 @@ the file records the measurement or event that re-tested it).
 | [0002](0002-targets-stays-dev-only.md)                                 | `targets` stays a dev-only freshness holder, not a package dependency       | accepted (amended) |
 | [0003](0003-duckdb-deferred.md)                                        | DuckDB/`duckplyr` is deferred until an aggregation is measured              | accepted (amended) |
 | [0004](0004-mcp-ci-and-cross-project-tooling.md)                       | The MCP server stays one R file; no Python client, no published JSON Schema | accepted (amended) |
-| [0005](0005-index-backed-genome-access.md)                             | Genome access is an index-backed strategy with declared capabilities       | proposed |
-| [0006](0006-panel-pipeline.md)                                         | The panel pipeline is an orchestrator with falsifiable seams                | proposed |
+| [0005](0005-index-backed-genome-access.md)                             | Genome access is an index-backed strategy with declared capabilities       | accepted |
+| [0006](0006-panel-pipeline.md)                                         | The panel pipeline is an orchestrator with falsifiable seams                | accepted |
 | [0007](0007-module-seams-and-mcp-contract.md)                          | Module seams (contracts, registries, splits) and the MCP runtime contract   | proposed |
 | [0008](0008-user-scenarios-as-contract.md)                             | User scenarios J1–J7 are the executable contract                            | accepted |
 | [0009](0009-panel-orchestrator-contract.md)                            | The panel orchestrator: GWAS, LD, haplotypes, chemistry, artefact           | accepted |
@@ -29,6 +29,64 @@ the file records the measurement or event that re-tested it).
 | [0016](0016-one-vcf-admission-rule.md)                                 | One VCF admission rule, shared by both readers                               | accepted |
 | [0017](0017-a-raw-identifier-is-admitted-before-normalisation.md)       | A raw identifier is admitted before a normaliser may rename it               | accepted |
 | [0018](0018-one-allele-and-position-rule-for-three-vcf-readers.md)      | One allele and `POS` rule for all three VCF readers                          | accepted |
+| [0019](0019-an-absent-allele-is-not-a-base.md)                         | An absent allele is absent before it is normalised                           | accepted |
+| [0020](0020-a-gt-that-names-a-missing-allele-is-not-a-call.md)          | A GT that names a missing allele is not a call                               | accepted |
+| [0021](0021-one-path-and-one-header-rule-for-three-vcf-readers.md)      | One path and one header rule for three VCF readers                           | accepted |
+| [0022](0022-a-fasta-base-outside-the-alphabet-is-refused-by-every-reader.md) | A FASTA base outside the alphabet is refused by every reader                 | accepted |
+| [0023](0023-a-refusal-that-a-retry-cannot-fix-carries-a-class.md)       | A refusal that a retry cannot fix carries a class                            | accepted |
+| [0024](0024-a-replay-compares-only-the-records-own-verdicts.md)        | A replay compares only the record's own verdicts                            | accepted |
+| [0025](0025-a-record-member-is-resolved-not-only-named.md)             | A record's member is resolved, not only named                               | accepted |
+| [0026](0026-an-artefacts-id-is-the-hash-of-what-it-stores.md)          | An artefact's id is the hash of what it stores                              | accepted |
+| [0027](0027-a-record-directory-holds-one-design.md)                    | A record directory holds one design                                          | accepted |
+| [0028](0028-a-vcf-writer-emits-only-records-its-readers-admit.md)      | A VCF writer emits only records its readers admit                            | accepted |
+| [0029](0029-an-output-writer-creates-its-files-not-writes-through-a-link.md) | An output writer creates its files, not writes through a link          | accepted |
+| [0030](0030-a-derived-path-component-is-a-declared-name.md)             | A derived path component is a declared name                                 | accepted |
+| [0031](0031-a-named-root-is-normalised-before-a-sibling-is-derived.md)  | A named root is normalised before a sibling is derived from it              | accepted |
+| [0032](0032-the-corpus-exclusion-check-reads-the-resolved-directory.md) | The corpus-exclusion check reads the resolved directory                     | accepted |
+| [0033](0033-a-cache-and-a-rendered-file-are-declared-names.md) | A cache entry and a rendered file are declared names too | accepted (amended) |
+| [0034](0034-an-index-build-declares-every-file-it-writes.md) | A genome index declares every file its build writes | accepted |
+| [0035](0035-a-guard-refuses-a-name-a-hit-test-only-reports-one.md) | A guard refuses a name; a hit test only reports one | accepted (amended) |
+| [0036](0036-a-nested-closure-is-a-writer-of-its-own.md) | A nested closure is a writer of its own | accepted |
+| [0037](0037-the-write-vocabulary-names-every-primitive.md) | The write vocabulary names every primitive that creates a file | accepted |
+| [0038](0038-a-depth-the-writer-refuses-is-not-a-depth-the-reader-reports.md) | A depth the writer refuses is not a depth the reader reports | accepted |
+| [0039](0039-a-negative-depth-carries-no-confidence.md) | A negative depth carries no confidence, not negative confidence | accepted |
+| [0040](0040-a-validator-enforces-the-unit-the-contract-names.md) | A validator enforces the unit the contract names | accepted |
+| [0041](0041-a-genotype-is-its-allele-multiset.md) | A genotype is its allele multiset, not its spelling | accepted |
+| [0042](0042-a-threshold-is-a-count-not-a-number-to-truncate.md) | A threshold is a count, not a number to truncate | accepted |
+| [0043](0043-a-panel-gives-one-call-per-line-and-target.md) | A panel gives one call per line and target | accepted |
+| [0044](0044-a-count-has-one-definition.md) | A count has one definition | accepted |
+| [0045](0045-a-position-is-a-whole-number-before-the-cast.md) | A position is a whole number before the cast | accepted |
+| [0046](0046-a-design-key-names-every-input-the-design-reads.md) | A design key names every input the design reads | accepted |
+| [0047](0047-a-search-radius-is-a-whole-number-before-the-cast.md) | A search radius is a whole number before the cast | accepted |
+| [0048](0048-a-base-pair-threshold-is-a-whole-number-before-the-cast.md) | A base-pair threshold is a whole number before the cast | accepted |
+| [0049](0049-a-worker-count-is-a-whole-number-before-the-cast.md) | A worker count is a positive whole number before the cast | accepted |
+| [0050](0050-a-genomic-interval-is-whole-before-the-read.md) | A genomic interval is whole before the read | accepted |
+| [0051](0051-a-nucleotide-length-is-whole-before-the-design-grid.md) | A nucleotide length is whole before the design grid | accepted |
+| [0052](0052-a-palindrome-count-is-whole-before-the-scan.md) | A palindrome's counts are whole before `findPalindromes()` | accepted |
+| [0053](0053-a-sample-selector-names-a-row-it-does-not-round.md) | A sample selector names a row, it does not round | accepted |
+| [0054](0054-a-stabilising-mismatch-is-a-whole-distance-inside-the-primer.md) | A stabilising mismatch is a whole distance inside the primer | accepted |
+| [0055](0055-a-common-primer-search-names-whole-lengths-gaps-and-anchor.md) | A common-primer search names whole lengths, gaps and anchor | accepted |
+| [0056](0056-the-shared-primer-grid-names-whole-lengths.md) | The shared primer grid names whole lengths | accepted |
+| [0057](0057-a-lamp-length-is-checked-before-the-swallowed-grid.md) | A LAMP length is checked before the swallowed grid | accepted |
+| [0058](0058-a-repeat-scan-names-whole-units-and-copies.md) | A repeat scan names whole units and copies | accepted |
+| [0059](0059-an-as-primer-anchor-is-whole-before-the-window.md) | An AS-primer anchor and linked offset are whole before the window | accepted |
+| [0060](0060-a-target-window-names-its-whole-locus.md) | A target window names its whole locus before the cut | accepted |
+| [0061](0061-a-target-pick-names-its-whole-tuning-counts.md) | A target pick names its whole tuning counts before the scan | accepted |
+| [0062](0062-a-target-screen-names-its-whole-window-and-budget.md) | A target screen names its whole window and budget before the grid | accepted |
+| [0063](0063-a-palindrome-scan-names-the-same-counts-as-its-fast-sibling.md) | A palindrome scan names the same counts as its fast sibling | accepted |
+| [0064](0064-a-terminal-window-is-whole-before-it-is-cut.md) | A terminal window is whole before it is cut | accepted |
+| [0065](0065-two-pool-limits-are-whole-base-pair-counts.md) | Two pool limits are whole base-pair counts before the verdict | accepted |
+| [0066](0066-an-off-target-seed-length-is-whole-before-it-becomes-an-index.md) | An off-target seed length is whole before it becomes an index | accepted |
+| [0067](0067-a-frame-rate-is-positive-and-a-hold-is-whole.md) | A frame rate is positive and finite, a hold is a whole count | accepted |
+| [0068](0068-a-position-column-is-whole-in-its-spelling.md) | A position column is whole in its own spelling, and a selector keeps it whole | accepted |
+| [0069](0069-a-genbank-location-is-read-whole-or-refused.md) | A GenBank location is read whole or refused | accepted |
+| [0070](0070-a-selector-is-resolved-outside-the-data-mask.md) | A selector is resolved outside the data mask | accepted |
+| [0071](0071-a-region-bound-is-a-coordinate-before-the-cast.md) | A region bound is a coordinate before the cast | accepted |
+| [0072](0072-a-feature-chromosome-is-one-name.md) | A feature chromosome is one name | accepted |
+| [0073](0073-a-diagnostic-mask-position-is-whole-in-its-spelling.md) | A diagnostic mask position is whole in its spelling | accepted |
+| [0074](0074-a-gt-allele-index-is-whole-in-its-spelling.md) | A GT allele index is whole in its spelling | accepted |
+| [0075](0075-a-fixed-input-position-is-whole-before-the-cast.md) | A fixed-input position is whole before the cast | accepted |
+| [0076](0076-a-panel-variant-table-position-is-whole-in-its-spelling.md) | A panel variant table position is whole in its spelling | accepted |
 
 ## Triage of the 2026-11-26 tool list
 
@@ -82,3 +140,42 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
   aggregation ladder run; `dplyr` wins at every scale.
 - [0004](0004-mcp-ci-and-cross-project-tooling.md#amendment-2026-11-26-the-schema-is-published-by-operator-decision) —
   `inst/mcp/schema.json` published by operator decision plus a drift test.
+| [0077](0077-a-locus-row-and-its-range-bridge-are-whole-in-their-spelling.md) | A locus row and its range bridge are whole in their spelling | accepted |
+| [0078](0078-a-plotted-feature-interval-is-whole-in-its-spelling.md) | A plotted feature interval is whole in its spelling | accepted |
+| [0079](0079-the-cast-gate-judges-an-interval-too.md) | The cast gate judges an interval, not only a point | accepted |
+| [0080](0080-the-gate-checks-the-days-run-metrics.md) | The gate checks the day's run metrics | accepted |
+| [0081](0081-a-threshold-is-whole-in-its-spelling-before-the-cast.md) | A threshold is whole in its spelling before the cast | accepted |
+| [0082](0082-a-guard-covers-the-cast-it-names.md) | A guard covers the cast it names, not the whole function | accepted |
+| [0083](0083-an-external-record-is-judged-before-its-cast.md) | An external record is judged before its cast | accepted |
+| [0084](0084-annotation-is-asked-about-the-rows-the-caller-named.md) | Annotation is asked about the rows and bases the caller named | accepted |
+| [0085](0085-the-geometry-helpers-judge-their-numbers.md) | The geometry helpers judge the numbers they are built from | accepted |
+| [0086](0086-a-frequency-is-a-proportion-before-it-weighs-anything.md) | A frequency weighs nothing until it is a proportion | accepted |
+| [0087](0087-a-frequency-ranks-nothing-until-it-is-a-proportion.md) | A frequency ranks nothing until it is a proportion | accepted |
+| [0088](0088-a-window-is-judged-before-it-filters.md) | A window is judged before it filters | accepted |
+| [0089](0089-a-ranking-target-is-one-number-before-it-ranks.md) | A ranking target is one number before it ranks | accepted |
+| [0090](0090-a-strand-is-one-of-two-names-before-it-places-a-primer.md) | A strand is one of two names before it places a primer | accepted |
+| [0091](0091-an-amplicon-window-is-a-window-before-it-filters.md) | An amplicon window is a window before it filters | accepted |
+| [0092](0092-a-band-gap-threshold-is-a-count-of-base-pairs-before-it-filters.md) | A band-gap threshold is a count of base pairs before it filters | accepted |
+| [0093](0093-a-fold-window-is-judged-before-the-amplicon-is-folded.md) | A fold window is judged before the amplicon is folded | accepted |
+| [0094](0094-a-recipe-amount-is-judged-before-the-arithmetic.md) | A recipe amount is judged before the arithmetic | accepted |
+| [0095](0095-both-dg-adapters-judge-salt-and-temperature.md) | Both dG adapters judge the salt and temperature the same way | accepted |
+| [0096](0096-an-impossible-read-count-carries-no-confidence.md) | A read count that cannot be true carries no confidence | accepted |
+| [0097](0097-a-recombination-rate-is-one-number-before-it-ranks.md) | A recombination rate is one number before it ranks | accepted |
+| [0098](0098-a-temperature-is-above-absolute-zero.md) | A temperature is above absolute zero before either dG engine runs | accepted |
+| [0099](0099-a-salt-concentration-is-not-negative.md) | A salt concentration is non-negative before either dG engine runs | accepted |
+| [0100](0100-an-annealing-temperature-is-one-number.md) | An annealing temperature is one number before the efficiency is computed | accepted |
+| [0101](0101-a-cap-is-a-count-or-inf.md) | A cap is a count or the explicit `Inf`, not a missing value | accepted |
+| [0102](0102-a-limit-is-a-two-number-window.md) | An acceptance limit is a two-number window before the design reads it | accepted |
+| [0103](0103-a-haplotype-window-is-one-whole-width.md) | A haplotype window is a positive whole width before the template signature | accepted |
+| [0104](0104-an-fm-mismatch-budget-is-judged-before-the-mapper.md) | An FM mismatch budget is judged before the mapper | accepted |
+| [0105](0105-an-artefact-names-the-scenario-its-caller-states.md) | An artefact names the scenario its caller states | accepted |
+| [0106](0106-an-argument-never-read-is-not-an-api.md) | An argument that is never read is not an API | accepted |
+| [0107](0107-the-unread-formal-rule-is-a-checked-ledger.md) | The unread-formal rule is a checked ledger | accepted |
+| [0108](0108-a-drawn-nonce-leaves-the-callers-stream-alone.md) | A drawn nonce leaves the caller's stream where it found it | accepted |
+| [0109](0109-the-rng-roster-names-every-primitive.md) | The RNG roster names every primitive, not a sample of them | accepted |
+| [0110](0110-a-dossier-position-is-whole-before-it-is-compared.md) | A dossier position is whole before the record compares it | accepted |
+| [0111](0111-the-cast-gate-names-bp.md) | The cast gate names `bp`, a position's third spelling | accepted |
+| [0112](0112-a-dossier-chromosome-is-compared-with-its-association.md) | The record's chromosome is compared, not only its base | accepted |
+| [0113](0113-a-variant-row-chromosome-is-one-name.md) | A variant-row chromosome selector is one name | accepted |
+| [0114](0114-a-chunk-window-is-a-position-before-it-slices.md) | A chunk window is a position before it slices | accepted |
+| [0115](0115-a-feature-interval-is-ordered-before-the-table-keeps-it.md) | A feature interval is ordered before the table keeps it | accepted |

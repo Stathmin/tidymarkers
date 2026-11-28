@@ -62,3 +62,42 @@ test_that("plot_design_search_step draws a panel for the first and last step", {
   expect_s3_class(plot_design_search_step(fr, 1L), "ggplot")
   expect_s3_class(plot_design_search_step(fr, nrow(fr$notes)), "ggplot")
 })
+
+# The GIF name is declared before any frame is stitched: a link at it must not
+# become the animation's target (ADR 0033).
+test_that("assemble_gif refuses to write through a link", {
+  dir <- withr::local_tempdir()
+  outside <- fs::path(dir, "outside.gif")
+  writeLines("keep", outside)
+  link <- fs::path(dir, "anim.gif")
+  skip_if(!file.symlink(outside, link), "this filesystem cannot make a symlink")
+  expect_error(assemble_gif(character(), link), "which is a link")
+  expect_identical(readLines(outside), "keep")
+})
+
+test_that("render_design_search() names the cores count before any frame", {
+  for (bad in list(1.5, 0, Inf, c(1, 2), "2")) {
+    expect_error(
+      render_design_search(NULL, NULL, NULL, cores = bad),
+      "positive whole number of workers",
+      fixed = TRUE
+    )
+  }
+})
+
+test_that("render_design_search() names a bad frame rate and hold before any frame", {
+  for (bad in list(0, -1, Inf, NA_real_, c(2, 4), "4")) {
+    expect_error(
+      render_design_search(NULL, NULL, NULL, fps = bad),
+      "`fps` must be one positive finite number",
+      fixed = TRUE
+    )
+  }
+  for (bad in list(2.9, -1, Inf, c(1, 2), "2")) {
+    expect_error(
+      render_design_search(NULL, NULL, NULL, hold = bad),
+      "whole number",
+      fixed = TRUE
+    )
+  }
+})

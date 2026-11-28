@@ -22,8 +22,10 @@
 #' @param window plus-strand template window (from [snp_template()]).
 #' @param snp_i template coordinate of the variant anchor.
 #' @param strand assay orientation.
-#' @param lengths candidate primer lengths.
-#' @param gaps distance from the anchor to the common primer.
+#' @param lengths candidate primer lengths in nt: one or more positive whole
+#'   numbers.
+#' @param gaps distance from the anchor to the common primer, as one or more
+#'   positive whole numbers of nucleotides.
 #' @param target_tm preferred common-primer Tm.
 #' @param min_gc,max_gc GC bounds.
 #' @param tm_range accepted Tm window (C).
@@ -44,6 +46,19 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
                                   min_gc = 0.40, max_gc = 0.60,
                                   tm_range = c(57, 64), n = 5L, conditions = NULL) {
   wlen <- length(window)
+  # `substring()` and the reported `start`/`end`/`len` truncate a fraction, so
+  # 20.9 named a 20 nt primer and a 123.9 end (ADR 0055).  Check the caller's
+  # values, then cast once.
+  snp_i <- check_coord(snp_i, "snp_i")
+  lengths <- check_nucleotide_length(lengths, "lengths", multi = TRUE)
+  gaps <- check_nucleotide_length(gaps, "gaps", multi = TRUE)
+  gc <- check_window_pair(min_gc, max_gc, "min_gc", "max_gc", unit = c(0, 1))
+  min_gc <- gc[[1L]]
+  max_gc <- gc[[2L]]
+  tm_range <- check_window(tm_range, "tm_range")
+  target_tm <- check_target(target_tm, "target_tm")
+  n <- check_scan_radius(n, "n", min = 1L)
+  strand <- check_strands(strand, "strand")
   plus <- identical(strand, "+")
   grid <- tidyr::crossing(L = lengths, gap = gaps)
 
@@ -200,7 +215,8 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
 #' as the IUPAC consensus over every ALT (the physical degenerate oligo, for
 #' display and ordering).
 #'
-#' @param v_start plus-strand start of the variant block (a single base for a SNP).
+#' @param v_start plus-strand start of the variant block, as one whole position
+#'   within `window` (a single base for a SNP).
 #' @param ref,alt the alleles as ACGT strings of equal length.  `alt` may hold
 #'   more than one allele: a multi-allelic site is then scored against every ALT
 #'   and reduced conservatively (see Details).
@@ -213,13 +229,15 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
 #' design_as_primers(W, 40L, ref = "T", alt = "A", lengths = 20:22)
 #' }
 #' @param window plus-strand template window.
-#' @param lengths AS-primer lengths to try.
-#' @param stab_ats positions (from the 3' end) for the stabilising mismatch;
+#' @param lengths AS-primer lengths in nt to try: one or more positive whole
+#'   numbers.
+#' @param stab_ats positions (from the 3' end) for the stabilising mismatch,
+#'   as positive whole numbers no larger than the shortest `lengths`;
 #'   `NA` = none.  The decided policy ranks `ARMS_EXTRA_MISMATCH_POSITION` first
 #'   and `ARMS_EXTRA_MISMATCH_FALLBACK` second (`stab_policy` records which row
 #'   carries which); a position outside `stab_ats` is never invented.
-#' @param linked optional two-column table (`offset` 1-based within `window`,
-#'   `alt`) of co-segregating substitutions to bake into the ALT haplotype and
+#' @param linked optional two-column table (`offset` a 1-based whole position
+#'   within `window`, `alt`) of co-segregating substitutions to bake into the ALT haplotype and
 #'   ALT primer (makes it mismatch REF twice).
 #' @param gc_range,tm_range optional accepted windows; configurations outside
 #'   them are dropped **before** the DECIPHER batch (the caller would filter them
@@ -231,7 +249,7 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
 #'   historical 50 mM Na / 37 C buffer).  Only the buffer fields of `conditions`
 #'   enter the nearest-neighbour Tm.
 #' @param variant_offset bases between the variant block and the primer's 3'
-#'   terminus: `0` puts the block at the terminal base (KASP), `1` one base
+#'   terminus, as one non-negative whole number: `0` puts the block at the terminal base (KASP), `1` one base
 #'   inside it (ASQ's penultimate placement).
 #' @return a tibble, one row per primer configuration, with `strand`,
 #'   `as_length`, `stab_at`, `stab_base`, `ref_primer`, `alt_primer`,
@@ -244,6 +262,7 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
                               temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
                               linked = NULL, gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
                               conditions = NULL, variant_offset = 0L) {
+  strands <- check_strands(strands, "strands", multi = TRUE)
   ref_len <- nchar(ref)
   alts <- unique(as.character(alt))
   alts <- alts[!is.na(alts) & nzchar(alts)]
@@ -252,6 +271,25 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   }
   if (any(nchar(alts) != ref_len)) {
     abort_msg("every `alt` allele must be as long as `ref`")
+  }
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
+  tm_range <- check_optional_window(tm_range, "tm_range")
+  # IRanges truncates a fractional anchor and `as.integer()` truncates the
+  # reported coordinates, so 30.9 built the primer for 30, and 1.9 moved the
+  # ALT block while the anchor stayed at 1, so the reported geometry and the
+  # molecule disagreed.  A bad `linked$offset` fell through to Biostrings' own
+  # "off-limits" error (ADR 0059).  Name the caller's value, then cast once.
+  v_start <- check_coord(v_start, "v_start")
+  variant_offset <- check_scan_radius(variant_offset, "variant_offset", min = 0L)
+  if (!is.null(linked) && nrow(linked) > 0L) {
+    off <- suppressWarnings(as.integer(linked$offset))
+    bad <- bad_position(linked$offset, min = 1L) | (!is.na(off) & off > length(window))
+    if (any(bad)) {
+      abort_msg(
+        "`linked$offset` must name whole positions inside `window` (1..{length(window)}).",
+        i = "Got {paste(format(linked$offset[bad]), collapse = ', ')}."
+      )
+    }
   }
   # `stab_ats` are DISTANCES from the 3' end (positive), which is what
   # `make_as_primer()` computes with: `i <- length - stab_at + 1`.  The decided
@@ -264,6 +302,24 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
       "`stab_ats` are distances from the 3' end and must be positive (or NA).",
       i = "Got {paste(unique(stab_ats[stab_ats < 0L]), collapse = ', ')}",
       i = "The signed policy constant means abs(): -3L -> 3L."
+    )
+  }
+  # `substr()` truncates a fractional index and `as.integer()` truncates the
+  # reported `stab_at`, so 2.9 placed the mismatch three bases in and labelled
+  # the row "-2"; a position past the primer's 5' end prepended a base instead
+  # of replacing one (ADR 0054).  Check the caller's value, then cast once.
+  bad_stab <- !is.na(stab_ats) & bad_position(stab_ats, min = 1L)
+  if (any(bad_stab)) {
+    abort_msg(
+      "`stab_ats` are distances from the 3' end and must be positive whole numbers (or NA).",
+      i = "Got {paste(format(stab_ats[bad_stab]), collapse = ', ')}."
+    )
+  }
+  stab_ats <- as.integer(stab_ats)
+  lengths <- check_nucleotide_length(lengths, "lengths", multi = TRUE)
+  if (any(!is.na(stab_ats) & stab_ats > min(lengths))) {
+    abort_msg(
+      "`stab_ats` must name a base inside every primer; the shortest `lengths` is {min(lengths)}."
     )
   }
   # linked variants (substitutions and indels co-segregating with the ALT
@@ -338,8 +394,8 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   # the package's soft mismatch index: a G:T / A:C 3' wobble is the class
   # `specificity_policy()` already marks, and the one a deliberate extra mismatch
   # exists to rescue (Ye 2001's weak terminal class).  The pair is the AS primer's
-  # own 3' base against the REF allele - `make_as_primer()` can run longer than
-  # `as_length`, so the primer's full length is the right index.
+  # own 3' base against the REF allele - the primer keeps its requested length,
+  # so its terminal base is the 3' base the assay reads.
   term_base <- substr(cfgs$ref_primer, nchar(cfgs$ref_primer), nchar(cfgs$ref_primer))
   on <- rep(as.character(ref)[1L], nrow(cfgs))
   # the package's soft mismatch index, by the same four pairs `wobble_mismatch()`
@@ -656,6 +712,7 @@ design_as_primers_indel <- function(ref_tmpl, snp_i, ref, alt,
                                     temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
                                     gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
                                     conditions = NULL) {
+  strands <- check_strands(strands, "strands", multi = TRUE)
   ref_len <- nchar(ref)
   alt_len <- nchar(alt)
   if (ref_len == alt_len) {
@@ -664,6 +721,8 @@ design_as_primers_indel <- function(ref_tmpl, snp_i, ref, alt,
     )
   }
   at <- allele_templates(ref_tmpl, snp_i, ref, alt)
+  gc_range <- check_optional_window(gc_range, "gc_range", unit = c(0, 1))
+  tm_range <- check_optional_window(tm_range, "tm_range")
 
   # The OTHER allele's version of a window on THIS template: the window's block
   # overlap is replaced by the other allele, flanks kept.  Windows that miss the

@@ -95,6 +95,14 @@ metrics_row <- function(run_id, stage, object_id, duration_ms,
 
 # A row is valid when it has exactly the contract's keys and each value is in
 # range.  `object_id` is an id, not text: no spaces, quotes or long ACGT runs.
+# A field the contract calls an integer is one here: `1.5` is not "close
+# enough", and `gpu_util` is a fraction, not a percentage (ADR 0040).
+is_count <- function(x) {
+  length(x) == 1L && !is.na(x) && is.finite(x) && x >= 0 && x == floor(x)
+}
+is_optional_count <- function(x) {
+  is.null(x) || (length(x) == 1L && (is.na(x) || is_count(x)))
+}
 validate_row <- function(row, where = "row") {
   problems <- character()
   keys <- names(row)
@@ -124,7 +132,7 @@ validate_row <- function(row, where = "row") {
     "object_id looks like a nucleotide sequence"
   )
   add(
-    length(row$duration_ms) == 1L && !is.na(row$duration_ms) && row$duration_ms >= 0,
+    is_count(row$duration_ms),
     "duration_ms must be a non-negative integer"
   )
   add(
@@ -132,32 +140,32 @@ validate_row <- function(row, where = "row") {
     paste0("status must be one of ", paste(STATUSES, collapse = ", "))
   )
   add(
-    length(row$retries) == 1L && !is.na(row$retries) && row$retries >= 0,
+    is_count(row$retries),
     "retries must be a non-negative integer"
   )
   add(
-    is.null(row$tokens_in) || (length(row$tokens_in) == 1L && (is.na(row$tokens_in) || row$tokens_in >= 0)),
+    is_optional_count(row$tokens_in),
     "tokens_in must be null or a non-negative integer"
   )
   add(
-    is.null(row$tokens_out) || (length(row$tokens_out) == 1L && (is.na(row$tokens_out) || row$tokens_out >= 0)),
+    is_optional_count(row$tokens_out),
     "tokens_out must be null or a non-negative integer"
   )
   add(
-    is.null(row$cost_usd) || (length(row$cost_usd) == 1L && (is.na(row$cost_usd) || row$cost_usd >= 0)),
-    "cost_usd must be null or a non-negative number"
+    is.null(row$cost_usd) || (length(row$cost_usd) == 1L && (is.na(row$cost_usd) || (is.finite(row$cost_usd) && row$cost_usd >= 0))),
+    "cost_usd must be null or a finite non-negative number"
   )
   add(
     is.logical(row$cache_hit) && length(row$cache_hit) == 1L && !is.na(row$cache_hit),
     "cache_hit must be TRUE or FALSE"
   )
   add(
-    length(row$queue_depth) == 1L && !is.na(row$queue_depth) && row$queue_depth >= 0,
+    is_count(row$queue_depth),
     "queue_depth must be a non-negative integer"
   )
   add(
-    is.null(row$gpu_util) || (length(row$gpu_util) == 1L && (is.na(row$gpu_util) || (row$gpu_util >= 0 && row$gpu_util <= 100))),
-    "gpu_util must be null or a percentage in [0, 100]"
+    is.null(row$gpu_util) || (length(row$gpu_util) == 1L && (is.na(row$gpu_util) || (is.finite(row$gpu_util) && row$gpu_util >= 0 && row$gpu_util <= 1))),
+    "gpu_util must be null or a fraction in [0, 1]"
   )
   add(
     length(row$language) == 1L && row$language %in% LANGUAGES,
@@ -282,7 +290,10 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
   }
   lines <- readLines(log_path, warn = FALSE)
   rows <- grep("^\\| [0-9]", lines, value = TRUE)
-  cells <- strsplit(rows, "|", fixed = TRUE)
+  # `dev/repair.R` escapes a pipe inside a cell as `\|` for the markdown
+  # table; splitting on every pipe turned six well-formed rows into
+  # "malformed" and dropped them from the status counts.
+  cells <- strsplit(rows, "(?<!\\\\)\\|", perl = TRUE)
   # the header has nine cells and a leading empty one; a short row would put
   # `next task` where the status belongs, so it is named and left out, not
   # silently counted as an unknown status or allowed to crash the report.
@@ -478,7 +489,8 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
     out <- c(out, sprintf(
       paste0(
         "_repair rows: 0 of %d log line(s). A line without a start time has no ",
-        "MTTR, so it is not counted as 0 ms; ZV14 in ROADMAP.md names the gap._"
+        "MTTR, so it is not counted as 0 ms; dev/repair.R emits the row for ",
+        "every line it writes._"
       ),
       rep_stats$rows
     ), "")

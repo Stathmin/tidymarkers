@@ -15,8 +15,8 @@ a tibble with \code{id}, \code{recorded}, \code{target}, \code{scheme}, \code{re
 }
 \description{
 Reads \code{outcomes.csv} back as a tibble.  An artefact with no recorded
-outcome returns the empty table rather than \code{NULL}, so a caller can append
-to it without a special case.
+outcome, or a zero-byte \code{outcomes.csv}, returns the empty table rather than
+\code{NULL}, so a caller can append to it without a special case.
 }
 \details{
 The rows are deliberately left unaggregated: a success rate computed here
@@ -49,6 +49,8 @@ Other plan:
 \code{\link[=marker_failure_registry]{marker_failure_registry()}},
 \code{\link[=marker_failure_summary]{marker_failure_summary()}},
 \code{\link[=marker_import_rocrate]{marker_import_rocrate()}},
+\code{\link[=marker_locus_crate]{marker_locus_crate()}},
+\code{\link[=marker_locus_dossier]{marker_locus_dossier()}},
 \code{\link[=marker_outcome_corpus]{marker_outcome_corpus()}},
 \code{\link[=marker_plan]{marker_plan()}},
 \code{\link[=marker_plot]{marker_plot()}},

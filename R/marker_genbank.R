@@ -57,10 +57,10 @@
 #' @family input
 #' @export
 read_genbank <- function(path, region = NULL) {
+  path <- reader_path(path, "GenBank")
   if (grepl("\\.gz$", path)) {
     abort_msg("{.file {path}} is gzipped; gunzip it first")
   }
-  if (!fs::file_exists(path)) abort_msg("GenBank not found: {path}")
 
   reg <- if (is.null(region)) NULL else normalise_region(region)
 
@@ -89,10 +89,13 @@ genbank_index <- function(path) {
   size <- as.numeric(info$size)
   mtime <- as.numeric(info$mtime)
 
-  cached <- if (fs::file_exists(idx_path)) {
+  cached <- if (cache_present(idx_path)) {
     tryCatch(readRDS(idx_path), error = function(e) NULL)
   } else {
     NULL
+  }
+  if (!is.list(cached)) {
+    cached <- NULL
   }
 
   if (!is.null(cached) && isTRUE(cached$source_size == size) && isTRUE(cached$source_mtime == mtime)) {
@@ -107,8 +110,15 @@ genbank_index <- function(path) {
     features = parsed$features,
     origin_offset = parsed$origin_offset
   )
-  # a read-only directory must not fail the read: fall back to the parsed result
-  tryCatch(saveRDS(idx, idx_path), error = function(e) NULL)
+  # a read-only directory must not fail the read: fall back to the parsed result;
+  # a link at the cache name is also declined, so the cache never writes outside
+  tryCatch(
+    {
+      refuse_links(dirname(idx_path), basename(idx_path))
+      saveRDS(idx, idx_path)
+    },
+    error = function(e) NULL
+  )
 
   list(features = parsed$features, file_reads = parsed$file_reads)
 }
@@ -381,6 +391,12 @@ parse_location <- function(location) {
   }
 
   parts <- strsplit(loc, ",", fixed = TRUE)[[1]]
+  coord <- function(txt) {
+    if (bad_position(txt, min = 1L)) {
+      abort_msg(gettextf("GenBank location `%s` is not a whole range.", location))
+    }
+    as.integer(txt)
+  }
   starts <- integer(0)
   ends <- integer(0)
   part_strands <- character(0)
@@ -394,28 +410,22 @@ parse_location <- function(location) {
     }
     p <- gsub("[<>]", "", trimws(p))
     if (grepl("\\^", p)) {
-      left <- suppressWarnings(as.integer(sub("\\^.*$", "", p)))
-      if (!is.na(left)) {
-        starts <- c(starts, left)
-        ends <- c(ends, left)
-        part_strands <- c(part_strands, part_strand)
-      }
+      left <- coord(sub("\\^.*$", "", p))
+      starts <- c(starts, left)
+      ends <- c(ends, left)
+      part_strands <- c(part_strands, part_strand)
     } else if (grepl("\\.\\.", p)) {
       bounds <- strsplit(p, "..", fixed = TRUE)[[1]]
-      s <- suppressWarnings(as.integer(bounds[1]))
-      e <- suppressWarnings(as.integer(bounds[2]))
-      if (!is.na(s)) {
-        starts <- c(starts, s)
-        ends <- c(ends, e)
-        part_strands <- c(part_strands, part_strand)
-      }
+      s <- coord(bounds[1])
+      e <- coord(bounds[2])
+      starts <- c(starts, s)
+      ends <- c(ends, e)
+      part_strands <- c(part_strands, part_strand)
     } else {
-      v <- suppressWarnings(as.integer(p))
-      if (!is.na(v)) {
-        starts <- c(starts, v)
-        ends <- c(ends, v)
-        part_strands <- c(part_strands, part_strand)
-      }
+      v <- coord(p)
+      starts <- c(starts, v)
+      ends <- c(ends, v)
+      part_strands <- c(part_strands, part_strand)
     }
   }
 

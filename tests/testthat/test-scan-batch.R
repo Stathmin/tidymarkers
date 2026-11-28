@@ -43,11 +43,33 @@ test_that("the pooled virtual PCR equals the per-pair calls it replaces", {
   f <- snp_fixture()
   m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp))
   pairs <- as_pcr_pairs(m)
-  pooled <- in_silico_pcr_pool(pairs, f$genome)
-  one <- lapply(pairs, function(p) {
+  # the pool carries the same near-match advisory the design already raised;
+  # this test compares the products, so the advisory would only be noise
+  pooled <- suppressWarnings(in_silico_pcr_pool(pairs, f$genome))
+  one <- suppressWarnings(lapply(pairs, function(p) {
     in_silico_pcr(p[["F"]], p[["R"]], f$genome, max_mismatch = 0L)
-  })
+  }))
   expect_identical(pooled, stats::setNames(one, names(pooled)))
+})
+
+test_that("a BiocParallel backend reaches the pooled virtual PCR (ZV141)", {
+  skip_if_no_oligoarrayaux()
+  skip_if_not_installed("BiocParallel")
+  f <- snp_fixture()
+  m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp))
+  pairs <- as_pcr_pairs(m)
+  serial <- suppressWarnings(in_silico_pcr_pool(pairs, f$genome))
+  par <- suppressWarnings(in_silico_pcr_pool(pairs, f$genome,
+    BPPARAM = BiocParallel::SerialParam()
+  ))
+  expect_identical(par, serial)
+  # a backend the pool cannot use must fail at `bplapply`, not be dropped: an
+  # ignored BPPARAM is the silent serial path ADR 0106 refuses
+  bad <- structure(list(), class = "not_a_bpparam")
+  expect_error(
+    suppressWarnings(in_silico_pcr_pool(pairs, f$genome, BPPARAM = bad)),
+    "bplapply"
+  )
 })
 
 test_that("the batched ideogram hits equal the per-primer scan", {

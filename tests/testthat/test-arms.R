@@ -35,6 +35,18 @@ test_that("design_arms_marker declines non-substitution alleles", {
   expect_true("family_single_base" %in% marker_criteria(scheme = "arms")$id)
 })
 
+test_that("design_arms_marker refuses a band gap that is not whole base pairs", {
+  withr::local_envvar(LANGUAGE = "en")
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 200L)))
+  snp <- tibble::tibble(chrom = "Chr1", pos = 400L, ref = "A", alt = "G")
+  for (g in list(20.9, 0, -1, NA_real_, Inf, c(20, 30), "20")) {
+    expect_error(
+      design_arms_marker(genome, snp, min_band_gap = g),
+      "positive whole number of base pairs"
+    )
+  }
+})
+
 test_that("plot_arms_gel draws the AA / AB / BB readout", {
   marker <- structure(
     list(
@@ -203,4 +215,13 @@ test_that("a below-floor design reaches the second pass instead of being doomed"
   expect_match(warn[[2L]], "least-bad", fixed = TRUE)
   expect_s3_class(m, "marker_arms")
   expect_true("gate_arms_disc" %in% m$selection$violated)
+})
+
+test_that("the two primer-pair primitives judge their windows", {
+  # both public schemes hand their windows here, so the rule lives at the
+  # primitive that passes it to primer_candidates() (ADR 0088, ZV118)
+  expect_error(design_flanking_pair(NULL, 10L, 20L, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_flanking_pair(NULL, 10L, 20L, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_site_pair(NULL, 10L, 20L, tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
+  expect_error(design_site_pair(NULL, 10L, 20L, gc_range = c(0.6, 0.4)), "`gc_range`.*increasing")
 })

@@ -241,10 +241,6 @@
           "scheme": {
             "type": "string",
             "description": "specificity scheme"
-          },
-          "pam": {
-            "type": "string",
-            "description": "PAM/PFS for a CRISPR scheme"
           }
         },
         "required": [

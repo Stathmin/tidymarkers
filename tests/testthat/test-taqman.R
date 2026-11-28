@@ -198,3 +198,9 @@ test_that("the mismatch dG threshold is a package rule and says so", {
   expect_length(lim, 1L)
   expect_match(lim, "package rule, not measured", fixed = TRUE)
 })
+
+test_that("design_taqman_marker judges both Tm windows and GC before the template", {
+  expect_error(design_taqman_marker(NULL, NULL, primer_tm = c(65, 55)), "`primer_tm`.*increasing")
+  expect_error(design_taqman_marker(NULL, NULL, probe_tm = c(72, 56)), "`probe_tm`.*increasing")
+  expect_error(design_taqman_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+})

@@ -9,6 +9,16 @@ oracle_hits <- function(primer, genome) {
   }, integer(1)))
 }
 
+test_that("a bowtie build worker count is a positive whole number", {
+  genome <- Biostrings::DNAStringSet(c(chr1 = "ACGTACGTACGTACGTACGT"))
+  for (x in list(0.5, 0L, -1L, Inf, "4", c(4L, 8L))) {
+    expect_error(
+      marker_bowtie_index(genome, threads = x),
+      "positive whole number of workers"
+    )
+  }
+})
+
 test_that("specificity_bowtie agrees with the two-strand countPattern oracle", {
   skip_if_not_full()
   skip_if_not_installed("Rbowtie")
@@ -28,6 +38,19 @@ test_that("specificity_bowtie agrees with the two-strand countPattern oracle", {
   expect_equal(res$engine, rep("Rbowtie", nrow(res)))
   expect_equal(res$hits, c(oracle_hits(motif, genome), oracle_hits(repeated, genome)))
   expect_equal(res$hits[res$primer == "REPEATED"], 2L)
+})
+
+test_that("a bowtie radius is checked before the engine runs", {
+  skip_if_not_installed("Rbowtie")
+  # the index is never opened: the radius is refused first
+  expect_error(
+    specificity_bowtie("ACGTACGTACGTACGT", "no-index", max_mismatches = 1.9),
+    "non-negative whole number"
+  )
+  expect_error(
+    specificity_bowtie("ACGTACGTACGTACGT", "no-index", max_mismatches = 4L),
+    "at most 3"
+  )
 })
 
 test_that("an absent primer reports zero hits and input order is preserved", {

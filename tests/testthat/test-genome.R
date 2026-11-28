@@ -55,6 +55,21 @@ test_that("design helpers accept a marker_genome (no whole genome in RAM)", {
   expect_equal(nrow(hint), 2L)
 })
 
+test_that("snp_template names whole coordinates before the window is cast", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(100L, 1L)))
+  # as.integer(10.9) is 10: the window would be one base narrower
+  expect_error(snp_template(genome, "Chr1", 20L, flank = 10.9), "positive whole number of base pairs")
+  expect_equal(length(snp_template(genome, "Chr1", 20L, flank = 10L)$seq), 21L)
+  # as.integer(20.9) is 20: the window would be built for another SNP
+  expect_error(snp_template(genome, "Chr1", 20.9), "`pos` must be one positive whole number")
+  expect_error(snp_template(genome, "Chr1", 0), "`pos` must be one positive whole number")
+  expect_error(strand_gc_hint(genome, "Chr1", 20.9), "`pos` must be one positive whole number")
+  expect_error(
+    strand_gc_hint(genome, "Chr1", 20L, flank = 5.9),
+    "positive whole number of base pairs"
+  )
+})
+
 test_that("in_silico_pcr works through an indexed marker_genome", {
   skip_if_not_installed("Rsamtools")
   fa <- withr::local_tempfile(fileext = ".fa")
@@ -85,6 +100,26 @@ test_that("a BSgenome-backed genome has no FASTA, so the index builders say so (
   skip_if_not(has_blast(), "NCBI BLAST+ not installed")
   skip_if_not_installed("rBLAST")
   expect_identical(marker_blast_index(gs), gs$path)
+})
+
+test_that("genome_seq refuses a coordinate it would have truncated", {
+  skip_if_not_installed("Rsamtools")
+  fa <- make_fa(withr::local_tempfile(fileext = ".fa"))
+  gs <- marker_genome(fa, chrom_map = ATH_CHROM_MAP)
+  mem <- read_genome_fasta(fa, chrom_map = ATH_CHROM_MAP, use_index = FALSE)
+
+  for (g in list(gs, mem)) {
+    # 2.9 used to be read as base 2, so the caller got a span nobody asked for
+    expect_error(genome_seq(g, "Chr1", 2.9, 6L), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", 2L, 6.9), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", 0L, 6L), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", NA, 6L), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", 1L, Inf), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", c(1L, 2L), 6L), "positive whole number")
+    expect_error(genome_seq(g, "Chr1", 6L, 2L), "must not be past")
+    # the same region the caller named still reads
+    expect_equal(as.character(genome_seq(g, "Chr1", 2L, 6L)), "CGTAC")
+  }
 })
 
 test_that("a marker_genome can be backed by a BSgenome (getSeq)", {

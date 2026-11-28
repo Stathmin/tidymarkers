@@ -123,6 +123,46 @@ test_that("the dropout gate tolerates benign footprint variants (dropout <= tol)
   expect_false(g$data$gate_com_footprint[2])
 })
 
+test_that("a fractional pair_screen is refused before any design work", {
+  f <- snp_fixture()
+  for (x in list(2.5, -1L, Inf, "3", c(1L, 3L))) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, pair_screen = x, cores = 1L),
+      "non-negative whole number"
+    )
+  }
+})
+
+test_that("the AS-zone and ranking knobs are judged before any design work", {
+  f <- snp_fixture()
+  for (x in list(NA_real_, -1L, 2.5, "2", c(0L, 5L))) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, max_footprint_variants = x, cores = 1L),
+      "max_footprint_variants` must be one non-negative whole number or"
+    )
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, clean_3p = x, cores = 1L),
+      "clean_3p` must be one non-negative whole number"
+    )
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, specificity_candidates = x, cores = 1L),
+      "specificity_candidates` must be one non-negative whole number"
+    )
+  }
+  for (x in list(NA_real_, -0.1, 1.5, Inf, TRUE, c(0.1, 0.5))) {
+    expect_error(
+      assemble_kasp_assay(f$genome, f$snp, min_disc = x, cores = 1L),
+      "min_disc` must be one proportion in \\[0, 1\\]"
+    )
+  }
+  # `Inf` is the documented "only penalise" cap, not an unknown count
+  skip_if_no_oligoarrayaux()
+  a <- suppressWarnings(
+    assemble_kasp_assay(f$genome, f$snp, max_footprint_variants = Inf, cores = 1L)
+  )
+  expect_false(is.na(a$assay$com[1L]))
+})
+
 test_that("the pair screen swaps a top pairing with an off-target duplicate for a clean sibling", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
@@ -495,4 +535,19 @@ test_that("the marker-agnostic primer scheme is stage-less by design (C13)", {
   expect_equal(s$nodes$name[s$nodes$kind == "doomed"], "assay:doomed")
   expect_setequal(s$nodes$label[s$nodes$kind == "check"], KASP_CHECK_PRIMER)
   expect_dag_invariants("primer")
+})
+
+test_that("assemble_kasp_assay judges its GC and Tm windows before the genome", {
+  # the AS GC window and the two Tm windows reached the candidate filters as a
+  # fact, so a percent or reversed window looked like "no primer" (ZV118)
+  expect_error(assemble_kasp_assay(NULL, NULL, min_gc = 40), "`min_gc`.*fractions in \\[0, 1\\]")
+  expect_error(
+    assemble_kasp_assay(NULL, NULL, min_gc = 0.7, max_gc = 0.35),
+    "`min_gc` must not exceed `max_gc`"
+  )
+  expect_error(assemble_kasp_assay(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(
+    assemble_kasp_assay(NULL, NULL, com_tm_range = c(65, 55)),
+    "`com_tm_range`.*increasing"
+  )
 })

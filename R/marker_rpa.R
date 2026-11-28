@@ -506,7 +506,8 @@ rpa_variant_gate <- function(under, pos, fwd_end = NA_real_, rev_start = NA_real
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param snp one-row target (`chrom`, `pos`, `ref`, `alt`).
 #' @param flank template half-width.
-#' @param primer_len primer lengths to try (RPA wants long primers, not a Tm).
+#' @param primer_len primer lengths in nt to try, one or more positive whole
+#'   numbers (RPA wants long primers, not a Tm).
 #' @param min_product,max_product the accepted amplicon window.
 #' @param design_probe also design an exo probe covering the variant?  When
 #'   `TRUE` the primers flank the variant and the probe carries the allele.
@@ -541,6 +542,13 @@ design_rpa_marker <- function(genome, snp, flank = 200L,
                               gc_range = RPA_GC,
                               tm_range = RPA_NO_TM,
                               BPPARAM = NULL, engines = NULL) {
+  # RPA_NO_TM is itself a valid open window (c(0, 200)); any other malformed
+  # window is refused by name before the template (ADR 0088, ZV118)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
@@ -549,7 +557,7 @@ design_rpa_marker <- function(genome, snp, flank = 200L,
   }
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   si <- tmpl$snp_i
-  strict_len <- as.integer(primer_len)
+  strict_len <- check_nucleotide_length(primer_len, "primer_len", multi = TRUE)
   # the ladder: relax the soft gates LEAST grave first (C6), one rung at a time,
   # never below the floors above.  The variant placement (`gate_rpa_variant`) and
   # the structure/dimers (`gate_rpa_structure`) are hard - no pair is returned
@@ -693,7 +701,6 @@ marker_print_rpa <- function(x, ...) {
 #' scheme, see `R/marker_scheme_registry.R`).
 #' @return a named list describing the scheme.
 #' @keywords internal
-#' @noRd
 #' @noRd
 marker_map_rpa <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)

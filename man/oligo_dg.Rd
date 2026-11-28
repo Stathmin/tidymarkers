@@ -10,9 +10,11 @@ oligo_dg(seq1, seq2 = NULL, na = 0.05, temp = 37)
 \item{seq1, seq2}{oligos 5'->3'; with \code{seq2 = NULL} the hairpin (folding) dG of
 \code{seq1} alone is returned.}
 
-\item{na}{sodium concentration (M).}
+\item{na}{sodium concentration (M), one finite non-negative number; zero
+returns \code{NA_real_} (no salt is not a model call), a negative value is
+refused by name.}
 
-\item{temp}{temperature (C).}
+\item{temp}{temperature (C), above absolute zero.}
 }
 \value{
 a single numeric dG in kcal/mol, or \code{NA_real_} when OligoArrayAux is

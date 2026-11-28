@@ -39,6 +39,21 @@ test_that("design_hrm_marker returns a short flanking pair with the variant insi
   expect_true(inherits(plot(m), c("patchwork", "ggplot")))
 })
 
+test_that("a fractional primer length is refused before the primer grid", {
+  skip_if_no_oligoarrayaux()
+  f <- hrm_fixture()
+  # 20.9 used to build a 20 nt primer while the pair reported product 86.9 and
+  # end 200.9 (ADR 0056)
+  expect_error(
+    design_hrm_marker(f$genome, f$snp, flank = 150L, lengths = 20.9),
+    "positive whole numbers of nucleotides"
+  )
+  expect_error(
+    design_hrm_marker(f$genome, f$snp, flank = 150L, lengths = c(20L, Inf)),
+    "positive whole numbers of nucleotides"
+  )
+})
+
 test_that("the amplicon gate is hard and the Tm balance is the ladder's only rung", {
   # the swap the audit asked for: HRM's core requirement (the short amplicon) is
   # the HARD gate, the Tm balance the soft one
@@ -73,9 +88,14 @@ test_that("the HRM ladder widens the Tm window and reports it", {
   m <- design_hrm_marker(f$genome, f$snp, flank = 150L, tm_range = c(63, 63))
   expect_s3_class(m, "marker_hrm")
   expect_equal(m$selection$relaxed, "gate_hrm_tm")
-  # the hard amplicon gate is never relaxed: an impossible window dooms the design
+  # the hard amplicon gate is never relaxed: an ordered but unreachable window is
+  # evaluated and dooms the design; an inverted one is not a window and is
+  # refused by name before the gate (ADR 0091)
   expect_message(
-    expect_null(design_hrm_marker(f$genome, f$snp, flank = 150L, min_product = 300L)),
+    expect_null(design_hrm_marker(
+      f$genome, f$snp,
+      flank = 150L, min_product = 1000L, max_product = 1200L
+    )),
     "amplicon window"
   )
 })
@@ -129,4 +149,9 @@ test_that("plot_hrm_amplicon draws the marker and rejects other objects", {
   m <- design_hrm_marker(f$genome, f$snp, flank = 150L)
   expect_s3_class(plot_hrm_amplicon(m), "ggplot")
   expect_error(plot_hrm_amplicon(list()))
+})
+
+test_that("design_hrm_marker judges its Tm and GC windows before the template", {
+  expect_error(design_hrm_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_hrm_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
 })

@@ -103,6 +103,21 @@ test_that("offtarget_profile rejects an unknown primer and a width mismatch", {
   )
 })
 
+test_that("offtarget_profile refuses a hit bound that is not whole", {
+  hits <- exact_hit_table(c(AS = p), g)
+  hits$end <- hits$end + 0.5
+  expect_error(
+    offtarget_profile(hits, c(AS = p), g),
+    "hits\\$end"
+  )
+  hits <- exact_hit_table(c(AS = p), g)
+  hits$start <- hits$start + 0.5
+  expect_error(
+    offtarget_profile(hits, c(AS = p), g),
+    "hits\\$start"
+  )
+})
+
 test_that("an inner miss is tolerated, a 3'-terminal one never is", {
   hits <- exact_hit_table(c(AS = p), g, max_mismatch = 1L)
   for (scheme in c("pcr", "paralog")) {
@@ -144,4 +159,21 @@ test_that("exact_hit_table with no hits keeps the full column contract", {
   none <- exact_hit_table(c(none = "CCCCCC"), g)
   expect_equal(nrow(none), 0L)
   expect_equal(names(none), hit_cols)
+})
+
+test_that("offtarget_profile names its seed length before the weights", {
+  hits <- exact_hit_table(c(AS = p), g, max_mismatch = 1L)
+  # Inf seeded the whole primer, -1 grew the weight vector past the oligo and a
+  # fraction was truncated; NA is the documented policy sentinel
+  for (bad in list(0.5, 20.9, Inf, -1L, c(5L, 6L), "5")) {
+    expect_error(offtarget_profile(hits, c(AS = p), g, seed_len = bad), "`seed_len`")
+  }
+  expect_equal(
+    offtarget_profile(hits, c(AS = p), g, seed_len = 5L),
+    offtarget_profile(hits, c(AS = p), g, seed_len = 5)
+  )
+  expect_equal(
+    offtarget_profile(hits, c(AS = p), g),
+    offtarget_profile(hits, c(AS = p), g, seed_len = NA_integer_)
+  )
 })

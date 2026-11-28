@@ -10,7 +10,11 @@
 #   2a. prose is free of filler phrases and comment antipatterns (see
 #       dev/prose-tics.R; the contrastive "X, not Y" style is never gated)
 #   2b. every hand-rolled sequence primitive is registered with a reason
-#   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
+#   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
+#   2b3b. every formal is read or registered, and an exported `...` is read (dev/check-formals.R)
+#   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
+#   2b4. the current day's run metrics match the row contract (dev/metrics.R)
+#   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
 #   3b. each registered replacement becomes a `supersedes` edge in the graph
 #    3. every criterion is falsifiable; docs/INDEX.md and the artifact manifest
@@ -186,6 +190,65 @@ step("hand-roll registry", function() {
     stop("dev/check-handrolled.R failed (status ", status, ")")
   }
   ok("every hand-rolled sequence primitive is registered or replaced")
+})
+
+# 2b2. writer roster ---------------------------------------------------------
+step("writer roster", function() {
+  # every function that creates a file declares its names first (ADR 0029,
+  # and its amendments 0030-0034); dev/writers.yml holds the justified helpers
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-writers.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-writers.R failed (status ", status, ")")
+  }
+  ok("every writer declares its names, or is registered with a reason")
+})
+
+# 2b3. position-cast roster --------------------------------------------------
+step("position casts", function() {
+  # every `as.integer()` on a position-like expression is guarded or justified
+  # (ADR 0068 and its siblings); dev/casts.yml holds the internal casts
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-casts.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-casts.R failed (status ", status, ")")
+  }
+  ok("every position cast is guarded, or registered with a reason")
+})
+
+# 2b3b. formals ledger -------------------------------------------------------
+step("formals ledger", function() {
+  # an argument no body reads is not API (ADR 0106); dev/formals.yml justifies
+  # the interface/protocol formals that must stay (ADR 0107); an exported `...`
+  # must be forwarded or read (ZV146)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-formals.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-formals.R failed (status ", status, ")")
+  }
+  ok("every formal is read, or registered with a reason")
+})
+
+# 2b3c. RNG roster -----------------------------------------------------------
+step("rng ledger", function() {
+  # a draw is declared: seeded, or with the caller's stream preserved (ADR 0108);
+  # dev/rng.yml justifies a draw that must stay outside a wrapper
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-rng.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-rng.R failed (status ", status, ")")
+  }
+  ok("every random draw is seeded or preserves the caller's stream")
+})
+
+# 2b4. run metrics -----------------------------------------------------------
+step("run metrics", function() {
+  # a row of today's run metrics is data the report trusts; `--check` defaults
+  # to today, and an earlier day is repaired by its own commit (ADR 0080)
+  status <- system2(
+    file.path(R.home("bin"), "Rscript"),
+    c("dev/metrics.R", "--check")
+  )
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/metrics.R --check failed (status ", status, ")")
+  }
+  ok("today's run metrics satisfy the row contract")
 })
 
 # 2c. licence invariant ------------------------------------------------------

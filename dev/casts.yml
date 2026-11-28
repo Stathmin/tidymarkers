@@ -1,0 +1,63 @@
+entries:
+  - symbol: arms_stab_policy
+    reason: "`stab_at` is a 3'-end count from the design configuration, not a genomic coordinate."
+  - symbol: artefact_decisions/
+    reason: "`tg` is a normalised target row."
+  - symbol: normalise_haplotypes
+    reason: "the raw `pos` column is kept in `raw_pos` and judged by `bad_position()` before any use; the cast only canonicalises it."
+  - symbol: linked_template_sig
+    reason: "`positions` comes from the validated haplotype table."
+  - symbol: normalise_genotypes
+    reason: "`bad_position(g$pos)` aborts before `out` is returned; no refused value is used."
+  - symbol: read_variants_vcf_vroom
+    reason: "vroom reads POS with type `i`, so a non-integer spelling is NA and read_variants_vcf() refuses it."
+  - symbol: lamp_variant_gate
+    reason: "`pos` is the anchor of an assay built from a validated variant."
+  - symbol: panel_haplotype_contract
+    reason: "marker_design_panel() validates `variants` through panel_variants() before the contract."
+  - symbol: patent_locus
+    reason: "`marker$snp` was built from a normalised target row."
+  - symbol: patent_template_offset
+    reason: "`marker$snp` was built from a normalised target row."
+  - symbol: oligo_letters
+    reason: "`bases$pos` is the layout index of an oligo, not a genomic coordinate."
+  - symbol: region_targets
+    reason: "`v` is region_variants(plan), built from the validated plan table."
+  - symbol: region_signals/
+    reason: "`ok` is the per-target report table, built from validated targets."
+  - symbol: reprex_shift_variants
+    reason: "`pos` is a validated target anchor; the cast shifts it into window coordinates."
+  - symbol: rpa_variant_gate
+    reason: "`pos` is the assay's variant anchor."
+  - symbol: target_snp
+    reason: "`row` is a normalised target row (normalise_targets())."
+  - symbol: hit_profile/
+    reason: "`pos` is a validated footprint coordinate carried by the enclosing profile."
+  - symbol: normalise_locus_strand
+    reason: "`snp` was built by target_snp() from a normalised target row."
+  - symbol: build_features_tibble/
+    reason: "`loc` comes from parse_location(), which refuses a fractional bound before this cast (ADR 0069)."
+  - symbol: normalise_diagnostic_positions
+    reason: "the `start`/`end` cast is the GRanges branch; the table branches judge `pos` first (ADR 0073)."
+  - symbol: read_variants_vcf_va
+    reason: "`start`/`end` are checked by check_coord() in read_variants_vcf() before this backend (ADR 0070)."
+  - symbol: marker_from_granges
+    reason: "GenomicRanges::start() of the caller's GRanges is whole by construction (ADR 0077)."
+  - symbol: spec_row
+    reason: "`start`/`end` are a designer's primer geometry, computed from an integer interval."
+  - symbol: map_amplicon
+    reason: "`start`/`end` are interval fields of a designed assay, built from validated targets."
+  - symbol: normalise_region
+    reason: "the cast is the GRanges branch; the data-frame branch judges both bounds first (ADR 0071)."
+  - symbol: reprex_input
+    reason: "GenomicRanges::start() of the caller's Variants object is whole by construction."
+  - symbol: rprimer_assays
+    reason: "`start`/`end` are rprimer::designOligos() output, an external engine's integer coordinates."
+  - symbol: find_palindromes/
+    reason: "the nested helper casts `start`/`end` of a Biostrings match, integer by construction."
+  - symbol: marker_ingest_literature
+    reason: "`ingest_check_criteria()` refuses both thresholds at the top of the function, before this cast (ADR 0081)."
+  - symbol: has_palindrome/
+    reason: "the enclosing `has_palindrome()` checks all three counts before the nested scan (ADR 0052, 0063)."
+  - symbol: as_variant_row
+    reason: "`id`, `chrom` and `pos` are judged before the filter (the chromosome as one name, ADR 0113), and the matched row's raw `pos` is judged again before the cast; a fractional row can only ever reach that abort, never a returned position (ADR 0018, 0082)."

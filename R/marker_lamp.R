@@ -132,7 +132,6 @@ LAMP_3P_DG_MAX <- -0.5
 #'   registry's schemes).
 #' @keywords internal
 #' @noRd
-#' @noRd
 marker_map_lamp <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)
   start <- sp[["start"]]
@@ -594,10 +593,12 @@ lamp_variant_gate <- function(fip, alt, pos) {
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param snp one-row target (`chrom`, `pos`, `ref`, `alt`).
 #' @param flank template half-width.
-#' @param arm_lengths inner (FIP/BIP) arm lengths to try; each inner primer is a
-#'   two-arm fusion, so this yields 40-48 nt inner primers by default (the
-#'   published inner window is 45-49 nt), and widens only with `flank`.
-#' @param outer_lengths F3/B3 outer primer lengths to try (21-24 nt by default).
+#' @param arm_lengths inner (FIP/BIP) arm lengths to try, as positive whole
+#'   numbers of nucleotides; each inner primer is a two-arm fusion, so this
+#'   yields 40-48 nt inner primers by default (the published inner window is
+#'   45-49 nt), and widens only with `flank`.
+#' @param outer_lengths F3/B3 outer primer lengths to try, as positive whole
+#'   numbers of nucleotides (21-24 nt by default).
 #' @param outer_tm accepted F3/B3 Tm window (C).
 #' @param inner_tm accepted inner binding-arm Tm window (C).
 #' @param gc_range accepted GC fraction window (both arm classes).
@@ -627,6 +628,19 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
                                gc_range = KASP_LIMITS$gc,
                                min_product = 120L, max_product = 300L,
                                loop_primers = TRUE, engines = NULL) {
+  # `safe_candidates()` turns every error from the shared grid into an empty
+  # set, so a fractional length surfaced only as "no LAMP set passed" (ADR
+  # 0057).  Check the caller's values here, where the names are theirs.
+  arm_lengths <- check_nucleotide_length(arm_lengths, "arm_lengths", multi = TRUE)
+  outer_lengths <- check_nucleotide_length(outer_lengths, "outer_lengths", multi = TRUE)
+  # a malformed window reached `mean()` and the filters as a fact, and the
+  # caller saw only "no LAMP primer set passed" (ADR 0088)
+  inner_tm <- check_window(inner_tm, "inner_tm")
+  outer_tm <- check_window(outer_tm, "outer_tm")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   q <- tmpl$snp_i
   target_tm <- mean(inner_tm)
@@ -781,7 +795,7 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
     variant_primer = "FIP",
     # Z9.1: the REF counterpart of the same set, so a REF-only sample has a
     # positive control instead of an ambiguous no-signal
-    paired = lamp_paired_set(tmpl$seq, q, fip, snp, arm_lengths, inner_tm, gc_range, target_tm),
+    paired = lamp_paired_set(tmpl$seq, q, snp, arm_lengths, inner_tm, gc_range, target_tm),
     gates = gates,
     relaxed = relaxed,
     geometry = geo,
@@ -801,14 +815,13 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
 #' sets differ by the single 3' base of F2, and no allele gap is predicted.
 #' @param seq the template sequence the ALT set was built on.
 #' @param q the variant index in `seq`.
-#' @param fip the ALT FIP from `lamp_fip()`.
 #' @param snp the target row (`ref`, `alt`).
 #' @return a list: `status` (`complete`, `ref_not_placed`, `not_applicable`),
 #'   `ref_fip` (the REF primer, or `NA`), `discriminating_base` (the 3' base pair
 #'   the two sets differ at), and `note`.
 #' @keywords internal
 #' @noRd
-lamp_paired_set <- function(seq, q, fip, snp, arm_lengths, tm_range, gc_range, target_tm) {
+lamp_paired_set <- function(seq, q, snp, arm_lengths, tm_range, gc_range, target_tm) {
   ref <- as.character(snp$ref[1L])
   alt <- as.character(snp$alt[1L])
   base <- list(

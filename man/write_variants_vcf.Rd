@@ -17,9 +17,18 @@ the path written (invisibly when \code{path} is given).
 \description{
 Writes exactly the four columns \code{\link[=read_variants_vcf]{read_variants_vcf()}} consumes, one record per
 ALT allele (a multi-allelic site is written once per allele, as it reads back)
-and \code{depth} as \code{INFO/DP} when the column is present.  The round trip is
-lossless for \code{chrom} (via \code{ath_chrom()} on read), \code{pos}, \code{ref}, \code{alt} and
-\code{depth}; other columns (e.g. \code{pop_freq}) are not written.
+and \code{depth} as \code{INFO/DP} when the column is present.  \code{\link[=read_variants_vcf]{read_variants_vcf()}}
+returns the four allele columns losslessly (\code{chrom} via \code{ath_chrom()} on
+read); \code{depth} is not one of them and reads back through
+\code{\link[=read_variant_depth]{read_variant_depth()}}, as in the round-trip test.  Other columns (e.g.
+\code{pop_freq}) are not written.
+}
+\details{
+A row is checked against the same admission rule the readers apply (ADR
+0028): a symbolic or absent allele, a tab or line break in a field, an allele
+outside \code{ACGTN}, a \code{pos} outside the positive integer range and a non-missing
+\code{depth} outside the non-negative integer range are refused by record number.
+Alleles are upper-cased, so a lowercase table reads back as written.
 }
 \examples{
 v <- tibble::tibble(chrom = "4", pos = 10L, ref = "A", alt = "G", depth = 30L)

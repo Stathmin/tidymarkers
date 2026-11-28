@@ -123,6 +123,13 @@ test_that("reaction_conditions() validates its fields", {
   expect_error(reaction_conditions(temperature = NA_real_), "single finite")
 })
 
+test_that("reaction_conditions() refuses a temperature at or below absolute zero", {
+  expect_error(reaction_conditions(temperature = -300), "above absolute zero")
+  expect_error(reaction_conditions(temperature = -273.15), "above absolute zero")
+  expect_error(as_reaction_conditions(list(temperature = -300)), "above absolute zero")
+  expect_equal(reaction_conditions(temperature = -40)$temperature, -40)
+})
+
 test_that("oligo_dg() defaults reproduce the explicit 50 mM / 37 C call", {
   skip_if_no_oligoarrayaux()
   s <- "ACGTACGTACGTACGTACGT"

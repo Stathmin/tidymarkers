@@ -26,7 +26,8 @@ fixture_targets <- function() {
 
 design_panel <- function(dir, targets = fixture_targets(), chemistries = c("snp", "hrm"),
                          variants = NULL, haplotypes = fixture_haplotypes(),
-                         ld = NULL, costs = NULL, created = NULL) {
+                         ld = NULL, costs = NULL, created = NULL,
+                         scenario = "J3") {
   marker_design_panel(
     fixture_genome(),
     variants = variants,
@@ -36,9 +37,23 @@ design_panel <- function(dir, targets = fixture_targets(), chemistries = c("snp"
     ld = ld,
     costs = costs,
     created = created,
-    dir = dir
+    dir = dir,
+    scenario = scenario
   )
 }
+
+test_that("a panel stamps the scenario it is given, not a fixed J3 (ZV139)", {
+  panel <- design_panel(withr::local_tempdir(), chemistries = "hrm", scenario = "J5")
+  expect_identical(panel$solved$scenario, "J5")
+  expect_identical(panel$artefact$manifest$contract$scenario, "J5")
+  for (bad in list(NA, c("J3", "J4"), "J9", 3L)) {
+    expect_error(
+      design_panel(withr::local_tempdir(), chemistries = "hrm", scenario = bad),
+      "`scenario`",
+      fixed = TRUE
+    )
+  }
+})
 
 test_that("every target yields a design or its full cause chain, never a drop", {
   skip_if_no_oligoarrayaux()
@@ -343,4 +358,13 @@ test_that("the panel is a typed input to pareto, artefact and export", {
   art <- marker_artefact(panel, dir = dir, created = "2026-01-01T00:00:00Z")
   expect_s3_class(art, "marker_artefact")
   expect_true(file.exists(file.path(art$dir, "artefact.json")))
+})
+
+test_that("a panel variant table position is whole in its spelling (ADR 0076)", {
+  bad <- tibble::tibble(chrom = "Chr1", pos = 100.9, ref = "C", alt = "A")
+  expect_error(tidymarkers:::panel_variants(bad), "positive whole `pos`")
+  bad$pos <- "100.9"
+  expect_error(tidymarkers:::panel_variants(bad), "positive whole `pos`")
+  ok <- tibble::tibble(chrom = "Chr1", pos = 100L, ref = "C", alt = "A")
+  expect_identical(tidymarkers:::panel_variants(ok), ok)
 })

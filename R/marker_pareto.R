@@ -72,6 +72,10 @@
 marker_pareto <- function(x, quality = NULL, linkage_risk = NULL, anchor = NULL,
                           recombination = 1e-8, genotypes = NULL,
                           haplotypes = NULL, min_lines = 4L) {
+  # a rate is one number: a pair used to be multiplied row-wise into two
+  # different rates, and `NA`/`Inf` only failed later as a derived column
+  # (`linkage_risk`) - ADR 0097
+  recombination <- check_amount(recombination, "recombination", allow_zero = TRUE)
   if (inherits(x, "marker_panel")) {
     x <- as_marker_solved(x)
   }

@@ -180,6 +180,11 @@ design_dpcr_marker <- function(genome, snp, flank = 150L,
                                tm_range = c(44, 50), gc_range = c(0.40, 0.60),
                                probe_lengths = 18:25, probe_gc = c(0.40, 0.60),
                                probe_tm_margin = 8, engines = NULL) {
+  # the pair and probe windows filter candidates; judge them before the
+  # template so a percent, NA or reversed window names itself (ADR 0088, ZV118)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  probe_gc <- check_window(probe_gc, "probe_gc", unit = c(0, 1))
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
@@ -382,7 +387,6 @@ marker_print_dpcr <- function(x, ...) {
 #' the probe's Tm margin, then its self-structure, then the amplicon length.
 #' @return a list describing the `dpcr` scheme.
 #' @keywords internal
-#' @noRd
 #' @noRd
 marker_map_dpcr <- function(marker, scheme = NULL, ...) {
   probe_map_spec(marker)

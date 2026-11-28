@@ -59,6 +59,29 @@ test_that("design_as_primers bakes a linked indel length-aware", {
   expect_false(identical(baked$alt_primer, plain$alt_primer)) # the deletion shifted it
 })
 
+test_that("a haplotype window is judged before the template signature", {
+  m <- hap_fixture()
+  # NA used to print the signature `NA:NA:NA` for every haplotype and a vector
+  # was recycled per table row, so distinct templates shared one group (ADR 0103)
+  for (bad in list(NA, c(5L, 10L), "5", -5L, 0L, 5.5, Inf)) {
+    expect_error(haplotype_groups(m$haps, m$snp, window = bad), "`window`", fixed = TRUE)
+    # the cover path refuses before it designs anything
+    expect_error(
+      haplotype_cover(m$haps, m$snp, function(hp) NULL, window = bad),
+      "`window`",
+      fixed = TRUE
+    )
+  }
+  # a legal half-width that reaches both flanks keeps H2/H3 together and H1 apart
+  g <- haplotype_groups(m$haps, m$snp, window = 12L)
+  expect_equal(nrow(g), 3L)
+  expect_equal(sum(g$group == g$group[g$haplotype == "H2"]), 2L)
+  expect_equal(
+    sort(unique(haplotype_groups(m$haps, m$snp)$group)),
+    sort(unique(g$group))
+  )
+})
+
 test_that("haplotype_hits says which AS primer each haplotype should bind", {
   m <- hap_fixture()
   hv <- haplotype_variants(m$haps, m$snp)
@@ -85,6 +108,29 @@ test_that("any marker can carry population haplotypes and report ALT frequency",
   ch <- marker_population_checks(m)
   expect_equal(ch$value[ch$name == "ALT freq"], "80%")
   expect_equal(ch$status[ch$name == "ALT freq"], "ok")
+})
+
+test_that("a frequency floor is a proportion (ADR 0086)", {
+  snp <- tibble::tibble(chrom = "Chr1", pos = 305L, ref = "C", alt = "T")
+  h <- tibble::tibble(
+    haplotype = c("H1", "H2"),
+    freq = c(0.6, 0.4), chrom = "Chr1", pos = 305L,
+    ref = "C", alt = c("T", "C")
+  )
+  marker <- list(snp = snp)
+  expect_error(
+    marker_attach_haplotypes(marker, h, snp, min_alt_freq = 5),
+    "\\[0, 1\\]"
+  )
+  expect_error(
+    marker_attach_haplotypes(marker, h, snp, min_alt_freq = NA_real_),
+    "\\[0, 1\\]"
+  )
+  m <- marker_attach_haplotypes(marker, h, snp)
+  expect_error(marker_population_checks(m, min_alt_freq = -1), "\\[0, 1\\]")
+  expect_error(marker_population_checks(m, min_alt_freq = NA_real_), "\\[0, 1\\]")
+  # the marker's own floor is the default and still decides the row
+  expect_equal(marker_population_checks(m, min_alt_freq = 0.7)$status[1L], "broken")
 })
 
 test_that("assemble_kasp_assay accepts haplotypes and reports the hits", {
@@ -151,6 +197,8 @@ test_that("a haplotype row is admitted only with a real frequency and locus", {
   expect_error(do.call(hp, utils::modifyList(ok, list(freq = Inf))), "finite value")
   expect_error(do.call(hp, utils::modifyList(ok, list(freq = -0.1))), "\\[0, 1\\]")
   expect_error(do.call(hp, utils::modifyList(ok, list(pos = 0L))), "positive integer")
+  # `as.integer()` would make 250.9 a locus at 250; the row is refused instead
+  expect_error(do.call(hp, utils::modifyList(ok, list(pos = 250.9))), "positive integer")
   expect_error(do.call(hp, utils::modifyList(ok, list(chrom = ""))), "chromosome")
   expect_error(do.call(hp, utils::modifyList(ok, list(alt = "G?"))), "DNA alleles")
 })

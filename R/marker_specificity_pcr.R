@@ -56,10 +56,6 @@
 #'   gains `scheme` and `tolerated` (whether this chemistry would amplify);
 #'   `f_penalty`/`r_penalty` in the returned table are the forward and reverse
 #'   primer's share of `penalty`.
-#' @param pam optional PAM / protospacer-flanking site to check for `"crispr"`
-#'   (a `TTTV` string, e.g. `"TTTA"`, or `"PFS"` for a Cas13 guide).  An exact
-#'   case-insensitive match is the only tolerated state; a mismatch is a hard
-#'   loss of target (never a tolerated primer mismatch).
 #' @return tibble `chrom`, `start`, `end`, `width`, `n_mismatch`,
 #'   `mismatch_positions`, `f_mismatch_positions`, `r_mismatch_positions`,
 #'   `three_prime_mismatch`, `seed_mismatch`, `three_prime_terminal`, `penalty`,
@@ -73,12 +69,12 @@
 #' @family specificity
 #' @export
 in_silico_pcr <- function(f_primer, r_primer, genome, max_mismatch = NULL, BPPARAM = NULL,
-                          scheme = NULL, pam = NULL) {
+                          scheme = NULL) {
   policy <- if (is.null(scheme)) NULL else specificity_policy(scheme)
   radius <- if (is.null(max_mismatch)) {
     if (is.null(policy)) 0L else policy$max_mismatch
   } else {
-    as.integer(max_mismatch)
+    check_scan_radius(max_mismatch, "max_mismatch")
   }
   # the reverse primer binds the minus strand, so its reverse complement is the
   # plus-strand pattern to search
@@ -105,7 +101,7 @@ in_silico_pcr <- function(f_primer, r_primer, genome, max_mismatch = NULL, BPPAR
 #'
 #' The pairing half of [in_silico_pcr()], factored out so a caller that scanned
 #' several primers in one pass can pair each pair from its slice of that one
-#' table ([pcr_products_batch()]).
+#' table (`pcr_products_from_hits()`).
 #' @param fh_all forward-primer hit table (`primer_hit_table(side = "f")` on the
 #'   primer itself).
 #' @param rh_all reverse-primer hit table, searched side (`side = "r"` on the
@@ -220,16 +216,19 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
 #' @param near with `max_mismatch = 0`, warn for every pair whose products miss
 #'   a <= 1-mismatch product (`warn_near_products()`), from one radius-1 pass
 #'   over the whole pool.  `FALSE` is the historical silent pool.
+#' @param BPPARAM optional `BiocParallel` backend for the per-chromosome
+#'   pairing; `NULL` pairs serially.
 #' @return a named list per pair, each an `in_silico_pcr()` product table.
 #' @keywords internal
 #' @noRd
-in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE) {
+in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE,
+                               BPPARAM = NULL) {
   if (!length(pairs)) {
     return(list())
   }
   policy <- if (is.null(scheme)) NULL else specificity_policy(scheme)
   scoring <- policy$mode %||% "pcr"
-  radius <- as.integer(max_mismatch)
+  radius <- check_scan_radius(max_mismatch, "max_mismatch")
   fwd <- vapply(pairs, function(x) x[["F"]], character(1))
   # the reverse primer binds the minus strand, so its reverse complement is the
   # plus-strand pattern to search (as in `in_silico_pcr()`)
@@ -252,13 +251,13 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
     lapply(seq_along(pairs), function(i) {
       fh <- primer_table(fwd[[i]], "f")
       rh <- primer_table(rev[[i]], "r")
-      out <- pcr_products_from_hits(fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]])
+      out <- pcr_products_from_hits(fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]], BPPARAM)
       finish_pcr_products(out, policy)
     }),
     names(pairs)
   )
   if (near && radius == 0L) {
-    warn_near_pool(pairs, out, genome, fwd, rev)
+    warn_near_pool(pairs, out, genome, fwd)
   }
   out
 }
@@ -362,10 +361,10 @@ warn_near_extra <- function(near, out) {
 #' @param pairs the pool's pairs.
 #' @param out the pool's exact-mode product tables.
 #' @param genome the genome.
-#' @param fwd,rev the pool's plus-strand patterns (see `in_silico_pcr_pool()`).
+#' @param fwd the pool's plus-strand patterns (see `in_silico_pcr_pool()`).
 #' @keywords internal
 #' @noRd
-warn_near_pool <- function(pairs, out, genome, fwd, rev) {
+warn_near_pool <- function(pairs, out, genome, fwd) {
   searchable <- vapply(seq_along(pairs), function(i) {
     !grepl("[^ACGT]", fwd[[i]]) && !grepl("[^ACGT]", pairs[[i]][["R"]])
   }, logical(1), USE.NAMES = FALSE)
@@ -524,7 +523,10 @@ assay_amplicons <- function(assay, genome, max_mismatch = 0L, BPPARAM = NULL, pr
 assay_pcr_products <- function(assay, genome, max_mismatch = 0L, BPPARAM = NULL, near = FALSE) {
   # both allele-specific pairings share the COM primer and differ only in the AS
   # one, so one grouped scan answers both (two genome passes instead of four)
-  in_silico_pcr_pool(as_pcr_pairs(assay), genome, max_mismatch = max_mismatch, near = near)
+  in_silico_pcr_pool(
+    as_pcr_pairs(assay), genome,
+    max_mismatch = max_mismatch, near = near, BPPARAM = BPPARAM
+  )
 }
 
 #' Turn per-primer product tables into the amplicon summary

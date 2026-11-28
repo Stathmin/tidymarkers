@@ -200,3 +200,10 @@ test_that("the SNaPshot DAG shows no tier restating a hard gate, and its orders 
   # say so instead of claiming an application order the engine does not have
   expect_true(any(grepl("all applied to the same candidates \\(AND\\)", txt)))
 })
+
+test_that("design_snapshot_marker judges both pairs of windows before the template", {
+  expect_error(design_snapshot_marker(NULL, NULL, amp_tm = c(65, 55)), "`amp_tm`.*increasing")
+  expect_error(design_snapshot_marker(NULL, NULL, amp_gc = c(40, 60)), "`amp_gc`.*fractions in \\[0, 1\\]")
+  expect_error(design_snapshot_marker(NULL, NULL, ext_tm = c(70, 60)), "`ext_tm`.*increasing")
+  expect_error(design_snapshot_marker(NULL, NULL, ext_gc = c(0.6, 0.4)), "`ext_gc`.*increasing")
+})

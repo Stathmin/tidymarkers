@@ -145,3 +145,18 @@ test_that("scheme_def_rpa describes the chemistry's gates, tiers and stage", {
 })
 
 test_that("the rpa DAG obeys the contract", expect_dag_invariants("rpa"))
+
+test_that("design_rpa_marker refuses a primer length it would have truncated", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(600L, 7L)))
+  snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
+  # 30.9 used to become a 30 nt primer, a length the caller never named
+  for (bad in list(c(30.9, 31.5), 30.5, 0L, -1L, NA, Inf, c(30L, NA))) {
+    expect_error(design_rpa_marker(genome, snp, primer_len = bad), "positive whole numbers of nucleotides")
+  }
+})
+
+test_that("design_rpa_marker judges its windows, with RPA_NO_TM still open", {
+  expect_error(design_rpa_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_rpa_marker(NULL, NULL, tm_range = c(50, 40)), "`tm_range`.*increasing")
+  expect_equal(check_window(RPA_NO_TM, "tm_range"), RPA_NO_TM)
+})

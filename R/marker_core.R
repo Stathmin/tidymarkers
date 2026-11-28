@@ -236,6 +236,7 @@ reaction_conditions <- function(Na = PCR_COND$Na, Mg = PCR_COND$Mg, # nolint: ob
   if (any(unlist(out[c("Na", "Mg", "dNTPs", "DMSO")]) < 0)) {
     abort_msg("Salt, dNTP and DMSO concentrations cannot be negative.")
   }
+  out$temperature <- check_temperature(out$temperature, "temperature")
   out
 }
 
@@ -548,6 +549,28 @@ check_oligo_number <- function(x, arg) {
   x
 }
 
+# Both dG engines take Celsius, and below absolute zero the nearest-neighbour
+# sum flips sign (dG = dH - T*dS with T < 0) while UNAFold prints an integer
+# sentinel: an impossible temperature read as a stable duplex (ADR 0098).
+check_temperature <- function(x, arg = "temp") {
+  x <- check_oligo_number(x, arg)
+  if (x <= -273.15) {
+    abort_msg("`{arg}` must be above absolute zero (-273.15 C).")
+  }
+  x
+}
+
+# Salt is a concentration: a negative value is not a weaker buffer but an
+# impossible one, and UNAFold prints an integer sentinel for it (ADR 0099).
+# Zero keeps the model's documented "no salt, no answer" (`NA`) in all engines.
+check_salt <- function(x, arg = "na") {
+  x <- check_oligo_number(x, arg)
+  if (x < 0) {
+    abort_msg("`{arg}` must be non-negative (M).")
+  }
+  x
+}
+
 #' OligoArrayAux duplex / hairpin free energy
 #'
 #' The DNA engine DECIPHER already uses: `hybrid-min` (duplex of two strands) or
@@ -560,8 +583,10 @@ check_oligo_number <- function(x, arg) {
 #'
 #' @param seq1,seq2 oligos 5'->3'; with `seq2 = NULL` the hairpin (folding) dG of
 #'   `seq1` alone is returned.
-#' @param na sodium concentration (M).
-#' @param temp temperature (C).
+#' @param na sodium concentration (M), one finite non-negative number; zero
+#'   returns `NA_real_` (no salt is not a model call), a negative value is
+#'   refused by name.
+#' @param temp temperature (C), above absolute zero.
 #' @return a single numeric dG in kcal/mol, or `NA_real_` when OligoArrayAux is
 #'   unavailable or the run fails.  "No foldable structure" is `0` (no
 #'   stabilisation relative to the unfolded state): UNAFold reports that case as
@@ -577,8 +602,11 @@ check_oligo_number <- function(x, arg) {
 oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
   seq1 <- check_oligo_seq(seq1, "seq1")
   if (!is.null(seq2)) seq2 <- check_oligo_seq(seq2, "seq2")
-  na <- check_oligo_number(na, "na")
-  temp <- check_oligo_number(temp, "temp")
+  na <- check_salt(na, "na")
+  temp <- check_temperature(temp, "temp")
+  if (na == 0) {
+    return(NA_real_)
+  }
   bin <- if (is.null(seq2)) "hybrid-ss-min" else "hybrid-min"
   paths <- oligoarrayaux_paths()
   nm <- if (.Platform$OS.type == "windows") paste0(bin, ".exe") else bin
@@ -688,6 +716,17 @@ get_region <- function(genome, chrom, start, end) genome_seq(genome, chrom, star
 #' @export
 primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "COM")) {
   role <- match.arg(role)
+  # `IRanges(81.5, 100.5)` is `80-100` and reports width 21 for a 20 nt primer,
+  # so a fractional input silently changes the geometry (ADR 0085).
+  if (!is_whole_number(snp_pos)) {
+    abort_msg("`snp_pos` must be one positive whole number; got {format(snp_pos)}.")
+  }
+  if (!is_whole_number(length)) {
+    abort_msg("`length` must be one positive whole number; got {format(length)}.")
+  }
+  if (!is_whole_number(gap, min = 0L)) {
+    abort_msg("`gap` must be one whole number of base pairs; got {format(gap)}.")
+  }
   if (identical(role, "AS")) {
     if (identical(strand, "+")) {
       IRanges::IRanges(snp_pos - length + 1L, snp_pos)
@@ -717,6 +756,13 @@ primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "C
 #' @family geometry
 #' @export
 as_3p_interval <- function(snp_pos, strand, window = 5L) {
+  # the same silent truncation as `primer_interval()` (ADR 0085)
+  if (!is_whole_number(snp_pos)) {
+    abort_msg("`snp_pos` must be one positive whole number; got {format(snp_pos)}.")
+  }
+  if (!is_whole_number(window)) {
+    abort_msg("`window` must be one positive whole number; got {format(window)}.")
+  }
   if (identical(strand, "+")) {
     IRanges::IRanges(snp_pos - window + 1L, snp_pos - 1L)
   } else {
@@ -754,6 +800,17 @@ as_3p_interval <- function(snp_pos, strand, window = 5L) {
 #' @family geometry
 #' @export
 as_anchor <- function(v_start, ref_len, strand, variant_offset = 0L) {
+  # an anchor is the 3'-terminal coordinate of the primer, so it is judged like
+  # one: a fractional anchor truncates in every interval built from it (ADR 0085)
+  if (!is_whole_number(v_start)) {
+    abort_msg("`v_start` must be one positive whole number; got {format(v_start)}.")
+  }
+  if (!is_whole_number(ref_len)) {
+    abort_msg("`ref_len` must be one positive whole number; got {format(ref_len)}.")
+  }
+  if (!is_whole_number(variant_offset, min = 0L)) {
+    abort_msg("`variant_offset` must be one whole number of bases; got {format(variant_offset)}.")
+  }
   if (identical(strand, "+")) {
     v_start + ref_len - 1L + variant_offset
   } else {
@@ -828,6 +885,9 @@ variant_load_in <- function(interval, vpos, vweight = NULL, exclude = NA_integer
     return(0)
   }
   w <- if (is.null(vweight)) rep(1, length(vpos)) else as.numeric(vweight)
+  # an unknown weight counts the variant once, like an absent weight: `sum()`
+  # over an NA returned NA and the load stopped answering (ADR 0086)
+  w[is.na(w)] <- 1
   w <- w[keep]
   # one site = one position: collapse the ALT rows sharing a position
   site <- tapply(w, v, sum)
@@ -925,6 +985,9 @@ zone_dropout <- function(primer, start, end, forward, n_var, tmpl, off, vpos, vb
     return(0)
   }
   w <- if (is.null(vweight)) rep(1, length(idx)) else vweight[idx]
+  # an unknown frequency still weighs the variant once; a dropped NA left the
+  # zone with no cost at all (ADR 0086)
+  w[is.na(w)] <- 1
   primer_dropout(
     primer, as.character(Biostrings::subseq(tmpl$seq, i1, i2)),
     forward, vpos[idx] - start + 1L, valt[idx], w
@@ -1024,12 +1087,12 @@ marker_cache_dir <- function() {
 ath_genome <- function(cache = marker_cache_dir(), release = 63L) {
   fs::dir_create(cache)
   fa <- fs::path(cache, "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz")
+  # a link at the cache name is not a hit: reading it would make a stranger's
+  # FASTA this package's genome (ADR 0033)
+  declared_path(fa)
   need <- c(paste0("Chr", 1:5), "ChrM", "ChrC")
   parse <- function() {
-    g <- tryCatch(Biostrings::readDNAStringSet(fa), error = function(e) NULL)
-    if (is.null(g)) {
-      return(NULL)
-    }
+    g <- read_fasta_strict(fa, function() Biostrings::readDNAStringSet(fa))
     nm <- sub("\\s.*$", "", names(g)) # keep only the first token of the defline
     dropped <- nm[!nm %in% names(ATH_CHROM_MAP)]
     if (length(dropped)) {
@@ -1041,23 +1104,29 @@ ath_genome <- function(cache = marker_cache_dir(), release = 63L) {
     names(g) <- unname(ATH_CHROM_MAP[nm[nm %in% names(ATH_CHROM_MAP)]])
     g
   }
-  if (!fs::file_exists(fa)) {
+  read_cache <- function() tryCatch(parse(), error = function(e) e)
+  if (!cache_present(fa)) {
     tair10_download(fa, release)
   }
-  g <- parse()
-  if (is.null(g) || !all(need %in% names(g))) {
+  g <- read_cache()
+  if (inherits(g, "tidymarkers_fasta_alphabet")) {
+    # Refetching returns the same letters; report the file, not the network.
+    stop(g)
+  }
+  if (inherits(g, "condition") || !all(need %in% names(g))) {
     # A truncated or renamed cache is otherwise permanent: file_exists() stays
     # TRUE forever, so refetch once before reporting the failure.
     if (fs::file_exists(fa)) {
       fs::file_delete(fa)
     }
     tair10_download(fa, release)
-    g <- parse()
+    g <- read_cache()
   }
-  if (is.null(g)) {
+  if (inherits(g, "condition")) {
     abort_msg(
       "ath_genome(): TAIR10 FASTA could not be read from {.path {fa}}.",
-      i = "Delete the cached file and retry."
+      i = "Delete the cached file and retry.",
+      parent = g
     )
   }
   missing <- setdiff(need, names(g))
@@ -1077,9 +1146,12 @@ tair10_download <- function(fa, release) {
     "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz"
   ), release)
   tmp <- paste0(fa, ".part")
+  # the cache name itself is declared before the transfer: a link at it is not
+  # a cache hit, and the move must not land on the link's target (ADR 0033)
+  declared_path(fa)
   on.exit(unlink(tmp), add = TRUE)
   cli::cli_alert_info(gettext("Downloading TAIR10 genome (~35 MB) from Ensembl Plants into {.path {dirname(fa)}} ..."))
-  status <- utils::download.file(url, tmp, mode = "wb", quiet = TRUE)
+  status <- utils::download.file(url, declared_path(tmp), mode = "wb", quiet = TRUE)
   if (!identical(status, 0L) || !fs::file_exists(tmp) || fs::file_size(tmp) == 0L) {
     abort_msg("ath_genome(): downloading TAIR10 from Ensembl Plants failed.")
   }

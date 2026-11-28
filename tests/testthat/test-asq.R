@@ -6,6 +6,16 @@
 # plexity rules are panel/format properties and stay out of the gates (C7/C8);
 # the geometry and ASQ's windows (100-200 bp, 62-64 C) are the engine's job.
 
+test_that("asq_limits() judges each window before returning it", {
+  expect_error(asq_limits(amplicon = 150), "two-number window")
+  expect_error(asq_limits(amplicon = c(200, 100)), "one or two increasing numbers")
+  expect_error(asq_limits(as_tm = c(62, NA)), "finite")
+  expect_error(asq_limits(com_tm = c(60, 62, 64)), "one or two increasing numbers")
+  expect_error(asq_limits(amplicon = c(0, 200)), "positive window")
+  expect_error(asq_limits(as_tm = "62-64"), "finite")
+  expect_identical(asq_limits(as_tm = c(60, 62))$as_tm, c(60, 62))
+})
+
 test_that("asq is a real scheme: a designer, a ladder slot, a registered row", {
   expect_dag_invariants("asq")
   expect_true(exists("design_asq_marker", inherits = TRUE))

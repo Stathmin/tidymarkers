@@ -36,11 +36,14 @@ check_depth_pos <- function(pos, chrom) {
 #' row per ALT allele (a multi-allelic `ALT` is split on `,`; its `AD` is
 #' `ref,alt1,alt2,...`, so the ALT's depth is `AD[alt_index + 1]`).  `chrom` is
 #' normalised with `ath_chrom()`.  Alleles are admitted by the same rule as
-#' [read_variants_vcf()]: a symbolic or absent ALT (`<DEL>`, `*`, `.`) is
-#' dropped and counted, and the kept `ref`/`alt` are normalised with
+#' [read_variants_vcf()]: a symbolic, absent or empty ALT (`<DEL>`, `*`, `.`,
+#' `""`, `NA`) is dropped and counted, and the kept `ref`/`alt` are normalised with
 #' [normalise_allele()] (ADR 0018).  When the VCF has no sample columns, the
 #' reader falls back to `INFO/DP` and leaves `alt_depth`/`genotype` as `NA`.
-#' Missing values stay `NA`; an absent DP/AD/GT never errors.
+#' Missing values stay `NA`; an absent DP/AD/GT never errors.  A `DP` or `AD`
+#' component that is negative, fractional or outside the integer range is not a
+#' count, so it is reported as `NA` too: that is the domain
+#' [write_variants_vcf()] admits (ADR 0038).
 #' @param path VCF path; plain (`vcf`) or bgzipped (`vcf.gz`) are both read by
 #'   `vroom`.
 #' @param sample which sample column to read: an index (default `1L`, the first)
@@ -60,10 +63,8 @@ check_depth_pos <- function(pos, chrom) {
 #' @export
 read_variant_depth <- function(path, sample = 1L) {
   rlang::check_installed("vroom", reason = gettext("to read VCF files"))
-  if (!fs::file_exists(path)) abort_msg("VCF not found: {path}")
-  hdr <- readr::read_lines(path, n_max = 1000L)
-  hdr <- hdr[startsWith(hdr, "#CHROM")][1L]
-  if (is.na(hdr)) abort_msg("{path} has no '#CHROM' header line.")
+  path <- reader_path(path, "VCF")
+  hdr <- vcf_header_line(path)
   nms <- strsplit(sub("^#", "", hdr), "\t", fixed = TRUE)[[1L]]
 
   fmt_i <- match("FORMAT", nms)
@@ -96,13 +97,13 @@ read_variant_depth <- function(path, sample = 1L) {
 #' @noRd
 resolve_depth_sample <- function(sample, sample_names) {
   if (is.numeric(sample)) {
-    i <- as.integer(sample)
-    if (length(i) != 1L || is.na(i) || i < 1L || i > length(sample_names)) {
+    # 2.9 used to become sample 2; a row of the VCF is named, not rounded
+    if (!is_whole_number(sample) || sample > length(sample_names)) {
       abort_msg(
         "`sample` must be a sample index (1..N) or a column name in the VCF."
       )
     }
-    return(sample_names[[i]])
+    return(sample_names[[as.integer(sample)]])
   }
   s <- as.character(sample)
   if (length(s) != 1L || is.na(s) || !s %in% sample_names) {
@@ -143,6 +144,12 @@ depth_from_samples <- function(d, sample_col) {
     if (is.na(a[[1L]]) || k + 1L > length(a)) {
       return(NA_character_)
     }
+    # one AD field, one admission rule: if either of its two counts is not a
+    # count, the ALT depth it names is not evidence (ADR 0038)
+    counts <- vcf_count(a[seq_len(min(2L, length(a)))])
+    if (length(counts) < 2L || anyNA(counts) || sum(counts) > .Machine$integer.max) {
+      return(NA_character_)
+    }
     a[[k + 1L]]
   }, character(1))
 
@@ -151,8 +158,8 @@ depth_from_samples <- function(d, sample_col) {
     pos = as.integer(d$POS[idx]),
     ref = d$REF[idx],
     alt = unlist(alts, use.names = FALSE),
-    depth = as.numeric(depth),
-    alt_depth = as.numeric(alt_depth),
+    depth = vcf_count(depth),
+    alt_depth = vcf_count(alt_depth),
     genotype = genotype
   ) |>
     depth_admit_alleles()
@@ -163,15 +170,7 @@ depth_from_samples <- function(d, sample_col) {
 # normalised, so a join on (chrom, pos, ref, alt) means one thing.
 depth_admit_alleles <- function(x) {
   drop <- vcf_symbolic_allele(x$ref) | vcf_symbolic_allele(x$alt)
-  drop[is.na(drop)] <- TRUE
-  n_dropped <- sum(drop)
-  if (n_dropped > 0L) {
-    cli::cli_inform(gettext(paste0(
-      "{n_dropped} VCF record{?s} with a symbolic or absent ALT ",
-      "(e.g. `<DEL>`, `*`) dropped: short oligos cannot be designed ",
-      "across structural alleles."
-    )))
-  }
+  inform_absent_alleles(sum(drop))
   x <- x[!drop, , drop = FALSE]
   x$ref <- normalise_allele(x$ref)
   x$alt <- normalise_allele(x$alt)
@@ -200,7 +199,7 @@ read_variant_depth_sites <- function(path, nms) {
     pos = as.integer(d$POS[idx]),
     ref = d$REF[idx],
     alt = unlist(alts, use.names = FALSE),
-    depth = as.numeric(info_dp(d$INFO[idx])),
+    depth = vcf_count(info_dp(d$INFO[idx])),
     alt_depth = NA_real_,
     genotype = NA_character_
   ) |>
@@ -228,19 +227,39 @@ clean_vcf_value <- function(x) {
   x
 }
 
+#' A VCF count the writer accepts, or `NA` (ADR 0038)
+#'
+#' `DP` and the components of `AD` are VCF `Integer` read counts.  A negative,
+#' fractional or overflowing value is not a count: `write_variants_vcf()` refuses
+#' it, so the readers report it as absent rather than as a depth.
+#' @keywords internal
+#' @noRd
+vcf_count <- function(x) {
+  v <- suppressWarnings(as.numeric(x))
+  ok <- !is.na(v) & is.finite(v) & v >= 0 & v == floor(v) &
+    v <= .Machine$integer.max
+  v[!ok] <- NA_real_
+  v
+}
+
 #' Turn DP/AD/GT into a confidence weight
 #'
 #' Adds, to a table of `chrom`/`pos`/`depth` (and optional `alt_depth`/`genotype`):
 #'
-#' - `alt_fraction` = `alt_depth / depth` (`NA` when either is `NA` or `depth` is 0);
-#' - `genotype_class` from GT when present (`"0/1"`/`"0|1"` -> `"het"`, `"0/0"` ->
-#'   `"hom_ref"`, `"1/1"` -> `"hom_alt"`, otherwise `"unknown"`); when GT is absent,
+#' - `alt_fraction` = `alt_depth / depth` (`NA` when either is `NA`, `depth` is
+#'   0, or the pair cannot be true: a negative or infinite count, or
+#'   `alt_depth > depth`);
+#' - `genotype_class` from GT when present: a biallelic `0`/`1` call in either
+#'   order and either phase separator (`"0/1"`, `"1/0"`, `"0|1"`, `"1|0"` ->
+#'   `"het"`, `"0/0"` -> `"hom_ref"`, `"1/1"` -> `"hom_alt"`, otherwise
+#'   `"unknown"`); when GT is absent,
 #'   derived from `alt_fraction` (`< 0.2` hom_ref, `> 0.8` hom_alt, else het);
 #' - `weight` in `[0, 1]`: the depth term `1 - exp(-depth / min_depth)` applies to
 #'   **every** genotype (so the weight rises with depth; the penalty falls).  A
 #'   `"het"` with an `alt_fraction` is multiplied by the balance term
 #'   `pmax(0, 1 - abs(alt_fraction - 0.5) / 0.5)`; homozygotes are never penalised
-#'   (their fraction is legitimately 0 or 1).  `NA` depth -> `NA` weight.
+#'   (their fraction is legitimately 0 or 1).  `NA` depth or a read count that
+#'   cannot be true -> `NA` weight.
 #' - `confident` = `!is.na(weight) & depth > 0 & weight >= min_weight`.
 #'
 #' The depth term is the point of roadmap Y5.3: low coverage degrades every
@@ -278,13 +297,25 @@ variant_confidence <- function(depth, min_depth = 3L, min_weight = 0.5) {
   gt <- if ("genotype" %in% names(x)) as.character(x$genotype) else rep(NA_character_, nrow(x))
 
   alt_fraction <- ifelse(is.na(d) | is.na(ad) | d == 0, NA_real_, ad / d)
+  # A table can say 20 ALT reads out of 10, a negative ALT count, or an infinite
+  # depth.  Dividing such a pair produces a "fraction" above 1 (or `Inf`) and a
+  # homozygote keeps the full depth weight, so the row reads as a confident
+  # call from impossible input.  It carries no evidence: fraction and weight go
+  # `NA`, which `confident` already refuses (ADR 0096).  A negative DP stays on
+  # ADR 0039's floor: it means "no reads", weight 0, not an abort.
+  impossible <- (!is.na(d) & !is.finite(d)) |
+    (!is.na(ad) & (!is.finite(ad) | ad < 0 | (!is.na(d) & ad > d)))
+  alt_fraction[impossible] <- NA_real_
   genotype_class <- genotype_class(gt, alt_fraction)
 
-  depth_weight <- 1 - exp(-d / min_depth)
+  # A negative DP is not evidence of anything; without the floor the depth term
+  # is negative and `weight` leaves its documented [0, 1] (ADR 0039).
+  depth_weight <- pmax(0, 1 - exp(-d / min_depth))
   balance <- pmax(0, 1 - abs(alt_fraction - 0.5) / 0.5)
   balance[is.na(balance)] <- 1 # no alt_fraction -> no balance penalty
   weight <- depth_weight * ifelse(genotype_class == "het", balance, 1)
   weight[is.na(d)] <- NA_real_
+  weight[impossible] <- NA_real_
 
   out <- x
   out$alt_fraction <- alt_fraction
@@ -301,10 +332,13 @@ genotype_class <- function(gt, alt_fraction) {
   gt <- as.character(gt)
   frac <- alt_fraction
   out <- rep(NA_character_, length(gt))
-  out[!is.na(gt) & (gt == "0/1" | gt == "0|1")] <- "het"
-  out[!is.na(gt) & gt == "0/0"] <- "hom_ref"
-  out[!is.na(gt) & gt == "1/1"] <- "hom_alt"
-  out[!is.na(gt) & is.na(out)] <- "unknown" # GT present but not one of the four
+  called <- !is.na(gt)
+  out[called] <- "unknown" # GT present but not a biallelic 0/1 call
+  # `1/0` and `1|0` are the same call as `0/1` and `0|1`: the class is the
+  # allele multiset, not the order or the phase separator (ADR 0041).
+  dosage <- biallelic_gt_dosage(gt)
+  has <- !is.na(dosage)
+  out[has] <- c("hom_ref", "het", "hom_alt")[dosage[has] + 1L]
 
   absent <- is.na(gt)
   out[absent & !is.na(frac) & frac < 0.2] <- "hom_ref"

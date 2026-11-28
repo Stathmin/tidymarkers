@@ -51,7 +51,8 @@
 #'   read.
 #' @param genotypes a tidy table with `line`, `pos` and `genotype` (plus
 #'   optional `chrom`, `ref`, `alt` to disambiguate records at the same
-#'   position).  One row per line and variant.
+#'   position).  One row per line and variant; two different calls for one line
+#'   at one target abort instead of one being kept.
 #' @param haplotypes a haplotype table (`haplotype`, `freq`, `chrom`, `pos`,
 #'   `ref`, `alt`, see [haplotype_groups()]).
 #' @param min_lines minimum number of genotyped lines before a genotype panel
@@ -81,10 +82,12 @@ marker_informativeness <- function(targets, genotypes = NULL, haplotypes = NULL,
   if (is.null(genotypes) && is.null(haplotypes)) {
     abort_msg("Give `genotypes` (line calls) or `haplotypes` (a frequency model).")
   }
-  min_lines <- as.integer(min_lines)[1L]
-  if (is.na(min_lines) || min_lines < 1L) {
-    abort_msg("`min_lines` must be a positive whole number.")
+  # A threshold is a count, not a number to truncate: `as.integer(4.9)` is 4 and
+  # would pass a panel the caller asked to reject (ADR 0042).
+  if (!is_whole_number(min_lines)) {
+    abort_msg("`min_lines` must be a single positive whole number.")
   }
+  min_lines <- as.integer(min_lines)
 
   tg <- informativeness_targets(targets)
   if (!nrow(tg)) {
@@ -130,16 +133,25 @@ normalise_genotypes <- function(g) {
     alt = col("alt", function(x) toupper(as.character(x))),
     genotype = genotype_dosage(g$genotype)
   )
-  if (anyNA(out$line) || anyNA(out$pos)) {
-    abort_msg("`genotypes` needs a non-missing `line` and `pos` on every row.")
+  lost <- bad_position(g$pos)
+  if (any(lost)) {
+    i <- which(lost)[[1L]]
+    abort_msg(gettextf(
+      "`genotypes` needs a positive whole `pos` on every row; row %d is %s.",
+      i, format(g$pos[[i]])
+    ))
+  }
+  if (anyNA(out$line)) {
+    abort_msg("`genotypes` needs a non-missing `line` on every row.")
   }
   out
 }
 
 #' Alt dosage from a genotype call (internal)
 #'
-#' Accepts dosages `0`/`1`/`2` or the calls `REF`/`HET`/`ALT` (and VCF-style
-#' `0/0`, `0/1`, `1/1`, with either separator).  `NA` stays `NA`.
+#' Accepts dosages `0`/`1`/`2` or the calls `REF`/`HET`/`ALT` (and a biallelic
+#' VCF call such as `0/1`, in either allele order and with either separator).
+#' `NA` stays `NA`.
 #' @keywords internal
 #' @noRd
 genotype_dosage <- function(x) {
@@ -151,16 +163,14 @@ genotype_dosage <- function(x) {
     return(as.numeric(x))
   }
   calls <- toupper(as.character(x))
-  map <- c(
-    REF = 0, HET = 1, ALT = 2,
-    "0/0" = 0, "0/1" = 1, "1/1" = 2,
-    "0|0" = 0, "0|1" = 1, "1|1" = 2
-  )
+  map <- c(REF = 0, HET = 1, ALT = 2)
   out <- unname(map[calls])
+  # `1/0` and `1|0` are the same biallelic call as `0/1` (ADR 0041).
+  out[is.na(out)] <- biallelic_gt_dosage(calls)[is.na(out)]
   bad <- !is.na(calls) & is.na(out)
   if (any(bad)) {
     abort_msg(
-      "`genotype` calls must be REF/HET/ALT (or 0/0, 0/1, 1/1)."
+      "`genotype` calls must be REF/HET/ALT (or a biallelic 0/1 VCF call)."
     )
   }
   out
@@ -181,6 +191,27 @@ genotypes_for_target <- function(panel, t) {
     keep <- keep & (is.na(panel$alt) | panel$alt == t$alt)
   }
   d <- panel[keep, , drop = FALSE]
+  # One line carries one call at one target. Two different calls are not a
+  # duplicate to collapse: keeping the first would make the answer the file
+  # order (ADR 0043). A missing call beside a present one is that line's call.
+  d <- d[order(is.na(d$genotype)), , drop = FALSE]
+  called <- !is.na(d$genotype)
+  conflict <- vapply(
+    split(d$genotype[called], d$line[called]),
+    function(g) length(unique(g)) > 1L,
+    logical(1)
+  )
+  if (any(conflict)) {
+    line <- names(conflict)[conflict][[1L]]
+    doses <- sort(unique(d$genotype[called & d$line == line]))
+    abort_msg(
+      glue::glue(
+        "Line '{line}' has conflicting genotype calls at {t$chrom}:{t$pos} ",
+        "(dosages {paste(doses, collapse = ', ')})."
+      ),
+      i = "A panel carries one call per line and target."
+    )
+  }
   d[!duplicated(d$line), , drop = FALSE]
 }
 

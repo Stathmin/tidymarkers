@@ -155,7 +155,10 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
   if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !nzchar(dir)) {
     abort_msg("`dir` must be one directory path.")
   }
-  if (identical(fs::path_abs(dir), root) || fs::path_has_parent(fs::path_abs(dir), root)) {
+  # normalise once: `paste0(dir, "-identity.csv")` beside the directory is only
+  # beside it while `dir` has no trailing separator
+  dir <- fs::path_abs(dir)
+  if (identical(dir, root) || fs::path_has_parent(dir, root)) {
     abort_msg(
       "`dir` must sit outside the scanned corpus root.",
       i = "An export inside it would be read back as more corpus on the next scan."
@@ -163,7 +166,13 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
   }
 
   salt <- if (is.null(trustee)) {
-    paste(sprintf("%02x", sample(0:255, 8, replace = TRUE)), collapse = "")
+    # shortcut: the nonce is clock-seeded, not cryptographic; unlinkability, not
+    # unguessability, is the promise (ADR 0108). The draw is restored so the
+    # caller's stream does not move.
+    withr::with_preserve_seed({
+      set.seed(NULL)
+      paste(sprintf("%02x", sample(0:255, 8, replace = TRUE)), collapse = "")
+    })
   } else {
     if (!is.character(trustee) || length(trustee) != 1L || is.na(trustee) || !nzchar(trustee)) {
       abort_msg("`trustee` must be NULL or one non-empty string.")
@@ -196,7 +205,24 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
     }, character(1), USE.NAMES = FALSE)
   )
 
+  identity_path <- paste0(dir, "-identity.csv")
+  refuse_links(fs::path_dir(identity_path), fs::path_file(identity_path))
+
   fs::dir_create(dir)
+  # the spelling of `dir` is outside the root; a link at `dir` can still reach
+  # into it, and the next scan would read the handover back as corpus
+  real_dir <- fs::path_real(dir)
+  real_root <- fs::path_real(root)
+  if (identical(real_dir, real_root) || fs::path_has_parent(real_dir, real_root)) {
+    abort_msg(
+      "`dir` must sit outside the scanned corpus root.",
+      i = "An export inside it would be read back as more corpus on the next scan."
+    )
+  }
+  # `crates` and each pseudonym are paths this function derives under `dir`:
+  # a link at either sends a crate outside it (ADR 0030)
+  refuse_links(dir, "crates")
+  refuse_links(fs::path(dir, "crates"), pseudonyms)
   for (i in seq_along(sites)) {
     rel <- sites[[i]]
     adir <- fs::path(root, rel)
@@ -206,18 +232,20 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
         i = "A corpus row describes a directory under {.path {root}}."
       )
     }
+    adir <- artefact_member_path(root, rel)
     crate <- marker_export_rocrate(
       marker_artefact_read(adir),
       fs::path(dir, "crates", pseudonyms[[i]])
     )
+    refuse_links(crate, "outcomes.csv")
     fs::file_copy(
-      fs::path(adir, "outcomes.csv"),
+      artefact_member_path(adir, "outcomes.csv"),
       fs::path(crate, "outcomes.csv"),
       overwrite = TRUE
     )
     outcomes_attach(crate, corpus[corpus$artefact == rel, , drop = FALSE])
   }
 
-  readr::write_csv(map, paste0(dir, "-identity.csv"))
+  readr::write_csv(map, identity_path)
   invisible(map)
 }

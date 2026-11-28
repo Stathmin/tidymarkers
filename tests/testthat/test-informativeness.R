@@ -124,3 +124,101 @@ test_that("exactly one panel is required", {
     "one of"
   )
 })
+
+test_that("a VCF genotype call is its allele multiset in either order", {
+  dose <- tidymarkers:::genotype_dosage
+  expect_equal(dose(c("0/1", "1/0", "0|1", "1|0")), c(1, 1, 1, 1))
+  expect_equal(dose(c("0/0", "1/1", "1|1")), c(0, 2, 2))
+  expect_error(dose("0/2"), "biallelic 0/1 VCF call")
+  expect_error(dose("1/0/1"), "biallelic 0/1 VCF call")
+
+  panel <- tibble::tibble(
+    line = paste0("L", 1:8),
+    chrom = "Chr1", pos = 250L, ref = "A", alt = "G",
+    genotype = c("0/1", "1/0", "0|1", "1|0", "1/1", "0/0", "1/1", "0/0")
+  )
+  r <- marker_informativeness(informativeness_target(), genotypes = panel)
+  expect_equal(r$n_lines, 8L)
+  expect_equal(r$alt_freq, 0.5)
+  expect_equal(r$expected_heterozygosity, 0.5)
+})
+
+test_that("a sample-size threshold is a whole number, not a truncated one", {
+  panel <- informativeness_panel(c(2, 0, 0, 0))
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel, min_lines = 4.9),
+    "positive whole number"
+  )
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel, min_lines = "4"),
+    "positive whole number"
+  )
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel, min_lines = Inf),
+    "positive whole number"
+  )
+  expect_equal(
+    marker_informativeness(informativeness_target(), genotypes = panel, min_lines = 4L)$status,
+    "ok"
+  )
+  expect_equal(
+    marker_informativeness(informativeness_target(), genotypes = panel, min_lines = 5L)$status,
+    "insufficient_sample"
+  )
+})
+
+test_that("a panel position is a whole number, not a truncated lookup", {
+  panel <- tibble::tibble(
+    line = paste0("L", 1:8), pos = 250.9, ref = "A", alt = "G",
+    genotype = c(2, 2, 2, 2, 0, 0, 0, 0)
+  )
+  # 250.9 used to be cast to 250 and scored against the target at 250
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel),
+    "positive whole `pos`.*row 1 is 250.9"
+  )
+})
+
+test_that("a line with two different calls at one target is refused, not ordered", {
+  panel <- tibble::tibble(
+    line = c("L1", "L1", "L2", "L3", "L4", "L5"),
+    chrom = "Chr1", pos = 250L, ref = "A", alt = "G",
+    genotype = c(2, 0, 0, 0, 0, 0)
+  )
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel),
+    "conflicting genotype calls"
+  )
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = panel[c(2, 1, 3:6), ]),
+    "Line 'L1' has conflicting genotype calls at Chr1:250 \\(dosages 0, 2\\)"
+  )
+})
+
+test_that("the same call twice is one line, with or without a missing row", {
+  twice <- tibble::tibble(
+    line = c("L1", "L1", "L2", "L3", "L4"),
+    chrom = "Chr1", pos = 250L, ref = "A", alt = "G",
+    genotype = c(2, 2, 0, 0, 0)
+  )
+  r <- marker_informativeness(informativeness_target(), genotypes = twice)
+  expect_equal(r$n_lines, 4L)
+  expect_equal(r$alt_freq, 0.25)
+
+  with_na <- tibble::tibble(
+    line = c("L1", NA, "L1", "L2", "L3", "L4"),
+    chrom = "Chr1", pos = 250L, ref = "A", alt = "G",
+    genotype = c(NA, 2, 2, 0, 0, 0)
+  )
+  # the missing call is not a second call for L1; the present one is its call
+  expect_error(
+    marker_informativeness(informativeness_target(), genotypes = with_na),
+    "non-missing `line`"
+  )
+  with_na <- with_na[-2, ]
+  a <- marker_informativeness(informativeness_target(), genotypes = with_na)
+  b <- marker_informativeness(informativeness_target(), genotypes = with_na[c(2, 1, 3:5), ])
+  expect_equal(a$n_lines, 4L)
+  expect_equal(a$alt_freq, b$alt_freq)
+  expect_equal(a$pic, b$pic)
+})

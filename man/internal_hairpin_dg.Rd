@@ -9,14 +9,15 @@ internal_hairpin_dg(seq1, na = 0.05, temp = 37)
 \arguments{
 \item{seq1}{oligo(s) 5'->3'; a vector is answered element-wise.}
 
-\item{na}{sodium concentration (M); zero or negative gives \code{NA}.}
+\item{na}{sodium concentration (M), one finite non-negative number; zero
+gives \code{NA}, a negative value is refused by name.}
 
-\item{temp}{temperature (C).}
+\item{temp}{temperature (C), one finite number above absolute zero.}
 }
 \value{
 a numeric vector of dG (kcal/mol, more negative = a more stable
 fold), one per sequence.  \code{0} when no stem of at least 4 bp is stable, and
-\code{NA} for an ambiguous base or \code{na <= 0} - never a guessed number.
+\code{NA} for an ambiguous base or \code{na = 0} - never a guessed number.
 }
 \description{
 The hairpin counterpart of \code{\link[=internal_duplex_dg]{internal_duplex_dg()}}: the most stable fold of

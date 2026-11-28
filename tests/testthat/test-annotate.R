@@ -111,3 +111,100 @@ test_that("marker_ensdb builds an EnsDb from a GTF", {
   expect_equal(res$status, 0L, info = res$stderr)
   expect_match(res$stdout, "GENES 1")
 })
+
+# the cache names are refused before the engine is even looked for, so this
+# runs without `ensembldb` installed
+test_that("marker_ensdb refuses a link at either cache name", {
+  cache <- withr::local_tempdir()
+  outside <- fs::path(withr::local_tempdir(), "foreign")
+  writeLines("foreign", outside)
+  skip_if(
+    !file.symlink(outside, fs::path(cache, "Arabidopsis_thaliana.EnsDb.sqlite")),
+    "this filesystem cannot make a symlink"
+  )
+  gtf <- withr::local_tempfile(fileext = ".gtf")
+  writeLines("foreign", gtf)
+  expect_error(marker_ensdb(gtf = gtf, cache = cache), "which is a link")
+
+  fs::file_delete(fs::path(cache, "Arabidopsis_thaliana.EnsDb.sqlite"))
+  skip_if(
+    !file.symlink(outside, fs::path(cache, "Arabidopsis_thaliana.TAIR10.63.gtf.gz")),
+    "this filesystem cannot make a symlink"
+  )
+  expect_error(marker_ensdb(cache = cache), "which is a link")
+})
+
+test_that("marker_features() refuses a coordinate that is not a positive whole number", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+  write_gff <- function(start) {
+    writeLines(
+      c(
+        "##gff-version 3",
+        paste("Chr4", "tidymarkers", "gene", start, "2900", ".", "+", ".", "ID=AT4G05320", sep = "\t")
+      ),
+      gff
+    )
+    gff
+  }
+  expect_error(marker_features(write_gff("2801.5")), "positive whole number")
+  expect_error(marker_features(write_gff("-1")), "positive whole number")
+  expect_error(marker_features(write_gff("abc")), "positive whole number")
+  out <- marker_features(write_gff("2801"))
+  expect_identical(out$start, 2801L)
+  expect_identical(out$end, 2900L)
+})
+
+test_that("marker_features() refuses an inverted feature interval", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(
+    c(
+      "##gff-version 3",
+      paste("Chr4", "tidymarkers", "gene", "2900", "2801", ".", "+", ".", "ID=AT4G05320", sep = "\t")
+    ),
+    gff
+  )
+  # before the fix the row came back as start 2900 / end 2801 (width -99)
+  expect_error(marker_features(gff), "start greater than its end")
+})
+
+test_that("marker_features() refuses a chromosome selector that is not one name", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(
+    c(
+      "##gff-version 3",
+      paste("Chr4", "tidymarkers", "gene", "2801", "2900", ".", "+", ".", "ID=AT4G05320", sep = "\t")
+    ),
+    gff
+  )
+  expect_error(marker_features(gff, chrom = NA), "one chromosome name")
+  expect_error(marker_features(gff, chrom = c("Chr4", "Chr1")), "one chromosome name")
+  expect_error(marker_features(gff, chrom = ""), "one chromosome name")
+})
+
+# `IRanges()` truncates a fractional start without a warning, so the base that
+# gets annotated is the one the guard refuses, not the one the table names.
+test_that("annotate_variants refuses a pos that is not whole", {
+  v <- tibble::tibble(
+    id = "fri", chrom = "Chr4", pos = 269745.5,
+    ref_genome = list(c("G", "A")), consequence = NA_character_
+  )
+  # refused before the annotation model is loaded, so no TxDb is needed here
+  expect_error(annotate_variants(v), "not a positive whole number")
+  v$pos <- "269745.5"
+  expect_error(annotate_variants(v), "not a positive whole number")
+})
+
+# The documented `gene` filter is a locus, not a chromosome: a row outside its
+# bounds must not reach the annotation model at all.
+test_that("annotate_variants keeps only the rows the gene bounds name", {
+  v <- tibble::tibble(
+    id = c("a", "b"), chrom = "Chr4", pos = c(100L, 269745L),
+    ref_genome = list(c("G", "A"), c("G", "A")), consequence = NA_character_
+  )
+  out <- annotate_variants(v, gene = list(chrom = "Chr4", start = 1L, end = 50L))
+  expect_equal(nrow(out), 0L) # returned before the model would be loaded
+  expect_error(
+    annotate_variants(v, gene = list(chrom = "Chr4", start = 269000.5)),
+    "positive whole numbers"
+  )
+})

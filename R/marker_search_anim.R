@@ -264,9 +264,10 @@ plot_design_search_step <- function(frames, step) {
 #' @param variants variant table.
 #' @param snp target variant (one row).
 #' @param path output GIF path.
-#' @param fps frames per second.
-#' @param hold how many extra frames to hold the chosen AS/COM/final frames.
-#' @param cores cores for drawing frames; `1` is serial.
+#' @param fps frames per second, one positive finite number.
+#' @param hold how many extra frames to hold the chosen AS/COM/final frames,
+#'   one non-negative whole number.
+#' @param cores cores for drawing frames, one positive whole number; `1` is serial.
 #' @return the GIF path (invisibly).
 #' @examples
 #' \dontrun{
@@ -283,6 +284,11 @@ render_design_search <- function(assay, variants, snp,
                                  path = fs::path(tempdir(), "design_search.gif"),
                                  fps = 4L, hold = 3L,
                                  cores = getOption("tidymarkers.cores", 1L)) {
+  cores <- check_worker_count(cores, "cores")
+  hold <- check_scan_radius(hold, "hold", min = 0L)
+  if (!is.numeric(fps) || length(fps) != 1L || !is.finite(fps) || fps <= 0) {
+    abort_msg("`fps` must be one positive finite number.")
+  }
   rlang::check_installed("ggplot2")
   frames <- design_search_frames(assay, variants, snp)
   n <- nrow(frames$notes)
@@ -307,7 +313,7 @@ render_design_search <- function(assay, variants, snp,
     )
     NULL
   }
-  ncores <- min(as.integer(cores), length(uniq))
+  ncores <- min(cores, length(uniq))
   if (ncores > 1L) {
     # fork on Unix, a worker pool elsewhere (macOS/CRAN-friendly); frames are
     # independent, so all that is shared is the (serialisable) draw closure
@@ -353,6 +359,7 @@ image_tool <- function() {
 #' @keywords internal
 #' @noRd
 assemble_gif <- function(pngs, path, delay_cs = 25L) {
+  path <- declared_path(path)
   tool <- image_tool()
   if (is.null(tool)) {
     abort_msg(

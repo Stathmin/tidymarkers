@@ -76,6 +76,7 @@ has_bowtie <- function() {
 #' @export
 marker_bowtie_index <- function(genome, basename = fs::path(fs::path_temp(), "marker_bowtie"),
                                 threads = 4L, chroms = NULL) {
+  threads <- check_worker_count(threads, "threads")
   # the genome check comes first, so without Rbowtie a BSgenome genome still says so
   src <- genome_fasta_source(genome, "marker_bowtie_index")
   genome <- src$genome
@@ -108,7 +109,7 @@ bowtie_name_seqs <- function(gs) {
 
 # one index at `basename`, reusing an existing build (the one-off cost)
 bowtie_index_build <- function(genome, basename, threads) {
-  if (fs::file_exists(paste0(basename, ".1.ebwt"))) {
+  if (cache_present(paste0(basename, ".1.ebwt"))) {
     cli::cli_alert_info(gettext("Reusing the existing bowtie index at {.path {basename}}."))
     return(basename)
   }
@@ -117,6 +118,7 @@ bowtie_index_build <- function(genome, basename, threads) {
   } else {
     p <- paste0(basename, ".fa")
     fs::dir_create(fs::path_dir(p))
+    declared_path(p)
     Biostrings::writeXStringSet(bowtie_name_seqs(genome), p)
     p
   }
@@ -126,6 +128,9 @@ bowtie_index_build <- function(genome, basename, threads) {
 # the build half, separated so a per-chromosome shard can index the one-sequence
 # FASTA it just wrote instead of writing the sequence a second time
 bowtie_build_fasta <- function(fasta, basename, threads) {
+  declared_index(basename, c(
+    ".1.ebwt", ".2.ebwt", ".3.ebwt", ".4.ebwt", ".rev.1.ebwt", ".rev.2.ebwt"
+  ))
   cli::cli_alert_info(gettext("Building a bowtie index at {.path {basename}} (one-off)."))
   # bowtie_build reports progress on stdout with no quiet switch
   invisible(utils::capture.output(
@@ -155,7 +160,7 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
   }
   bases <- rlang::set_names(paste0(basename, "_", chroms), chroms)
   for (chr in chroms) {
-    if (fs::file_exists(paste0(bases[[chr]], ".1.ebwt"))) {
+    if (cache_present(paste0(bases[[chr]], ".1.ebwt"))) {
       cli::cli_alert_info(gettext("Reusing the existing bowtie index at {.path {bases[[chr]]}}."))
       next
     }
@@ -196,8 +201,9 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 #' @family specificity
 #' @export
 specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4L) {
+  nthreads <- check_worker_count(nthreads, "nthreads")
   rlang::check_installed("Rbowtie", reason = gettext("for the bowtie genome scan"))
-  max_mismatches <- as.integer(max_mismatches)
+  max_mismatches <- check_scan_radius(max_mismatches, "max_mismatches")
   if (max_mismatches > 3L) {
     abort_msg("bowtie1 allows at most 3 mismatches (`max_mismatches` is {max_mismatches}).")
   }

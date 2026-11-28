@@ -262,8 +262,9 @@ marker_export_rocrate <- function(artefact, dir = tempfile("roc-crate")) {
   }
   fs::dir_create(dir)
   files <- rocrate_files(artefact$manifest)
+  refuse_links(dir, c(files, "ro-crate-metadata.json"))
   for (file in files) {
-    from <- fs::path(src, file)
+    from <- artefact_member_path(src, file)
     if (!fs::file_exists(from)) {
       abort_msg(
         "The manifest names {.file {file}}, but the artefact does not contain it.",
@@ -311,7 +312,7 @@ marker_import_rocrate <- function(path) {
     abort_msg("`path` must be one crate directory or its ro-crate-metadata.json.")
   }
   dir <- if (fs::is_dir(path)) path else fs::path_dir(path)
-  meta_path <- fs::path(dir, "ro-crate-metadata.json")
+  meta_path <- artefact_member_path(dir, "ro-crate-metadata.json")
   if (!fs::file_exists(meta_path)) {
     abort_msg("No ro-crate-metadata.json at {.path {meta_path}}.")
   }

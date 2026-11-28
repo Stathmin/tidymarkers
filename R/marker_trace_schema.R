@@ -178,13 +178,7 @@ trace_from_solved <- function(solved) {
     parameters = purrr::map(knobs, artefact_value),
     overrides = artefact_overrides(knobs, unique(solved$attempts$scheme)),
     limitations = I(as.character(artefact_limitations(solved))),
-    counts = list(
-      targets = nrow(solved$report),
-      solved = sum(solved$report$ok),
-      attempts = nrow(decisions),
-      rejected = sum(decisions$outcome == "rejected"),
-      signals = if (is.null(signals)) 0L else nrow(signals)
-    ),
+    counts = artefact_counts(solved, decisions, signals),
     files = NULL
   )
   out$id <- artefact_id(out)
@@ -400,6 +394,7 @@ marker_trace_write <- function(trace, path) {
   if (!fs::dir_exists(dir)) {
     abort_msg("No directory at {.path {dir}}; create it before writing a trace.")
   }
+  refuse_links(dir, fs::path_file(path))
   saveRDS(trace, path)
   invisible(path)
 }

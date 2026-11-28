@@ -17,7 +17,7 @@
 #' reverse primer's `start` is still left of its `end`.
 #' @param seq the template (plus strand).
 #' @param starts 1-based plus-strand start positions to try.
-#' @param lengths primer lengths to try.
+#' @param lengths primer lengths to try, as positive whole numbers.
 #' @param strand `"+"` (primer equals the plus strand) or `"-"` (reverse
 #'   complement).
 #' @param tm_range,gc_range accepted windows.
@@ -32,6 +32,11 @@ primer_candidates <- function(seq, starts, lengths, strand = c("+", "-"), tm_ran
   strand <- match.arg(strand)
   s <- as.character(seq)
   n <- nchar(s)
+  # `stringr::str_sub()` truncates a fractional end, so 20.9 built a 20 nt
+  # primer while the row reported `len` 20.9 and a 200.9 `end` (ADR 0056).
+  # The callers are internal, but the exported designers pass their `lengths`
+  # straight through.
+  lengths <- check_nucleotide_length(lengths, "lengths", multi = TRUE)
   d <- tidyr::crossing(start = starts, len = lengths) |>
     dplyr::filter(.data$start >= 1L, .data$start + .data$len - 1L <= n) |>
     dplyr::mutate(
@@ -66,7 +71,7 @@ primer_candidates <- function(seq, starts, lengths, strand = c("+", "-"), tm_ran
 #' instead, with the columns the callers index.  `strand` is required so a new
 #' call site cannot shift the windows into its place.
 #' @param seq,starts,lengths,strand,tm_range,gc_range,conditions see
-#'   [primer_candidates()].
+#'   `primer_candidates()`.
 #' @keywords internal
 #' @noRd
 safe_candidates <- function(seq, starts, lengths, strand, tm_range, gc_range,
@@ -162,6 +167,14 @@ pair_to_list <- function(b) {
 design_flanking_pair <- function(seq, lo, hi, lengths = 18:25,
                                  min_product = 200L, max_product = 800L,
                                  tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
+  # every caller's window is judged here, at the primitive that hands it to
+  # primer_candidates()/pick_primer_pair(), so no scheme can bypass the rule
+  # (ADR 0088, ZV118; amplicon window ADR 0091, ZV121)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   n <- nchar(as.character(seq))
   if (lo <= 1L || hi >= n) {
     return(NULL)
@@ -187,6 +200,13 @@ design_flanking_pair <- function(seq, lo, hi, lengths = 18:25,
 design_site_pair <- function(seq, lo, hi, site_lengths = 18:28, mate_lengths = 18:25,
                              min_product = 120L, max_product = 1200L,
                              tm_range = KASP_LIMITS$as_tm, gc_range = KASP_LIMITS$gc) {
+  # the same primitive-level rule as design_flanking_pair() (ADR 0088, ZV118;
+  # amplicon window ADR 0091, ZV121)
+  tm_range <- check_window(tm_range, "tm_range")
+  gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))
+  prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
+  min_product <- prod[[1L]]
+  max_product <- prod[[2L]]
   n <- nchar(as.character(seq))
   if (lo <= 1L || hi >= n) {
     return(NULL)

@@ -109,6 +109,10 @@ marker_chunk_new <- function(reference, variants, haplotypes, alignment, chrom) 
 #' @noRd
 as_variant_table <- function(x, chrom = "chunk") {
   x <- tibble::as_tibble(x)
+  # a variant row names a base, not a number to truncate (ADR 0075)
+  if (any(bad_position(x$pos))) {
+    abort_msg("A chunk table needs a positive whole `pos` on every row.")
+  }
   out <- tibble::tibble(
     chrom = if ("chrom" %in% names(x)) as.character(x$chrom) else chrom,
     pos = as.integer(x$pos), ref = as.character(x$ref), alt = as.character(x$alt),
@@ -123,8 +127,8 @@ as_variant_table <- function(x, chrom = "chunk") {
 #' @noRd
 chunk_slice <- function(hp, from, to, chrom) {
   ref <- as.character(hp$reference)
-  if (is.null(from)) from <- 1L
-  if (is.null(to)) to <- nchar(ref)
+  if (is.null(from)) from <- 1L else from <- check_coord(from, "from")
+  if (is.null(to)) to <- nchar(ref) else to <- check_coord(to, "to")
   if (from < 1L || to > nchar(ref) || to < from) {
     abort_msg("The window {from}..{to} is outside the reference (1..{nchar(ref)}).")
   }

@@ -4,13 +4,7 @@
 \alias{marker_replay}
 \title{Re-run the design an artefact recorded and compare}
 \usage{
-marker_replay(
-  artefact,
-  cache = NULL,
-  progress = FALSE,
-  tolerance = NULL,
-  solved = NULL
-)
+marker_replay(artefact, cache = NULL, progress = FALSE, solved = NULL)
 }
 \arguments{
 \item{artefact}{a \code{marker_artefact} or the directory it was written to.}
@@ -21,12 +15,11 @@ design to run again - which is the only version that tests anything.}
 
 \item{progress}{show a progress bar (default: not, the replay is a check).}
 
-\item{tolerance}{accepted; reserved for numeric comparison of the markers.}
-
 \item{solved}{a \code{marker_solved} you trust (see \code{\link[=marker_solve]{marker_solve()}}).  When given,
 its plan is re-solved and compared with the recorded \code{replay.csv}, and
 \code{solved.rds} is never read.  This is the way to replay a record from an
-untrusted source.}
+untrusted source.  A record that names no \code{replay.csv} has no verdicts of
+its own to compare, so it is refused instead of passing on your own solve.}
 }
 \value{
 a \code{marker_replay}: \code{id}, \code{match} (one logical for the whole run),
@@ -79,6 +72,8 @@ Other plan:
 \code{\link[=marker_failure_registry]{marker_failure_registry()}},
 \code{\link[=marker_failure_summary]{marker_failure_summary()}},
 \code{\link[=marker_import_rocrate]{marker_import_rocrate()}},
+\code{\link[=marker_locus_crate]{marker_locus_crate()}},
+\code{\link[=marker_locus_dossier]{marker_locus_dossier()}},
 \code{\link[=marker_outcome_corpus]{marker_outcome_corpus()}},
 \code{\link[=marker_outcomes]{marker_outcomes()}},
 \code{\link[=marker_plan]{marker_plan()}},
