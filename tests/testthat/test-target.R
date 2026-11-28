@@ -204,6 +204,36 @@ test_that("ensembl_gene refuses a record that is not whole", {
   expect_error(ensembl_gene("AT4G00650", cache = cache), "strand")
 })
 
+# A record with no chromosome name is not a chromosome: an empty spelling used
+# to become the contig "Chr", and a JSON `null` a zero-row table, both without
+# a message (ADR 0121).
+test_that("the Ensembl getters refuse a record with no chromosome", {
+  cache <- withr::local_tempdir()
+  path <- fs::path(cache, "arabidopsis_thaliana_AT4G00650.json")
+  writeLines(
+    '{"id":"AT4G00650","seq_region_name":"","start":268901,"end":271503,"strand":1,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "no chromosome name")
+  writeLines(
+    '{"id":"AT4G00650","seq_region_name":null,"start":268901,"end":271503,"strand":1,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "no chromosome name")
+  # a record without the key at all is refused earlier, by `need_cols()`
+  writeLines(
+    '{"id":"AT4G00650","start":268901,"end":271503,"strand":1,"display_name":"FRI"}',
+    path
+  )
+  expect_error(ensembl_gene("AT4G00650", cache = cache), "seq_region_name")
+
+  vpath <- fs::path(cache, "arabidopsis_thaliana_var_4:268901-271503.json")
+  writeLines('[{"id":"v1","seq_region_name":"","start":268901,"alleles":"A/G"}]', vpath)
+  expect_error(ensembl_variants("Chr4", 268901, 271503, cache = cache), "no chromosome name")
+  writeLines('[{"id":"v1","seq_region_name":null,"start":268901,"alleles":"A/G"}]', vpath)
+  expect_error(ensembl_variants("Chr4", 268901, 271503, cache = cache), "no chromosome name")
+})
+
 test_that("ensembl_variants refuses a start that is not whole", {
   cache <- withr::local_tempdir()
   path <- fs::path(cache, "arabidopsis_thaliana_var_4:268901-271503.json")

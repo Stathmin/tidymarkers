@@ -79,9 +79,20 @@ ensembl_gene <- function(gene_id, species = "arabidopsis_thaliana",
       j$id, format(j$strand)
     ))
   }
+  # `need_cols()` passes a JSON key whose value is `null` (the name is there,
+  # the value is not), and a blank name normalised to the contig "Chr": a
+  # record with no chromosome is refused, as the VCF readers already do
+  # (ADR 0121).
+  chrom <- ath_chrom(j$seq_region_name)
+  if (!length(chrom) || is.na(chrom)) {
+    abort_msg(gettextf(
+      "Ensembl record %s has no chromosome name (%s).",
+      j$id, encodeString(paste(as.character(j$seq_region_name), collapse = ""))
+    ))
+  }
   tibble::tibble(
     gene_id = j$id, symbol = j$display_name %||% j$id,
-    chrom = ath_chrom(j$seq_region_name),
+    chrom = chrom,
     start = as.integer(j$start), end = as.integer(j$end),
     strand = as.integer(j$strand),
     description = j$description %||% NA_character_
@@ -150,6 +161,16 @@ ensembl_variants <- function(chrom, start, end,
     abort_msg(gettextf(
       "Ensembl variant %s has a start that is not a positive whole number (%s).",
       df$id[[i]], encodeString(as.character(df$start[[i]]))
+    ))
+  }
+  # the same refusal as `ensembl_gene()`: a record with no chromosome name used
+  # to normalise to the contig "Chr" and enter the variant table (ADR 0121)
+  bad_chrom <- is.na(ath_chrom(df$seq_region_name))
+  if (any(bad_chrom)) {
+    i <- which(bad_chrom)[[1L]]
+    abort_msg(gettextf(
+      "Ensembl variant %s has no chromosome name (%s).",
+      df$id[[i]], encodeString(as.character(df$seq_region_name[[i]]))
     ))
   }
   df |>
