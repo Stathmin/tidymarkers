@@ -166,7 +166,13 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
   }
 
   salt <- if (is.null(trustee)) {
-    paste(sprintf("%02x", sample(0:255, 8, replace = TRUE)), collapse = "")
+    # shortcut: the nonce is clock-seeded, not cryptographic; unlinkability, not
+    # unguessability, is the promise (ADR 0108). The draw is restored so the
+    # caller's stream does not move.
+    withr::with_preserve_seed({
+      set.seed(NULL)
+      paste(sprintf("%02x", sample(0:255, 8, replace = TRUE)), collapse = "")
+    })
   } else {
     if (!is.character(trustee) || length(trustee) != 1L || is.na(trustee) || !nzchar(trustee)) {
       abort_msg("`trustee` must be NULL or one non-empty string.")
