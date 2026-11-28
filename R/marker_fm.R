@@ -124,6 +124,10 @@ marker_fm_index <- function(genome, basename = fs::path(fs::path_temp(), "marker
 #' @export
 specificity_fm <- function(primers, index, max_mismatches = FM_MISMATCH, nthreads = 1L) {
   nthreads <- check_worker_count(nthreads, "nthreads")
+  # The bowtie adapter on this seam judges the same value (ADR 0047); passing it
+  # raw let `NA`, a pair or `"3"` reach Rsubread's C call, which names no
+  # argument (ADR 0104).
+  max_mismatches <- check_scan_radius(max_mismatches, "max_mismatches")
   rlang::check_installed("Rsubread", reason = gettext("for the FM-index genome scan"))
   rlang::check_installed("Rsamtools", reason = gettext("to read the alignments"))
   index <- as.character(index) # Rsubread wants a plain string

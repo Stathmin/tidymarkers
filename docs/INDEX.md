@@ -450,3 +450,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `haplotype_groups()` judges `window` as one positive whole number before the
   template signature; `NA` made every group share `NA:NA:NA` and `0` left an
   empty signature, so distinct templates read as one group.
+- [ADR 0104](adr/0104-an-fm-mismatch-budget-is-judged-before-the-mapper.md) —
+  `specificity_fm()` judges `max_mismatches` before `check_installed()` and
+  the mapper; a pair was recycled per primer inside C and `NA` named no
+  argument.

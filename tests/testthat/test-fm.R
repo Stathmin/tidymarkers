@@ -88,3 +88,14 @@ test_that("specificity_of refuses an FM-only genome and names the bowtie path", 
     "marker_bowtie_index"
   )
 })
+
+test_that("specificity_fm judges max_mismatches before the mapper (ZV137)", {
+  # the judge runs before check_installed(), so this needs no Rsubread index
+  for (bad in list(NA, c(0L, 2L), "3", -1L, 2.5, Inf, NULL)) {
+    expect_error(
+      specificity_fm(c(AS = "ACGTACGTACGTACGT"), "idx", max_mismatches = bad),
+      "`max_mismatches`",
+      fixed = TRUE
+    )
+  }
+})
