@@ -403,3 +403,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the CAPS/dCAPS `min_gap` is one non-negative whole number before it filters:
   `NA` no longer blanks every `resolvable` verdict, the string `"50"` no longer
   compares lexicographically and a vector is no longer recycled across enzymes.
+- [ADR 0093](adr/0093-a-fold-window-is-judged-before-the-amplicon-is-folded.md) —
+  the fold window (`min_single_stranded`, `max_length`) is judged before the
+  amplicon is folded: an out-of-range fraction no longer turns every status into
+  `warn`/`pass`, and `max_length` no longer reaches `sprintf()` as a string or a
+  fraction.

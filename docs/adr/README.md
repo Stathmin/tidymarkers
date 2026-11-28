@@ -156,3 +156,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0090](0090-a-strand-is-one-of-two-names-before-it-places-a-primer.md) | A strand is one of two names before it places a primer | accepted |
 | [0091](0091-an-amplicon-window-is-a-window-before-it-filters.md) | An amplicon window is a window before it filters | accepted |
 | [0092](0092-a-band-gap-threshold-is-a-count-of-base-pairs-before-it-filters.md) | A band-gap threshold is a count of base pairs before it filters | accepted |
+| [0093](0093-a-fold-window-is-judged-before-the-amplicon-is-folded.md) | A fold window is judged before the amplicon is folded | accepted |
