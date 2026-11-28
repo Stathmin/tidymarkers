@@ -546,3 +546,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `TRUE`, so a lower-case oligo passed the run/SSR screen untouched. The one
   builder now carries `(?i)`, and `has_run()`, `has_repeat()`, `find_repeats()`
   and `plot_ssr()` agree on case like every other sequence predicate.
+
+- [ADR 0123](adr/0123-a-target-that-names-no-allele-is-refused.md) —
+  `screen_snp_targets()` built its row set with `nchar(ref) == 1L`; `nchar(NA)`
+  is `NA`, `which()` drops it, and a variant table with a missing `ref`/`alt`
+  came back as a silent 0 × 0 tibble — "no SNP here" for a table it never read.
+  The table is now judged before the genome request (position, chromosome,
+  allele) with the row named, and `genome_seq()` names an unknown sequence for
+  a bare `DNAStringSet` too.

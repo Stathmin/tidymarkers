@@ -8424,3 +8424,28 @@ chromosome» — то есть винило запись, которая вер�
 - блокер: нет.
 - следствие: экран повторов не зависит от регистра, как остальные предикаты
   последовательности; вердикты на верхнем регистре не изменились.
+
+## ZV171. Цель без аллеля отвергается, а не исчезает
+
+`screen_snp_targets()` обещал строку на каждую цель SNP, а строки отбирал через
+`is_snp <- nchar(ref) == 1L & nchar(alt) == 1L`. У `NA` значение `nchar()` — `NA`,
+`which()` его отбрасывает, поэтому таблица с `ref = NA`, `alt = NA` или
+`alt = ""` возвращалась пустой тиббл 0 × 0 без сообщения: «здесь нет SNP» вместо
+«таблицу не прочли». Там же `chrom = NA`/`""` молча пропускал хромосому, а
+`chrom = "chr4"` при `Chr4` падал внутри S4-диспетчера
+(`unable to find an inherited method for function 'subseq' for signature 'x = "NULL"'`),
+потому что ветка голого `DNAStringSet` в `genome_seq()` индексировала по имени
+без проверки; ветка `marker_genome` такой отказ уже имела.
+- правка: `screen_snp_targets()` (`R/marker_screen.R`) судит таблицу до запроса к
+  геному — `bad_position()` на `pos`, непустой `chrom`, аллель в `ref`/`alt`,
+  каждая ошибка называет номер строки; `genome_seq()` (`R/marker_genome.R`)
+  отвечает `abort_msg("Unknown sequence: {chrom}")` и для голого
+  `DNAStringSet`. Правило — ADR 0123.
+- проверка: `tests/testthat/test-screen.R`, «a target with no allele or no base is
+  refused, not dropped» и «the screen names a chromosome its genome does not
+  have»; `Rscript dev/test.R "screen"` — 36 pass / 0 fail, лог
+  `/tmp/opencode/test-screen-only.log`; `Rscript dev/check.R --quick --no-render`
+  — «all checks passed», лог `/tmp/opencode/check-quick-step2.log`.
+- блокер: нет.
+- следствие: пустая таблица после вызова означает «прочли и целей нет», а не
+  «не смогли прочесть»; правильные таблицы дают те же вердикты.

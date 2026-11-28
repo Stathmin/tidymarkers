@@ -63,6 +63,34 @@ screen_snp_targets <- function(variants, genome, lengths = 20:27, strands = c("+
   hotzone <- check_scan_radius(hotzone, "hotzone", min = 0L)
   v <- tibble::as_tibble(variants)
   need_cols(v, c("chrom", "pos"), arg = "variants")
+  # A target names a chromosome, a base and an allele. `nchar(NA)` is `NA`, so
+  # `which(is_snp)` dropped every row whose allele was missing and the screen
+  # answered a 0x0 table -- "no SNP here" for a table it never read (ADR 0123).
+  # Judge the spelling before the genome request, like every other reader does.
+  if (any(bad_position(v$pos))) {
+    i <- which(bad_position(v$pos))[[1L]]
+    abort_msg(gettextf(
+      "Variant %d has a `pos` that is not a positive whole number (%s).",
+      i, encodeString(as.character(v$pos[[i]]))
+    ))
+  }
+  v$chrom <- as.character(v$chrom)
+  v$pos <- as.integer(v$pos)
+  blank <- is.na(v$chrom) | !nzchar(v$chrom)
+  if (any(blank)) {
+    abort_msg(gettextf("Variant %d has no `chrom`.", which(blank)[[1L]]))
+  }
+  for (col in c("ref", "alt")) {
+    if (!col %in% names(v)) next
+    missing <- is.na(v[[col]]) | !nzchar(as.character(v[[col]]))
+    if (any(missing)) {
+      abort_msg(gettextf(
+        "Variant %d has no `%s`; every target names an allele.",
+        which(missing)[[1L]], col
+      ))
+    }
+  }
+
   chroms <- unique(v$chrom)
   purrr::map(chroms, function(ch) {
     screen_one_chrom(

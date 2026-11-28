@@ -527,12 +527,17 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
     abort_msg("`start` ({start}) must not be past `end` ({end}).")
   }
   if (!inherits(genome, "marker_genome")) {
+    raw <- if (chrom %in% names(genome)) genome[[chrom]] else NULL
+    # a bare DNAStringSet indexed by a name that is not there answers NULL, and
+    # `subseq(NULL, ...)` fails in the S4 dispatcher: the caller's wrong
+    # chromosome is named here instead (ADR 0123).
+    if (is.null(raw)) abort_msg("Unknown sequence: {chrom}")
     # the whole sequence needs no copy: `subseq()` of a full range memcpys the
     # chromosome, and a genome-scale scan asks for it once per primer pair
-    if (start == 1L && end == length(genome[[chrom]])) {
-      return(genome[[chrom]])
+    if (start == 1L && end == length(raw)) {
+      return(raw)
     }
-    return(Biostrings::subseq(genome[[chrom]], start = start, end = end))
+    return(Biostrings::subseq(raw, start = start, end = end))
   }
   raw <- genome$seqnames[[chrom]]
   if (is.null(raw)) abort_msg("Unknown sequence: {chrom}")

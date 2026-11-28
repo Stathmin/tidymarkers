@@ -95,6 +95,31 @@ test_that("the screen refuses a fractional placement before the window is read",
   expect_equal(nrow(screen_snp_targets(vt, genome, lengths = 20L, clean_3p = 5L, hotzone = 8L)), 1L)
 })
 
+test_that("a target with no allele or no base is refused, not dropped", {
+  # `nchar(NA)` is NA, so `which(is_snp)` dropped the row and the screen returned
+  # a 0x0 table: "no SNP here" for a table it never read (ADR 0123).
+  genome <- clean_genome(seed = 5L)
+  s <- as.character(genome[["Chr1"]])
+  vt <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = substr(s, 200L, 200L), alt = "A")
+  expect_error(screen_snp_targets(transform(vt, pos = NA_integer_), genome), "positive whole number")
+  expect_error(screen_snp_targets(transform(vt, pos = 200.5), genome), "positive whole number")
+  expect_error(screen_snp_targets(transform(vt, chrom = NA_character_), genome), "no `chrom`")
+  expect_error(screen_snp_targets(transform(vt, chrom = ""), genome), "no `chrom`")
+  expect_error(screen_snp_targets(transform(vt, ref = NA_character_), genome), "no `ref`")
+  expect_error(screen_snp_targets(transform(vt, alt = ""), genome), "no `alt`")
+  # a numeric spelling of the base is read, not refused
+  expect_equal(nrow(screen_snp_targets(transform(vt, pos = "200"), genome)), 1L)
+})
+
+test_that("the screen names a chromosome its genome does not have", {
+  # a bare DNAStringSet indexed by a missing name answers NULL, and the S4
+  # dispatcher's `subseq(NULL)` message named no argument (ADR 0123).
+  genome <- clean_genome(seed = 7L)
+  expect_error(genome_seq(genome, "Chr9", 1L, 10L), "Unknown sequence: Chr9")
+  variants <- tibble::tibble(chrom = "Chr9", pos = 200L, ref = "A", alt = "G")
+  expect_error(screen_snp_targets(variants, genome), "Unknown sequence: Chr9")
+})
+
 test_that("the screen's strand selector is one or both of the two names", {
   # the crossing labelled an unknown spelling as a strand and the geometry took
   # the minus branch, so the screen reported a strand it never designed

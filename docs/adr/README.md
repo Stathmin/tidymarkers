@@ -186,3 +186,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0120](0120-an-enzyme-cut-offset-is-whole-in-its-spelling.md) | An enzyme cut offset is whole in its spelling | accepted |
 | [0121](0121-a-chromosome-name-that-was-not-given-is-not-a-chromosome.md) | A chromosome name that was not given is not a chromosome | accepted |
 | [0122](0122-a-lower-case-sequence-is-the-same-sequence.md) | A lower-case sequence is the same sequence | accepted |
+| [0123](0123-a-target-that-names-no-allele-is-refused.md) | A target that names no allele is refused, not dropped | accepted |
