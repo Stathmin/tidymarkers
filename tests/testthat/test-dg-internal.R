@@ -101,6 +101,28 @@ test_that("internal_duplex_dg is symmetric and responds to salt and temperature"
   expect_lt(internal_duplex_dg(s, r, temp = 60), 0)
 })
 
+test_that("both internal adapters judge salt and temperature before the model", {
+  s <- "GAAGGTGACCAAGTTCATGCT"
+  r <- dg_panel_rc(s)
+  hp <- "GGGGGAAAACCCCC"
+  # a pair used to be recycled to its first value, `NA` became an `NA` dG,
+  # "37" failed inside base R arithmetic and -300 C printed a dG below 0 K
+  for (bad in list(NA_real_, Inf, -Inf, "37", c(37, 60), TRUE)) {
+    info <- paste(deparse(bad), collapse = " ")
+    expect_error(internal_duplex_dg(s, r, temp = bad), "temp", info = info)
+    expect_error(internal_hairpin_dg(hp, temp = bad), "temp", info = info)
+  }
+  for (bad in list(NA_real_, Inf, "0.05", c(0.05, 0.2), TRUE)) {
+    info <- paste(deparse(bad), collapse = " ")
+    expect_error(internal_duplex_dg(s, r, na = bad), "na", info = info)
+    expect_error(internal_hairpin_dg(hp, na = bad), "na", info = info)
+  }
+  # the judged values still run the model, and 0 M salt keeps its documented NA
+  expect_lt(internal_duplex_dg(s, r, na = 0.2, temp = 60), 0)
+  expect_true(is.na(internal_duplex_dg(s, r, na = 0)))
+  expect_true(is.finite(internal_hairpin_dg(hp, na = 0.2, temp = 60)))
+})
+
 test_that("internal_duplex_dg answers NA instead of guessing", {
   s <- "GAAGGTGACCAAGTTCATGCT"
   r <- dg_panel_rc(s)
