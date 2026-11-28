@@ -390,3 +390,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a preferred Tm (`target_tm`, `as_tm_target`, `com_tm_target`) is one finite
   number before it ranks: `NA` no longer leaves the grid order posing as a
   ranking, and a pair is no longer recycled across the column.
+- [ADR 0090](adr/0090-a-strand-is-one-of-two-names-before-it-places-a-primer.md) —
+  a strand selector is `"+"` or `"-"` before it places a primer, so an unknown
+  spelling can no longer design the minus-strand molecule under the caller's
+  label.
