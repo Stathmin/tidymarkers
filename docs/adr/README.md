@@ -152,3 +152,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0086](0086-a-frequency-is-a-proportion-before-it-weighs-anything.md) | A frequency weighs nothing until it is a proportion | accepted |
 | [0087](0087-a-frequency-ranks-nothing-until-it-is-a-proportion.md) | A frequency ranks nothing until it is a proportion | accepted |
 | [0088](0088-a-window-is-judged-before-it-filters.md) | A window is judged before it filters | accepted |
+| [0089](0089-a-ranking-target-is-one-number-before-it-ranks.md) | A ranking target is one number before it ranks | accepted |
