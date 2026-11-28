@@ -376,6 +376,28 @@ test_that("a target's design key includes alt2 and strand", {
   )
 })
 
+test_that("a target strand outside the two-value set is refused", {
+  # The orientation branch read "not '-'" as plus, so a typed "x", a blank or an
+  # NA from a join designed on the plus-strand alleles while the row said minus.
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
+  base <- marker_plan(genome) + marker_tech(schemes = "snp")
+  for (s in list("x", "", NA_character_, "minus")) {
+    expect_error(
+      base + marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = s),
+      "strand"
+    )
+  }
+  table_row <- data.frame(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "minus")
+  expect_error(base + marker_targets(table_row), "strand")
+  # designers reach the orientation step without a plan
+  snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "x")
+  expect_error(tidymarkers:::normalise_locus_strand(snp), "strand")
+  plus <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "+")
+  expect_identical(tidymarkers:::normalise_locus_strand(plus)$strand, "+")
+  minus <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "-")
+  expect_identical(tidymarkers:::normalise_locus_strand(minus)$ref, "A")
+})
+
 test_that("marker_primers pulls the oligos out of a solved marker", {
   skip_if_no_oligoarrayaux()
   solved <- solved_example()

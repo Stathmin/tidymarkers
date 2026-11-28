@@ -170,6 +170,14 @@ check_target_loci <- function(x) {
       i, format(x$alt2[[i]])
     ))
   }
+  bad_strand <- is.na(x$strand) | !(x$strand %in% c("+", "-"))
+  if (any(bad_strand)) {
+    i <- which(bad_strand)[[1L]]
+    abort_msg(gettextf(
+      "Target row %d has `strand` = %s; a target strand is \"+\" or \"-\".",
+      i, format(x$strand[[i]])
+    ))
+  }
   same <- x$ref == x$alt
   if (any(same)) {
     abort_msg(gettextf(

@@ -568,3 +568,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `[[`, which is `length 0` for a bare `DNAStringSet` and a subscript error for
   a `marker_genome`, so `snp_template()` refused a coordinate instead of naming
   the missing sequence. Both boundaries now name the value they could not read.
+
+- [ADR 0126](adr/0126-a-target-strand-outside-the-set-is-refused.md) —
+  `marker_targets(strand = )` stored any value, and `normalise_locus_strand()`
+  read "not `-`" as plus: `"minus"`, `"x"`, `""` or `NA` designed the
+  plus-strand alleles under a label that said otherwise. The plan check and the
+  orientation step now refuse the first such row, naming it.

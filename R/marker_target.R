@@ -629,7 +629,9 @@ normalise_locus_strand <- function(snp) {
   if (is.null(snp) || nrow(snp) != 1L || !"strand" %in% names(snp)) {
     return(snp)
   }
-  if (!identical(as.character(snp$strand[[1L]]), "-")) {
+  strand <- as.character(snp$strand[[1L]])
+  check_strands(strand, "strand")
+  if (!identical(strand, "-")) {
     return(snp)
   }
   rc <- function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))
