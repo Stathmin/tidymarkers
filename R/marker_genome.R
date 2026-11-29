@@ -569,3 +569,115 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
   }
   seq
 }
+
+#' Per-user cache directory for downloads and indices
+#'
+#' Everything heavy that the package fetches or builds (Ensembl FASTA/JSON, BLAST
+#' and FM indices) lives here -- in the OS user cache, not in the project tree -- so
+#' the working directory stays clean and the cache is shared across projects.
+#' @return the cache directory path (created if needed).
+#' @examples
+#' marker_cache_dir()
+#' @family input
+#' @export
+marker_cache_dir <- function() {
+  d <- tools::R_user_dir("tidymarkers", which = "cache")
+  fs::dir_create(d)
+  d
+}
+
+#' Download (once) and load the TAIR10 genome as a DNAStringSet
+#'
+#' The FASTA comes from Ensembl Plants and is cached in the per-user cache
+#' directory (`tools::R_user_dir("tidymarkers", "cache")`), not in the project.
+#' Sequence names are normalised to Chr1..Chr5 / ChrM / ChrC (scaffolds
+#' dropped), so they line up with the Ensembl gene records used elsewhere.
+#' @param cache cache directory for the downloaded FASTA.
+#' @param release Ensembl Plants release number.
+#' @section Caching:
+#' The download (~35 MB) happens once and is reused. The transfer is written to
+#' a temporary file and moved into place only when it succeeds, so an
+#' interrupted download cannot leave a truncated FASTA behind.
+#' @return a `DNAStringSet` of the seven TAIR10 chromosomes (`Chr1`..`Chr5`,
+#'   `ChrM`, `ChrC`).
+#' @examples
+#' \dontrun{
+#' genome <- ath_genome()
+#' length(genome)
+#' }
+#' @family input
+#' @export
+ath_genome <- function(cache = marker_cache_dir(), release = 63L) {
+  fs::dir_create(cache)
+  fa <- fs::path(cache, "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz")
+  # a link at the cache name is not a hit: reading it would make a stranger's
+  # FASTA this package's genome (ADR 0033)
+  declared_path(fa)
+  need <- c(paste0("Chr", 1:5), "ChrM", "ChrC")
+  parse <- function() {
+    g <- read_fasta_strict(fa, function() Biostrings::readDNAStringSet(fa))
+    nm <- sub("\\s.*$", "", names(g)) # keep only the first token of the defline
+    dropped <- nm[!nm %in% names(ATH_CHROM_MAP)]
+    if (length(dropped)) {
+      cli::cli_alert_info(gettext(
+        "Dropping {length(dropped)} non-chromosome sequence(s), e.g. {.val {utils::head(dropped, 3L)}}."
+      ))
+    }
+    g <- g[nm %in% names(ATH_CHROM_MAP)]
+    names(g) <- unname(ATH_CHROM_MAP[nm[nm %in% names(ATH_CHROM_MAP)]])
+    g
+  }
+  read_cache <- function() tryCatch(parse(), error = function(e) e)
+  if (!cache_present(fa)) {
+    tair10_download(fa, release)
+  }
+  g <- read_cache()
+  if (inherits(g, "tidymarkers_fasta_alphabet")) {
+    # Refetching returns the same letters; report the file, not the network.
+    stop(g)
+  }
+  if (inherits(g, "condition") || !all(need %in% names(g))) {
+    # A truncated or renamed cache is otherwise permanent: file_exists() stays
+    # TRUE forever, so refetch once before reporting the failure.
+    if (fs::file_exists(fa)) {
+      fs::file_delete(fa)
+    }
+    tair10_download(fa, release)
+    g <- read_cache()
+  }
+  if (inherits(g, "condition")) {
+    abort_msg(
+      "ath_genome(): TAIR10 FASTA could not be read from {.path {fa}}.",
+      i = "Delete the cached file and retry.",
+      parent = g
+    )
+  }
+  missing <- setdiff(need, names(g))
+  if (length(missing)) {
+    abort_msg(
+      "ath_genome(): TAIR10 FASTA is missing chromosome(s): {paste(missing, collapse = ', ')}.",
+      i = "Ensembl deflines may have changed."
+    )
+  }
+  g[need]
+}
+
+tair10_download <- function(fa, release) {
+  url <- sprintf(paste0(
+    "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-%d/fasta/",
+    "arabidopsis_thaliana/dna/",
+    "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz"
+  ), release)
+  tmp <- paste0(fa, ".part")
+  # the cache name itself is declared before the transfer: a link at it is not
+  # a cache hit, and the move must not land on the link's target (ADR 0033)
+  declared_path(fa)
+  on.exit(unlink(tmp), add = TRUE)
+  cli::cli_alert_info(gettext("Downloading TAIR10 genome (~35 MB) from Ensembl Plants into {.path {dirname(fa)}} ..."))
+  status <- utils::download.file(url, declared_path(tmp), mode = "wb", quiet = TRUE)
+  if (!identical(status, 0L) || !fs::file_exists(tmp) || fs::file_size(tmp) == 0L) {
+    abort_msg("ath_genome(): downloading TAIR10 from Ensembl Plants failed.")
+  }
+  fs::file_move(tmp, fa)
+  invisible(fa)
+}
