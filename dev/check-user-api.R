@@ -189,7 +189,12 @@ for (i in seq_len(nrow(api))) {
 if (length(arg_bad)) {
   note("CSV args disagree with the code: ", paste(arg_bad, collapse = "; "))
 } else {
-  ok("every CSV row's args are the function's formals")
+  # only kind = "export" rows carry args: the MD's S3 table documents a method's
+  # generic and purpose, not its formals, so 54 rows are blank by design (ZV265)
+  ok(
+    "args agree for ", sum(api$kind == "export"), " export row(s); ",
+    sum(api$kind != "export"), " S3method row(s) document no args"
+  )
 }
 
 # 2. field contracts ---------------------------------------------------------
