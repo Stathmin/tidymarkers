@@ -1122,3 +1122,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   bare symbol, so a quoted binding's hand-roll never reached the ledger and a
   correct `justified` row on it was called absent; the reader is now
   `r_definitions()` with the gate's top-level scope filter (ZV281)
+
+- [ADR 0213](adr/0213-a-constant-set-is-named-by-the-name-the-assignment-binds.md) —
+  a constant set is named by the name the assignment binds: both readers in
+  `dev/check-case.R` required a bare symbol, so `"BASES" <- c("A","C","G","T")`
+  never entered the map and `x %in% BASES` went unjudged; `bound_name()` reads
+  a quoted and a bare binding alike (ZV282)

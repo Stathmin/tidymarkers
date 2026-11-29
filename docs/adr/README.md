@@ -276,3 +276,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0210](0210-a-commit-is-named-by-an-abbreviation-of-its-id.md) | A commit is named by an abbreviation of its id | accepted |
 | [0211](0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md) | A character default names an argument only where an accessor reads it | accepted |
 | [0212](0212-the-hand-roll-ledger-reads-the-shared-unit-names.md) | The hand-roll ledger reads the shared unit names | accepted |
+| [0213](0213-a-constant-set-is-named-by-the-name-the-assignment-binds.md) | A constant set is named by the name the assignment binds | accepted |

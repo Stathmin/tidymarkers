@@ -134,6 +134,13 @@
   глаголу (`fix`, `fix(scope)!`, `docs(roadmap,news)`), а ячейку commit — без
   markdown-обёртки вокруг SHA ([ADR 0208](../adr/0208-a-shift-is-named-by-its-verb-not-by-its-scope.md),
   [ADR 0209](../adr/0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md)).
+  Вторая смена 2026-11-29 закрыла ZV280–ZV282: три гейта судили единицу по
+  своему чтению её — MCP-паритет читал тело хелпера без умолчаний и считал
+  строковое умолчание именем аргумента, реестр ручных реализаций не видел
+  цитированную привязку, а гейт регистра — цитированный набор оснований
+  ([ADR 0211](../adr/0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md),
+  [ADR 0212](../adr/0212-the-hand-roll-ledger-reads-the-shared-unit-names.md),
+  [ADR 0213](../adr/0213-a-constant-set-is-named-by-the-name-the-assignment-binds.md)).
 - Ночная смена 2026-11-28 (третья) нашла дефект воспроизводимости: соль
   `marker_export_outcomes()` сдвигала глобальный `.Random.seed`, и засеянный
   скрипт после выгрузки давал другие числа; закрыты ZV147 и ZV148, решение —
