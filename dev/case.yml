@@ -88,12 +88,12 @@ entries:
       and the same normalised ALT column, so it has the outer entry's reason
       (ADR 0161, ZV217).
 
-  - symbol: screen_one_chrom/#1291
+  - symbol: screen_one_chrom/#2
     reason: >-
       An inner closure of `screen_one_chrom()`; it reads the same genome bytes,
       so it has the outer entry's reason (ADR 0161, ZV217).
 
-  - symbol: screen_one_chrom/#1292
+  - symbol: screen_one_chrom/#3
     reason: >-
       An inner closure of `screen_one_chrom()`; it reads the same genome bytes,
       so it has the outer entry's reason (ADR 0161, ZV217).
@@ -121,3 +121,10 @@ entries:
       Documented `@param s a plain-ACGT sequence`; its only production caller
       is `has_palindrome()`, which must fold before the call (ADR 0161,
       ZV217).
+
+  - symbol: check_chunk_alleles/dna
+    reason: >-
+      Its only caller `check_chunk_alleles()` judges `v$ref`/`v$alt`, and
+      `as_variant_table()` folds both with `toupper()` before the call; the
+      reference is folded in the same body. A lower-case allele cannot reach
+      `dna()` un-folded (ZV221, ADR 0163).

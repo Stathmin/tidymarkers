@@ -77,7 +77,14 @@ collect_units <- function(expr, prefix, out) {
   head <- call_name(expr)
   if (identical(head, "function")) {
     unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
+    if (!is.null(out[[unit]])) {
+      # number a closure among its own siblings: a package-wide counter renames
+      # every entry below it whenever a function is added anywhere (ZV222)
+      n <- 2L
+      while (!is.null(out[[paste0(unit, "#", n)]])) n <- n + 1L
+      base <- sub("#[0-9]+$", "", unit)
+      unit <- paste0(base, "#", n)
+    }
     out[[unit]] <- expr[[3L]]
     return(collect_units(expr[[3L]], paste0(unit, "/"), out))
   }
