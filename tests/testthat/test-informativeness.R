@@ -94,6 +94,21 @@ test_that("haplotypes give the frequency-weighted answer, no sample-size gate", 
   expect_equal(r$status, "ok")
 })
 
+test_that("an unmeasured haplotype makes the answer unknown, not a crash", {
+  h <- tibble::tibble(
+    haplotype = c("H1", "H2"),
+    freq = c(0.4, NA),
+    chrom = "Chr1", pos = c(240L, 250L),
+    ref = "A", alt = c("T", "G")
+  )
+  r <- marker_informativeness(informativeness_target(), haplotypes = h)
+  expect_equal(r$status, "no_data")
+  expect_true(is.na(r$alt_freq))
+  expect_true(is.na(r$pic))
+  expect_true(is.na(r$distinguishable_pairs))
+  expect_match(r$reason, "not measured")
+})
+
 test_that("a plan supplies the targets", {
   fa <- withr::local_tempfile(fileext = ".fa")
   writeLines(c(">Chr1", paste(rep("A", 400L), collapse = "")), fa)

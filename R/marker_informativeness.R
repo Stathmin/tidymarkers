@@ -262,11 +262,16 @@ informativeness_haplotypes <- function(tg, h) {
   freqs <- h |>
     dplyr::distinct(.data$haplotype, .data$freq) |>
     tibble::deframe()
+  # An unmeasured share (`freq = NA`) is not zero: `sum(freqs)` is `NA` and the
+  # `if (total > 0)` below would throw "missing value where TRUE/FALSE needed".
+  # Without every weight the allele frequency is unknown, the same rule the
+  # coverage ratio (ADR 0130) and the ALT frequency (ADR 0131) follow.
   total <- sum(freqs)
+  measured <- !anyNA(freqs)
   purrr::map(seq_len(nrow(tg)), function(i) {
     t <- tg[i, ]
     carriers <- unique(h$haplotype[h$pos == t$pos & h$alt == t$alt])
-    p <- if (total > 0) sum(freqs[carriers]) / total else NA_real_
+    p <- if (measured && total > 0) sum(freqs[carriers]) / total else NA_real_
     status <- if (is.na(p)) {
       "no_data"
     } else if (p == 0 || p == 1) {
@@ -283,7 +288,11 @@ informativeness_haplotypes <- function(tg, h) {
       pairs = 2 * p * (1 - p),
       status = status,
       reason = switch(status,
-        no_data = "The haplotype table carries no frequency mass.",
+        no_data = if (measured) {
+          "The haplotype table carries no frequency mass."
+        } else {
+          "A haplotype share is not measured."
+        },
         monomorphic = "The haplotypes carry only one allele at this target.",
         NA_character_
       )
