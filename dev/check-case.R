@@ -66,6 +66,17 @@ call_name <- function(call) {
   if (nzchar(name)) name else NA_character_
 }
 
+# The name an assignment binds: a bare symbol or a quoted string, else "".
+bound_name <- function(lhs) {
+  if (is.name(lhs)) {
+    return(as.character(lhs))
+  }
+  if (is.character(lhs) && length(lhs) == 1L) {
+    return(lhs)
+  }
+  ""
+}
+
 # A character literal as written, or NA.
 literal_chr <- function(expr) {
   if (is.character(expr) && length(expr) == 1L) expr else NA_character_
@@ -188,13 +199,15 @@ folds_case <- function(expr) {
 
 # Base sets named rather than spelled at the call site (ZV217): a top-level
 # `BASES <- c("A", "C", "G", "T")` in R/ and a body-local assignment both count.
+# A quoted name is the same binding (`"BASES" <- ...` assigns `BASES`), so the
+# reader asks for the bound name, not for a bare symbol (ZV282, ADR 0213).
 base_constants <- function(expr, constants = list()) {
   if (!is.call(expr)) {
     return(constants)
   }
-  if (identical(call_name(expr), "<-") && length(expr) == 3L && is.name(expr[[2L]])) {
+  if (identical(call_name(expr), "<-") && length(expr) == 3L && bound_name(expr[[2L]]) != "") {
     set <- literal_base_set(expr[[3L]])
-    if (!is.null(set)) constants[[as.character(expr[[2L]])]] <- set
+    if (!is.null(set)) constants[[bound_name(expr[[2L]])]] <- set
   }
   for (i in seq_along(expr)) constants <- base_constants(expr[[i]], constants)
   constants
@@ -290,6 +303,7 @@ self_test <- function() {
     folded_early = "function(x) { x <- toupper(x); x %in% c(\"A\", \"C\", \"G\", \"T\") }",
     not_a_base = "function(x) x %in% c(\"foo\", \"bar\")",
     const_local = "function(x) { bases <- c(\"A\", \"C\", \"G\", \"T\"); x %in% bases }",
+    const_quoted_local = "function(x) { \"LOCAL\" <- c(\"A\", \"C\", \"G\", \"T\"); x %in% LOCAL }",
     const_not_base = "function(x) { y <- c(\"foo\"); x %in% y }",
     const_package = "function(x) match(x, BASES)",
     set_op = "function(x) setdiff(c(\"A\", \"C\", \"G\", \"T\"), x)",
@@ -312,7 +326,7 @@ self_test <- function() {
   for (expr in exprs) units <- collect_units(expr, "", units)
   hits <- scan_case(units, list(BASES = c("A", "C", "G", "T")))
   expected <- c(
-    "chartr_upper", "const_local", "const_package", "grepl_anchored", "grepl_class",
+    "chartr_upper", "const_local", "const_package", "const_quoted_local", "grepl_anchored", "grepl_class",
     "grepl_negated_class", "grepl_reordered", "in_set", "in_set_left", "in_set_partial",
     "match_nomatch", "match_set", "match_set_left", "nested/inner", "set_op", "set_op_names",
     "templated", "default_predicate"
@@ -339,6 +353,14 @@ self_test <- function() {
   if (!identical(hits[["const_package"]], "match") || !identical(hits[["set_op"]], "setdiff")) {
     stop("self-test: a constant set or a set operation does not name its call")
   }
+  # A quoted binding binds the same name; both readers must see it (ZV282).
+  quoted_file <- tempfile(fileext = ".R")
+  writeLines('"FILE_BASES" <- c("A", "C", "G", "T")', quoted_file)
+  read_sets <- r_constants(quoted_file)
+  unlink(quoted_file)
+  if (!identical(read_sets[["FILE_BASES"]], c("A", "C", "G", "T"))) {
+    stop("self-test: a quoted package-level base set was not read")
+  }
   ok <- check_case(
     lapply(names(hits), function(s) list(symbol = s, reason = "self-test")),
     hits
@@ -361,11 +383,12 @@ r_constants <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
     exprs <- tryCatch(parse(file), error = function(e) NULL)
     if (is.null(exprs)) next
     for (expr in as.list(exprs)) {
-      if (!is.call(expr) || !identical(call_name(expr), "<-") || length(expr) != 3L || !is.name(expr[[2L]])) {
+      if (!is.call(expr) || !identical(call_name(expr), "<-") || length(expr) != 3L ||
+        !nzchar(bound_name(expr[[2L]]))) {
         next
       }
       set <- literal_base_set(expr[[3L]])
-      if (!is.null(set)) out[[as.character(expr[[2L]])]] <- set
+      if (!is.null(set)) out[[bound_name(expr[[2L]])]] <- set
     }
   }
   out
