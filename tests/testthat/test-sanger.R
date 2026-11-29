@@ -332,3 +332,20 @@ test_that("a template gap in the scan window is skipped, not fatal", {
   )
   expect_equal(nrow(cand), 0L)
 })
+
+test_that("the 3' run is counted in any case, and an unknown anchor is not a run of zero", {
+  # a soft-masked template is the same sequence (ADR 0122), so a lower-case
+  # primer with a 3-base run was ranked as if it had none
+  expect_equal(tidymarkers:::terminal_run("ACGTAAA"), 3L)
+  expect_equal(tidymarkers:::terminal_run("acgtaaa"), 3L)
+  expect_equal(tidymarkers:::terminal_run("ACGTAaA"), 3L)
+  expect_equal(tidymarkers:::terminal_run("ACGTACG"), 1L)
+  expect_equal(tidymarkers:::terminal_run(c("AAA", "acgtaaa", "ACGTACG")), c(3L, 3L, 1L))
+  # an `N` or an inosine at the 3' end names no base: unknown, not clean
+  expect_true(is.na(tidymarkers:::terminal_run("ACGTN")))
+  expect_true(is.na(tidymarkers:::terminal_run("ACGTI")))
+  expect_true(is.na(tidymarkers:::terminal_run(NA_character_)))
+  # and the margin the ladder reads follows the count: a 3-run ranks below a
+  # clean 3' end instead of above it
+  expect_lt(2L - tidymarkers:::terminal_run("AAACGTAAA"), 2L - tidymarkers:::terminal_run("AAACGTACG"))
+})

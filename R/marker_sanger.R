@@ -209,13 +209,21 @@ flanking_pair_grid <- function(seq, lo, hi, lengths, tm_range, gc_range,
 #'
 #' The Sanger / generic primer rule forbids a 3' homopolymer longer than two
 #' bases (a stable 3' run misprimes).  Reported as a count, so a gate can rank it.
+#'
+#' The count is case-folded (ADR 0122: a soft-masked template is the same
+#' sequence) and it is `NA` when the 3' base is no base at all: an unknown
+#' anchor is not a clean one, and the ladder reads an `NA` margin as "unknown"
+#' rather than as a measurement of zero (ADR 0132).
 #' @param primer oligo(s) 5'->3'.
-#' @return an integer vector, one per primer.
+#' @return an integer vector, one per primer (`NA` where the 3' base is unknown).
 #' @keywords internal
 #' @noRd
 terminal_run <- function(primer) {
-  m <- stringr::str_match(primer, "([ACGT])\\1*$")[, 1L]
-  ifelse(is.na(m), 0L, nchar(m))
+  run <- stringr::str_match(primer, "(?i)([ACGT])\\1*$")[, 1L]
+  known <- !is.na(match(stringr::str_to_upper(stringr::str_sub(primer, -1L)), c("A", "C", "G", "T")))
+  out <- ifelse(is.na(run), 0L, nchar(run))
+  out[!known] <- NA_integer_
+  out
 }
 
 #' The 3'-seed uniqueness margin of a primer pair
