@@ -217,3 +217,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0151](0151-a-checks-input-that-is-not-an-assay-is-refused-by-its-argument-name.md) | A checks input that is not an assay is refused by its argument name | accepted |
 | [0152](0152-an-empty-dropout-table-keeps-its-documented-columns.md) | An empty dropout table keeps its documented columns | accepted |
 | [0153](0153-a-screen-that-keeps-no-row-still-answers-its-columns.md) | A screen that keeps no row still answers its columns | accepted (amended) |
+| [0154](0154-a-wobble-guard-is-defeated-by-the-test-it-feeds.md) | A wobble guard is defeated by the test it feeds | accepted |

@@ -752,3 +752,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   non-substitution allele, no candidate site). One empty-shape helper per
   function restates the schema; `$verdict` and `$resolvable` no longer read
   `NULL`.
+- [ADR 0154](adr/0154-a-wobble-guard-is-defeated-by-the-test-it-feeds.md) —
+  `wobble_mismatch()` returned `NA_character_` from its own guard and fed it to
+  `%in%`, which answers `FALSE`; `N`, `R`, `""` and a multi-base string did the
+  same. The pair now judges both alleles with `match()` and answers `NA`,
+  matching `marker_mismatch_severity()` on the same input.
