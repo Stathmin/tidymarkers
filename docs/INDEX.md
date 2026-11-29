@@ -994,3 +994,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a default ran unread; a unit is now the whole definition, `unit_code()` reads
   a default before the body, and a body guard cannot cover one; the writer gate
   reads the same code (ZV258, ZV259)
+- [ADR 0195](adr/0195-a-bare-tibble-is-a-call-not-the-text-of-a-comment.md) — a
+  bare tibble is a call, not the text of a comment: `check-empty-schema.R`
+  grepped block text for `tibble::tibble()`, so a body comment and a message
+  naming the 0x0 answer demanded a ledger row while a default argument with the
+  same answer was unread; the gate now parses the block and walks the tree
+  (ZV260)
