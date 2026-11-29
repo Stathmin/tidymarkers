@@ -13,6 +13,8 @@
 #   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
 #   2b3b. every formal is read or registered, and an exported `...` is read (dev/check-formals.R)
 #   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
+#   2b3d. every reduction that drops a missing value is registered with a reason
+#         (dev/check-missing.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -235,6 +237,17 @@ step("rng ledger", function() {
     stop("dev/check-rng.R failed (status ", status, ")")
   }
   ok("every random draw is seeded or preserves the caller's stream")
+})
+
+# 2b3d. missing-value roster --------------------------------------------------
+step("missing-value ledger", function() {
+  # a reduction that drops a missing value is declared: keep the NA, or justify
+  # the drop in dev/missing.yml (ADR 0130-0133; an unknown set is not a value)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-missing.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-missing.R failed (status ", status, ")")
+  }
+  ok("every dropped missing value is justified")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

@@ -1,0 +1,23 @@
+entries:
+  - symbol: design_as_primers
+    reason: "`stab_ats` is a signed-offset guard: `NA` is the documented 'no stab' value (the message says '(or NA)'), so only a measured negative is evidence."
+  - symbol: design_arms_marker
+    reason: "the same guard through `...`: a measured negative distance is refused, `NA` is the documented optional value."
+  - symbol: as_grid_can_pass
+    reason: "a config row whose gc/tm is `NA` cannot be said to pass, so `any()` answers FALSE and the design is doomed; dropping the unknown is the fail-closed direction."
+  - symbol: design_indel_size_marker
+    reason: "the branch only picks the wording of the dooming message and runs after `any(!is.na(...))`; it grades no verdict."
+  - symbol: design_sanger_marker
+    reason: "the branch only picks the wording of the dooming message and runs after `any(!is.na(...))`; it grades no verdict."
+  - symbol: design_ssr_marker
+    reason: "the branch only picks the wording of the dooming message and runs after `any(!is.na(...))`; it grades no verdict."
+  - symbol: panel_ld
+    reason: "an undefined r^2 (monomorphic dosage) is not evidence of linkage, so the target stays; the reading `select_with_ladder()` documents."
+  - symbol: select_with_ladder
+    reason: "guarded by `any(!is.na(m))`: the best achievable margin is taken over measured rows, and no measured row keeps the -Inf branch."
+  - symbol: pair_structure_ok
+    reason: "a design-time filter, not a verdict: an engine that is present but answers `NA` must not block a design, and the checks table keeps the hairpin/dimer rows `unknown`."
+  - symbol: bncc_regret
+    reason: "the spread is normalised over measured candidates only; each candidate's own `NA` is restored before return (`r[is.na(x)] <- NA`)."
+  - symbol: .row_max/
+    reason: "row-wise max: an all-`NA` row is answered `NA`, so a row with no measurement is not folded into a number."
