@@ -199,6 +199,13 @@
   ZV241, решение —
   [ADR 0181](../adr/0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md);
   следующий шаг — ZV242 (строка журнала у смены с найденным дефектом).
+- Ночная смена 2026-11-29 (шестнадцатая) спросила, замечает ли гейт, что
+  журнал самопочинки неполон: ZV241 был найден, починен и закоммичен раньше
+  своей строки, и ни один шаг не покраснел, поэтому `blockers/hour` и MTTR
+  считались по журналу без этого блокера. Закрыт ZV242, решение —
+  [ADR 0182](../adr/0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md):
+  шаг `2b3k` требует у самой новой смены (`fix(`/`docs(roadmap`) строку
+  журнала датой её коммита, а даты берёт из `repair_stats()$days`.
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

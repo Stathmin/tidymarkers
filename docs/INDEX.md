@@ -900,3 +900,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   its 14 product columns, and `haplotype_variants()` answered a linked table
   with no `target` column; the empty-schema gate reads the bind spelling and
   `nrow()`, not `is.null()`, is the fallback
+- [ADR 0182](adr/0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md) —
+  a gate that counts the day's blockers asks for the day's row: a fix committed
+  by hand skips `dev/repair.R`, so `blockers/hour` and MTTR counted a log
+  without that blocker; step `2b3k` requires a journal row dated the newest
+  `fix(`/`docs(roadmap` commit's own UTC day, and the dated set comes from
+  `repair_stats()$days`
