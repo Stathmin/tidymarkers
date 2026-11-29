@@ -197,3 +197,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0131](0131-a-partial-sum-is-not-a-total.md) | A partial sum is not a total | accepted |
 | [0132](0132-an-unknown-frequency-is-answered-not-crashed.md) | An unknown frequency is answered, not crashed | accepted |
 | [0133](0133-a-tm-gap-needs-every-measurement.md) | A Tm gap needs every measurement | accepted |
+| [0134](0134-a-name-that-is-not-given-is-refused.md) | A name that is not given is refused, not written as `NA` | accepted |
