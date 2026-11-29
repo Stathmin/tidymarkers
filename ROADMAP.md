@@ -8703,3 +8703,36 @@ ALT-гаплотипов с `na.rm = TRUE`, поэтому неизмеренн�
   вызывающий, сохранивший прежнее частичное число, должен измерить недостающую
   долю — все внутренние читатели уже проверяют `is.finite()`. Это то же правило,
   что ZV178 даёт покрытию: неизмеренный гаплотип неизвестен везде.
+
+## ZV180. Неизвестная частота — ответ, а не падение
+
+`informativeness_haplotypes()` (`R/marker_informativeness.R:261`) складывал
+частоты всех гаплотипов (`total <- sum(freqs)`, без `na.rm`) и затем проверял
+`if (total > 0)`. `normalise_haplotypes()` документирует `freq = NA` как
+«не измерено» и принимает такую строку (ADR 0129), поэтому `total` — это `NA`,
+а `if (NA > 0)` не отвечает `NA`: вызов падает с
+`missing value where TRUE/FALSE needed`. Замер до правки на таблице
+`H1 0.3 / H2 NA / H0 0.7`: `marker_informativeness(targets, haplotypes = h)`
+→ `Error in if (total > 0) ...: missing value where TRUE/FALSE needed`.
+Неизвестность, которую остальные читатели отвечают как `NA` (ZV178, ZV179),
+здесь — жёсткая ошибка, причём рвётся вся таблица, а не одна цель:
+`purrr::list_rbind()` не начинается, и измеримые цели тоже теряются.
+- правка: `measured <- !anyNA(freqs)`; частота считается как
+  `sum(freqs[carriers]) / total` только при `measured && total > 0`, иначе
+  `NA_real_`. `status` остаётся `no_data`, а `alt_freq`, `het`, `pic` и
+  `distinguishable_pairs` — `NA`, то есть та же форма, что у пустой таблицы.
+  `reason` различает две причины: неизмеренная доля — «A haplotype share is not
+  measured.», пустая по массе таблица — прежнее «The haplotype table carries no
+  frequency mass.». Решение — ADR 0132.
+- проверка: `tests/testthat/test-informativeness.R`, «an unmeasured haplotype
+  makes the answer unknown, not a crash» — `status = "no_data"`, `alt_freq`,
+  `pic` и `distinguishable_pairs` равны `NA`, `reason` называет неизмеренную
+  долю; прежний фикстур `0.4/0.6` по-прежнему даёт `0.6`, PIC `0.3648`, `ok`;
+  `Rscript dev/test.R informat` — 62 pass / 0 fail
+  (`dev/logs/test-filter-informat-20261129-031429.log`).
+- блокер: нет.
+- следствие: частично измеренная таблица даёт по строке `no_data` на цель
+  вместо ошибки, и измеримые цели отвечаются; полностью измеренная таблица не
+  меняет ни чисел, ни вердиктов. Все три читателя частоты гаплотипа — покрытие,
+  частота ALT и информативность — теперь согласны: неизмеренная доля неизвестна
+  везде, не ноль и не падение.

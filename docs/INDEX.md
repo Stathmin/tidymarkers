@@ -612,3 +612,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   branch could never fire because the value was never `NA`. Both sums now
   refuse to drop a carrier; an ALT frequency is `"-"` (gate: `unknown`) until
   every carrier is measured, and a monomorphic target still sums to `0`.
+- [ADR 0132](adr/0132-an-unknown-frequency-is-answered-not-crashed.md) —
+  `informativeness_haplotypes()` summed every haplotype's share and then tested
+  `if (total > 0)`, so a legitimate unmeasured share (`freq = NA`, accepted by
+  the reader since ADR 0129) met `if (NA > 0)` and the whole scoring call died
+  with `missing value where TRUE/FALSE needed`, losing the measurable targets
+  with it. Without every weight the scorer now answers `no_data` with `NA`
+  numbers and a reason that names the unmeasured share; a fully measured table
+  is unchanged.

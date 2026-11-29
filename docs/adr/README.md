@@ -195,3 +195,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0129](0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) | A haplotype frequency is a proportion in its own spelling | accepted |
 | [0130](0130-a-coverage-ratio-needs-every-weight.md) | A coverage ratio needs every weight | accepted |
 | [0131](0131-a-partial-sum-is-not-a-total.md) | A partial sum is not a total | accepted |
+| [0132](0132-an-unknown-frequency-is-answered-not-crashed.md) | An unknown frequency is answered, not crashed | accepted |
