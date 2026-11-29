@@ -26,7 +26,9 @@
 #         them, and no import or internal is unused (dev/audit-deps.R --strict)
 #   2b3j. every `dev/check-*.R` is run by a step of this gate, and this map
 #         names every step banner exactly once
-#   2b3k. the newest shift commit (`fix(`/`docs(roadmap`) has a self-repair
+#   2b3k. an assignment no code reads is removed or registered with a reason
+#         (dev/check-unused.R)
+#   2b3l. the newest shift commit (`fix(`/`docs(roadmap`) has a self-repair
 #         log row dated its own day (dev/check-repair-row.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
@@ -396,7 +398,18 @@ step("gate script ledger", function() {
   )
 })
 
-# 2b3k. a shift leaves a repair row ------------------------------------------
+# 2b3k. unused-assignment roster ---------------------------------------------
+step("unused-assignment ledger", function() {
+  # an assignment no code reads is removed, or registered in dev/unused.yml with
+  # the reason it stays; a read inside a template counts as a read (ADR 0190)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-unused.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-unused.R failed (status ", status, ")")
+  }
+  ok("every unread assignment is removed or registered with a reason")
+})
+
+# 2b3l. a shift leaves a repair row ------------------------------------------
 step("shift repair row", function() {
   # a shift that commits a fix leaves a row in docs/plans/self-repair-log.md,
   # or the day's blockers/hour and MTTR are short by one (ADR 0182, ZV242)
