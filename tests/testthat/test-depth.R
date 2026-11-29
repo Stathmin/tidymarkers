@@ -277,6 +277,31 @@ test_that("read_variant_depth refuses a sample index it would have truncated", {
   expect_equal(read_variant_depth(two, sample = "S2")$depth, 20)
 })
 
+test_that("a VCF with no records still returns every documented column", {
+  skip_if_not_installed("vroom")
+  # `unlist(list())` is NULL, so the `alt` column vanished on a 0-record file:
+  # the reader warned "Unknown or uninitialised column: `alt`" twice and the
+  # column was re-added last (ADR 0136)
+  want <- c("chrom", "pos", "ref", "alt", "depth", "alt_depth", "genotype")
+  sample <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1"
+  ), sample)
+  expect_no_warning(x <- read_variant_depth(sample))
+  expect_identical(names(x), want)
+  expect_identical(nrow(x), 0L)
+
+  sites <- withr::local_tempfile(fileext = ".vcf")
+  writeLines(c(
+    "##fileformat=VCFv4.2",
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO"
+  ), sites)
+  expect_no_warning(y <- read_variant_depth(sites))
+  expect_identical(names(y), want)
+  expect_identical(nrow(y), 0L)
+})
+
 test_that("an impossible read count is not evidence", {
   # AD above DP, a negative AD and an infinite DP all used to divide into a
   # "fraction" and keep the full depth weight, so a homozygote read as

@@ -157,7 +157,11 @@ depth_from_samples <- function(d, sample_col) {
     chrom = ath_chrom(d$CHROM[idx]),
     pos = as.integer(d$POS[idx]),
     ref = d$REF[idx],
-    alt = unlist(alts, use.names = FALSE),
+    # `unlist(list())` is NULL, and a NULL column is no column: on a 0-record
+    # VCF `alt` disappeared, the reader warned "Unknown or uninitialised
+    # column" twice and the column came back last (ADR 0136).  An empty file
+    # still has its columns.
+    alt = as.character(unlist(alts, use.names = FALSE)),
     depth = vcf_count(depth),
     alt_depth = vcf_count(alt_depth),
     genotype = genotype
@@ -198,7 +202,7 @@ read_variant_depth_sites <- function(path, nms) {
     chrom = ath_chrom(d$CHROM[idx]),
     pos = as.integer(d$POS[idx]),
     ref = d$REF[idx],
-    alt = unlist(alts, use.names = FALSE),
+    alt = as.character(unlist(alts, use.names = FALSE)),
     depth = vcf_count(info_dp(d$INFO[idx])),
     alt_depth = NA_real_,
     genotype = NA_character_

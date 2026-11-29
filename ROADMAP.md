@@ -8880,3 +8880,32 @@ Tm неизвестного зонда 40 C настоящий гэп отриц
     - следствие: штраф якоря перестаёт быть библиотекой без потребителя;
       неизвестный якорь печатается как `unknown`, а не исчезает из отчёта, и
       при этом ни один дизайн не отбраковывается по непредсказательному весу.
+
+## ZV186. Файл без записей всё равно имеет колонки
+
+Найдено ночной сменой 2026-11-29 на стороне чтения той же семьи, что ZV183
+(«значение, которого не было, не пишется как `NA`»). `read_variant_depth()`
+обещает tibble с колонками `chrom`, `pos`, `ref`, `alt`, `depth`, `alt_depth`,
+`genotype`, но обе её ветки (`depth_from_samples()`, `read_variant_depth_sites()`)
+кладут `ALT` в таблицу как `unlist(alts)`; на VCF с заголовком и без записей
+`str_split()` даёт `list()`, а `unlist(list())` — `NULL`. Колонка-`NULL` в
+`tibble()` не пустая колонка, а отсутствующая. Измерено на `7b74683d`: пустой
+VCF с образцом и пустой sites-only дают `names()` = `chrom,pos,ref,depth,
+alt_depth,genotype,alt` (в `alt` не на четвёртом месте), два предупреждения
+`Unknown or uninitialised column: 'alt'.` и ту же строку-предупреждение при
+чтении. `read_variants_vcf()` и `read_variant_genotypes()` на тех же входах
+отвечают своими колонками — дефект один.
+
+- [x] **ZV186. Пустой VCF отвечает объявленными колонками.**
+    - правка: `depth_from_samples()` и `read_variant_depth_sites()` строят
+      `alt = as.character(unlist(alts, use.names = FALSE))`; правило допуска
+      аллелей не меняется. Исправление — в конструкторе, а не в
+      `depth_admit_alleles()`: терпимость к отсутствующей колонке спрятала бы
+      следующий такой же случай. Решение — ADR 0136.
+    - проверка: `tests/testthat/test-depth.R`, «a VCF with no records still
+      returns every documented column» — оба пути, `expect_no_warning()`, точный
+      `names()` и `nrow() == 0`; `Rscript dev/test.R "depth|io"` — 31313 pass,
+      0 fail, 0 warn (`dev/logs/test-filter-depth-io-20261129-043459.log`).
+    - блокер: нет.
+    - следствие: позиционный выбор (`x[[4]]`) означает `alt` на любом входе, а
+      пустой VCF больше не печатает предупреждение о собственной конструкции.

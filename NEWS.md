@@ -6,6 +6,20 @@
 
 ## 0.4.1 (в работе)
 
+### Пустой VCF отвечает объявленными колонками (2026-11-29)
+
+- **Класс изменения: дефект чтения.**
+- `read_variant_depth()` на VCF без записей отдавал `alt` последней колонкой
+  вместо четвёртой и печатал дважды «Unknown or uninitialised column: `alt`.».
+  Причина: `unlist(str_split(character(0), ","))` — это `NULL`, а колонка-`NULL`
+  в tibble не пустая, а отсутствующая; `depth_admit_alleles()` добавлял её
+  обратно в конец. Теперь обе ветки строят `alt` как
+  `as.character(unlist(alts))`, поэтому позиционный выбор одинаков на любом
+  входе. Решение — ADR 0136, ZV186.
+- `tests/testthat/test-depth.R`, «a VCF with no records still returns every
+  documented column» — оба пути, `expect_no_warning()`; `Rscript dev/test.R
+  "depth|io"` — 31313 pass, 0 fail.
+
 ### Неизвестное основание в якоре — не совпадение (2026-11-29)
 
 - **Класс изменения: дефект модели.**
