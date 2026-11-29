@@ -845,4 +845,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `dev/check-*.R` scripts were reached and nothing enforced it, so step 2b3j
   reads `dev/check.R` itself and fails on a check script named only in a
   comment or not at all; the twelve unreferenced `dev/` benches and
-  measurements are out of scope by name
+  measurements are out of scope by name. The step also compares the two maps of
+  its own steps the file carries — the head and the banners — after the head was
+  found listing `2e` twice and never naming `2b2`, `2c` or `2d`

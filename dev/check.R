@@ -10,6 +10,7 @@
 #   2a. prose is free of filler phrases and comment antipatterns (see
 #       dev/prose-tics.R; the contrastive "X, not Y" style is never gated)
 #   2b. every hand-rolled sequence primitive is registered with a reason
+#   2b2. every write is guarded or registered with a reason (dev/check-writers.R)
 #   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
 #   2b3b. every formal is read or registered, and an exported `...` is read (dev/check-formals.R)
 #   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
@@ -23,13 +24,16 @@
 #         (dev/check-dead.R)
 #   2b3i. no two functions share a body unless dev/deps-duplicates.yml declares
 #         them, and no import or internal is unused (dev/audit-deps.R --strict)
-#   2b3j. every `dev/check-*.R` is run by a step of this gate
+#   2b3j. every `dev/check-*.R` is run by a step of this gate, and this map
+#         names every step banner exactly once
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
-#   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
+#   2c. every declared licence is installed or exempt (dev/check-licenses.R)
+#   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
-#   3b. each registered replacement becomes a `supersedes` edge in the graph
 #    3. every criterion is falsifiable; docs/INDEX.md and the artifact manifest
 #       are consistent and fresh
+#   3b. each registered replacement becomes a `supersedes` edge in the graph,
+#       and every cross-file call is an edge
 #    3c. every Rd example runs on a host without OligoArrayAux -- the macOS CI
 #       leg installs BLAST+ only, so an example that reaches `pcr_efficiency()`
 #       must sit in `\dontrun{}` (see dev/check-examples-noengine.R)
@@ -339,12 +343,55 @@ step("gate script ledger", function() {
     run_by_gate("check-x.R", gate_code(c("source(\"dev/check-x.R\")")))
   )
   scripts <- setdiff(list.files("dev", "^check-.*\\.R$"), "check.R")
-  code <- gate_code(readLines("dev/check.R"))
+  lines <- readLines("dev/check.R")
+  code <- gate_code(lines)
   unwired <- scripts[!vapply(scripts, run_by_gate, logical(1), code = code)]
   if (length(unwired)) {
     stop("dev/check.R runs no step for: ", paste(unwired, collapse = ", "))
   }
-  ok(length(scripts), " check script(s) are run by this gate")
+
+  # the same file carries two maps of its own steps: the list a reader sees
+  # first, and the banner above each step.  They drift apart one line at a time
+  # (this shift found `2e` twice and three banners no line named), so the two
+  # label sets must be equal and the head must not repeat one.
+  map_problems <- function(header_labels, banner_labels) {
+    problems <- character()
+    twice <- unique(header_labels[duplicated(header_labels)])
+    if (length(twice)) {
+      problems <- c(problems, paste0("listed twice in the head: ", paste(twice, collapse = ", ")))
+    }
+    only_head <- setdiff(header_labels, banner_labels)
+    if (length(only_head)) {
+      problems <- c(problems, paste0("no banner: ", paste(only_head, collapse = ", ")))
+    }
+    only_banner <- setdiff(banner_labels, header_labels)
+    if (length(only_banner)) {
+      problems <- c(problems, paste0("no line in the head: ", paste(only_banner, collapse = ", ")))
+    }
+    problems
+  }
+  # self-test: a repeated label, a head-only label and a banner-only label fail
+  stopifnot(
+    length(map_problems(c("1", "2"), c("2", "1"))) == 0L,
+    length(map_problems(c("1", "2", "2"), c("1", "2"))) > 0L,
+    length(map_problems(c("1", "9"), c("1"))) > 0L,
+    length(map_problems(c("1"), c("1", "9"))) > 0L
+  )
+  labels_in <- function(lines, pattern) {
+    sub(pattern, "\\1", grep(pattern, lines, value = TRUE))
+  }
+  first_code <- which(!grepl("^\\s*(#|$)", lines))[1L]
+  head_lines <- lines[seq_len(first_code - 1L)]
+  head_labels <- labels_in(head_lines, "^#\\s+([0-9][a-z0-9]*)\\..*$")
+  banner_labels <- labels_in(lines[-seq_len(first_code - 1L)], "^# ([0-9][a-z0-9]*)\\..*$")
+  drift <- map_problems(head_labels, banner_labels)
+  if (length(drift)) {
+    stop("dev/check.R step map: ", paste(drift, collapse = "; "))
+  }
+  ok(
+    length(scripts), " check script(s) are run by this gate; ",
+    length(head_labels), " step(s) are named once in the head and once in a banner"
+  )
 })
 
 # 2b4. run metrics -----------------------------------------------------------
@@ -413,6 +460,7 @@ step("criterion fixtures", function() {
   ok("every registered criterion has a fail fixture or a reasoned exemption")
 })
 
+# 3b. graph edges ------------------------------------------------------------
 step("hand-roll graph edges", function() {
   # injects `package::function` nodes + `supersedes` edges so the graph answers
   # "what replaced this hand-roll". Mutates the gitignored graphify-out/graph.json

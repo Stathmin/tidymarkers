@@ -34,6 +34,14 @@ an interactive status reader (`dev/bench-near-pcr.R`, `dev/compare-thermo.R`,
 they answer a question once and are re-run by hand. A rule "every `dev/*.R` is
 referenced" would therefore be red on arrival and teach the reader to ignore it.
 
+Reading the file to measure that also showed the same file keeps two maps of its
+own steps, and the two had drifted: the head listed `2e` twice (once for the MCP
+contract, once for the exported surface), named a `3b` no banner carried, and
+never mentioned the banners for the writer roster, the licence invariant or the
+MCP contract (`2b2`, `2c`, `2d`). A reader following the head looked for a step
+the body did not label, and a reader following the body found three banners the
+head never named.
+
 ## Decision
 
 `dev/check.R` step 2b3j reads its own file and fails when a `dev/check-*.R`
@@ -49,6 +57,13 @@ The step carries a two-line self-test: a path inside a comment is not a run, a
 quoted `source("dev/check-x.R")` is. A scanner that stopped matching therefore
 fails where it used to pass.
 
+The same step compares those two maps, because both come from the one file it
+already reads. `map_problems(header_labels, banner_labels)` returns a repeated
+head label, a head label with no banner, and a banner the head never names; the
+step self-tests the helper on a matching pair and on each of the three faults,
+then fails on any problem the measured pair produces. The head and the banners
+now name the same 28 labels.
+
 There is no ledger. Today no `dev/check-*.R` script is legitimately manual, so
 an exemption file would be empty. A script that must stay manual is a script
 whose name is wrong — it is an audit, a bench or a measurement — and the entry
@@ -63,8 +78,11 @@ list is added when the first real case appears, not before.
 - The rule stays cheap to satisfy: 18 files, one `grepl()` each, no package
   load and no subprocess.
 - The measured answer is printed on every gate — `ok 18 check script(s) are run
-  by this gate` — so a reader sees the size of the checked surface, not just a
-  pass.
+  by this gate; 28 step(s) are named once in the head and once in a banner` — so
+  a reader sees the size of the checked surface, not just a pass.
+- A step added without a line in the head, or a line left behind after the step
+  is removed, is red at the next gate. The map a reader skims stays true without
+  a reader re-deriving it.
 
 ## What this does not decide
 
