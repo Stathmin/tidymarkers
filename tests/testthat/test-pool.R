@@ -120,3 +120,21 @@ test_that("primer_set_compatibility names its two base-pair limits", {
   whole <- primer_set_compatibility(p)
   expect_equal(primer_set_compatibility(p, min_cross_run = 6, max_selfcomp = 5), whole)
 })
+
+test_that("a pool entry the engine cannot read is refused by its name (ZV194)", {
+  ok <- "GAAGGTGACCAAGTTCATGCT"
+  # before: a character entry outside the engine's alphabet stopped the screen
+  # inside Biostrings::DNAString() with `key 49 (char '1') not in lookup table`,
+  # naming neither the function nor the entry (ADR 0144)
+  for (bad in c("123", "ACGTU", "ACGT ACGT", "6FAM-ACGTACGTACGTACGT")) {
+    expect_error(primer_set_compatibility(c(A = ok, B = bad)), "has no DNA oligo for `B`")
+    expect_error(primer_set_compatibility(c(ok, bad)), "has no DNA oligo for `p2`")
+  }
+  # what the engine does read still reaches the screen unchanged
+  expect_equal(nrow(primer_set_compatibility(c(A = ok, B = "GAAGGTGACCAAGTTCATGCR"))), 3L)
+  expect_equal(nrow(primer_set_compatibility(c(A = ok, B = "GAAGGT+GACCAAGTTCATGC"))), 3L)
+  expect_equal(
+    primer_set_compatibility(c(A = ok, B = tolower(ok)))$pass,
+    primer_set_compatibility(c(A = ok, B = ok))$pass
+  )
+})

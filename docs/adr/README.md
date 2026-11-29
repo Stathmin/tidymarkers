@@ -207,3 +207,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0141](0141-a-pool-with-no-primer-still-has-its-columns.md) | A pool with no primer still has the columns of a pool | accepted |
 | [0142](0142-a-lower-case-oligo-is-the-same-oligo-to-the-run-screen.md) | A lower-case oligo is the same oligo to the run screen | accepted |
 | [0143](0143-a-pool-entry-that-was-not-given-is-refused-by-its-name.md) | A pool entry that was not given is refused by its name | accepted |
+| [0144](0144-a-pool-entry-the-engine-cannot-read-is-refused-by-its-name.md) | A pool entry the engine cannot read is refused by its name | accepted |

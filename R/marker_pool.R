@@ -66,6 +66,27 @@ primer_set_compatibility <- function(primers, min_cross_run = 6L, max_selfcomp =
   if (length(missing)) {
     abort_msg("`primers` has no oligo for `{names(primers)[missing[1L]]}`; every pool entry must name one.")
   }
+  # ADR 0143 left the alphabet to the engine, assuming an unmatched character is
+  # merely non-complementary.  Measured, a character outside the engine's
+  # alphabet stops the screen inside Biostrings::DNAString() with
+  # `key 49 (char '1') not in lookup table` - naming neither the function nor
+  # the entry (ADR 0144).  Judge each entry with the constructor the screen
+  # itself uses, before the pairwise loop.
+  for (k in seq_along(primers)) {
+    unreadable <- tryCatch(
+      {
+        Biostrings::DNAString(primers[[k]])
+        NULL
+      },
+      error = function(e) e
+    )
+    if (!is.null(unreadable)) {
+      abort_msg(
+        "`primers` has no DNA oligo for `{names(primers)[k]}`: `{primers[[k]]}` is not one.",
+        i = "A pool entry must be a DNA sequence (IUPAC letters, and the engine's `+`, `-`, `.` marks)."
+      )
+    }
+  }
   d <- tidyr::expand_grid(i = seq_along(primers), j = seq_along(primers)) |>
     dplyr::filter(.data$i <= .data$j) |>
     dplyr::mutate(
