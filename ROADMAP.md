@@ -9697,9 +9697,10 @@ Error in `primer_tm(d$primer, conditions = conditions)`:
 сетка судит по строке, окно вне алфавита границы — не кандидат.
 
 - [x] **ZV209. `primer_candidates()` отбрасывает окна вне алфавита Tm.**
-    - правка: `dplyr::filter(d, grepl("^[ACGTIacgti]+$", .data$primer))` сразу
+    - правка: `dplyr::filter(d, grepl("^[ACGTacgt]+$", .data$primer))` сразу
       после построения `primer` и до реверс-комплемента; предикат — алфавит
-      границы (ADR 0128), регистронезависимый (ADR 0122); ничего из того, что
+      всех границ, которые пересекает сетка: движок Tm (ADR 0128) и
+      реверс-комплемент, регистронезависимо (ADR 0122); ничего из того, что
       раньше оценивалось, не меняется и ни один дизайн не получает праймер,
       которого у него не было.
     - проверка: `tests/testthat/test-sanger.R`, «a template gap in the scan
@@ -9710,6 +9711,17 @@ Error in `primer_tm(d$primer, conditions = conditions)`:
       `'^(arms|caps|hrm|ssr|indel|snapshot|design-common-primers|taqman|rpa|lamp)$'`
       — 917 pass / 0 fail. Негативный контроль: без фильтра новый тест падает
       с `Oligo 1424 has \`N\``.
+    - проверка (свойство, а не один дизайнер): «every window the shared
+      screener hands on is inside the Tm alphabet» в
+      `tests/testthat/test-design-common-primers.R` перебирает каждый код
+      IUPAC в трёх позициях и на обеих цепях и требует `ACGT` в колонке
+      `primer`; `Rscript dev/test.R 'design-common-primers'` — 96 pass /
+      0 fail. Предикат с `I` (первая редакция) валит этот тест: `I` есть в
+      таблице движка Tm, но не в словаре ДНК пакета — `gc_frac()` отвечает
+      «seq must be DNA», а таблица комплементов Biostrings не знает `I`
+      (`key 73 (char 'I') not in lookup table` в `reverseComplement()`), так
+      что в сетке `I` отбрасывается; `primer_tm()` по-прежнему читает `I`,
+      если такой олигонуклеотид передал вызывающий.
     - блокер: нет.
     - следствие: дизайнеры, которые экранируют через общую сетку (Sanger,
       CAPS/dCAPS через `design_site_pair()`/`design_flanking_pair()`, ARMS,

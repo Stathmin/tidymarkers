@@ -54,14 +54,21 @@ Screen by row.  A window whose characters the shared Tm boundary cannot read is
 not a candidate primer, so `primer_candidates()` drops it and keeps scanning:
 
 ```r
-d <- dplyr::filter(d, grepl("^[ACGTIacgti]+$", .data$primer))
+d <- dplyr::filter(d, grepl("^[ACGTacgt]+$", .data$primer))
 ```
 
-The predicate is the boundary's own alphabet (ADR 0128), case-folded for the
-reason ADR 0122 gives, and applied before the strand's reverse complement
-(complementing cannot turn a readable window unreadable).  The grid refuses
-what the boundary would refuse; nothing that used to be scored changes, and no
-design gains a primer it did not have.
+The predicate is the alphabet every boundary the grid crosses can read,
+case-folded for the reason ADR 0122 gives, and applied before the strand's
+reverse complement.  `I` is in the Tm engine's table but not in the rest of the
+chain: `gc_frac()` refuses it ("`seq` must be DNA") and `Biostrings`'
+complement table has no entry for it, so keeping `I` in the predicate moved the
+abort two lines down (`reverseComplement()`, then `gc_frac()`) instead of
+removing it.  The grid refuses what the boundaries refuse; nothing that used to
+be scored changes, and no design gains a primer it did not have.
+
+The same rule holds one letter case down: `gc_frac()` treats a lower-case window
+as DNA and `primer_tm()` folds case itself, so `acgt` stays in the predicate and
+the grid's `primer` column keeps the template's spelling.
 
 ## Consequences
 
@@ -78,6 +85,11 @@ design gains a primer it did not have.
   — 917 pass / 0 fail.
 - Negative control: with the filter removed, the new test errors with
   `Oligo 1424 has \`N\``, so the test bites.
+- The property guard in `tests/testthat/test-design-common-primers.R` walks
+  every IUPAC code (including `I` and the lower-case spellings) at three
+  positions and both strands, and asserts the grid hands on nothing outside
+  `ACGT`: 96 pass / 0 fail.  With the predicate widened back to `ACGTI` it
+  fails on `gc_frac(d$primer)` — the boundary that actually refuses `I`.
 
 ## What this does not decide
 
@@ -87,7 +99,11 @@ design gains a primer it did not have.
 - Lower-case and mixed-case windows were already readable through
   `primer_tm()`'s upper-case boundary (ADR 0124); the predicate only accepts
   them, it does not normalise the grid's `primer` column.
-- `I` stays read as the boundary reads it.  The IUPAC ambiguity codes other
-  than `N` (`R`, `Y`, …) are refused by the same predicate and by the boundary,
-  and a design over a degenerate consensus gets no primer there — as before,
-  except that it now survives.
+- `I` in a **template** window gets no primer, because the package's DNA
+  vocabulary stops at `ACGT` plus the IUPAC ambiguity codes (`gc_frac()` is the
+  boundary that enforces it) and `Biostrings` cannot complement it.  `primer_tm()`
+  still reads `I` when a caller passes such an oligo directly; a designer that
+  wants an inosine in a primer writes it, it does not read it from the genome.
+  The IUPAC ambiguity codes other than `N` (`R`, `Y`, …) are refused by the same
+  predicate and by the boundary, and a design over a degenerate consensus gets
+  no primer there — as before, except that it now survives.
