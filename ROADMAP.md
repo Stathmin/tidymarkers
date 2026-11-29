@@ -9752,7 +9752,7 @@ Error in `primer_tm(d$primer, conditions = conditions)`:
 
 - [x] **ZV210. `terminal_run()` считает серию в любом регистре и не врёт про `0`.**
     - правка: регулярка `(?i)([ACGT])\\1*$`; `NA_integer_` для 3'-базы вне
-      `ACGT`; `NA_character_` остаётся `NA`.
+      `ACGT`; для `NA_character_` ответ — `NA`.
     - проверка: `tests/testthat/test-sanger.R`, «the 3' run is counted in any
       case, and an unknown anchor is not a run of zero» — девять утверждений
       (оба регистра, смешанный регистр, вектор, `N`, `I`, `NA`, порядок маржи).
