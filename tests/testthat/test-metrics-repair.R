@@ -141,6 +141,30 @@ test_that("a report for a day counts the log as it stood on that day", {
   )
 })
 
+test_that("a body row whose time cell is not a date is named, not invisible", {
+  w <- metrics_writer()
+  log <- tempfile("repair-log-", fileext = ".md")
+  writeLines(c(
+    "| time (UTC) | blocker | class | action | result | commit | attempt | status | next task |",
+    "| ---------- | ------- | ----- | ------ | ------ | ------ | ------- | ------ | --------- |",
+    "| 2026-01-01 09:00 | first | logic | a | fixed: x | abc | 1 | fixed | next |",
+    # a hand-written row that does not start with a digit used to be skipped by
+    # the row selector: neither counted nor refused, and the gate stayed green
+    "| 27 Nov 2026 09:00 | a worded time | logic | a | fixed: x | abc | 1 | fixed | next |"
+  ), log)
+
+  st <- w$repair_stats(log)
+  expect_equal(st$rows, 2L)
+  # its status is readable, so it counts; its date is not, so the gate names it
+  expect_equal(st$fixed, 2L)
+  expect_equal(st$no_date, 1L)
+  expect_match(
+    paste(w$check_repair_log(log), collapse = " "),
+    "line 4 names no start time",
+    fixed = TRUE
+  )
+})
+
 test_that("--check refuses a committed report its data no longer renders", {
   w <- metrics_writer()
   dir <- tempfile("metrics-")

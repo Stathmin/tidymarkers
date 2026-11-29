@@ -302,7 +302,13 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
     return(empty)
   }
   lines <- readLines(log_path, warn = FALSE)
-  idx <- grep("^\\| [0-9]", lines)
+  # the body of the table is every `|` line except the table's first line (the
+  # header, by markdown definition) and the rule under it. Selecting rows by a
+  # leading digit hid a hand-written row whose time cell began with a word: it
+  # was not counted, not refused, and the gate stayed green — the same hole
+  # ADR 0168 closes for a row the reader cannot split.
+  pipes <- grep("^\\|", lines)
+  idx <- setdiff(pipes, c(pipes[1L], grep("^\\|[ *:|-]+\\|?\\s*$", lines)))
   rows <- lines[idx]
   # the first cell is `YYYY-MM-DD HH:MM`; a row without one cannot be placed
   # in a day, so it is named by check_repair_log() instead of being dated by
