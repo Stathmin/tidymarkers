@@ -241,3 +241,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0175](0175-an-unspecified-base-has-no-dg.md) | An unspecified base has no dG | accepted |
 | [0176](0176-a-crate-states-the-target-it-designed.md) | A crate states the target it designed, and converts a window before it designs | accepted |
 | [0177](0177-a-base-set-predicate-is-read-as-a-call.md) | A base-set predicate is read as a call, not as one spelling of it | accepted |
+| [0178](0178-a-position-is-whole-before-every-cast.md) | A position is whole before every cast, not only the one spelled `as.integer()` | accepted |

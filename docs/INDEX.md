@@ -872,3 +872,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   invisible, while `ignore.case = TRUE` and `fixed = T` were read as the
   opposite of what they say; four axes fixed, the self-test names both
   spellings, and the live scan stays at 18 functions / 19 predicates
+- [ADR 0178](adr/0178-a-position-is-whole-before-every-cast.md) —
+  a position is whole before every cast, not only the one spelled
+  `as.integer()`: the cast gate named `as.integer()` alone, so `trunc(x$pos)`,
+  `floor(x$start)`, `ceiling(x$end)` and `round(x$pos)` slipped through
+  unguarded; the gate now treats all five heads as a cast when the argument is
+  a position value (a mention inside arithmetic is still not a cast, so
+  `round(bp / 1e6 * n)` stays quiet), and the self-test names each spelling

@@ -9,7 +9,8 @@
 #  spelling before the cast.
 #
 #  This gate makes the roster checked, not remembered: a top-level function in
-#  R/ that casts a position-like expression with `as.integer()` must call a
+#  R/ that casts a position-like expression with `as.integer()`, `trunc()`,
+#  `floor()`, `ceiling()` or `round()` must call a
 #  guard *for that expression* first, or be registered in `dev/casts.yml` with
 #  a reason.  A guard for `pos` does not bless a later `as.integer(start)`:
 #  the unit-wide test it replaced let one checked argument hide an unchecked
@@ -72,6 +73,14 @@ guard_primitive <- c(
   "check_scan_radius", "check_nucleotide_length", "is_whole_number",
   "check_base_pairs", "check_worker_count"
 )
+
+# The heads that round or truncate a position value itself.  `trunc()` is
+# `as.integer()` under another name, and `floor()`/`ceiling()`/`round()` change
+# a fractional position as silently: a guard is owed to all of them (ZV238).
+# They are matched on the position *value*, not on an arithmetic expression
+# that mentions one: `round(bp / 1e6 * n)` is an estimate in seconds, not a
+# position, and no spelling tells the two apart.
+rounding_primitive <- c("trunc", "floor", "ceiling", "round")
 
 # The called name without a namespace prefix, or NA for a computed head.
 call_name <- function(call) {
@@ -137,6 +146,26 @@ mentions_position <- function(e) {
   FALSE
 }
 
+# TRUE when the expression *is* a position (a name, or a `$`/`[[` of one),
+# rather than an arithmetic expression that merely mentions one.
+position_value <- function(e) {
+  if (is.name(e)) {
+    return(as.character(e) %in% position_name)
+  }
+  if (!is.call(e)) {
+    return(FALSE)
+  }
+  head <- call_name(e)
+  if (!head %in% c("$", "[[") || length(e) < 3L) {
+    return(FALSE)
+  }
+  tag <- tryCatch(e[[3L]], error = function(err) NULL)
+  if (is.name(tag)) {
+    return(nzchar(as.character(tag)) && as.character(tag) %in% position_name)
+  }
+  is.character(tag) && any(tag %in% position_name)
+}
+
 # TRUE when the expression *is* a threshold name (or a `$`/`[[` of one).
 # A threshold nested inside a comparison is not a cast of the threshold: the
 # value cast there is the comparison's logical result.
@@ -170,8 +199,10 @@ scan_calls <- function(expr, found = list()) {
   if (!is.na(name) && name %in% guard_primitive) {
     found <- c(found, list(guard_call(expr, name)))
   }
-  position_cast <- identical(name, "as.integer") && length(expr) == 2L &&
-    mentions_position(expr[[2L]])
+  position_cast <- (identical(name, "as.integer") && length(expr) >= 2L &&
+    mentions_position(expr[[2L]])) ||
+    (name %in% rounding_primitive && length(expr) >= 2L &&
+      position_value(expr[[2L]]))
   threshold_cast <- name %in% c("as.integer", "as.numeric", "as.double") &&
     length(expr) == 2L && directly_names_threshold(expr[[2L]])
   if (position_cast || threshold_cast) {
@@ -283,7 +314,15 @@ self_test <- function() {
     late = "function(x) { as.integer(x$pos); check_target_pos(x$pos) }",
     integer_internal = "function(x) as.integer(x$n)",
     labelled = "function(x) as.integer(x$count)",
-    strings = "function(x) paste0(\"as.integer(x$pos)\")"
+    strings = "function(x) paste0(\"as.integer(x$pos)\")",
+    truncated = "function(x) trunc(x$pos)",
+    floored = "function(x) floor(x$start)",
+    ceilinged = "function(x) ceiling(x$end)",
+    rounded = "function(x) round(x$pos)",
+    rounded_fraction = "function(x) round(x$pos, 0L)",
+    rounded_guarded = "function(x) { bad_position(x$pos); round(x$pos) }",
+    rounded_tm = "function(x) round(x$tm, 2L)",
+    rounded_derived = "function(x) round(x$bp / 1e6 * 2)"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -297,7 +336,8 @@ self_test <- function() {
     "unguarded position/threshold cast (guard it, or add to dev/casts.yml): ",
     c(
       "cross_guard", "fractional", "late", "threshold", "unguarded",
-      "unguarded_interval", "unguarded_bp", "unguarded_bp_raw"
+      "unguarded_interval", "unguarded_bp", "unguarded_bp_raw",
+      "truncated", "floored", "ceilinged", "rounded", "rounded_fraction"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -306,11 +346,14 @@ self_test <- function() {
       paste(sort(empty), collapse = ", ")
     ))
   }
-  if (any(c("integer_internal", "labelled", "strings", "thermophilic") %in% names(hits))) {
+  if (any(c("integer_internal", "labelled", "strings", "thermophilic", "rounded_tm", "rounded_derived") %in% names(hits))) {
     stop("self-test: a non-position/non-threshold cast was reported")
   }
   if (!isTRUE(hits[["guarded_index"]]$guarded)) {
     stop("self-test: a guard on the indexed vector did not cover its cast")
+  }
+  if (!isTRUE(hits[["rounded_guarded"]]$guarded)) {
+    stop("self-test: a guard did not cover a rounded position")
   }
   if (!isTRUE(hits[["threshold_guarded"]]$guarded)) {
     stop("self-test: a guarded threshold cast was reported as unguarded")
@@ -324,7 +367,12 @@ self_test <- function() {
       list(symbol = "unguarded_bp_raw", reason = "self-test"),
       list(symbol = "fractional", reason = "self-test"),
       list(symbol = "late", reason = "self-test"),
-      list(symbol = "threshold", reason = "self-test")
+      list(symbol = "threshold", reason = "self-test"),
+      list(symbol = "truncated", reason = "self-test"),
+      list(symbol = "floored", reason = "self-test"),
+      list(symbol = "ceilinged", reason = "self-test"),
+      list(symbol = "rounded", reason = "self-test"),
+      list(symbol = "rounded_fraction", reason = "self-test")
     ),
     hits
   )
