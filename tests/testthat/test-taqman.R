@@ -199,6 +199,35 @@ test_that("the mismatch dG threshold is a package rule and says so", {
   expect_match(lim, "package rule, not measured", fixed = TRUE)
 })
 
+test_that("an unmeasured probe Tm is unknown, not the measured probe's gap", {
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture()
+  m <- design_taqman_marker(f$genome, f$snp, flank = 150L)
+  gap_row <- function(x) {
+    chk <- marker_design_checks(x)
+    chk[chk$criterion == "probe Tm - primer Tm (C)", ]
+  }
+  full <- gap_row(m)
+  expect_true(is.finite(full$observed))
+  expect_false(is.na(full$pass))
+
+  # the measured probe alone reads 5.7 C and passes, while the unmeasured
+  # allele's probe could sit anywhere (ADR 0133)
+  one <- m
+  one$probes$tm <- c(67, NA_real_)
+  row <- gap_row(one)
+  expect_true(is.na(row$observed))
+  expect_false(row$pass)
+  expect_identical(as.character(row$status), "unknown")
+
+  # no `min()` over nothing may leak an Inf reading or a warning
+  none <- m
+  none$probes$tm <- c(NA_real_, NA_real_)
+  row <- expect_silent(gap_row(none))
+  expect_true(is.na(row$observed))
+  expect_identical(as.character(row$status), "unknown")
+})
+
 test_that("design_taqman_marker judges both Tm windows and GC before the template", {
   expect_error(design_taqman_marker(NULL, NULL, primer_tm = c(65, 55)), "`primer_tm`.*increasing")
   expect_error(design_taqman_marker(NULL, NULL, probe_tm = c(72, 56)), "`probe_tm`.*increasing")

@@ -258,8 +258,13 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
       pr <- marker$probes
       if (!is.null(pr) && "tm" %in% names(pr) && length(dna)) {
         ptm <- primer_tm(dna)
-        observed[i] <- min(pr$tm, na.rm = TRUE) - max(ptm, na.rm = TRUE)
-        pass[i] <- is.finite(observed[i]) && observed[i] >= 5
+        # the gap is the worst pair's gap: an unmeasured probe Tm cannot be
+        # replaced by the nearest measured one (ADR 0133), so the row stays
+        # unknown until every probe and primer has a Tm
+        if (length(pr$tm) && all(is.finite(pr$tm)) && all(is.finite(ptm))) {
+          observed[i] <- min(pr$tm) - max(ptm)
+          pass[i] <- observed[i] >= 5
+        }
       }
     } else if (identical(lab, "ASP 3' discrimination")) {
       observed[i] <- first_num(marker$primers$as_discrimination)
