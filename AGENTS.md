@@ -49,7 +49,7 @@ TMPDIR=/root/development/.tmp-epic Rscript dev/test.R '^genome$'
 
 These are measured on R 4.6.1 here, not general R folklore. Each one silently
 returned a wrong answer before it was found, so treat the symptoms as a signal
-to check the idiom, not to lengthen the code. The five base-R claims below are
+to check the idiom, not to lengthen the code. The six base-R claims below are
 re-measured by `dev/check-idioms.R` on every gate run: when this build changes
 one, the gate says so, not a reader.
 
@@ -72,6 +72,12 @@ one, the gate says so, not a reader.
 - **`c()` on a matrix unlists every element.**
   `length(c(matrix(1:6, 2), TRUE, FALSE))` is `8`, not `4`: the logicals land
   after all six cells. `as.vector()` when you need the length.
+- **`paste0()` treats a zero-length argument as empty text, not as empty
+  output.** `paste0("x: ", character(0))` is `"x: "`, and
+  `length(paste0("x: ", character(0)))` is `1`, so a message vector built from a
+  possibly-empty subset grows a bare prefix instead of nothing. Build each
+  message inside `vapply()` over the subset, or guard the subset with
+  `if (any(...))`.
 - **`x[cbind(i, j)]` is pairwise only when `x` is a matrix.** A matrix and a
   data frame answer pairwise (`m[cbind(c(1, 1), c(1, 2))]` is `c(1L, 3L)`); an
   atomic vector flattens the index matrix instead

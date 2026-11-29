@@ -10,7 +10,9 @@
 #  matrix was said to count columns (it counts every cell), `x[cbind()]` was
 #  said to cross-product (only for an atomic `x`), `%in%` was said to give a
 #  length-4 logical (it gives `length(x)` and maps `NA` to `FALSE`), and
-#  `x[NA]` was said to read out of range (it answers `NA` in place).
+#  `x[NA]` was said to read out of range (it answers `NA` in place).  The sixth
+#  member, `paste0()` on a zero-length argument, was added the same day: it
+#  answered `"x: "` and made this gate print one bare failure for no subset.
 #
 #  This gate makes the list executable: each member is a row here, quoted
 #  verbatim from `AGENTS.md`, and re-measured on every run.  The doc may not
@@ -46,6 +48,8 @@ claims <- list(
   list(expr = 'substr("ACGT", 1:3, 2:4)', want = "AC"),
   list(expr = 'substring("ACGT", 1:3, 2:4)', want = c("AC", "CG", "GT")),
   list(expr = "length(c(matrix(1:6, 2), TRUE, FALSE))", want = 8L),
+  list(expr = 'paste0("x: ", character(0))', want = "x: "),
+  list(expr = 'length(paste0("x: ", character(0)))', want = 1L),
   list(expr = "m[cbind(c(1, 1), c(1, 2))]", want = c(1L, 3L)),
   list(expr = "v[cbind(c(1, 1), c(1, 2))]", want = c(10, 10, 10, 20))
 )

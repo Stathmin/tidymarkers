@@ -24,6 +24,7 @@ and every one was wrong or misleading as written:
 | `substr()` is not vectorised over `x`; truncates to the first element | vectorised over `x` (`c("ab", "ef")`); returns `length(x)`, so `substr("ACGT", 1:3, 2:4)` is `"AC"` |
 | `c(a_matrix, TRUE, FALSE)` counts the matrix as its number of columns | `length(c(matrix(1:6, 2), TRUE, FALSE))` is `8`: every cell is unlisted |
 | `x[cbind(i, j)]` with repeated `i` returns the cross product | pairwise for a matrix and a data frame; only an atomic `x` flattens the index matrix |
+| `paste0()` with a zero-length argument gives empty output | `paste0("x: ", character(0))` is `"x: "`, length 1 |
 
 The cost is visible in the same commit: two working `substring()` calls
 (`internal_duplex_dg_one()`, `internal_duplex_terms()`) carried a comment
@@ -31,6 +32,10 @@ justifying themselves by the false claim, and ADR 0135 justified `match()` over
 `%in%` by an example that does not reproduce. A reader who trusts the section
 either writes defensive code that is not needed or trusts a lookup that answers
 `FALSE` for an unnamed base.
+
+A sixth member was added the same day: `paste0()` treats a zero-length argument
+as empty text, so a failure list assembled over an empty subset printed one bare
+prefix. The gate that found the first five was itself built that way.
 
 ## Decision
 
