@@ -248,6 +248,30 @@ test_that("a dossier position outside its own window is refused", {
   expect_error(marker_locus_dossier(path), "outside its own window")
 })
 
+test_that("the crate records the discrimination each target carries and its band", {
+  crate <- locus_crate_built()
+  design <- crate$provenance$steps$design$targets
+  expect_length(design, 2L)
+  for (target in design) {
+    expect_true(is.numeric(target$discrimination))
+    expect_true(target$discrimination_band %in% c("low", "medium", "high"))
+  }
+  # the band is the package's own policy, not a second threshold written here
+  observed <- vapply(design, `[[`, numeric(1), "discrimination")
+  expect_equal(
+    vapply(design, `[[`, character(1), "discrimination_band"),
+    as.character(discrimination_band(observed))
+  )
+  # a beat below the floor is `medium`, well below it is `high`
+  expect_equal(discrimination_band(KASP_LIMITS$discrimination), "low")
+  expect_equal(
+    discrimination_band(KASP_LIMITS$discrimination - KASP_LIMITS$discrimination_margin / 2),
+    "medium"
+  )
+  expect_equal(discrimination_band(0.1), "high")
+  expect_true(is.na(discrimination_band(NA_real_)))
+})
+
 test_that("dossiers from two builds cannot share one crate", {
   doc <- jsonlite::fromJSON(
     readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),

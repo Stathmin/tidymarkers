@@ -366,6 +366,26 @@ locus_specificity_scheme <- function(scheme) {
   tryCatch(specificity_policy(alias)$name, error = function(e) "pcr")
 }
 
+#' The discrimination a designed target carries, and its policy band
+#'
+#' The panel keeps every candidate it scored; the chosen one is the lowest
+#' `rank`.  Discrimination is the only continuous claim here, so it is reported
+#' with the package's own band ([discrimination_band()]) rather than a bare
+#' pass: `low` clears `KASP_LIMITS$discrimination`, `medium` is the documented
+#' near-miss margin, and `high` is below both - the lead did not design a
+#' usable allele-specific assay.
+#' @keywords internal
+#' @noRd
+locus_discrimination <- function(marker) {
+  assay <- marker$assay
+  if (is.null(assay) || !nrow(assay)) {
+    return(list(value = NA_real_, band = NA_character_))
+  }
+  row <- assay[which.min(assay$rank), , drop = FALSE]
+  disc <- suppressWarnings(as.numeric(row$discrimination[[1L]]))
+  list(value = disc, band = as.character(discrimination_band(disc)))
+}
+
 #' Scan the designed assays against the genome index and grade each pair
 #' @keywords internal
 #' @noRd
@@ -606,9 +626,16 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
       design = list(
         chemistries = as.list(chemistries),
         targets = lapply(seq_len(nrow(panel$targets)), function(i) {
+          marker <- panel$targets$assay[[i]]
+          disc <- if (is.null(marker)) {
+            list(value = NA_real_, band = NA_character_)
+          } else {
+            locus_discrimination(marker)
+          }
           list(
             target = panel$targets$target[[i]], scheme = panel$targets$scheme[[i]],
-            ok = panel$targets$ok[[i]]
+            ok = panel$targets$ok[[i]],
+            discrimination = disc$value, discrimination_band = disc$band
           )
         })
       ),
