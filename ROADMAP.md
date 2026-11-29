@@ -11268,3 +11268,37 @@ may not be used», и каждая из них — переменная, чит�
     - блокер: нет.
     - следствие: опечатка в химии больше не даёт правдоподобный ответ на 5 C
       ниже; `man/scheme_conditions.Rd` называет отказ вместо фолбэка.
+
+## ZV255. Запись — это вызов с местом назначения
+
+Найдено ночной сменой 2026-11-29 той же семьёй, что ZV45 и ZV237–ZV240:
+гейт `dev/check-writers.R` называл писателей по глаголу (`writeLines`,
+`write_csv`, `saveRDS`, `ggsave`, …), а docx-черновик заявки пишется через
+метод, у которого файл — аргумент: `print(doc, target = path)`
+(`R/marker_patent.R:517`, `patent_docx_write()`). Измерено на `1d046bff^`:
+гейт отвечал `ok 35 writer(s), 27 guard in place, 8 registered`, и
+`patent_docx_write()` в это число не входил; подсаженная проба
+`probe <- function(p) print(doc, target = p)` тоже проходила. Поведение было
+безопасным только благодаря вызывающему (`marker_patent_export()` отвергает
+ссылку на `output` до вызова), то есть реестр, который должен делать семейство
+проверенным, этого члена не видел.
+
+- [x] **ZV255. Писатель — вызов с аргументом назначения, а не только глагол `write*`.**
+    - правка: `write_token()` в `dev/check-writers.R` считает вызов записью,
+      если голова в реестре (`write()` добавлен: голый `write(x)` пишет файл
+      `data`) или если вызов несёт аргумент назначения из `file_argument`
+      (`print(target=)`, `cat(file=)`, `sink(file=)`, `align(output_file=)`);
+      токен называет написание, поэтому отказ печатает `print(target=)`.
+      `patent_docx_write` записан в `dev/writers.yml` с причиной: имя
+      `output` объявлено вызывающим (ZV33). Решение —
+      [ADR 0192](docs/adr/0192-a-write-is-a-call-with-a-destination.md).
+    - проверка: `Rscript dev/check-writers.R` — `ok 36 writer(s), 27 guard in
+      place, 9 registered with a reason; self-test passed`; самопроверка
+      называет три новых написания записи (`print_target`, `cat_file`,
+      `aligned`, `bare_write`) и три не-записи (`print(doc)`, `cat("x")`,
+      строка `"writeLines("`).
+    - блокер: нет.
+    - следствие: docx-экспорт заявки больше не единственный писатель вне
+      реестра; новое написание записи требует строки в `file_argument` и
+      самопроверки, как новый RNG-примитив требует строки в
+      `dev/check-rng.R` (ADR 0109).

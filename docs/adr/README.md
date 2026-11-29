@@ -255,3 +255,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0189](0189-an-unknown-exclusion-is-a-typo-too.md) | An unknown exclusion is a typo too | accepted |
 | [0190](0190-a-template-carries-code-the-gates-cannot-see.md) | A template carries code the gates cannot see | accepted |
 | [0191](0191-a-ledger-entry-must-still-be-about-something.md) | A ledger entry must still be about something | accepted |
+| [0192](0192-a-write-is-a-call-with-a-destination.md) | A write is a call with a destination | accepted |
