@@ -65,6 +65,7 @@ discrimination_band <- function(disc, limits = KASP_LIMITS) {
 #' @family checks
 #' @export
 marker_risk <- function(assay, limits = KASP_LIMITS) {
+  if (!is.null(assay$limits)) limits <- assay$limits
   ev <- assay$evaluation
   if (is.null(ev) || !nrow(ev)) {
     ev <- tryCatch(suppressWarnings(marker_design_checks(assay, limits)), error = function(e) NULL)

@@ -30,6 +30,25 @@ test_that("specificity_bowtie agrees with the two-strand countPattern oracle", {
   expect_equal(res$hits[res$primer == "REPEATED"], 2L)
 })
 
+test_that("the alignment cap bounds a repetitive primer without hiding it", {
+  skip_if_not_full()
+  skip_if_not_installed("Rbowtie")
+  withr::local_seed(4)
+  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  motif <- rand(25L)
+  filler <- vapply(seq_len(30L), function(i) rand(10L), character(1))
+  genome <- Biostrings::DNAStringSet(c(
+    chr1 = paste0(paste0(filler, motif, collapse = ""), rand(100L))
+  ))
+  idx <- marker_bowtie_index(genome, basename = fs::path(withr::local_tempdir(), "bw"))
+  primers <- c(REPEATED = motif)
+
+  capped <- specificity_bowtie(primers, idx, max_hits = 5L)
+  uncapped <- specificity_bowtie(primers, idx, max_hits = Inf)
+  expect_equal(capped$hits, 5L)
+  expect_gt(uncapped$hits, capped$hits)
+})
+
 test_that("an absent primer reports zero hits and input order is preserved", {
   skip_if_not_full()
   skip_if_not_installed("Rbowtie")

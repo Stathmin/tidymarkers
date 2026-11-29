@@ -51,6 +51,10 @@
 #'   and listed in the crate.
 #' @param maf_min,ld_min optional inclusive lower bounds applied to measured
 #'   MAF and LD r2.  A bound on an unmeasured value aborts rather than passing.
+#' @param allow_linked_targets when `TRUE`, a target whose design fails or is
+#'   not usable is retried on the next-ranked candidate for that locus; the crate
+#'   then carries `target_source = "linked"` and the linkage fields.  The default
+#'   keeps the lead-target contract.
 #' @param dir the crate directory to write.
 #' @param created optional crate timestamp; see [marker_artefact()].
 #' @param ... passed to [marker_design_panel()] and then to [marker_solve()].
@@ -76,7 +80,8 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
                                maf_min = NULL, ld_min = NULL,
                                dir = tempfile("marker-crate"), created = NULL,
                                specificity_scope = NULL,
-                               specificity_report = NULL, ...) {
+                               specificity_report = NULL,
+                               allow_linked_targets = FALSE, ...) {
   if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
     abort_msg(
       "`genome` must be a DNAStringSet or a marker_genome (see marker_genome())."
@@ -102,31 +107,77 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
   if (!is.null(offsets)) {
     selected <- crate_shift(selected, offsets, arg = "target")
     design_variants <- crate_shift(design_variants, offsets, arg = "candidate")
+    if (!is.null(haplotypes)) {
+      haplotypes <- crate_shift(haplotypes, offsets, arg = "haplotype")
+    }
+    # selection keeps the real positions; carry the source chromosome so the
+    # patent table can name Gm19 rather than the slice's Gm19a
+    if ("source_chrom" %in% names(offsets)) {
+      selection$source_chrom <- offsets$source_chrom[
+        match(selection$chrom, offsets$chrom)
+      ]
+    }
   }
-
   artefact_dir <- fs::path(dir, "artefact")
   fs::dir_create(artefact_dir)
+
+  schemes <- crate_chemistries(chemistries)
+  design_panel <- function(targets) {
+    marker_design_panel(
+      genome,
+      variants = design_variants,
+      haplotypes = haplotypes,
+      chemistries = schemes,
+      targets = targets,
+      created = created,
+      dir = artefact_dir,
+      ...
+    )
+  }
+  panel <- design_panel(selected)
+  linked_reasons <- character()
+  if (isTRUE(allow_linked_targets)) {
+    retry <- crate_retry_linked(
+      panel, selected, selection, offsets, linked_reasons, design_panel
+    )
+    panel <- retry$panel
+    selected <- retry$selected
+    selection <- retry$selection
+    linked_reasons <- retry$reasons
+  }
+
+  patent_links <- patent_selection_links(
+    selection, candidates$variants, maf_min,
+    reasons = linked_reasons
+  )
+  dossier_tbl <- dplyr::left_join(dossier_tbl, patent_links, by = "locus")
   readr::write_csv(gwas_tbl, fs::path(artefact_dir, "gwas-loci.csv"))
   readr::write_csv(dossier_tbl, fs::path(artefact_dir, "dossier.csv"))
   readr::write_csv(selection, fs::path(artefact_dir, "selection.csv"))
-
-  schemes <- crate_chemistries(chemistries)
-  panel <- marker_design_panel(
-    genome,
-    variants = design_variants,
-    haplotypes = haplotypes,
-    chemistries = schemes,
-    targets = selected,
-    created = created,
-    dir = artefact_dir,
-    ...
-  )
 
   provenance <- crate_provenance(
     gwas_in, gwas_tbl, dossier_in, dossier_tbl,
     candidates$input
   )
   panel$solved$plan$provenance <- provenance
+  # The claims table needs the selection's linkage record on each marker; the
+  # panel target labels are the locus ids the selection was keyed by.
+  solved <- panel$solved
+  for (i in which(panel$targets$ok)) {
+    link <- patent_links[match(panel$targets$target[[i]], patent_links$locus), , drop = FALSE]
+    if (nrow(link)) {
+      solved$report$marker[[i]]$linked <- link
+    }
+  }
+  panel$solved <- solved
+  patent <- marker_patent_markers(solved)
+  readr::write_csv(patent, fs::path(artefact_dir, "patent-markers.csv"))
+  # the panel may have been designed more than once for this crate; the final
+  # design wins, so a solved.rds from an earlier pass must not survive
+  stale_solved <- fs::path(artefact_dir, "solved.rds")
+  if (fs::file_exists(stale_solved)) {
+    fs::file_delete(stale_solved)
+  }
   artefact <- marker_artefact(
     panel$solved,
     dir = artefact_dir,
@@ -156,6 +207,7 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
     created, offsets,
     haplotypes_supplied = !is.null(haplotypes),
     phasing = phasing,
+    patent = patent,
     specificity_scope = specificity_scope,
     specificity_report = report_file
   )
@@ -172,7 +224,7 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
     dir = dir,
     extra = c(
       "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv",
-      "marker-crate.json", report_file
+      "patent-markers.csv", "marker-crate.json", report_file
     )
   )
   as.character(dir)
@@ -402,12 +454,18 @@ crate_candidates_input <- function(variants, gwas) {
   out <- tibble::tibble(
     locus = as.character(v$locus),
     chrom = as.character(v$chrom),
+    source_chrom = if ("source_chrom" %in% names(v)) {
+      as.character(v$source_chrom)
+    } else {
+      NA_character_
+    },
     pos = suppressWarnings(as.integer(v$pos)),
     ref = toupper(as.character(v$ref)),
     alt = toupper(as.character(v$alt)),
     population = if ("population" %in% names(v)) as.character(v$population) else NA_character_,
     maf = if ("maf" %in% names(v)) suppressWarnings(as.numeric(v$maf)) else NA_real_,
-    ld_r2 = if ("ld_r2" %in% names(v)) suppressWarnings(as.numeric(v$ld_r2)) else NA_real_
+    ld_r2 = if ("ld_r2" %in% names(v)) suppressWarnings(as.numeric(v$ld_r2)) else NA_real_,
+    linked_reason = if ("linked_reason" %in% names(v)) as.character(v$linked_reason) else NA_character_
   )
   unknown <- setdiff(unique(out$locus), gwas$locus)
   if (length(unknown)) {
@@ -463,7 +521,13 @@ crate_check_variant_rows <- function(x) {
 crate_candidates <- function(variants, gwas, haplotypes, maf_min, ld_min) {
   cand <- crate_candidates_input(variants, gwas)
   lead <- tibble::tibble(
-    locus = gwas$locus, chrom = gwas$chrom, pos = gwas$pos,
+    locus = gwas$locus, chrom = gwas$chrom,
+    source_chrom = if ("source_chrom" %in% names(gwas)) {
+      as.character(gwas$source_chrom)
+    } else {
+      NA_character_
+    },
+    pos = gwas$pos,
     ref = gwas$ref, alt = gwas$alt, population = gwas$population,
     maf = NA_real_, ld_r2 = NA_real_, is_lead = TRUE,
     gwas_maf = if ("maf" %in% names(gwas)) gwas$maf else NA_real_,
@@ -639,6 +703,87 @@ crate_rank <- function(rows, maf_min, ld_min) {
   rows
 }
 
+# Retry a failed or doomed target on the next-ranked candidate for its locus.
+# The panel is rebuilt because a linked target changes the design context; the
+# loop stops when every target is usable or no untried candidate remains.
+crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
+                               design_panel) {
+  start <- selection[selection$status == "selected", , drop = FALSE]
+  tried <- split(crate_target_key(start), start$locus)
+  repeat {
+    bad <- integer()
+    for (i in seq_len(nrow(panel$targets))) {
+      usable <- isTRUE(panel$targets$ok[[i]]) &&
+        identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+      if (!usable) {
+        bad <- c(bad, i)
+      }
+    }
+    if (!length(bad)) {
+      break
+    }
+    changed <- FALSE
+    for (i in bad) {
+      locus <- panel$targets$target[[i]]
+      reason <- crate_target_reason(panel$targets, i)
+      if (!locus %in% names(reasons) || !nzchar(reasons[[locus]])) {
+        reasons[[locus]] <- reason
+      }
+      pool <- selection[selection$locus == locus & !is.na(selection$rank), , drop = FALSE]
+      pool <- pool[!crate_target_key(pool) %in% tried[[locus]], , drop = FALSE]
+      if (!nrow(pool)) {
+        next
+      }
+      pick <- pool[order(pool$rank), , drop = FALSE][1L, , drop = FALSE]
+      tried[[locus]] <- unique(c(tried[[locus]], crate_target_key(pick)))
+      selection$status[selection$locus == locus & selection$status == "selected"] <- "not_selected"
+      selection$status[
+        selection$locus == locus &
+          crate_target_key(selection) == crate_target_key(pick)
+      ] <- "selected"
+      replacement <- selected[i, , drop = FALSE]
+      for (nm in c("chrom", "pos", "ref", "alt", "maf", "ld_r2")) {
+        replacement[[nm]] <- pick[[nm]]
+      }
+      if (!is.null(offsets)) {
+        replacement <- crate_shift(replacement, offsets, arg = "target")
+      }
+      selected[i, ] <- replacement
+      changed <- TRUE
+    }
+    if (!changed) {
+      break
+    }
+    panel <- design_panel(selected)
+  }
+  list(panel = panel, selected = selected, selection = selection, reasons = reasons)
+}
+
+crate_target_key <- function(x) {
+  paste(x$chrom, x$pos, x$ref, x$alt, sep = "\r")
+}
+
+# The failing checks are the honest reason a linked target replaces the lead.
+crate_target_reason <- function(targets, i) {
+  if (!isTRUE(targets$ok[[i]])) {
+    cause <- unlist(targets$cause[[i]], use.names = FALSE)
+    text <- paste(cause[nzchar(cause)], collapse = "; ")
+    if (grepl("No candidate assay survived", text, fixed = TRUE)) {
+      return("the lead assay had no surviving primer pair")
+    }
+    if (!nzchar(text)) {
+      return("the lead assay could not be designed")
+    }
+    return(text)
+  }
+  checks <- targets$assay[[i]]$evaluation
+  fail <- checks[!checks$pass, , drop = FALSE]
+  if (!nrow(fail)) {
+    return("the assay did not reach a usable verdict")
+  }
+  paste0(fail$criterion, " (", fail$status, ")", collapse = "; ")
+}
+
 # ---- design, specificity and the crate record -------------------------------
 
 #' Expand a chemistry preset name or pass scheme ids through
@@ -757,7 +902,8 @@ crate_coordinates <- function(coordinates, gwas) {
 #' @noRd
 crate_shift <- function(x, offsets, arg) {
   at <- match(x$chrom, offsets$chrom)
-  local <- x$pos - offsets$offset[at]
+  # `offset` is the real coordinate of local base 1, so source = offset + local - 1
+  local <- x$pos - offsets$offset[at] + 1L
   if (anyNA(local) || any(local < 1L)) {
     i <- which(is.na(local) | local < 1L)[[1L]]
     abort_msg(gettextf(
@@ -765,6 +911,11 @@ crate_shift <- function(x, offsets, arg) {
     ))
   }
   x$source_pos <- x$pos
+  if ("source_chrom" %in% names(offsets)) {
+    src <- as.character(offsets$source_chrom[at])
+    src[is.na(src)] <- x$chrom[is.na(src)]
+    x$source_chrom <- src
+  }
   x$pos <- as.integer(local)
   x
 }
@@ -804,10 +955,12 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
                          dossier, selection, selected, panel, specificity,
                          build, index, maf_min, ld_min, created, offsets = NULL,
                          haplotypes_supplied = FALSE, phasing = NULL,
+                         patent = NULL,
                          specificity_scope = NULL,
                          specificity_report = NULL) {
   sidecars <- c(
-    "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv", "artefact.json"
+    "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv",
+    "patent-markers.csv", "artefact.json"
   )
   sidecars <- c(sidecars, specificity_report)
   files <- lapply(sidecars, function(file) {
@@ -863,6 +1016,26 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       artefact_id = artefact$id,
       targets = nrow(panel$targets),
       designed = sum(panel$targets$ok),
+      usable = sum(vapply(seq_len(nrow(panel$targets)), function(i) {
+        isTRUE(panel$targets$ok[[i]]) &&
+          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+      }, logical(1))),
+      verdict = if (all(vapply(seq_len(nrow(panel$targets)), function(i) {
+        isTRUE(panel$targets$ok[[i]]) &&
+          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+      }, logical(1)))) {
+        "pass"
+      } else {
+        "incomplete"
+      },
+      failures = Filter(Negate(is.null), lapply(seq_len(nrow(panel$targets)), function(i) {
+        usable <- isTRUE(panel$targets$ok[[i]]) &&
+          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+        if (usable) {
+          return(NULL)
+        }
+        list(target = panel$targets$target[[i]], reason = crate_target_reason(panel$targets, i))
+      })),
       one_pot = list(
         groups = panel$one_pot$n_groups,
         members = lapply(seq_len(nrow(panel$one_pot$groups)), function(i) {
@@ -885,12 +1058,27 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
         index$strategy %||% NA_character_
       }
     ),
+    patent = if (is.null(patent)) {
+      NULL
+    } else {
+      list(
+        rows = nrow(patent),
+        linked = sum(patent$target_source == "linked"),
+        lead = sum(patent$target_source == "lead"),
+        table = "patent-markers.csv"
+      )
+    },
     files = files,
     limitations = I(c(
       "one selected marker per locus",
       "specificity hit counts are advisory; no threshold is applied",
       "a bound on an unmeasured MAF or LD aborts rather than passing",
       "the one-pot grouping is not a validated wet-lab mix",
+      paste0(
+        "a linked claim records the reason the lead was not assayed only ",
+        "when the candidate table names it; otherwise the reason is the ",
+        "selection rank"
+      ),
       if (!haplotypes_supplied) {
         "haplotypes are not supplied; the LD tag carries the local context"
       },
@@ -902,7 +1090,7 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
   record$id <- hash_object(jsonlite::toJSON(
     record[c(
       "schema", "contract", "created", "coordinates", "gwas", "dossier",
-      "selection", "panel", "specificity"
+      "selection", "panel", "specificity", "patent"
     )],
     auto_unbox = TRUE, null = "null", digits = NA
   ))

@@ -84,7 +84,8 @@
         { "name": "target", "type": "string" },
         { "name": "criterion", "type": "string" },
         { "name": "status", "type": "string" },
-        { "name": "reason", "type": "string" }
+        { "name": "reason", "type": "string" },
+        { "name": "resolution", "type": "string" }
       ]
     }
   ],

@@ -20,6 +20,7 @@ marker_locus_crate(
   created = NULL,
   specificity_scope = NULL,
   specificity_report = NULL,
+  allow_linked_targets = FALSE,
   ...
 )
 }
@@ -71,6 +72,11 @@ MAF and LD r2.  A bound on an unmeasured value aborts rather than passing.}
 \item{specificity_report}{optional named list of scan measurements (index
 build and scan time, memory, disk); written as \code{specificity-report.json}
 and listed in the crate.}
+
+\item{allow_linked_targets}{when \code{TRUE}, a target whose design fails or is
+not usable is retried on the next-ranked candidate for that locus; the crate
+then carries \code{target_source = "linked"} and the linkage fields.  The default
+keeps the lead-target contract.}
 
 \item{...}{passed to \code{\link[=marker_design_panel]{marker_design_panel()}} and then to \code{\link[=marker_solve]{marker_solve()}}.}
 }

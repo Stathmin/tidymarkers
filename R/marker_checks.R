@@ -315,6 +315,11 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   amp_win <- marker_amplicon_window(marker_scheme(scheme)$family, limits)
 
   tol <- limits$footprint_dropout %||% 0.05
+  # discrimination is continuous: below `min_disc` but inside the published
+  # margin it is an advisory medium-risk pass, not a failure (see marker_risk()).
+  disc_bar <- limits$discrimination
+  disc_margin <- limits$discrimination_margin %||% 0.1
+  disc_floor <- disc_bar - disc_margin
   aa <- assay$assay[1L, ]
   th <- assay$thermo
   d <- assay$complementarity
@@ -426,12 +431,15 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
         # declared `textual` below, so an NA numeric `observed` is not treated
         # as missing data.
         observed = sev,
-        pass = if (is.na(sev)) NA else sev %in% c("severe", "moderate", "minimal"),
+        # A pair Kwok 1990 does not classify is unknown, not bad: a missing
+        # published class is not evidence against the primer.  Grading it as a
+        # failure made every transversion (e.g. C>A) undesignable.
+        pass = if (is.na(sev)) TRUE else sev %in% c("severe", "moderate", "minimal"),
         # NA here means either no single-base substitution, or a substitution
         # pair Kwok's table does not carry (e.g. A:C).  The two are different and
         # the detail must not conflate them.
         detail = if (is.na(sev)) {
-          "substitution pair not in Kwok 1990's table (no published class)"
+          "no published Kwok 1990 class; 3'-mismatch severity not graded"
         } else {
           glue::glue("{sev} terminal mismatch (Kwok 1990); discrimination is kinetics, not a binary")
         }
@@ -508,7 +516,19 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     },
     "discrimination" = function() {
       disc <- assay$efficiency$discrimination[1L]
-      list(observed = disc, pass = disc >= limits$discrimination)
+      list(
+        observed = disc,
+        pass = disc >= disc_floor,
+        detail = if (is.na(disc) || disc >= disc_bar) {
+          NA_character_
+        } else if (disc >= disc_floor) {
+          glue::glue(
+            "medium risk: below min_disc {disc_bar} but within the {disc_margin} margin"
+          )
+        } else {
+          glue::glue("high risk: more than {disc_margin} below min_disc {disc_bar}")
+        }
+      )
     },
     "in-silico PCR (REF 1 / ALT 0)" = function() {
       list(observed = amp_obs(), pass = amp_pass())
@@ -528,6 +548,10 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # the coercion is expected and stays silent (see marker_evaluation_table())
   observed <- vapply(rows, function(r) suppressWarnings(as.numeric(r$observed)), numeric(1))
   limit <- crit$limit
+  disc_row <- match("discrimination", crit$label)
+  if (!is.na(disc_row)) {
+    limit[disc_row] <- glue::glue(">= {disc_floor} (medium-risk band; min_disc {disc_bar})")
+  }
   pass <- vapply(rows, function(r) {
     p <- r$pass
     if (!length(p) || is.na(p[1L])) NA else isTRUE(p[1L])

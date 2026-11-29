@@ -13,7 +13,10 @@
 GENOME_SOURCES <- tibble::tribble(
   ~crop, ~build, ~assembly, ~url, ~sha256, ~size, ~licence, ~provider,
   "soybean", "Wm82.a2.v1", "Gmax_275_v2.0",
-  "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-63/fasta/glycine_max/dna/Glycine_max.Glycine_max_v2.1.dna.toplevel.fa.gz",
+  paste0(
+    "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-63/fasta/",
+    "glycine_max/dna/Glycine_max.Glycine_max_v2.1.dna.toplevel.fa.gz"
+  ),
   "2bd3a0f7eb1a4be1593bba1f5a1cb8f01e12f5417d45ec5dbec7b1eb37ac8c54", 287383451, "Ensembl Plants terms",
   "Ensembl Plants release 63",
   "soybean", "Wm82.a4.v1", "Gmax_508_v4.0",
@@ -22,7 +25,10 @@ GENOME_SOURCES <- tibble::tribble(
   286256354, "Open (SoyBase/LIS)",
   "SoyBase / Legume Information System",
   "arabidopsis", "TAIR10", "TAIR10",
-  "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-63/fasta/arabidopsis_thaliana/dna/Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz",
+  paste0(
+    "https://ftp.ebi.ac.uk/ensemblgenomes/pub/plants/release-63/fasta/",
+    "arabidopsis_thaliana/dna/Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz"
+  ),
   "80a13166003333ba4982b57abdb3d2b62037bc831f4da29ea378c1b776fff8e2", 36462703, "Ensembl Plants terms",
   "Ensembl Plants release 63"
 )

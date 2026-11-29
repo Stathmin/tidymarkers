@@ -58,6 +58,11 @@ marker_explain <- function(x, scheme = NULL) {
   )
   out <- chk[, intersect(c("target", "criterion", "status"), names(chk)), drop = FALSE]
   out$reason <- reason
+  out$resolution <- vapply(
+    seq_len(nrow(chk)),
+    function(i) explain_resolution(as.character(chk$criterion[[i]]), status[[i]]),
+    character(1)
+  )
   out <- tibble::as_tibble(out)
 
   tab <- table(factor(status, levels = c("pass", "fail", "unknown")))
@@ -65,6 +70,26 @@ marker_explain <- function(x, scheme = NULL) {
     "%d passed, %d failed, %d unknown", tab[["pass"]], tab[["fail"]], tab[["unknown"]]
   )
   structure(out, class = c("marker_explain", class(out)), headline = headline)
+}
+
+# A failed check carries a next action, so why.csv names the fix rather than
+# only the symptom.  This is deliberately chemistry-neutral advice.
+explain_resolution <- function(criterion, status) {
+  if (!identical(status, "fail")) {
+    return(NA_character_)
+  }
+  if (grepl("discrimination", criterion, ignore.case = TRUE)) {
+    return("retry the next-ranked linked target or a chemistry with higher discrimination")
+  }
+  if (grepl("in-silico PCR", criterion, ignore.case = TRUE)) {
+    return("check the coordinate frame, then retry the next-ranked linked target")
+  }
+  if (grepl("Tm|GC|dimer|hairpin|amplicon|homopolymer|SSR|repeat", criterion,
+    ignore.case = TRUE
+  )) {
+    return("retry another primer rank or chemistry")
+  }
+  "retry the next-ranked candidate or chemistry"
 }
 
 #' One check row as a sentence (internal)

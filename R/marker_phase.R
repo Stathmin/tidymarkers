@@ -334,7 +334,7 @@ phase_haplotypes <- function(phased, lead, window, maf, flank, jar) {
   rows <- lapply(seq_along(tab), function(k) {
     idx <- as.integer(strsplit(names(tab)[[k]], ",", fixed = TRUE)[[1L]])
     tibble::tibble(
-      haplotype = sprintf("H%03d", k),
+      haplotype = sprintf("%s:%d:H%03d", lead$chrom, lead$pos, k),
       freq = as.numeric(tab[[k]]) / ncol(hap),
       chrom = vw$chrom[idx], pos = vw$pos[idx],
       ref = vw$ref[idx], alt = vw$alt[idx]

@@ -81,6 +81,7 @@ marker_patent_export(assay, format = "docx", output = tempfile(fileext = ".docx"
 \seealso{
 Other patent:
 \code{\link[=marker_defensive_publication]{marker_defensive_publication()}},
+\code{\link[=marker_patent_markers]{marker_patent_markers()}},
 \code{\link[=marker_patent_validate]{marker_patent_validate()}}
 }
 \concept{patent}

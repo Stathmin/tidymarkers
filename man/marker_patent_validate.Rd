@@ -2,12 +2,13 @@
 % Please edit documentation in R/marker_patent.R
 \name{marker_patent_validate}
 \alias{marker_patent_validate}
-\title{Validate a WIPO ST.26 sequence listing against the XSD}
+\title{Validate a WIPO ST.26 listing or a patent-marker claims table}
 \usage{
 marker_patent_validate(path, schema = patent_schema_path())
 }
 \arguments{
-\item{path}{a sequence listing written by \code{\link[=marker_patent_export]{marker_patent_export()}}.}
+\item{path}{a sequence listing written by \code{\link[=marker_patent_export]{marker_patent_export()}}, or a
+patent-marker table as returned by \code{\link[=marker_patent_markers]{marker_patent_markers()}}.}
 
 \item{schema}{path to \code{ST26SequenceListing_V1_3.xsd}; defaults to
 \code{tools::R_user_dir("tidymarkers", "cache")/ST26SequenceListing_V1_3.xsd}.}
@@ -17,8 +18,15 @@ marker_patent_validate(path, schema = patent_schema_path())
 schema's error messages.
 }
 \description{
-Reads the schema from the per-user cache directory by default (the XSD does
-not ship with the package) and validates the listing with \code{\link[xml2:xml_validate]{xml2::xml_validate()}}.
+A character \code{path} is read as a WIPO ST.26 sequence listing and validated
+against the XSD; the schema is read from the per-user cache directory (the
+XSD does not ship with the package) and validation uses
+\code{\link[xml2:xml_validate]{xml2::xml_validate()}}.  A data frame is validated as the claims table from
+\code{\link[=marker_patent_markers]{marker_patent_markers()}}: the linkage columns are required, a lead row must
+leave them empty, a linked row must fill them and the claim sentence must
+name the linked marker.
+}
+\details{
 A missing listing or a missing schema aborts with the path that was looked
 for, so the operator knows which half is absent.
 }
@@ -31,6 +39,7 @@ marker_patent_validate(path)
 \seealso{
 Other patent:
 \code{\link[=marker_defensive_publication]{marker_defensive_publication()}},
-\code{\link[=marker_patent_export]{marker_patent_export()}}
+\code{\link[=marker_patent_export]{marker_patent_export()}},
+\code{\link[=marker_patent_markers]{marker_patent_markers()}}
 }
 \concept{patent}

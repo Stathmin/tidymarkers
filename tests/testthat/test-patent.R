@@ -276,3 +276,46 @@ test_that("marker_defensive_publication() frames the markers as prior art", {
     expect_false(grepl("http", pub, ignore.case = TRUE))
   }
 })
+
+test_that("a linked target carries an explicit linkage claim and a lead target does not", {
+  linked <- patent_plus
+  linked$linked <- tibble::tibble(
+    locus = "q.VER2.06-1",
+    original_index_snp = "Gm06:18429048 C>T",
+    assayed_snp = "Gm06:18428226 A>C",
+    target_source = "linked",
+    linked_from = "Gm06:18429048 C>T",
+    linkage_r2 = 0.8565,
+    distance_bp = 822L,
+    search_ring_bp = 822L,
+    linked_reason = "the lead assay had no surviving primer pair"
+  )
+  solved <- structure(
+    list(report = list(marker = list(linked, patent_plus))),
+    class = "marker_solved"
+  )
+  markers <- marker_patent_markers(solved)
+  expect_identical(markers$target_source, c("linked", "lead"))
+  expect_match(
+    markers$claim[[1L]],
+    paste0(
+      "assay targets linked marker Gm06:18428226 A>C (r²=0.857, ",
+      "distance=822 bp) in place of lead Gm06:18429048 C>T because the ",
+      "lead assay had no surviving primer pair"
+    ),
+    fixed = TRUE
+  )
+  expect_false(grepl("linked marker", markers$claim[[2L]], fixed = TRUE))
+  expect_true(all(is.na(markers[2L, c(
+    "linked_from", "linkage_r2", "distance_bp", "search_ring_bp", "linked_reason"
+  )])))
+  expect_true(marker_patent_validate(markers))
+
+  missing_r2 <- markers
+  missing_r2$linkage_r2[[1L]] <- NA_real_
+  expect_error(marker_patent_validate(missing_r2), "needs `linked_from`")
+
+  lead_with_linkage <- markers
+  lead_with_linkage$linked_from[[2L]] <- "Gm06:18429048 C>T"
+  expect_error(marker_patent_validate(lead_with_linkage), "lead claim but carries linkage")
+})
