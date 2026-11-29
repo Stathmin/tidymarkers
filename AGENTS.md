@@ -160,5 +160,6 @@ artifact hashes. `--full` adds `R CMD check --as-cran` locally.
 
 The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-11-29 that is
 `T11` (CI performance gate) and `ZV12` (CI timing baseline), both waiting on a CI
-runner; the 2026-11-27 integration programme and the DAG rebuild
-(`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.
+runner, and `ZV185` (where the RPA anchor score is reported), waiting on the
+operator's placement decision. The 2026-11-27 integration programme and the DAG
+rebuild (`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.

@@ -642,3 +642,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   outside A/C/G/T in the anchor window now makes the penalty `NA` with
   `basis "unknown base in the anchor window"`; a measured anchor scores as
   before. The score has no production consumer yet (ZV185).
+- [ADR 0136](adr/0136-a-file-with-no-records-still-has-its-columns.md) —
+  `read_variant_depth()` documented seven columns, but on a 0-record VCF
+  `unlist(str_split(character(0), ","))` is `NULL` and a `NULL` column is no
+  column: `alt` vanished, came back last and the reader warned "Unknown or
+  uninitialised column" twice. Both paths now build `alt` as a 0-length
+  character column, so positional selection means the same on every input.
