@@ -163,3 +163,21 @@ test_that("a missing oligo is refused, not ordered as the sequence NA", {
   dir <- withr::local_tempdir(pattern = "res")
   expect_error(export_primers(broken, list(symbol = "FRI"), dir = dir), "as_alt_sequence")
 })
+
+test_that("the order sheet and the file base name one design the same way", {
+  assay <- output_fixture()
+  dir <- withr::local_tempdir(pattern = "res")
+  tbl <- export_primers(assay, list(symbol = "FRI"), dir = dir)
+
+  # ADR 0134 made the base name and the label two separate checks over the same
+  # fields.  A lab joins the IDT sheet to the assay by that label, so the two
+  # spellings must not drift apart.
+  label <- unique(tbl$assay)
+  expect_identical(label, "FRI_Chr4_269090_GtoA")
+  expect_true(all(startsWith(list.files(dir), "marker_FRI_Chr4_269090")))
+  idt <- readr::read_csv(
+    fs::path(dir, paste0("marker_FRI_Chr4_269090_idt.csv")),
+    show_col_types = FALSE
+  )
+  expect_true(all(startsWith(idt$Name, paste0(label, "_"))))
+})
