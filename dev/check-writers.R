@@ -44,6 +44,10 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
   quit(status = 0L)
 }
 
+# The unit walker is shared: check-casts/check-missing/check-case/check-unused
+# read the same roster, and a private copy drifted once already (ZV222).
+source("dev/template-code.R")
+
 # The primitives that create a file.  The call form is not part of the rule: a
 # package that imports `write_csv()` may call it bare, so the namespace prefix
 # is optional (ADR 0035, second hole).  The rule applies to a *call*; a body
@@ -52,45 +56,28 @@ write_primitive <- c(
   "write_csv", "write_lines", "write_file", "writeLines", "saveRDS", "save",
   "ggsave", "write_xml", "download.file", "file_copy", "file_move", "file.copy",
   "file.rename", "writeBin", "write.csv", "write.table", "writeXStringSet",
-  "untar", "unzip", "tar", "zip"
+  "untar", "unzip", "tar", "zip",
+  # bare `write(x)` defaults to the file `data`; there is no console spelling
+  "write"
 )
 # A write is a call with a destination, whatever its head is called: an
 # officer/rmarkdown document prints into `target`/`output_file`, and base text
 # goes to `file`.  The pairs are named here because `print(x)` and `cat("x")`
 # write nothing; the argument is what makes the call a writer (ZV255, ADR 0192).
 file_argument <- c(
-  print = "target", cat = "file", write = "file", sink = "file",
-  align = "output_file"
+  print = "target", cat = "file", sink = "file", align = "output_file"
 )
 # A guard refuses a name; it does not merely report one. `cache_present()` is a
 # hit test (ZV44), so a body that asks it and then writes is still undeclared
 # (ADR 0035).
 guard_primitive <- c("refuse_links", "declared_path", "declared_index")
 
-# The called name without a namespace prefix, or NA for a computed head.
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
-
 # The write token a call is, or NA: the head itself for a roster primitive, or
 # `head(argument=)` for a destination spelled as an argument.  A call without
 # that argument writes nothing, so `print(doc)` stays a console print.
 write_token <- function(e) {
-  name <- call_name(e)
-  if (is.na(name)) {
+  name <- node_name(e)
+  if (!nzchar(name)) {
     return(NA_character_)
   }
   if (name %in% write_primitive) {
@@ -103,28 +90,6 @@ write_token <- function(e) {
   NA_character_
 }
 
-# Every function definition in a parsed file, named by its assignment path:
-# `outer` for a top-level one, `outer/inner` for a closure inside it (ADR 0036).
-# A closure passed as an argument is `<anonymous>` under its enclosing unit.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
-}
-
 # Write and guard calls in one unit, in body order, not descending into a
 # nested definition: that definition is its own unit and needs its own guard.
 calls_in <- function(expr) {
@@ -133,11 +98,11 @@ calls_in <- function(expr) {
     if (!is.call(e)) {
       return(invisible(NULL))
     }
-    name <- call_name(e)
+    name <- node_name(e)
     write <- write_token(e)
     if (!is.na(write)) {
       found <<- c(found, write)
-    } else if (!is.na(name) && name %in% guard_primitive) {
+    } else if (nzchar(name) && name %in% guard_primitive) {
       found <<- c(found, name)
     }
     if (identical(name, "function")) {
@@ -154,18 +119,6 @@ calls_in <- function(expr) {
 # spelled as an argument by its `head(argument=)` token.
 write_tokens <- function(calls) {
   calls[calls %in% write_primitive | grepl("\\([a-z_]+=\\)$", calls)]
-}
-
-# Function units in R/, from the parse tree so a call in a comment or a string
-# does not count.
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
 }
 
 # Every write call in a unit, and whether a guard call comes before the first
@@ -232,6 +185,7 @@ self_test <- function() {
     print_target = "function(doc, p) print(doc, target = p)",
     print_console = "function(doc) print(doc)",
     cat_file = "function(p) cat(\"x\", file = p)",
+    bare_write = "function(x) write(x)",
     cat_console = "function() cat(\"x\")",
     aligned = "function(p) Rsubread::align(index = i, readfile1 = r, output_file = p)"
   )
@@ -247,7 +201,7 @@ self_test <- function() {
     "undeclared writer (guard it, or add to dev/writers.yml): ",
     c(
       "archive", "cached", "cat_file", "imported", "late", "laundered/f",
-      "aligned", "print_target", "sequences", "undeclared", "zipped"
+      "aligned", "bare_write", "print_target", "sequences", "undeclared", "zipped"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -268,7 +222,8 @@ self_test <- function() {
       list(symbol = "late", reason = "self-test"),
       list(symbol = "print_target", reason = "self-test"),
       list(symbol = "cat_file", reason = "self-test"),
-      list(symbol = "aligned", reason = "self-test")
+      list(symbol = "aligned", reason = "self-test"),
+      list(symbol = "bare_write", reason = "self-test")
     ),
     hits
   )
