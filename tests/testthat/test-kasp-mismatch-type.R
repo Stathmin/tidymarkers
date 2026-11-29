@@ -77,8 +77,10 @@ test_that("an unknown base in a wobble pair is unknown, not a miss (ADR 0154)", 
   # `wobble_mismatch()` used to return NA_character_ from its own guard and then
   # feed it to `%in%`, which answers FALSE: a pair that was never named was
   # reported as a measured "not the wobble pair"
-  for (bad in list(c(NA, "A"), c("A", NA), c("N", "A"), c("A", "N"), c("R", "A"),
-                   c("", "A"), c("ACGT", "A"), c("a", ""))) {
+  for (bad in list(
+    c(NA, "A"), c("A", NA), c("N", "A"), c("A", "N"), c("R", "A"),
+    c("", "A"), c("ACGT", "A"), c("a", "")
+  )) {
     expect_true(is.na(wobble_mismatch(bad[[1L]], bad[[2L]])), info = paste(bad, collapse = "/"))
   }
   # the measured pairs are unchanged, in either spelling and either order
