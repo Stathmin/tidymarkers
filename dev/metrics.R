@@ -295,7 +295,8 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
                          up_to = NULL) {
   empty <- list(
     rows = 0L, fixed = 0L, bypassed = 0L, quarantined = 0L, open = 0L,
-    malformed = 0L, unknown = 0L, no_date = 0L, malformed_lines = integer(0),
+    malformed = 0L, unknown = 0L, no_date = 0L, days = character(0),
+    malformed_lines = integer(0),
     malformed_cells = integer(0), unknown_lines = integer(0), no_date_lines = integer(0)
   )
   if (!file.exists(log_path)) {
@@ -339,6 +340,9 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
     malformed = sum(!whole),
     unknown = sum(unknown),
     no_date = sum(!has_day),
+    # the days a row can be placed in: `dev/check-repair-row.R` asks whether the
+    # newest shift has one, so the set comes from this reader, not a copy of it
+    days = day[keep & has_day],
     malformed_lines = sel[!whole],
     malformed_cells = lengths(cells)[!whole] - 1L,
     unknown_lines = sel[whole][unknown],

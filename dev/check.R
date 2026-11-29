@@ -26,6 +26,8 @@
 #         them, and no import or internal is unused (dev/audit-deps.R --strict)
 #   2b3j. every `dev/check-*.R` is run by a step of this gate, and this map
 #         names every step banner exactly once
+#   2b3k. the newest shift commit (`fix(`/`docs(roadmap`) has a self-repair
+#         log row dated its own day (dev/check-repair-row.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
 #   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
@@ -392,6 +394,17 @@ step("gate script ledger", function() {
     length(scripts), " check script(s) are run by this gate; ",
     length(head_labels), " step(s) are named once in the head and once in a banner"
   )
+})
+
+# 2b3k. a shift leaves a repair row ------------------------------------------
+step("shift repair row", function() {
+  # a shift that commits a fix leaves a row in docs/plans/self-repair-log.md,
+  # or the day's blockers/hour and MTTR are short by one (ADR 0182, ZV242)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-repair-row.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-repair-row.R failed (status ", status, ")")
+  }
+  ok("the newest shift commit has a self-repair log row")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
