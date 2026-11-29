@@ -64,6 +64,7 @@ A base outside A/C/G/T anywhere in the anchor window makes the penalty
 - `rpa_anchor_weight()` is unchanged: it still returns `NA` for a pair the
   extract does not carry. This decision belongs to the caller — an unknown base
   is never a match, whatever the pair tables hold.
-- When the anchor penalty enters `design_rpa_marker()`, this rule decides which
-  candidate is `unknown` instead of `pass`, and the gate must read `NA` as
-  unknown, as ZV178–ZV181 already do.
+- When the anchor score is reported beside `rpa_variant_gate()` (ZV185), this
+  rule decides which candidate is `unknown` instead of `pass`, and the gate must
+  read `NA` as unknown, as ZV178–ZV181 already do. The score **ranks**; it does
+  not reject, per `data-raw/proposed/rpa_anchor_rule.decision.md`.
