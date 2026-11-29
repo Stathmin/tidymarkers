@@ -8,6 +8,10 @@ Every detection, attempt, bypass and quarantine gets one line. No edits: a
 correction is a new line. No secrets, prompts, sequences or file content — ids
 and actions only.
 
+The commit cell names its commit by a git abbreviation of at least seven
+characters; markdown around it (`` `abc1234` ``) is not part of the name
+(ADR 0209, ADR 0210).
+
 | time (`YYYY-MM-DDTHH:MMZ`, UTC; bare rows are legacy and have no offset) | blocker | class | action | result | commit | attempt | status | next task |
 | ---------- | ------- | ----- | ------ | ------ | ------ | ------- | ------ | --------- |
 | 2026-11-27 16:24 | `R CMD check` is ~7 min and the release gate needs it | transient | run in the background, take the result later; no second run on the same tree | bypassed: gate ran once | `c74ef0b` | 1 | bypassed | day-2 gate |
