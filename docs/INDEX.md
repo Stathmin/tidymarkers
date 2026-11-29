@@ -932,3 +932,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   only the dash told them apart, while the `violated` border was red; the failing
   edge is now `#B91C1C`, the failure colour, and three assertions read the
   palette (hex form, fail equals violated, no two edge swatches share a value)
+- [ADR 0187](adr/0187-a-style-palette-owns-every-colour-the-figure-prints.md) —
+  a style palette owns every colour the figure prints: `decision_style(palette =)`
+  printed seven literals no palette key owned (band border, unknown-kind fill,
+  subtitle, caption, legend swatch stroke, "hard gate" stroke, `pal_colour()`
+  fallback) and `svg_legend()` printed the legend's label ink, so a sentinel
+  palette still left `#78716C`, `#1C1917` and `#44403C` in the drawing; keys
+  `muted` and `rule` were added, every other site reads an existing key with the
+  same value, and a sentinel render asserts no default colour survives

@@ -8,7 +8,8 @@ decision_palette()
 }
 \value{
 a list with \code{kind}, \code{status}, \code{edge}, \code{edge_lty}, \code{band}, and the
-ink colours \code{text} and \code{band_text}.
+ink colours \code{text}, \code{band_text}, \code{muted} (a caption, and the legend's
+structural strokes) and \code{rule} (a group band's border).
 }
 \description{
 Palette of a decision figure: fill by kind, border by status, line by edge

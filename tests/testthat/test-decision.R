@@ -569,3 +569,24 @@ test_that("a failing edge carries the failure colour, and every swatch is a colo
   legend <- c(pal$edge[c("pass", "fail", "relax", "doomed")])
   expect_equal(anyDuplicated(legend), 0L)
 })
+
+# the palette is the whole ink (ZV247, ADR 0187): render with a sentinel palette
+# and no default colour may survive in the drawing
+test_that("a style palette owns every colour the figure prints", {
+  pal <- decision_palette()
+  sentinel <- lapply(pal, function(x) {
+    x[] <- "#FF00FF"
+    x
+  })
+  style <- decision_style(
+    palette = sentinel, title = "T", subtitle = "S", caption = "C"
+  )
+  out <- withr::local_tempfile(fileext = ".svg")
+  suppressMessages(decision_render(marker_decision_graph(scheme = "snp"), style = style, out = out))
+  svg <- paste(readLines(out), collapse = "\n")
+  expect_true(grepl("#FF00FF", svg, fixed = TRUE))
+  leaked <- unique(unlist(lapply(pal, function(x) unname(x[!is.na(x)]))))
+  leaked <- leaked[grepl("^#[0-9A-Fa-f]{6}$", leaked)]
+  present <- vapply(leaked, function(v) grepl(v, svg, fixed = TRUE), logical(1))
+  expect_equal(leaked[present], character(0))
+})

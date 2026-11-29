@@ -250,3 +250,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0184](0184-a-journal-hour-names-its-offset-or-it-is-not-an-instant.md) | A journal hour names its offset, or it is not an instant | accepted |
 | [0185](0185-a-name-filter-refuses-a-name-it-does-not-know.md) | A name filter refuses a name it does not know | accepted |
 | [0186](0186-a-legend-colour-that-means-failure-is-the-failure-colour.md) | A legend colour that means failure is the failure colour | accepted |
+| [0187](0187-a-style-palette-owns-every-colour-the-figure-prints.md) | A style palette owns every colour the figure prints | accepted |

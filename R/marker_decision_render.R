@@ -13,8 +13,9 @@
 #' Style is ink and page, nothing else: colours, the text face and size, how a
 #' label wraps, how much air a box gets, and the page shape.  Placement is not
 #' here - the solver owns it - except for the spacing *inputs* it is tuned with.
-#' @param palette a list with `kind`, `status`, `edge`, `edge_lty` and `band`
-#'   (see [decision_palette()]).
+#' @param palette a list with `kind`, `status`, `edge`, `edge_lty`, `band`,
+#'   `text`, `band_text`, `muted` and `rule` (see [decision_palette()]).  The
+#'   renderer prints no colour outside this list.
 #' @param font_size label size in points.
 #' @param line_height line box, as a multiple of the font size.
 #' @param wrap widest a label may get before it wraps (points).
@@ -66,7 +67,8 @@ decision_style <- function(palette = decision_palette(),
 
 #' Palette of a decision figure: fill by kind, border by status, line by edge
 #' @return a list with `kind`, `status`, `edge`, `edge_lty`, `band`, and the
-#'   ink colours `text` and `band_text`.
+#'   ink colours `text`, `band_text`, `muted` (a caption, and the legend's
+#'   structural strokes) and `rule` (a group band's border).
 #' @examples
 #' decision_palette()$kind # fill colour per node kind
 #' decision_palette()$status["violated"] # border colour of a failing check
@@ -94,14 +96,20 @@ decision_palette <- function() {
     ),
     band = "#F5F5F4",
     text = "#1C1917",
-    band_text = "#44403C"
+    band_text = "#44403C",
+    muted = "#78716C",
+    rule = "#E7E5E4"
   )
 }
 
-# a colour for `key` from a named palette, or a stable neutral when absent
-pal_colour <- function(pal, key, default = "#57534E") {
+# a colour for `key` from a named palette, or a neutral when absent
+pal_colour <- function(pal, key, default = NULL) {
   hit <- pal[names(pal) == as.character(key)]
-  if (length(hit) && nzchar(hit[[1L]]) && !is.na(hit[[1L]])) hit[[1L]] else default
+  if (length(hit) && nzchar(hit[[1L]]) && !is.na(hit[[1L]])) {
+    hit[[1L]]
+  } else {
+    default %||% decision_palette()$status[["neutral"]]
+  }
 }
 
 #' Draw a decision graph to SVG
@@ -164,7 +172,7 @@ decision_svg <- function(solved, style) {
   if (!is.null(gx) && nrow(gx)) {
     for (i in seq_len(nrow(gx))) {
       body <- c(body, svg_rect(gx$x[i], gx$y[i] + dy, gx$w[i], gx$h[i],
-        fill = pal$band, stroke = "#E7E5E4", sw = 0.5, rx = 4
+        fill = pal$band, stroke = pal$rule, sw = 0.5, rx = 4
       ))
       # the stage name in the gap above its own band (the root layout reserves
       # the 70 pt between bands for exactly this)
@@ -199,7 +207,7 @@ decision_svg <- function(solved, style) {
     hard <- isTRUE(n$hard[[1L]])
     body <- c(body, svg_rect(
       n$x[[1L]], n$y[[1L]] + dy, n$w[[1L]], n$h[[1L]],
-      fill = pal_colour(pal$kind, n$kind[[1L]], "#F5F5F4"),
+      fill = pal_colour(pal$kind, n$kind[[1L]], pal$band),
       stroke = pal_colour(pal$status, n$status[[1L]], pal$status[["neutral"]]),
       sw = if (hard) 1.4 else 0.8, rx = 2
     ))
@@ -247,7 +255,7 @@ decision_svg_head <- function(style) {
   if (!is.null(style$subtitle) && nzchar(style$subtitle)) {
     out <- c(out, svg_text(0, h + 7, style$subtitle,
       size = 8, line_height = 10,
-      fill = "#57534E", anchor = "start"
+      fill = style$palette$status[["neutral"]], anchor = "start"
     ))
     h <- h + 13
   }
@@ -263,7 +271,7 @@ decision_svg_caption <- function(style, y, x = 0) {
   structure(
     svg_text(x, y + 10, style$caption,
       size = 7.5, line_height = 9,
-      fill = "#78716C", anchor = "start"
+      fill = style$palette$muted, anchor = "start"
     ),
     height = 10 + 9 + 14
   )
@@ -277,19 +285,19 @@ decision_svg_legend <- function(style, x, y, width) {
   pal <- style$palette
   items <- list()
   for (k in c("start", "check", "gate", "decision", "relax", "merge", "tier", "outcome", "doomed")) {
-    items[[length(items) + 1L]] <- list(label = k, fill = pal_colour(pal$kind, k), stroke = "#78716C")
+    items[[length(items) + 1L]] <- list(label = k, fill = pal_colour(pal$kind, k), stroke = pal$muted)
   }
   for (k in c("ok", "violated", "relaxed", "unknown")) {
     items[[length(items) + 1L]] <- list(label = k, fill = "none", stroke = pal_colour(pal$status, k))
   }
-  items[[length(items) + 1L]] <- list(label = "hard gate", fill = "none", stroke = "#1C1917")
+  items[[length(items) + 1L]] <- list(label = "hard gate", fill = "none", stroke = pal$text)
   for (k in c("pass", "fail", "relax", "rank", "doomed")) {
     items[[length(items) + 1L]] <- list(
       label = paste0(k, " edge"), stroke = pal_colour(pal$edge, k),
       dash = !is.na(pal_colour(pal$edge_lty, k, NA_character_))
     )
   }
-  svg_legend(items, x, y + 4, width)
+  svg_legend(items, x, y + 4, width, ink = pal$band_text)
 }
 
 #' Place a graph without the engine: groups as columns, nodes as stacked rows
