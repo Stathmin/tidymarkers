@@ -1,0 +1,37 @@
+# =============================================================================
+#  Identical-body ledger.
+#
+#  ADR 0173: two top-level functions with byte-identical bodies are one rule
+#  written twice unless they are a dispatch pair that must carry two names.
+#  `dev/audit-deps.R --strict` (step 2b3i in `dev/check.R`) fails on an
+#  identical-body group that is not declared here, and on a declaration whose
+#  group has gone (a stale justification).
+#
+#  Declare only a pair that must exist twice: an S3 method per class, or a
+#  registry entry per scheme.  Everything else is one body that delegates.
+# =============================================================================
+
+entries:
+  - symbols: [capabilities.marker_engine, capabilities.genome_index]
+    reason: >-
+        Two S3 methods for two classes, each delegating to the same engine
+        table; dispatch names the method by class, so one body per class is
+        the API, not a copy of a rule.
+
+  - symbols: [vec_restore.marker_criteria, vec_cast.marker_criteria.marker_criteria, vec_cast.marker_criteria.tbl_df]
+    reason: >-
+        vctrs dispatch: `vec_restore()` per class and `vec_cast()` per
+        (to, from) pair.  The vctrs protocol names every method, and each body
+        is the single `tibble` round trip the protocol asks for.
+
+  - symbols: [marker_map_dpcr, marker_map_taqman]
+    reason: >-
+        One registry entry per scheme (`R/marker_result_registry.R` keys the map
+        spec by scheme name); both bodies are the same one-line delegation to
+        `probe_map_spec()`, and the map registry requires the two names.
+
+  - symbols: [marker_primers.marker_taqman, marker_primers.marker_dpcr]
+    reason: >-
+        S3 methods of `marker_primers()`: the hydrolysis-probe chemistries read
+        their primers through the same `probe_primers()` and both are named by
+        dispatch, so the two one-line delegations are the method table.

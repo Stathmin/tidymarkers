@@ -16,8 +16,10 @@
 #
 #  Run:  Rscript dev/audit-deps.R [--strict] [--self-test]
 #        exit 1 on unused `Imports`, a duplicate name or a dead internal;
-#        `--strict` also exits 1 on identical bodies; `--self-test` checks the
-#        three counting rules (comment/prose are not calls, a glue brace is).
+#        `--strict` also exits 1 on an identical-body group that
+#        `dev/deps-duplicates.yml` does not declare (and on a declaration whose
+#        group has gone, ADR 0173); `--self-test` checks the counting rules
+#        (comment/prose are not calls, a glue brace is) and the ledger match.
 # =============================================================================
 
 script <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
@@ -151,6 +153,40 @@ code_refs_all <- function(paths) {
   unlist(lapply(paths, code_refs), use.names = FALSE)
 }
 
+# An identical body is a rule written twice unless a name table requires both:
+# an S3 method per class, a registry entry per scheme.  The ledger is the
+# declaration, so `--strict` fails on an undeclared group and on a stale entry
+# (ADR 0173).  A group is matched by its symbol set, not by the order the scan
+# found the definitions in.
+body_ledger_problems <- function(groups, entries) {
+  key <- function(s) paste(sort(as.character(s)), collapse = "|")
+  label <- function(k) gsub("|", " == ", k, fixed = TRUE)
+  allowed <- unlist(lapply(entries, function(e) key(e$symbols)), use.names = FALSE)
+  found <- unlist(lapply(groups, key), use.names = FALSE)
+  bad_reason <- vapply(
+    entries,
+    function(e) is.null(e$reason) || !nzchar(trimws(as.character(e$reason))),
+    logical(1)
+  )
+  c(
+    vapply(
+      setdiff(found, allowed),
+      function(k) paste0("identical body not declared: ", label(k)),
+      character(1)
+    ),
+    vapply(
+      setdiff(allowed, found),
+      function(k) paste0("declaration has no group: ", label(k)),
+      character(1)
+    ),
+    vapply(
+      which(bad_reason),
+      function(i) paste0("declaration has no reason: ", label(allowed[[i]])),
+      character(1)
+    )
+  )
+}
+
 # Self-test: the rule is "a call is parsed code or a glue brace, never prose".
 if ("--self-test" %in% commandArgs(trailingOnly = TRUE)) {
   path <- tempfile(fileext = ".R")
@@ -164,11 +200,30 @@ if ("--self-test" %in% commandArgs(trailingOnly = TRUE)) {
   ), path)
   refs <- table(code_refs(path))
   at <- function(name) if (name %in% names(refs)) as.integer(refs[[name]]) else 0L
+  pair <- list(list(symbols = c("a", "b"), reason = "a dispatch pair"))
+  declared <- c(pair, list(list(symbols = c("x", "y"), reason = "also declared")))
+  ledger <- list(
+    "a declared pair passes" = length(body_ledger_problems(list(c("b", "a")), pair)) == 0L,
+    "an undeclared group fails" = any(grepl(
+      "not declared: c == d",
+      body_ledger_problems(list(c("c", "d")), declared), fixed = TRUE
+    )),
+    "a stale entry fails" = any(grepl(
+      "no group: x == y",
+      body_ledger_problems(list(c("a", "b")), declared), fixed = TRUE
+    )),
+    "an entry without a reason fails" = any(grepl(
+      "no reason",
+      body_ledger_problems(list(c("a", "b")), list(list(symbols = c("a", "b")))),
+      fixed = TRUE
+    ))
+  )
   checks <- c(
     "a comment mention is not a call" = at("probe_hidden") == 1L,
     "a definition is exactly one reference" = at("probe_live") == 1L,
     "a glue brace is a call" = at("probe_glued") == 2L,
-    "prose in a string is not a call" = at("probe_not_called") == 0L
+    "prose in a string is not a call" = at("probe_not_called") == 0L,
+    unlist(ledger)
   )
   if (!all(checks)) {
     message("self-test failed: ", paste(names(checks)[!checks], collapse = "; "))
@@ -253,13 +308,33 @@ twins <- definitions$body[
   duplicated(definitions$body) | duplicated(definitions$body, fromLast = TRUE)
 ]
 if (length(twins)) {
-  groups <- vapply(unique(twins), function(body) {
-    paste(definitions$name[definitions$body == body], collapse = " == ")
-  }, character(1))
-  message("identical bodies (delegation is legitimate; check each):")
-  message(paste0("  ", groups, collapse = "\n"))
+  groups <- lapply(unique(twins), function(body) {
+    definitions$name[definitions$body == body]
+  })
+  message("identical bodies (each is a dispatch or registry pair, or a copy):")
+  message(paste0(
+    "  ", vapply(groups, paste, character(1), collapse = " == "),
+    collapse = "\n"
+  ))
   if (strict) {
-    fail("identical function bodies: ", length(unique(twins)), " group(s)")
+    entries <- if (file.exists("dev/deps-duplicates.yml") &&
+      requireNamespace("yaml", quietly = TRUE)) {
+      yaml::read_yaml("dev/deps-duplicates.yml")$entries
+    } else {
+      list()
+    }
+    if (is.null(entries)) {
+      entries <- list()
+    }
+    problems <- body_ledger_problems(groups, entries)
+    if (length(problems)) {
+      fail(paste(problems, collapse = "; "))
+    } else {
+      message(
+        "ok: ", length(groups), " identical-body group(s), ",
+        length(entries), " declared"
+      )
+    }
   }
 }
 

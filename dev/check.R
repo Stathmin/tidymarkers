@@ -21,6 +21,8 @@
 #   2b3g. every measured R idiom quoted in AGENTS.md is re-measured (dev/check-idioms.R)
 #   2b3h. every top-level helper no body names is removed or registered
 #         (dev/check-dead.R)
+#   2b3i. no two functions share a body unless dev/deps-duplicates.yml declares
+#         them, and no import or internal is unused (dev/audit-deps.R --strict)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -298,6 +300,22 @@ step("dead-helper ledger", function() {
     stop("dev/check-dead.R failed (status ", status, ")")
   }
   ok("every uncalled helper is removed or registered with a reason")
+})
+
+# 2b3i. identical-body roster ------------------------------------------------
+step("identical-body ledger", function() {
+  # two top-level functions with byte-identical bodies are one rule written
+  # twice unless they are a dispatch or registry pair; each pair is declared in
+  # dev/deps-duplicates.yml, and the same run rejects an unused `Imports` entry
+  # or an internal function nothing references (ADR 0173)
+  status <- system2(
+    file.path(R.home("bin"), "Rscript"),
+    c("dev/audit-deps.R", "--strict")
+  )
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/audit-deps.R --strict failed (status ", status, ")")
+  }
+  ok("no rule is written twice, and no import or internal is unused")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
