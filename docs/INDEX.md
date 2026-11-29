@@ -925,3 +925,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   spelling was the one `vignettes/reading-results.Rmd` taught; the guard reads
   the table's own `type` column, refuses an unknown, `NA`, empty or non-character
   name with the list of types, and the vignette spells `"SNP"`
+- [ADR 0186](adr/0186-a-legend-colour-that-means-failure-is-the-failure-colour.md) —
+  a legend colour that means failure is the failure colour: `decision_palette()`
+  drew the failing edge in `#B45409` and the relaxed edge in `#B45309` (RGB
+  distance 1 of 765), so the legend's two opposite entries looked the same and
+  only the dash told them apart, while the `violated` border was red; the failing
+  edge is now `#B91C1C`, the failure colour, and three assertions read the
+  palette (hex form, fail equals violated, no two edge swatches share a value)

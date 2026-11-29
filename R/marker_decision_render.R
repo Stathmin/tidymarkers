@@ -84,7 +84,7 @@ decision_palette <- function() {
       neutral = "#57534E", unknown = "#A8A29E", start = "#57534E", relax = "#9A3412"
     ),
     edge = c(
-      flow = "#78716C", pass = "#15803D", fail = "#B45409",
+      flow = "#78716C", pass = "#15803D", fail = "#B91C1C",
       relax = "#B45309", doomed = "#991B1B", check = "#78716C",
       rank = "#57534E"
     ),

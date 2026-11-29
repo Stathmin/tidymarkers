@@ -557,3 +557,15 @@ test_that("decision_render() refuses to write through a link", {
   )
   expect_identical(readLines(outside), "keep")
 })
+
+# the legend is read by eye, so a colour that means failure must be the failure
+# colour; "fail" and "relax" were one hex digit apart (ZV246, ADR 0186)
+test_that("a failing edge carries the failure colour, and every swatch is a colour", {
+  pal <- decision_palette()
+  cols <- unlist(lapply(pal[c("kind", "status", "edge", "band", "text", "band_text")], unname))
+  expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", cols)))
+  expect_identical(pal$edge[["fail"]], pal$status[["violated"]])
+  # two legend entries that mean different things are not the same colour
+  legend <- c(pal$edge[c("pass", "fail", "relax", "doomed")])
+  expect_equal(anyDuplicated(legend), 0L)
+})
