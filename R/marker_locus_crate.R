@@ -94,6 +94,45 @@ locus_dossier_read <- function(path) {
   doc
 }
 
+#' The assembly window a dossier's coordinates are stated in
+#'
+#' A dossier extracted into a window (as the soybean fixture is) carries the
+#' assembly span in `provenance.window`.  That block is the only statement that
+#' turns a window coordinate back into an assembly address, so it is judged
+#' before it is used: a half-stated or reversed window would convert every
+#' position by an amount nobody recorded.
+#' @keywords internal
+#' @noRd
+locus_window <- function(doc, path) {
+  win <- doc$provenance$window
+  if (is.null(win) || !length(win)) {
+    return(NULL)
+  }
+  needed <- c("chrom", "assembly_start", "assembly_end")
+  absent <- needed[!vapply(needed, function(k) length(win[[k]]) == 1L && !is.na(win[[k]]), logical(1))]
+  if (length(absent)) {
+    abort_msg(
+      "The dossier at {.path {path}} has a window without {.field {absent}}.",
+      i = "A window states the chromosome and both assembly bounds, or no window."
+    )
+  }
+  if (bad_position(win$assembly_start) || bad_position(win$assembly_end)) {
+    abort_msg(
+      "The dossier at {.path {path}} has a window bound that is not a positive whole number.",
+      x = "assembly_start = {.val {as.character(win$assembly_start)}}, assembly_end = {.val {as.character(win$assembly_end)}}."
+    )
+  }
+  start <- as.integer(win$assembly_start)
+  end <- as.integer(win$assembly_end)
+  if (end < start) {
+    abort_msg(
+      "The dossier at {.path {path}} has a window that ends before it starts.",
+      x = "assembly_start = {.val {start}}, assembly_end = {.val {end}}."
+    )
+  }
+  list(chrom = as.character(win$chrom), start = start, end = end)
+}
+
 #' One row per dossier locus
 #' @keywords internal
 #' @noRd
@@ -134,12 +173,40 @@ locus_dossier_locus <- function(doc, path) {
       x = "locus.bp = {.val {bp}}, associations[[1]]$bp = {.val {abd}}."
     )
   }
+  # A window-extracted dossier states a position in one of two frames, and the
+  # panel designs in the genome it is handed - the window.  An assembly address
+  # fed to the window genome therefore designs one offset away from the allele,
+  # and in-silico PCR then finds no product at all.  The offset is applied here,
+  # before any design, and both frames are kept in the row.
+  win <- locus_window(doc, path)
+  pos <- bp
+  if (!is.null(win)) {
+    if (!identical(chrom_key(win$chrom), chrom_key(locus$chrom))) {
+      abort_msg(
+        "The dossier at {.path {path}} has its window on a different chromosome.",
+        x = "locus.chrom = {.val {as.character(locus$chrom)}}, provenance.window.chrom = {.val {win$chrom}}."
+      )
+    }
+    span <- win$end - win$start + 1L
+    if (bp >= win$start && bp <= win$end) {
+      pos <- bp - win$start + 1L
+    } else if (bp > span) {
+      abort_msg(
+        "The dossier at {.path {path}} names a position outside its own window.",
+        x = "bp = {.val {bp}}, window = {.val {win$start}}-{.val {win$end}} ({.val {span}} bp).",
+        i = "A position is either an assembly address inside the window or a window coordinate."
+      )
+    }
+  }
+  pos_assembly <- if (is.null(win)) pos else pos + win$start - 1L
   tibble::tibble(
     label = as.character(locus$locus_id),
     trait = as.character(locus$trait),
     index_snp = as.character(locus$index_snp %||% NA_character_),
     chrom = as.character(locus$chrom),
-    pos = bp,
+    pos = pos,
+    pos_assembly = pos_assembly,
+    window_start = if (is.null(win)) NA_integer_ else win$start,
     ref = toupper(as.character(assoc$ref)),
     alt = toupper(as.character(assoc$alt)),
     build = as.character(locus$genome_build),
@@ -523,6 +590,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
       list(
         locus_id = doss$loci$label[[i]], file = dossier_files[[i]],
         sha256 = doss$loci$dossier_sha256[[i]],
+        pos = doss$loci$pos[[i]], pos_assembly = doss$loci$pos_assembly[[i]],
         evidence_ref = doss$loci$evidence_ref[[i]],
         window = doss$docs[[i]]$provenance$window %||% NULL,
         fixture = isTRUE(doss$docs[[i]]$provenance$fixture)

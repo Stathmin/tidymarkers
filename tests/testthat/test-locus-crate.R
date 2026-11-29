@@ -208,6 +208,46 @@ test_that("a dossier allele the genome does not carry is refused", {
   )
 })
 
+test_that("a dossier in assembly coordinates is designed in the window (offset)", {
+  # The fixture window starts at assembly 13278311: window base 1 is that base,
+  # so the locus at assembly 13303311 is window base 25001.  Before this was
+  # applied the panel designed one offset away from the allele and the pair
+  # scan returned no product at all.
+  genes <- marker_locus_dossier(locus_crate_dir())
+  chr6 <- genes$loci[genes$loci$label == "AGP10_branch_chr6_13.30Mb", ]
+  expect_equal(chr6$pos, 25001L)
+  expect_equal(chr6$pos_assembly, 13303311L)
+  expect_equal(chr6$pos_assembly - chr6$pos + 1L, chr6$window_start)
+
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 13303311
+  doc$associations[[1L]]$bp <- 13303311
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+
+  assembled <- marker_locus_dossier(path)
+  expect_equal(assembled$loci$pos, 25001L)
+  expect_equal(assembled$loci$pos_assembly, 13303311L)
+
+  crate <- marker_locus_crate(path, locus_crate_genome(), dir = withr::local_tempdir())
+  expect_true(crate$panel$targets$ok)
+  expect_gt(nrow(crate$specificity$scan), 0L)
+  expect_true(crate$specificity$verdict$verdict[[1L]] %in% c("pass", "fail"))
+  prov <- jsonlite::fromJSON(file.path(crate$crate, "provenance.json"), simplifyVector = FALSE)
+  expect_equal(prov$dossiers[[1L]]$pos_assembly, 13303311L)
+})
+
+test_that("a dossier position outside its own window is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 99000001
+  doc$associations[[1L]]$bp <- 99000001
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "outside its own window")
+})
+
 test_that("dossiers from two builds cannot share one crate", {
   doc <- jsonlite::fromJSON(
     readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),

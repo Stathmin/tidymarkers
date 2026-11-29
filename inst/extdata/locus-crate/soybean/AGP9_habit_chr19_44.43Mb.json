@@ -38,7 +38,7 @@
     "source_sha256": "a34723e828ba1e0e2f32fc84c043f822b4b7e71a7517808db507568caff56b6d",
     "window": {
       "chrom": "19",
-      "assembly_start": 44407456,
+      "assembly_start": 44407455,
       "assembly_end": 44457455,
       "source": "GCF_000004515.6_Glycine_max_v4.0_genomic.fna"
     },
