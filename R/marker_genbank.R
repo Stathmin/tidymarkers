@@ -447,17 +447,6 @@ parse_location <- function(location) {
   )
 }
 
-#' Empty records tibble with the right schema (internal)
-#' @keywords internal
-#' @noRd
-empty_records <- function() {
-  tibble::tibble(
-    chrom = character(0),
-    accession = character(0),
-    length_bp = integer(0)
-  )
-}
-
 #' Empty features tibble with the right schema (internal)
 #' @keywords internal
 #' @noRd
