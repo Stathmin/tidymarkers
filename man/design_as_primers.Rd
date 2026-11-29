@@ -71,7 +71,9 @@ inside it (ASQ's penultimate placement).}
 a tibble, one row per primer configuration, with \code{strand},
 \code{as_length}, \code{stab_at}, \code{stab_base}, \code{ref_primer}, \code{alt_primer},
 \code{ref_on}/\code{ref_off}/\code{alt_on}/\code{alt_off}, \code{discrimination}, \code{tm}, \code{gc},
-\code{dg_3p}, \code{tmpl_start}, \code{tmpl_end}.
+\code{dg_3p}, \code{tmpl_start}, \code{tmpl_end}, \code{stab_policy}, and \code{weak_terminal}
+(\code{TRUE} where the REF primer's 3' base faces a weak terminal class on an
+ALT template; see ADR 0155).
 }
 \description{
 For every strand, length, secondary-mismatch position and mismatch base we

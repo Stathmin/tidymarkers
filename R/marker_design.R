@@ -254,7 +254,9 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
 #' @return a tibble, one row per primer configuration, with `strand`,
 #'   `as_length`, `stab_at`, `stab_base`, `ref_primer`, `alt_primer`,
 #'   `ref_on`/`ref_off`/`alt_on`/`alt_off`, `discrimination`, `tm`, `gc`,
-#'   `dg_3p`, `tmpl_start`, `tmpl_end`.
+#'   `dg_3p`, `tmpl_start`, `tmpl_end`, `stab_policy`, and `weak_terminal`
+#'   (`TRUE` where the REF primer's 3' base faces a weak terminal class on an
+#'   ALT template; see ADR 0155).
 #' @family design
 #' @export
 design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
@@ -391,23 +393,31 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
       tm = primer_tm(.data$ref_primer, conditions = conditions),
       gc = gc_frac(.data$ref_primer)
     )
-  # the package's soft mismatch index: a G:T / A:C 3' wobble is the class
-  # `specificity_policy()` already marks, and the one a deliberate extra mismatch
-  # exists to rescue (Ye 2001's weak terminal class).  The pair is the AS primer's
-  # own 3' base against the REF allele - the primer keeps its requested length,
-  # so its terminal base is the 3' base the assay reads.
-  term_base <- substr(cfgs$ref_primer, nchar(cfgs$ref_primer), nchar(cfgs$ref_primer))
-  on <- rep(as.character(ref)[1L], nrow(cfgs))
-  # the implemented weak-terminal set: a T at the REF primer's 3' base facing G,
-  # C or T.  Written out rather than through `wobble_mismatch()`, which sorts a
-  # whole vector when given more than one pair.  This is NOT the four pairs the
-  # decision record names: with the pair read as (primer 3' base, REF allele),
-  # only `T:T` is reachable and `alt` never enters (ADR 0155, ROADMAP ZV208).
-  wobble <- c("G:T", "C:T", "T:T")
-  term_pair <- vapply(seq_along(term_base), function(i) {
-    paste(sort(c(term_base[[i]], on[[i]])), collapse = ":")
-  }, character(1))
-  weak_pairs <- term_pair %in% wobble
+  # the terminal class is a physical base pair: the REF primer's 3' base over
+  # the ALT template's base on that strand.  A plus-strand primer carries `ref`
+  # against `complement(alt)`; a minus-strand primer carries `complement(ref)`
+  # against `alt`.  Weak is Kwok's `minimal` class (T:G / T:C / T:T as
+  # primer:template) or the G:T / A:C wobble - the two things
+  # `specificity_policy()` already flags and the -2 fallback exists to rescue
+  # (ADR 0155).  A multi-allelic site is weak if ANY ALT is, because one
+  # physical REF primer has to bind them all; an unnamed class stays FALSE, so
+  # it keeps the measured -3 default.
+  comp <- function(x) as.character(Biostrings::complement(Biostrings::DNAString(x)))
+  ref_base <- as.character(ref)[1L]
+  term_class <- function(p, t) {
+    identical(marker_mismatch_severity(p, t), "minimal") ||
+      paste(sort(c(p, t)), collapse = "") %in% c("AC", "GT")
+  }
+  weak_pairs <- vapply(cfgs$strand, function(st) {
+    if (nchar(ref_base) != 1L) {
+      return(FALSE)
+    }
+    primer_base <- if (identical(st, "+")) ref_base else comp(ref_base)
+    template <- if (identical(st, "+")) vapply(alts, comp, character(1)) else alts
+    any(vapply(seq_along(template), function(i) {
+      nchar(template[[i]]) == 1L && term_class(primer_base, template[[i]])
+    }, logical(1)))
+  }, logical(1))
   cfgs$weak_terminal <- !is.na(cfgs$stab_at) & weak_pairs
   cfgs$weak_terminal[is.na(cfgs$weak_terminal)] <- FALSE
   # `pmap()` below sees every remaining column, so the policy flag is kept on

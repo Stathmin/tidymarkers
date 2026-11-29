@@ -1,10 +1,11 @@
 # 0155. A weak-terminal flag that cannot name the class it tests
 
-Status: accepted (defect recorded; the ranking is deliberately left unchanged)
-
-Builds on [0154](0154-a-wobble-guard-is-defeated-by-the-test-it-feeds.md),
-[0135](0135-an-unknown-base-in-the-anchor-window-is-not-a-match.md) and the
-decision record `data-raw/proposed/arms_mismatch_position.decision.md`.
+- Status: accepted
+- Date: 2026-11-29
+- Found by: night shift, ZV208
+- Builds on: ADR 0154 (a wobble guard is defeated by the test it feeds), ADR
+  0135 (an unknown base in the anchor window is not a match), and the decision
+  record `data-raw/proposed/arms_mismatch_position.decision.md`.
 
 ## Context
 
@@ -62,33 +63,36 @@ computation.
 
 ## Decision
 
-Record the defect and keep the ranking unchanged for now.  The reason is not
-that the current rule is right: the pair must be read as the primer's 3' base
-against the ALT template's base, and that reading changes which configurations
-take the fallback.  `ARMS_EXTRA_MISMATCH_POSITION` is a measured preference and
-`weak_terminal` reorders but never deletes a row, so a wrong flag costs
-discrimination at one site, not an assay.  Changing the reading needs a pair
-orientation the sources do not settle: `marker_mismatch_severity()` documents a
-`T` family that only reproduces when the primer base is complemented, so the
-plus- and minus-strand reads of the same allele pair are not interchangeable.
+Read the pair physically.  A primer's terminal class is the base it faces on
+the template it is meant to discriminate against:
 
-The stale comment that claimed "the same four pairs `wobble_mismatch()`
-classifies" is replaced by one that states the implemented set and points here.
-The open work is ROADMAP `ZV208` with its required check.
+| strand | primer 3' base | ALT template base | class of (`ref` = A, `alt` = G) |
+| ------ | -------------- | ----------------- | ------------------------------- |
+| `+` | `ref` | `complement(alt)` | A over C — the wobble |
+| `-` | `complement(ref)` | `alt` | T over G — `minimal` |
+
+`marker_mismatch_severity()` documents its table as PRIMER BASE : TEMPLATE BASE
+and does not complement either argument, so passing it the physical bases is
+the one reading that does not need a strand convention.  The wobble is
+`{G, T}` / `{A, C}` on the same pair, which is what `wobble_mismatch()` calls
+with the primer's plus-strand allele.  The flag is granted when any ALT's
+terminal class is weak, because one physical REF primer has to bind them all;
+`minimal` is Kwok's weak class, and an unpublished pair (`C:C`, `G:G`, `A:A`)
+stays `FALSE`, keeping the measured `-3` default.
+
+This resolves the open question ADR 0154 left: the orientation is not a
+strand-agnostic plus-strand pair (that is the reading that made the documented
+pairs unreachable), it is the physical duplex.
 
 ## Consequences
 
-- No verdict, threshold or ranking changes; no golden-set result moves.
-- The flag stays conservative: an unnamed terminal class answers `FALSE`, which
-  keeps the measured `-3` default (a `FALSE` flag never awards the fallback).
-- `design_as_primers()` now documents the set it tests, so the next reader does
-  not trust a comment that was never true.
-
-## What this does not decide
-
-Whether `weak_terminal` should use `marker_mismatch_severity()` (plus the
-`wobble_mismatch()` wobble) with the strand-dependent orientation, or a single
-strand-agnostic plus-strand pair as `assemble_kasp_assay()` already does at
-`R/marker_assemble.R:292`.  Both readings are defensible; only one can be
-implemented, and the choice needs the measured terminal class on both strands
-before it is made (ROADMAP `ZV208`).
+- Every documented weak pair is reachable and the flag moves with `alt`, which
+  the old pair could not express: `ref = A, alt = G` is weak on both strands,
+  `ref = A, alt = C` only on the minus strand.
+- The flag changes which configurations take the `-2` fallback, so the ranking
+  can move.  Nothing is deleted: the pool and the `-3` default are unchanged,
+  and `dev/test.R "arms|design|scenario|select"` passes 698 / 0.
+- No golden-set verdict moves (the flag orders configurations; it is not a
+  specificity verdict).
+- The stale comment that claimed "the same four pairs `wobble_mismatch()`
+  classifies" is gone; the code states the physical pair it reads.

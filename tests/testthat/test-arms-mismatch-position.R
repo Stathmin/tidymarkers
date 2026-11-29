@@ -173,3 +173,28 @@ test_that("liu2012 primers: the 3' base and the last four are the sequence's own
   expect_true(all(nchar(d$mismatch_pair) == 2L))
   expect_identical(anyDuplicated(d$primer), 0L)
 })
+
+test_that("the weak terminal class is the physical primer:template pair (ADR 0155)", {
+  skip_if_no_oligoarrayaux()
+  # The flag used to read (3' base of the REF primer, REF allele), a pair that is
+  # always REF with itself or its complement: only `T:T` was reachable, and the
+  # documented G:T / C:T / A:C pairs could never be formed.  The class is the
+  # base pair the primer physically faces on the ALT template.
+  w <- Biostrings::DNAString(paste(rep("ACGT", 30L), collapse = ""))
+  design <- function(ref, alt) {
+    design_as_primers(w, 40L,
+      ref = ref, alt = alt,
+      lengths = 20L, stab_ats = c(NA, 2L), strands = c("+", "-")
+    )
+  }
+  # ref = A, alt = G: plus faces C (A:C wobble), minus faces G with T (T:G minimal)
+  ag <- design("A", "G")
+  expect_setequal(unique(ag$strand[ag$weak_terminal]), c("+", "-"))
+  expect_false(any(ag$weak_terminal[is.na(ag$stab_at)]))
+  # the same REF primer against another ALT is another terminal class: A over C is
+  # severe on the plus strand and only the minus (T:C) is weak
+  ac <- design("A", "C")
+  expect_setequal(unique(ac$strand[ac$weak_terminal]), "-")
+  # C over C and G over G are not published classes, so they keep the -3 default
+  expect_false(any(design("C", "G")$weak_terminal))
+})
