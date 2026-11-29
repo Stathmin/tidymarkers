@@ -195,6 +195,12 @@ self_test <- function() {
   )
   units <- list()
   for (expr in exprs) units <- collect_units(expr, "", units)
+  # a unit is a unit even when its body is `NULL`: `out[[unit]] <- NULL`
+  # deletes the entry, which is how one helper left every roster (ZV256)
+  null_unit <- parse(text = "null_body <- function(p) NULL")[[1L]]
+  if (!identical(names(collect_units(null_unit, "", list())), "null_body")) {
+    stop("self-test: a unit with a NULL body was dropped from the roster")
+  }
   hits <- scan_writers(units)
   empty <- check_writers(list(), hits)
   expected <- paste0(

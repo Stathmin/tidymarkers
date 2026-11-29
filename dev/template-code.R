@@ -122,7 +122,10 @@ collect_units <- function(expr, prefix, out) {
       base <- sub("#[0-9]+$", "", unit)
       unit <- paste0(base, "#", n)
     }
-    out[[unit]] <- expr[[3L]]
+    # single-bracket, list-wrapped: `out[[unit]] <- NULL` deletes the entry,
+    # so a `function() NULL` helper was dropped from every gate's roster
+    # (ZV256)
+    out[unit] <- list(expr[[3L]])
     return(collect_units(expr[[3L]], paste0(unit, "/"), out))
   }
   if (head %in% c("<-", "=") && length(expr) == 3L && identical(node_name(expr[[3L]]), "function")) {
