@@ -30,6 +30,7 @@ the file records the measurement or event that re-tested it).
 | [0017](0017-a-raw-identifier-is-admitted-before-normalisation.md)       | A raw identifier is admitted before a normaliser may rename it               | accepted |
 | [0018](0018-one-allele-and-position-rule-for-three-vcf-readers.md)      | One allele and `POS` rule for all three VCF readers                          | accepted |
 | [0019](0019-marker-crate-contract.md)                                   | GWAS loci and a dossier become one reproducible marker crate                | accepted |
+| [0020](0020-genome-fetch-and-targeted-phasing.md)                       | Cached genome fetch and targeted local phasing                              | accepted |
 
 ## Triage of the 2026-11-26 tool list
 

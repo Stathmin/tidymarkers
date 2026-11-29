@@ -265,3 +265,10 @@ vctrs::vec_ptype2.marker_criteria.tbl_df,s3method,service,FALSE,,,any,internal,n
 vctrs::vec_ptype2.tbl_df.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_ptype2
 vctrs::vec_ptype_abbr.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_ptype_abbr
 vctrs::vec_restore.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_restore
+marker_beagle_jar,export,service,FALSE,,cache_dir;verify,none,path,path,TRUE,TRUE,Beagle jar в кэше
+marker_genome_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,корень кэша геномов
+marker_genome_fetch,export,ingest,TRUE,crop;build,cache_dir;verify,crop+build,path,path,TRUE,TRUE,атомарная загрузка с sha256
+marker_genome_index,export,specificity,TRUE,crop;build,strategy;cache_dir;chrom_map;chroms;dir;threads;verify,crop+build,marker_genome,genome,FALSE,FALSE,загрузка + индекс
+marker_genome_source,export,ingest,TRUE,,crop;build,none,tibble,tibble,TRUE,FALSE,реестр источников
+marker_patent_markers,export,export,TRUE,assay_or_solved,,marker;solved,tibble,tibble,FALSE,FALSE,lead/linked строки claims
+marker_phase_locus,export,ingest,TRUE,vcf;locus,flank;window;cache_dir;beagle;java;threads;maf;fallback,vcf+locus,haplotypes,haplotypes,TRUE,FALSE,локальное фазирование Beagle

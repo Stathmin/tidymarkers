@@ -34,15 +34,19 @@ genome_sha <- manifest_in$sha256
 
 # Ensembl deflines are 1..20; the GWAS/dossier use GmNN.
 chrom_map <- stats::setNames(sprintf("Gm%02d", 1:20), as.character(1:20))
-index_seconds <- clock({
-  index <- marker_genome_index(
-    "soybean", "Wm82.a2.v1",
-    strategy = "bowtie", chrom_map = chrom_map, threads = 8L
-  )
-  index_build(index)
-})
+index <- marker_genome_index(
+  "soybean", "Wm82.a2.v1",
+  strategy = "bowtie", chrom_map = chrom_map, threads = 8L
+)
+index_seconds <- clock(built <- index_build(index))
 manifest <- index_manifest(index)
 genome <- index$genome
+# the designer's own specificity check reads the bowtie index from the genome,
+# not from the index object; attach the monolithic shard we just built
+if (length(built) == 1L && is.character(built)) {
+  genome$bowtie_index <- built
+  index$genome <- genome
+}
 
 # The committed gwas table names the two Gm19 slice contigs Gm19a/Gm19b (the
 # crate fixture carries them as separate slices).  On the whole genome both
@@ -54,11 +58,17 @@ gwas <- utils::read.delim(file.path(root, "j8_soy_real_gwas-loci.tsv"),
 gwas$chrom <- gwas$source_chrom
 gwas_file <- tempfile(fileext = ".tsv")
 utils::write.table(gwas, gwas_file, sep = "\t", quote = FALSE, row.names = FALSE)
+variants <- utils::read.delim(file.path(root, "j8_soy_real_variants.tsv"),
+  colClasses = "character", check.names = FALSE
+)
+variants$chrom <- variants$source_chrom
+variants_file <- tempfile(fileext = ".tsv")
+utils::write.table(variants, variants_file, sep = "\t", quote = FALSE, row.names = FALSE)
 
 crate_args <- list(
   gwas = gwas_file,
   dossier = file.path(root, "j8_soy_real_dossier.tsv"),
-  variants = file.path(root, "j8_soy_real_variants.tsv"),
+  variants = variants_file,
   genome = genome,
   index = index,
   flank = 1000L,
@@ -67,17 +77,29 @@ crate_args <- list(
   min_disc = 0.3,
   com_gaps = 10:150,
   created = "2026-11-29T00:00:00Z",
+  allow_linked_targets = TRUE,
   specificity_scope = "whole_genome"
 )
 
-# Pass 1 (scratch): time the crate, then time the same primer set once more so
-# the report separates design from the genome scan.
-scratch <- file.path(tempdir(), "soy-scratch")
-unlink(scratch, recursive = TRUE)
-crate_seconds <- clock(do.call(marker_locus_crate, c(crate_args, list(dir = scratch))))
+# One design pass. The crate is the timed artefact, and its solved object
+# supplies the primer set for the separate whole-genome scan measurement.
+# A stub report lets the record name the sidecar before the full numbers exist.
+final <- file.path(out, "crate")
+unlink(final, recursive = TRUE)
+stub <- list(
+  schema = "tidymarkers/specificity-report@1",
+  scope = "whole_genome",
+  note = "filled after the design and scan complete"
+)
+crate_seconds <- clock(
+  final_record <- do.call(
+    marker_locus_crate,
+    c(crate_args, list(dir = final, specificity_report = stub))
+  )
+)
 gc(reset = TRUE)
 
-solved <- readRDS(file.path(scratch, "artefact", "solved.rds"))
+solved <- readRDS(file.path(final, "artefact", "solved.rds"))
 targets <- panel_targets(solved)
 primers <- unlist(lapply(which(targets$ok), function(i) {
   p <- marker_primers(targets$assay[[i]])
@@ -86,6 +108,9 @@ primers <- unlist(lapply(which(targets$ok), function(i) {
 }))
 scan_seconds <- clock(scan <- specificity_of(primers, index))
 r_peak_mb <- peak_rss()
+# a locus without a designed assay contributes no primer and is not scanned;
+# report the loci that actually reached the genome, not every requested target
+scanned_targets <- unique(sub("\\|.*$", "", names(primers)))
 
 report <- list(
   schema = "tidymarkers/specificity-report@1",
@@ -107,7 +132,8 @@ report <- list(
     source_sha256 = unique(stats::na.omit(manifest$source_sha256))
   ),
   scans = list(
-    loci = length(unique(targets$target)),
+    loci = length(scanned_targets),
+    targets = scanned_targets,
     primers = length(primers),
     seconds = scan_seconds,
     rows = nrow(scan)
@@ -120,16 +146,44 @@ report <- list(
   disk = list(
     cache_bytes = dir_bytes(dirname(fa)),
     cache_path = dirname(fa)
-  )
+  ),
+  panel = final_record$panel[c("targets", "designed", "usable", "verdict", "failures")],
+  patent = final_record$patent
 )
 
-final <- file.path(out, "crate")
-unlink(final, recursive = TRUE)
-do.call(marker_locus_crate, c(crate_args, list(
-  dir = final, specificity_report = report
-)))
+jsonlite::write_json(report, file.path(final, "artefact", "specificity-report.json"),
+  auto_unbox = TRUE, pretty = TRUE, digits = NA
+)
+file.copy(file.path(final, "artefact", "specificity-report.json"),
+  file.path(final, "specificity-report.json"),
+  overwrite = TRUE
+)
+file.copy(file.path(final, "artefact", "specificity-report.json"),
+  file.path(out, "specificity-report.json"),
+  overwrite = TRUE
+)
 
-jsonlite::write_json(report, file.path(out, "specificity-report.json"),
+# the user-facing claim table: one row per designed marker, linked rows marked
+claims <- file.path(final, "artefact", "patent-markers.csv")
+if (file.exists(claims)) {
+  utils::write.table(
+    utils::read.csv(claims, colClasses = "character", check.names = FALSE),
+    file.path(out, "claims.tsv"),
+    sep = "\t", quote = FALSE, row.names = FALSE, na = ""
+  )
+  file.copy(file.path(out, "claims.tsv"), file.path(final, "claims.tsv"),
+    overwrite = TRUE
+  )
+}
+jsonlite::write_json(
+  list(
+    verdict = final_record$panel$verdict,
+    targets = final_record$panel$targets,
+    designed = final_record$panel$designed,
+    usable = final_record$panel$usable,
+    failures = final_record$panel$failures
+  ),
+  file.path(out, "verdict.json"),
   auto_unbox = TRUE, pretty = TRUE, digits = NA
 )
 cat("\n", jsonlite::toJSON(report, auto_unbox = TRUE, pretty = TRUE, digits = NA), "\n")

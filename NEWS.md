@@ -6,6 +6,43 @@
 
 ## 0.4.1 (в работе)
 
+### Кэшированное скачивание генома и таргетное фазирование (2026-11-29)
+
+- **Класс изменения: новая возможность + провенанс.**
+- `marker_genome_source()` — реестр `crop → build` с URL, sha256, размером,
+  сборкой, лицензией и провайдером: соя Wm82.a2.v1 (Ensembl Plants) и
+  Wm82.a4.v1 (SoyBase; Ensembl её не хостит), Arabidopsis TAIR10 как образец.
+- `marker_genome_fetch()` качает атомарно в
+  `~/.cache/tidymarkers/genomes/<crop>/<build>/`, продолжает оборванную
+  загрузку по Range, проверяет sha256, пишет `manifest.json` с провенансом и
+  повторяет кэш офлайн; частичный файл в кэш не попадает.
+  `marker_genome_index()` — обёртка над `genome_index()` для пары crop/build.
+- `marker_phase_locus()` режет GmHapMap ±`flank` вокруг lead SNP, фазирует
+  срез Beagle 5.5 (jar кэшируется с sha256) и возвращает гаплотипы только по
+  зоне праймеров; параметры (`phaser`, `version`, `flank`, `n_samples`, `maf`,
+  `r2`) едут в артефакт. Без Beagle — честный LD-tag фолбэк, гаплотипы не
+  выдумываются.
+- `marker_locus_crate()` принимает `phasing` и `specificity_report`, пишет
+  `specificity-report.json` и помечает `specificity_scope`; при наличии
+  `coordinates` фазированные гаплотипы сдвигаются вместе с вариантами.
+- `allow_linked_targets = TRUE` переключает локус на следующий по рангу
+  сцепленный кандидат, если lead не собрался; `marker_patent_markers()` и
+  `marker_patent_validate()` несут `target_source`, `linked_from`,
+  `linkage_r2`, `distance_bp`, `search_ring_bp` и `linked_reason`, а claim
+  явно говорит «linked marker … in place of lead …». Крейт пишет
+  `patent-markers.csv`; lead-строки остаются без linkage-полей.
+- Реальный прогон: Wm82.a2.v1 целиком, bowtie-индекс. Дизайн пробовал все
+  четыре локуса; собрались и просканированы по всему геному два
+  (q.NSP.09-1, q.PH.19-2), ещё два честно не собрались (q.TSW.19-1 —
+  homopolymer/SSR AS-праймера, q.VER2.06-1 — ни один AS-праймер не выжил даже
+  в relaxed-режиме), `specificity_scope = "whole_genome"`. Числа и причины —
+  в ADR 0020. Фазирование локальное, не whole-genome — это записанное
+  ограничение.
+- `dev/bench-kasp-success.R` — замер выхода KASP на 60 случайных SNP
+  GmHapMap (MAF ≥ 0.05, 10 kb срез): дефолты дают 11.7%, лучшие настройки
+  20%; 80–90% не достигаются без ослабления GC/Tm-фильтра, поэтому порог не
+  ослаблен. Таблица «настройка → success rate → причины» — в ADR 0020.
+
 ### `marker_locus_crate()` собирает крейт из GWAS-локусов и dossier (2026-11-28)
 
 - **Класс изменения: новая возможность.**

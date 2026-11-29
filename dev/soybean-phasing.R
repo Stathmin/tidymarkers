@@ -29,6 +29,8 @@ peak_rss <- function() {
 gwas <- utils::read.delim(file.path(root, "j8_soy_real_gwas-loci.tsv"),
   colClasses = "character", check.names = FALSE
 )
+# The committed slice names the two Gm19 loci Gm19a/Gm19b; the VCF and the
+# whole genome name the chromosome Gm19.  Phase and design on source names.
 gwas$chrom <- gwas$source_chrom
 loci <- gwas[gwas$lead %in% c("TRUE", "true", "1"), , drop = FALSE]
 stopifnot(nrow(loci) == 4L)
@@ -51,7 +53,7 @@ for (i in seq_len(nrow(loci))) {
   message("phasing ", lead$locus, " ", lead$chrom, ":", lead$pos)
   phases[[lead$locus]] <- local({
     lead <- lead
-    seconds <- clock(
+    seconds <- clock({
       phase <- marker_phase_locus(
         vcf,
         data.frame(
@@ -60,13 +62,31 @@ for (i in seq_len(nrow(loci))) {
         ),
         flank = flank, window = window, threads = 4L, fallback = TRUE
       )
-    )
+      phase
+    })
     list(result = phase, seconds = seconds)
   })
 }
 
 records <- lapply(phases, `[[`, "result")
 haplotypes <- dplyr::bind_rows(lapply(records, `[[`, "haplotypes"))
+# The crate's haplotype contract admits only alleles that appear in its
+# variant table.  Phase the whole window, then keep the candidate rows: the
+# lead/tag pair is still phased against each other, which is what the crate
+# consumes.  The full window stays in `records` for the phasing report.
+variants <- utils::read.delim(file.path(root, "j8_soy_real_variants.tsv"),
+  colClasses = "character", check.names = FALSE
+)
+variants$chrom <- variants$source_chrom
+variants_file <- tempfile(fileext = ".tsv")
+utils::write.table(variants, variants_file, sep = "\t", quote = FALSE, row.names = FALSE)
+key <- function(chrom, pos, ref, alt) {
+  paste(chrom, as.integer(pos), toupper(ref), toupper(alt), sep = "\r")
+}
+wanted <- key(variants$chrom, variants$pos, variants$ref, variants$alt)
+haplotypes <- haplotypes[
+  key(haplotypes$chrom, haplotypes$pos, haplotypes$ref, haplotypes$alt) %in% wanted,
+]
 readr::write_csv(haplotypes, file.path(out, "haplotypes.csv"))
 
 phasing <- list(
@@ -86,11 +106,23 @@ index <- marker_genome_index(
   chrom_map = stats::setNames(sprintf("Gm%02d", 1:20), as.character(1:20)),
   threads = 8L
 )
+genome_index_seconds <- clock(built <- index_build(index))
+genome <- index$genome
+if (length(built) == 1L && is.character(built)) {
+  genome$bowtie_index <- built
+  index$genome <- genome
+}
 crate_dir <- file.path(out, "crate")
 unlink(crate_dir, recursive = TRUE)
 
 gwas_file <- tempfile(fileext = ".tsv")
 utils::write.table(gwas, gwas_file, sep = "\t", quote = FALSE, row.names = FALSE)
+variants <- utils::read.delim(file.path(root, "j8_soy_real_variants.tsv"),
+  colClasses = "character", check.names = FALSE
+)
+variants$chrom <- variants$source_chrom
+variants_file <- tempfile(fileext = ".tsv")
+utils::write.table(variants, variants_file, sep = "\t", quote = FALSE, row.names = FALSE)
 report <- list(
   schema = "tidymarkers/specificity-report@1",
   scope = "whole_genome",
@@ -111,8 +143,8 @@ crate_seconds <- clock(
   marker_locus_crate(
     gwas_file,
     file.path(root, "j8_soy_real_dossier.tsv"),
-    genome = index$genome,
-    variants = file.path(root, "j8_soy_real_variants.tsv"),
+    genome = genome,
+    variants = variants_file,
     haplotypes = file.path(out, "haplotypes.csv"),
     phasing = phasing,
     index = index,
@@ -123,12 +155,49 @@ crate_seconds <- clock(
     com_gaps = 10:150,
     created = "2026-11-29T00:00:00Z",
     dir = crate_dir,
+    allow_linked_targets = TRUE,
     specificity_scope = "whole_genome",
     specificity_report = report
   )
 )
 report$crate <- list(seconds = crate_seconds)
+record <- jsonlite::fromJSON(file.path(crate_dir, "artefact", "marker-crate.json"))
+report$panel <- record$panel[c("targets", "designed", "usable", "verdict", "failures")]
+report$patent <- record$patent
+report$specificity <- record$specificity
 jsonlite::write_json(report, file.path(out, "phasing-report.json"),
+  auto_unbox = TRUE, pretty = TRUE, digits = NA
+)
+# the crate must carry its own measurements, not only link to /tmp
+file.copy(file.path(out, "phasing-report.json"),
+  file.path(crate_dir, "phasing-report.json"),
+  overwrite = TRUE
+)
+file.copy(file.path(out, "phasing-report.json"),
+  file.path(crate_dir, "artefact", "specificity-report.json"),
+  overwrite = TRUE
+)
+claims <- file.path(crate_dir, "artefact", "patent-markers.csv")
+if (file.exists(claims)) {
+  utils::write.table(
+    utils::read.csv(claims, colClasses = "character", check.names = FALSE),
+    file.path(out, "claims.tsv"),
+    sep = "\t", quote = FALSE, row.names = FALSE, na = ""
+  )
+  file.copy(file.path(out, "claims.tsv"), file.path(crate_dir, "claims.tsv"),
+    overwrite = TRUE
+  )
+}
+jsonlite::write_json(
+  list(
+    verdict = record$panel$verdict,
+    targets = record$panel$targets,
+    designed = record$panel$designed,
+    usable = record$panel$usable,
+    failures = record$panel$failures,
+    patent = record$patent
+  ),
+  file.path(out, "verdict.json"),
   auto_unbox = TRUE, pretty = TRUE, digits = NA
 )
 cat(jsonlite::toJSON(report, auto_unbox = TRUE, pretty = TRUE, digits = NA), "\n")

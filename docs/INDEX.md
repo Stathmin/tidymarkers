@@ -107,6 +107,9 @@ Other vignettes:
 - [ADR 0019](adr/0019-marker-crate-contract.md) — a marker crate joins GWAS
   loci, the Merovingen dossier, candidate selection, designed assays,
   specificity and multiplex into one deterministic RO-Crate.
+- [ADR 0020](adr/0020-genome-fetch-and-targeted-phasing.md) — genomes come from
+  a checksummed cache (`marker_genome_fetch()`), specificity records its
+  whole-genome scope, and Beagle phases only the primer neighbourhood.
 
 ## Operator decisions
 
