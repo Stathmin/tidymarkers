@@ -321,7 +321,7 @@ marker_import_rocrate <- function(path) {
   if (!fs::file_exists(meta_path)) {
     abort_msg("No ro-crate-metadata.json at {.path {meta_path}}.")
   }
-  meta <- jsonlite::fromJSON(readr::read_file(meta_path), simplifyVector = FALSE)
+  meta <- read_json_record(meta_path)
   context <- unlist(meta[["@context"]] %||% "", use.names = FALSE)
   if (!any(grepl("w3id.org/ro/crate/1\\.1", context))) {
     abort_msg(

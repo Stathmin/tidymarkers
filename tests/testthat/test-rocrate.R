@@ -253,6 +253,31 @@ test_that("the crate reader refuses a path that does not exist (ZV189)", {
   expect_match(conditionMessage(err), "typo-dir", fixed = TRUE)
 })
 
+test_that("a crate refuses a metadata file that holds no record (ZV196)", {
+  dir <- withr::local_tempdir("empty-crate-")
+  path <- fs::path(dir, "ro-crate-metadata.json")
+  fs::file_create(path)
+
+  # jsonlite answered "premature EOF" without naming the crate or the file
+  err <- tryCatch(marker_import_rocrate(dir), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "ro-crate-metadata.json", fixed = TRUE)
+  expect_match(conditionMessage(err), "is empty", fixed = TRUE)
+  expect_match(conditionMessage(err), "names no record", fixed = TRUE)
+
+  # a document that parses but is not a 1.1 crate keeps its schema refusal
+  writeLines("{}", path)
+  err <- tryCatch(marker_import_rocrate(dir), error = identity)
+  expect_match(conditionMessage(err), "Not an RO-Crate 1.1", fixed = TRUE)
+
+  # garbage names the file and keeps jsonlite's reason as the parent
+  writeLines("{oops", path)
+  err <- tryCatch(marker_import_rocrate(dir), error = identity)
+  expect_match(conditionMessage(err), "is not JSON this reader can parse", fixed = TRUE)
+  expect_match(conditionMessage(err), "ro-crate-metadata.json", fixed = TRUE)
+  expect_s3_class(err$parent, "error")
+})
+
 test_that("a crate cannot declare a file outside its own directory", {
   art <- rocrate_fixture()$artefact
   crate <- marker_export_rocrate(art, dir = tempfile("crate"))

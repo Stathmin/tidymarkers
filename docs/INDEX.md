@@ -693,3 +693,23 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   to a join read as a clean screen. A non-character pool and a blank/`NA` entry
   are now refused before the quadratic screen, the entry by the pool label the
   report would have printed.
+- [ADR 0144](adr/0144-a-pool-entry-the-engine-cannot-read-is-refused-by-its-name.md) —
+  ADR 0143 left the alphabet to the engine, assuming an unmatched character is
+  merely non-complementary; measured, a character outside the engine's alphabet
+  stops the screen inside `Biostrings::DNAString()` (`key 49 (char '1') not in
+  lookup table`), naming neither the function nor the entry, while
+  `tube_compatibility()` screens the same pool after mapping marks to `N`. Each
+  entry is now judged by the engine's own constructor, before the pairwise loop,
+  and refused by its pool name.
+- [ADR 0145](adr/0145-a-manifest-that-holds-no-record-is-refused-by-its-path.md) —
+  `artefact_manifest()` passed `artefact.json` straight to `jsonlite`, so an
+  empty file answered `premature EOF` and a truncated one `invalid char in json
+  text`, naming neither the artefact nor the file. One shared reader
+  (`read_json_record()`) refuses an empty or unparsable record by its path and
+  keeps the parser error as `parent`.
+- [ADR 0146](adr/0146-a-crates-metadata-document-is-refused-by-its-path-too.md) —
+  the same defect one function away: `marker_import_rocrate()` parsed its
+  descriptor unguarded, so an empty crate metadata file answered `premature EOF`
+  without naming the crate. It now reads through the same `read_json_record()`
+  rule, and a document that parses but is not an RO-Crate 1.1 keeps its schema
+  refusal.

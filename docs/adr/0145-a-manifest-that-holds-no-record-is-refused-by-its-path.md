@@ -39,14 +39,16 @@ names no record by its path.
 
 ## Decision
 
-`artefact_manifest()` reads the file once and judges its content before the
-parser sees it:
+`artefact_manifest()` hands the file to one shared reader, `read_json_record()`,
+which judges the content before the parser sees it:
 
-- a manifest that is empty or holds only whitespace is refused by its path:
-  `` `…/artefact.json` is empty; an artefact.json that names no record is not an
-  artefact.``
-- a manifest the parser cannot read is refused by its path with the parser's
-  error as the parent: `` `…/artefact.json` is not JSON this reader can parse.``
+- a record that is empty or holds only whitespace is refused by its path:
+  `` `…/artefact.json` is empty; a file that names no record is not a record.``
+- a record the parser cannot read is refused by its path with the parser's error
+  as the parent: `` `…/artefact.json` is not JSON this reader can parse.``
+
+The rule lives in one place because the next reader of a written record needs the
+same judgement; ADR 0146 is that reader (the RO-Crate metadata document).
 
 A parseable manifest is passed on unchanged, including one that is not an
 artefact (`{}`, `null`, `[1]`): the schema refusal of `marker_artefact_read()`
@@ -56,7 +58,8 @@ one.
 ## Consequences
 
 - An empty or truncated `artefact.json` aborts with the file's path and the
-  reason, instead of a bare parser message.
+  reason, instead of a bare parser message; `marker_import_rocrate()` inherits
+  the same two refusals for `ro-crate-metadata.json` (ADR 0146).
 - The parser's own text is still reachable as `err$parent`, so a debugging caller
   loses nothing.
 - A valid manifest is read exactly once, as before; the cost is one `trimws()`.

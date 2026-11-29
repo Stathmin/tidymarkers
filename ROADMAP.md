@@ -9199,3 +9199,36 @@ text`. Оба сообщения — от парсера: ни артефакт�
       доступен в `err$parent`; ни один артефакт, который читался раньше, не
       перестал читаться — новые отказы покрывают только те байты, которые
       `jsonlite::fromJSON()` и так отверг.
+
+## ZV196. Документ метаданных крата отвергается по своему пути
+
+Найдено ночной сменой 2026-11-29 сразу после ZV195: тот же дефект в функции
+рядом. `marker_import_rocrate()` (`R/marker_export_rocrate.R`) судил путь, но не
+содержимое: `jsonlite::fromJSON(readr::read_file(meta_path))` без проверки.
+Замер на `ebf348d8`: пустой `ro-crate-metadata.json` (0 байт) и файл из
+пробелов дают `Error: parse error: premature EOF`, обрезанный (`{oops`) —
+`lexical error: invalid char in json text`; ни крата, ни файла в сообщении нет.
+Читатель нескольких кратов не может сказать, какой из них пуст.
+
+- [x] **ZV196. Импорт крата читает дескриптор той же функцией, что манифест.**
+    - правка: правило из ZV195 вынесено в одну внутреннюю функцию
+      `read_json_record()` (`R/marker_artefact.R`); `artefact_manifest()` и
+      `marker_import_rocrate()` читают через неё. Пустой или пробельный
+      документ отвергается путём, нечитаемый JSON — путём с ошибкой парсера в
+      `parent`. Разбираемый, но не RO-Crate 1.1 документ сохраняет свой отказ
+      (`Not an RO-Crate 1.1 metadata document.` и найденный `@context`).
+      Решение —
+      [ADR 0146](../docs/adr/0146-a-crates-metadata-document-is-refused-by-its-path-too.md),
+      дополняет
+      [ADR 0145](../docs/adr/0145-a-manifest-that-holds-no-record-is-refused-by-its-path.md).
+    - проверка: `tests/testthat/test-rocrate.R`, «a crate refuses a metadata
+      file that holds no record (ZV196)» — 0-байтовый файл называет путь и
+      «is empty»; `{}` по-прежнему даёт отказ по схеме; `{oops` называет путь,
+      «is not JSON this reader can parse» и отдаёт ошибку парсера в `parent`;
+      `Rscript dev/test.R "trace-schema|rocrate|scenario-j5|scenario-j6|artefact"`
+      — 262 pass, 0 fail.
+    - блокер: нет.
+    - следствие: пустой или обрезанный дескриптор крата даёт ошибку с путём и
+      причиной; у правила одно определение, поэтому следующий читатель
+      записанного JSON не повторит защиту в третий раз, а артефакт и крат
+      отвечают на один и тот же вход сообщением одной формы.
