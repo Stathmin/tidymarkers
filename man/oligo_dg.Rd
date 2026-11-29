@@ -7,8 +7,11 @@
 oligo_dg(seq1, seq2 = NULL, na = 0.05, temp = 37)
 }
 \arguments{
-\item{seq1, seq2}{oligos 5'->3'; with \code{seq2 = NULL} the hairpin (folding) dG of
-\code{seq1} alone is returned.}
+\item{seq1, seq2}{oligos 5'->3' over A, C, G, T (and the unspecified base
+\code{N}); with \code{seq2 = NULL} the hairpin (folding) dG of \code{seq1} alone is
+returned. An \code{N} answers \code{NA_real_}: no engine here can fold "any base",
+and the number UNAFold prints for it is the best fold a real sequence can
+have, not this sequence's.}
 
 \item{na}{sodium concentration (M), one finite non-negative number; zero
 returns \code{NA_real_} (no salt is not a model call), a negative value is
@@ -18,7 +21,8 @@ refused by name.}
 }
 \value{
 a single numeric dG in kcal/mol, or \code{NA_real_} when OligoArrayAux is
-unavailable or the run fails.  "No foldable structure" is \code{0} (no
+unavailable or the run fails, or when either oligo contains the unspecified
+base \code{N}.  "No foldable structure" is \code{0} (no
 stabilisation relative to the unfolded state): UNAFold reports that case as
 a large positive sentinel (~1000 kcal/mol) from \code{-q}, which is mapped here
 rather than passed through.

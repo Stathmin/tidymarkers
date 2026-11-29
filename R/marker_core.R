@@ -598,14 +598,18 @@ check_salt <- function(x, arg = "na") {
 #' silent `NA`) on every call, and the run goes through `system2()` so failures
 #' are explicit.
 #'
-#' @param seq1,seq2 oligos 5'->3'; with `seq2 = NULL` the hairpin (folding) dG of
-#'   `seq1` alone is returned.
+#' @param seq1,seq2 oligos 5'->3' over A, C, G, T (and the unspecified base
+#'   `N`); with `seq2 = NULL` the hairpin (folding) dG of `seq1` alone is
+#'   returned. An `N` answers `NA_real_`: no engine here can fold "any base",
+#'   and the number UNAFold prints for it is the best fold a real sequence can
+#'   have, not this sequence's.
 #' @param na sodium concentration (M), one finite non-negative number; zero
 #'   returns `NA_real_` (no salt is not a model call), a negative value is
 #'   refused by name.
 #' @param temp temperature (C), above absolute zero.
 #' @return a single numeric dG in kcal/mol, or `NA_real_` when OligoArrayAux is
-#'   unavailable or the run fails.  "No foldable structure" is `0` (no
+#'   unavailable or the run fails, or when either oligo contains the unspecified
+#'   base `N`.  "No foldable structure" is `0` (no
 #'   stabilisation relative to the unfolded state): UNAFold reports that case as
 #'   a large positive sentinel (~1000 kcal/mol) from `-q`, which is mapped here
 #'   rather than passed through.
@@ -622,6 +626,17 @@ oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
   na <- check_salt(na, "na")
   temp <- check_temperature(temp, "temp")
   if (na == 0) {
+    return(NA_real_)
+  }
+  # `N` is an unspecified base, yet UNAFold's DNA engine folds it and prints a
+  # number: ~0 for all-N, the best fold any sequence can have, so an unknown
+  # oligo passed every dimer/hairpin gate. The internal engine has no parameter
+  # for N and answers NA, and primer_tm() refuses the alphabet, so NA is this
+  # seam's answer too (ADR 0175).
+  if (grepl("N", seq1) || (!is.null(seq2) && grepl("N", seq2))) {
+    session_once("oaa_oligo_n", {
+      warn_msg("An `N` in an oligo has no dG: its fold is not one sequence's fold.")
+    })
     return(NA_real_)
   }
   bin <- if (is.null(seq2)) "hybrid-ss-min" else "hybrid-min"
