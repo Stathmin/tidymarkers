@@ -145,7 +145,7 @@ rpa_anchor_score <- function(primer, template) {
   # an unknown base does not pair with anything, so it neither matches nor
   # mismatches: excluding it from `mm` scored it as a match and reported
   # `basis = "exact"` for an anchor the template does not name (ZV184)
-  if (anyNA(match(c(p[idx], t[idx]), c("A", "C", "G", "T")))) {
+  if (anyNA(match(c(p[idx], t[idx]), BASES))) {
     return(list(
       penalty = NA_real_, mismatches = NA_integer_, positions = integer(),
       basis = "unknown base in the anchor window", nonterminal_ordered = FALSE
