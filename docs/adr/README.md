@@ -266,3 +266,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0200](0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) | A gate that judges a unit uses the shared registry, not its own copy | accepted |
 | [0201](0201-a-tolerated-exception-is-a-roster.md) | A tolerated exception is a roster and is checked in both directions | accepted |
 | [0202](0202-an-unevaluated-check-is-not-a-failure.md) | A check that was not evaluated is not a failure | accepted |
+| [0203](0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) | A pattern is looked up in the case it was written in | accepted |

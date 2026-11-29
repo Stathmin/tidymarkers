@@ -1046,3 +1046,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   while `evaluation_verdict()` said `unknown`; it now reads the shared row
   status, reports `unknown` separately, and answers `unknown` when nothing
   failed but something was not tested (ZV271)
+
+- [ADR 0203](adr/0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) — a
+  pattern is looked up in the case it was written in: `mismatch_profile()` keyed
+  the pattern against the upper-case IUPAC table, so a lower-case pattern became
+  all-`NA` and every near hit scored as a perfect one on the plus strand while
+  the minus strand folded it; the lookup now folds case, the caller's spelling is
+  unchanged (ZV272)
