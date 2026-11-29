@@ -840,3 +840,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   now fails on a group `dev/deps-duplicates.yml` does not declare and on a stale
   declaration, and step 2b3i runs it, so the four measured dispatch/registry
   pairs are stated with their reason
+- [ADR 0174](adr/0174-a-check-script-is-run-by-the-gate.md) —
+  a file named `check-` is run by the gate, or it is not a check: all 18
+  `dev/check-*.R` scripts were reached and nothing enforced it, so step 2b3j
+  reads `dev/check.R` itself and fails on a check script named only in a
+  comment or not at all; the twelve unreferenced `dev/` benches and
+  measurements are out of scope by name

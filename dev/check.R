@@ -23,6 +23,7 @@
 #         (dev/check-dead.R)
 #   2b3i. no two functions share a body unless dev/deps-duplicates.yml declares
 #         them, and no import or internal is unused (dev/audit-deps.R --strict)
+#   2b3j. every `dev/check-*.R` is run by a step of this gate
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -316,6 +317,34 @@ step("identical-body ledger", function() {
     stop("dev/audit-deps.R --strict failed (status ", status, ")")
   }
   ok("no rule is written twice, and no import or internal is unused")
+})
+
+# 2b3j. every check script is run by this gate --------------------------------
+step("gate script ledger", function() {
+  # a file named `dev/check-*.R` promises a gate; one that no step runs is the
+  # silent coverage hole ADR 0173 closed for the dependency audit, one script
+  # down.  A mention inside a comment is not a call (ADR 0172), so the search
+  # reads code only, and takes the quoted path a `system2()` or `source()` uses.
+  gate_code <- function(lines) {
+    code <- lines[!grepl("^\\s*#", lines)]
+    paste(sub("\\s+#.*$", "", code), collapse = "\n")
+  }
+  run_by_gate <- function(script, code) {
+    grepl(paste0("\"dev/", script, "\""), code, fixed = TRUE) ||
+      grepl(paste0("\"", script, "\""), code, fixed = TRUE)
+  }
+  # self-test: a path in a comment is not a run, a quoted path is
+  stopifnot(
+    !run_by_gate("check-x.R", gate_code(c("# Rscript dev/check-x.R", "step()"))),
+    run_by_gate("check-x.R", gate_code(c("source(\"dev/check-x.R\")")))
+  )
+  scripts <- setdiff(list.files("dev", "^check-.*\\.R$"), "check.R")
+  code <- gate_code(readLines("dev/check.R"))
+  unwired <- scripts[!vapply(scripts, run_by_gate, logical(1), code = code)]
+  if (length(unwired)) {
+    stop("dev/check.R runs no step for: ", paste(unwired, collapse = ", "))
+  }
+  ok(length(scripts), " check script(s) are run by this gate")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
