@@ -763,3 +763,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `alt`. The pair is now the physical primer:template base on each strand
   (`minimal` plus the `{G,T}`/`{A,C}` wobble), so the documented weak classes are
   reachable and the flag moves with `alt`.
+- [ADR 0156](adr/0156-a-template-the-tm-boundary-cannot-read-is-not-a-candidate-primer.md) —
+  `primer_candidates()` handed every window to `primer_tm()`, so one reference
+  gap (`N`) in a 500 bp flank aborted `design_sanger_marker()` with a grid row
+  number (`Oligo 1424 has \`N\``), and `safe_candidates()` read the same abort as
+  an empty candidate set. A window outside the boundary's alphabet is now
+  dropped by the shared grid and the scan continues.
