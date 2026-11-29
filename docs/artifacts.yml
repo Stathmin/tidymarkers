@@ -65,7 +65,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: b8174ce12b7d22d2dced8bbaeb3bd13a
+  input_hash: 6ff9bc24dd927f712e64a7211741f7e8
   output_hash: 41e3f342625258aad8e42d51832a819a
   docs: README.md
   code:
@@ -136,7 +136,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: b8174ce12b7d22d2dced8bbaeb3bd13a
+  input_hash: 6ff9bc24dd927f712e64a7211741f7e8
   output_hash: 41e3f342625258aad8e42d51832a819a
   docs: vignettes/markers-kasp.Rmd
   code:
@@ -513,7 +513,7 @@ artifacts:
   inputs:
   - R/marker_duplex.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 6ded1703eb8cd168cfe17f207dc1b214
+  input_hash: b24c934276aff475ddc5d0463a5a61e2
   output_hash: 9bfabb0b64e4e14321bc5efd2eccb70e
   docs: vignettes/markers-kasp.Rmd
   status: verified
