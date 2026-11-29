@@ -11927,7 +11927,9 @@ ADR 0202 закрыл одного читателя трёхзначной та�
     - правка (второй сайт): `design_search_frames()` тоже называл такие строки
       `failing:` в финальном кадре, а при отсутствии настоящих провалов печатал
       `ready to order`; теперь `fail` идёт в `failing:`, `unknown` — в
-      `not evaluated:`, а `ready to order` — только когда пройдено всё.
+      `not evaluated:`, а `ready to order` — только когда пройдено всё;
+      headline печатает непроверенные отдельным числом
+      (`24 / 28 acceptance checks pass, 4 not evaluated`).
     - проверка: новый тест «an unevaluated ungated check is not warned as a
       failure (ZV275)» судит таблицу с `unknown`/`fail`/`not_applicable` и
       схему `indel_size` (её ворота покрывают off-target); второй тест
@@ -11937,7 +11939,7 @@ ADR 0202 закрыл одного читателя трёхзначной та�
       «the final frame does not call an unevaluated check a failure» делает
       две footprint-колонки `NA` и требует `not evaluated:` без `failing:`.
       `Rscript dev/test.R '^marker-assemble$'` — 32 прошло, 0 упало;
-      `'^search-anim$'` — 32 прошло, 0 упало.
+      `'^search-anim$'` — 33 прошло, 0 упало.
     - блокер: нет.
     - следствие: «не измерено» больше не звучит как «провалено» (ADR 0202);
       цена — при неизвестном ungated-критерии предупреждения нет, статус

@@ -75,7 +75,9 @@ warns on that vector only.
 - `design_search_frames()` resolves the same status. Its final frame names
   `failing:` only for `fail`, names `not evaluated:` for `unknown`, and prints
   `all criteria met - ready to order` only when every row passed. A frame with
-  both prints both, separated by `|`.
+  both prints both, separated by `|`. Its headline reports the unevaluated
+  count as its own number (`24 / 28 acceptance checks pass, 4 not evaluated`),
+  so the tally cannot be read as four failures.
 
 ## Consequences
 
@@ -85,6 +87,7 @@ warns on that vector only.
   documented three-valued policy: `evaluation_verdict()` and the stored
   `status` column carry the unknown outcome; the warning is only for failures.
 - The animation no longer says `ready to order` for an assay with an
-  unevaluated check, and no longer puts one in its failure list.
+  unevaluated check, no longer puts one in its failure list, and its headline
+  no longer leaves the unknown rows to be read as failed checks.
 - Any future reader of an evaluation table has the shared resolver to call;
   `ungated_failures()` is the second one that adds a scheme filter to it.

@@ -68,6 +68,9 @@ test_that("the final frame does not call an unevaluated check a failure (ZV275)"
   last <- fr$notes$detail[nrow(fr$notes)]
   expect_match(last, "not evaluated: AS 3' window variants \\(n\\)")
   expect_false(grepl("failing:", last))
+  # the headline must not leave the unknown rows to be read as failures
+  headline <- fr$notes$headline[nrow(fr$notes)]
+  expect_match(headline, "^accepted: [0-9]+ / [0-9]+ acceptance checks pass, [1-9][0-9]* not evaluated$")
 })
 
 test_that("plot_design_search_step draws a panel for the first and last step", {
