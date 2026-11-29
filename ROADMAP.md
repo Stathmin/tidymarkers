@@ -11861,3 +11861,49 @@ fixture-backed + 0 exempt; every citation resolves to a real test`, выходя
     - следствие: полное схлопывание реестра краснит PR-гейт одной строкой;
       сокращение реестра без обнуления по-прежнему зелёное, и его судит
       обзор самой таблицы критериев, а не число, скопированное в гейт.
+
+### Сводка оценки читает статус строки, а не колонку `pass` (ZV274)
+
+ADR 0202 закрыл одного читателя трёхзначной таблицы (`marker_risk()`), но три
+других по-прежнему спрашивали колонку `pass` напрямую. `design_kasp_markers()`
+писал `n_fail = sum(!chk$pass)` — конструктор хранит неизвестное как `FALSE`,
+поэтому невыполненная проверка считалась провалом и называлась в `note`; замер
+на дизайне с `variants = NULL` дал `n_fail = 2` при одном настоящем провале
+(`AS GC`) и трёх неизвестных строках, а `evaluation_verdict()` по тому же
+ассаю отвечал `doomed` только из-за настоящего. Без настоящего провала та же
+арифметика давала `verdict = "warn"` — заявление о прогоне, которого не было, а
+легаси-таблица с `pass = NA` доходила до `if (NA)` и ловилась внешним
+`tryCatch` как `verdict = "error"`. `plot_checks()` для таблицы без `status`
+выводил статус через `dplyr::if_else(chk$pass, "pass", "fail")`, и `NA`
+уходил в ветку по умолчанию `case_when()`, то есть рисовался `broken` — красным,
+хотя документация обещает нейтральную строку. `marker_print_duplex()` печатал
+совместимость пары тем же легаси-фолбэком и различал только `fail` и
+`not_applicable`: строка `status = "unknown"` давала `compatibility: ok`, а
+легаси `pass = NA` — `compatibility: failed NA`; замер на одной и той же паре
+ворот (`unknown`/`pass`, затем `NA`/`TRUE`).
+
+- [x] **ZV274. Сводка читает `evaluation_row_status()`, а не `$pass`.**
+    - правка: `design_kasp_markers()` считает `n_fail = sum(status == "fail")`,
+      добавляет `n_unknown = sum(status == "unknown")`, отдаёт
+      `verdict = "unknown"` при неизвестных без провалов и называет их в `note`
+      с префиксом `not evaluated: `; пустой `note` — `NA`, а не `""`.
+      `plot_checks()` берёт статус легаси-таблицы из того же резолвера.
+      `marker_print_duplex()` берёт оба раскладки через резолвер и называет
+      `unknown` рядом с `not_applicable` как `not evaluated`.
+      Решение — [ADR 0205](docs/adr/0205-a-summary-of-an-evaluation-reads-the-row-status.md).
+    - проверка: `Rscript dev/test.R '^(batch|duplex)$'` — 199 прошло, 0 упало,
+      1 пропуск (внешняя сверка); новый тест «a batch row counts failed checks,
+      not checks nobody ran» сверяет `n_fail`/`n_unknown`/`verdict`
+      строки с `evaluation_row_status(marker_design_checks(assay))` и требует,
+      чтобы неизвестный критерий был назван только с префиксом; проба до
+      правки давала `n_fail = 2` и называла `AS 3' mismatch base pair` как
+      провал. `plot_checks()` на двухстрочной легаси-таблице
+      (`pass = NA`, `pass = TRUE`) рисует первую строку `neutral`, а не
+      `broken`; печать пары на тех же двух раскладках говорит
+      `not evaluated gate_duplex_targets` вместо `ok`/`failed NA`.
+    - блокер: нет.
+    - следствие: пакетный отчёт и `evaluation_verdict()` больше не расходятся
+      на одном ассае, а `as_marker_solved()` не отдаёт частично оценённый локус
+      как решённый. Цена: `verdict` получает четвёртое значение (`unknown`) и
+      таблица — колонку `n_unknown`; любой новый `switch()` по `verdict` обязан
+      иметь ветку по умолчанию.
