@@ -43,6 +43,24 @@ marker_check_pass <- function(status) {
   as.character(marker_check_status(status)) == "pass"
 }
 
+#' The row status of a stored evaluation table
+#'
+#' A table written by `marker_evaluation_table()` carries `status`; one written
+#' before statuses existed carries only the logical `pass` (`NA` was
+#' `unknown`).  Every reader resolves the two the same way, so the rule lives
+#' here once.
+#' @keywords internal
+#' @noRd
+evaluation_row_status <- function(ev) {
+  if ("status" %in% names(ev)) {
+    as.character(marker_check_status(ev$status))
+  } else if ("pass" %in% names(ev)) {
+    ifelse(is.na(ev$pass), "unknown", ifelse(ev$pass, "pass", "fail"))
+  } else {
+    rep("unknown", nrow(ev))
+  }
+}
+
 #' Assemble an evaluation table
 #'
 #' The one constructor every scheme's acceptance checks go through, KASP or
@@ -656,13 +674,7 @@ evaluation_verdict <- function(x, limits = KASP_LIMITS) {
   if (!is.data.frame(x)) {
     ev <- marker_with_population_checks(ev, x)
   }
-  status <- if ("status" %in% names(ev)) {
-    as.character(marker_check_status(ev$status))
-  } else if ("pass" %in% names(ev)) {
-    ifelse(is.na(ev$pass), "unknown", ifelse(ev$pass, "pass", "fail"))
-  } else {
-    rep("unknown", nrow(ev))
-  }
+  status <- evaluation_row_status(ev)
   if (any(status == "fail")) {
     return("doomed")
   }
@@ -709,13 +721,7 @@ evaluation_evidence <- function(x, criteria = criterion_spec(KASP_LIMITS),
   if (is.null(ev) || !nrow(ev)) {
     return(NA_character_)
   }
-  status <- if ("status" %in% names(ev)) {
-    as.character(marker_check_status(ev$status))
-  } else if ("pass" %in% names(ev)) {
-    ifelse(is.na(ev$pass), "unknown", ifelse(ev$pass, "pass", "fail"))
-  } else {
-    rep("unknown", nrow(ev))
-  }
+  status <- evaluation_row_status(ev)
   passed <- ev$criterion[status == "pass"]
   # a check's rung is its criterion's; a row the registry does not know has none
   rung <- criteria$evidence[match(passed, criteria$id)]

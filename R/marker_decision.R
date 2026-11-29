@@ -348,11 +348,7 @@ marker_decision_graph <- function(assay = NULL, scheme = NULL) {
     if (!is.null(ev)) {
       # Prefer the explicit status; fall back to the legacy logical for an
       # `$evaluation` written before statuses existed (NA was `unknown`).
-      st <- if ("status" %in% names(ev)) {
-        as.character(marker_check_status(ev$status))
-      } else {
-        ifelse(is.na(ev$pass), "unknown", ifelse(ev$pass, "pass", "fail"))
-      }
+      st <- evaluation_row_status(ev)
       bad <- ev$criterion[st == "fail"]
       unknown <- ev$criterion[st == "unknown"]
       not_app <- ev$criterion[st == "not_applicable"]
