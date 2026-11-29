@@ -620,3 +620,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   with it. Without every weight the scorer now answers `no_data` with `NA`
   numbers and a reason that names the unmeasured share; a fully measured table
   is unchanged.
+- [ADR 0133](adr/0133-a-tm-gap-needs-every-measurement.md) —
+  `marker_generic_checks()` built `probe Tm - primer Tm (C)` as
+  `min(probes$tm, na.rm = TRUE) - max(primer_tm, na.rm = TRUE)`, so an
+  unmeasured probe left the minimum: one measured probe at 67 C beside an
+  unmeasured one read 5.7 C and graded `pass`, and an all-unmeasured pair
+  returned `Inf` with a base-R warning. The row is now `unknown` until every
+  probe and primer has a finite Tm; a fully measured pair is unchanged.
