@@ -543,6 +543,7 @@ test_that("a capability flag is the probe, not a second copy of the rule", {
   # both branches of the same call answer the bwa and blast questions the same
   expect_identical(indexed$capabilities[["bwa"]], bare[["bwa"]])
   expect_identical(indexed$capabilities[["blast"]], bare[["blast"]])
+  expect_identical(indexed$capabilities[["crisprverse"]], bare[["crisprverse"]])
 })
 
 test_that("specificity_policy encodes the chemistry tolerances", {

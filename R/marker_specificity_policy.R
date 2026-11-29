@@ -337,9 +337,11 @@ specificity_backend <- function(genome = NULL, scheme = "pcr") {
   pol <- specificity_policy(scheme)
   in_memory <- inherits(genome, "DNAStringSet")
   blast_ok <- blast_available()
-  # BWA has no wrapper in this package, so its flag is the binary on PATH; asked
-  # once per call so the two branches below cannot answer differently (ZV227).
+  # BWA has no wrapper in this package, so its flag is the binary on PATH; both
+  # flags are asked once per call so the two branches below cannot answer
+  # differently (ZV227).
   bwa_ok <- nzchar(Sys.which("bwa"))
+  crisprverse_ok <- namespace_available("crisprVerse")
   if (inherits(genome, "genome_index")) {
     # the declared strategy is the answer: a capability the strategy does not
     # have is a missing engine, never an inferred one
@@ -358,7 +360,7 @@ specificity_backend <- function(genome = NULL, scheme = "pcr") {
         crispr_offtarget = FALSE,
         bowtie = isTRUE(caps$whole_primer_scan),
         bwa = bwa_ok,
-        crisprverse = namespace_available("crisprVerse")
+        crisprverse = crisprverse_ok
       ),
       scheme = pol$mode,
       reason = NA_character_
@@ -374,7 +376,7 @@ specificity_backend <- function(genome = NULL, scheme = "pcr") {
     crispr_offtarget = FALSE,
     bowtie = has_bowtie(),
     bwa = bwa_ok,
-    crisprverse = namespace_available("crisprVerse")
+    crisprverse = crisprverse_ok
   )
   list(
     engine = in_memory,
