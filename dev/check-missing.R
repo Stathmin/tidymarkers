@@ -106,6 +106,17 @@ na_rm_arg <- function(expr, name) {
   NULL
 }
 
+# The flag as a value, not as one spelling of it (ZV240).  `sum(x, na.rm = T)`
+# drops the missing value exactly as `TRUE` does: base reserves `T` for it, and
+# a scan that compares the deparsed text to "TRUE" sees neither `T` nor the
+# numeric `1` that R also reads as true.  A string "TRUE" is text, not a flag.
+flag_true <- function(arg) {
+  if (is.logical(arg) && length(arg) == 1L) return(isTRUE(arg))
+  if (is.name(arg) && identical(as.character(arg), "T")) return(TRUE)
+  if (is.numeric(arg) && length(arg) == 1L) return(identical(as.numeric(arg), 1))
+  FALSE
+}
+
 # A reduction that drops missing values, in body order; a nested definition is
 # its own unit and needs its own entry.
 scan_drops <- function(expr, found = character()) {
@@ -114,7 +125,7 @@ scan_drops <- function(expr, found = character()) {
   }
   name <- call_name(expr)
   rm_arg <- na_rm_arg(expr, name)
-  if (!is.null(rm_arg) && identical(paste(deparse(rm_arg), collapse = ""), "TRUE")) {
+  if (!is.null(rm_arg) && flag_true(rm_arg)) {
     found <- c(found, name)
   }
   if (identical(name, "function")) {
@@ -168,8 +179,11 @@ check_missing <- function(registry, hits) {
 self_test <- function() {
   bodies <- c(
     dropped = "function(x) sum(x, na.rm = TRUE)",
+    dropped_short = "function(x) sum(x, na.rm = T)",
+    dropped_one = "function(x) mean(x, na.rm = 1)",
     kept = "function(x) sum(x)",
     literal_false = "function(x) sum(x, na.rm = FALSE)",
+    quoted_true = "function(x) sum(x, na.rm = \"TRUE\")",
     nested = "function(x) mean(x, na.rm = TRUE)",
     namespaced = "function(x) base::max(x, na.rm = TRUE)",
     any_drop = "function(x) any(x < 0, na.rm = TRUE)",
@@ -188,7 +202,10 @@ self_test <- function() {
   empty <- check_missing(list(), hits)
   expected <- paste0(
     "undedicated missing-value drop (keep the NA, or add to dev/missing.yml): ",
-    c("any_drop", "dropped", "in_brace", "nested", "namespaced", "helper/inner")
+    c(
+      "any_drop", "dropped", "dropped_short", "dropped_one", "in_brace", "nested",
+      "namespaced", "helper/inner"
+    )
   )
   if (!identical(sort(empty), sort(expected))) {
     stop(sprintf(
@@ -196,10 +213,11 @@ self_test <- function() {
       paste(sort(empty), collapse = ", ")
     ))
   }
-  if (any(c("kept", "literal_false", "strings", "shadowed") %in% names(hits))) {
+  if (any(c("kept", "literal_false", "quoted_true", "strings", "shadowed") %in% names(hits))) {
     stop("self-test: a non-drop was reported")
   }
-  if (!identical(hits[["dropped"]], "sum") || !identical(hits[["helper/inner"]], "max")) {
+  if (!identical(hits[["dropped"]], "sum") || !identical(hits[["helper/inner"]], "max") ||
+    !identical(hits[["dropped_short"]], "sum")) {
     stop("self-test: a detected drop does not name its reduction")
   }
   ok <- check_missing(

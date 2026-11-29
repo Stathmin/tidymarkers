@@ -243,3 +243,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0177](0177-a-base-set-predicate-is-read-as-a-call.md) | A base-set predicate is read as a call, not as one spelling of it | accepted |
 | [0178](0178-a-position-is-whole-before-every-cast.md) | A position is whole before every cast, not only the one spelled `as.integer()` | accepted |
 | [0179](0179-a-writer-that-grows-a-reports-data-rerenders-the-report.md) | A writer that grows a report's data rerenders the report | accepted |
+| [0180](0180-a-flag-is-read-as-a-value-not-as-the-text-true.md) | A flag is read as a value, not as the text `TRUE` | accepted |

@@ -887,3 +887,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   data) went red on a repair that was logged correctly; the same run now
   rerenders the report after the append and fails if a comparable cell is above
   its baseline
+- [ADR 0180](adr/0180-a-flag-is-read-as-a-value-not-as-the-text-true.md) —
+  a flag is read as a value, not as the text `TRUE`: the missing-value gate
+  compared the deparsed `na.rm` argument with `"TRUE"`, so `sum(x, na.rm = T)`
+  and `mean(x, na.rm = 1)` dropped a missing value unseen; `flag_true()` reads
+  the three spellings R reads as true and rejects the string `"TRUE"`, and the
+  self-test names each one
