@@ -780,3 +780,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0159](adr/0159-a-homopolymer-run-is-counted-in-any-case.md) —
   the homopolymer primitive folds case, and a sequence with nothing to count
   answers `unknown` instead of `-Inf`
+- [ADR 0160](adr/0160-a-drawn-base-is-read-in-the-case-it-was-written-in.md) —
+  the plot layer folds case before it complements a base or tests it, so a
+  lower-case oligo draws, pairs and clamps like its upper-case twin; the
+  drawing keeps the spelling the caller gave it

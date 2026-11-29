@@ -223,3 +223,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0157](0157-a-run-is-counted-in-any-case-and-an-unknown-anchor-is-not-zero.md) | A 3' run is counted in the case the template spells, and an unknown anchor is not zero | accepted |
 | [0158](0158-a-lower-case-primer-is-measured-not-filtered-out.md) | A lower-case primer is the same primer in the criterion table too | accepted |
 | [0159](0159-a-homopolymer-run-is-counted-in-any-case.md) | A homopolymer run is counted in any case, and nothing to count is unknown | accepted |
+| [0160](0160-a-drawn-base-is-read-in-the-case-it-was-written-in.md) | A drawn base is read in the case it was written in | accepted |
