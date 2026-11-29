@@ -98,7 +98,9 @@ item does not hold the queue.
 Every detection, attempt, bypass and quarantine is appended to
 [`docs/plans/self-repair-log.md`](../plans/self-repair-log.md). The columns are:
 time (UTC), blocker id, class, action, result, commit, attempt, status, next
-task. The log is append-only; a correction is a new line, not an edit. It
+task. The hour names its offset — `YYYY-MM-DDTHH:MMZ` since ADR 0184; a bare
+`YYYY-MM-DD HH:MM` is a legacy row and has no instant. The log is append-only;
+a correction is a new line, not an edit. It
 contains no secrets and no data content, only ids and actions.
 
 The log is the source for the self-repair metrics in §8. An entry is written
