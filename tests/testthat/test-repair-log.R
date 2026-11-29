@@ -51,6 +51,8 @@ test_that("a repair row is appended with its measured duration", {
   expect_equal(length(after), length(before) + 1L)
   # the new row stays inside the table, above the prose
   expect_match(after[[6L]], "an example blocker \\| with a pipe", fixed = TRUE)
+  # the row's hour names its offset, so a later reader need not guess it
+  expect_true(startsWith(after[[6L]], "| 2026-01-01T10:30Z |"))
   expect_match(after[[6L]], "| 2 | fixed | next audit |", fixed = TRUE)
   expect_match(after[[7L]], "^$")
   expect_match(after[[8L]], "^Status values")

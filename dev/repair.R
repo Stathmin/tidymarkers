@@ -81,7 +81,7 @@ if (!is.finite(ms) || ms < 0) {
 
 cell <- function(x) gsub("|", "\\|", gsub("[\r\n]+", " ", x), fixed = TRUE)
 row <- paste0(
-  "| ", format(ended, "%Y-%m-%d %H:%M"), " | ", cell(blocker), " | ", class,
+  "| ", format(ended, "%Y-%m-%dT%H:%MZ", tz = "UTC"), " | ", cell(blocker), " | ", class,
   " | ", cell(action), " | ", cell(result), " | ", commit, " | ", attempt,
   " | ", status, " | ", cell(next_task), " |"
 )
