@@ -1,0 +1,34 @@
+# =============================================================================
+#  Dead-helper ledger.
+#
+#  ADR 0165: a top-level function in R/ that no body names is not internal API.
+#  It is either removed, or registered here with the reason it must stay.  A
+#  helper reached only from tests is a hit: tests are not a caller.
+#
+#  Register only a helper the package needs to exist without a production
+#  caller: a measured table a test asserts against, or a documented law kept
+#  for a reader.  Everything else is deleted (`two_pass()`,
+#  `failure_columns()` in ZV224).
+# =============================================================================
+
+entries:
+  - symbol: poisson_lambda
+    reason: >-
+        The inverse dPCR counting law (`lambda = -ln(neg / total)`); no package
+        stage converts an observed negative count yet, and the documented
+        inverse is what an operator's own arithmetic and the readout note refer
+        to (ZV224).
+
+  - symbol: rpa_anchor_weights
+    reason: >-
+        A test oracle, not a caller: `tests/testthat/test-rpa-anchor.R` asserts
+        its twelve cells against `inst/extdata/rpa_mismatch_terminal.csv` and
+        its row order against the positional table inside
+        `rpa_anchor_weight()`, so the score cannot reorder silently.
+
+  - symbol: rpa_anchor_score
+    reason: >-
+        ZV185: the measured 3'-anchor penalty ranks placements and has no
+        production caller until the operator decides where its row belongs
+        beside `rpa_variant_gate()`; deleting it would remove the rule that
+        decision needs.

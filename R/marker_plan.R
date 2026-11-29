@@ -91,19 +91,9 @@ two_pass_schemes <- function() {
   c("snp", "indel", "multi", "lax", "duplex", "asq", "caps", "arms", "hrm", "indel_size", "ssr", "sanger")
 }
 
-#' Does a scheme's design run a second, genome-level pass? (roadmap X)
-#'
-#' `TRUE` when the designer screens its leading pairing against the genome after
-#' ranking it on genome-free margins.  The second pass decides *how many
-#' candidates are considered*; it moves the verdict only through
-#' `pair_failure_dooms()`.
-#' @param scheme a scheme id (see [marker_schemes()]).
-#' @return a single logical (`FALSE` for a scheme without a second pass).
-#' @keywords internal
-#' @noRd
-two_pass <- function(scheme) {
-  length(scheme) == 1L && !is.na(scheme) && scheme_base(scheme) %in% two_pass_schemes()
-}
+# `two_pass()` was removed in ZV224: no body named it, and the designers read
+# `two_pass_schemes()` where they screen.  A helper with only its test as a
+# caller is a copy of the rule, not the rule (ADR 0165).
 
 # The columns every target table carries (an `alt2` keeps a multi-allelic site's
 # second ALT, `type` its class; `label` falls back to the panel's `id`; `strand`

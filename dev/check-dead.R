@@ -1,0 +1,148 @@
+#!/usr/bin/env Rscript
+# =============================================================================
+#  dev/check-dead.R  --  a top-level helper no body names is registered or gone
+# =============================================================================
+#  ADR 0106 removed an argument no body reads.  The same rule applies one level
+#  up: a function no body calls is not internal API either, it is a copy that
+#  drifts.  Five members were removed or registered in ZV224: `two_pass()` (the
+#  rule lives in the designers) and `failure_columns()` (the schema lives in
+#  `failure_empty()`) were removed, while `poisson_lambda()` (the documented
+#  inverse dPCR law) and the two RPA anchor readers stay as test oracles with a
+#  reason.
+#
+#  This gate makes the roster checked, not remembered: a top-level function in
+#  R/ that no other line of R/ names must be registered in `dev/dead.yml` with
+#  a reason, or be removed.
+#
+#  Skipped in the script, because the language or the registry names them:
+#    - an exported name (NAMESPACE `export()`): it is API the caller names;
+#    - a name containing `.` (S3/vctrs dispatch: `print.marker_panel`,
+#      `as_marker_solved.default`);
+#    - a name matched by a regular-expression literal in R/ (a registry that
+#      discovers functions by prefix, e.g. `"^scheme_def_"`).
+#
+#  The scan is textual over R/, like the other rosters.  A call built by
+#  `do.call()`/`get()` from a string that is neither a literal nor a `paste0()`
+#  of literals is outside it; a helper reached only from tests is a hit, because
+#  tests are not a caller.
+#
+#  Fails when:
+#    - an uncalled helper has no ledger entry             (new dead function)
+#    - a ledger entry now has a caller                    (stale justification)
+#    - a ledger entry names an exported or dotted name    (the entry hides nothing)
+#    - an entry has no reason
+#  Passes a built-in self-test on every run, so a scanner that stopped matching
+#  is caught.
+#
+#  Run:  Rscript dev/check-dead.R
+# =============================================================================
+
+root <- local({
+  script <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+  if (length(script)) dirname(dirname(normalizePath(sub("^--file=", "", script[[1L]])))) else getwd()
+})
+setwd(root)
+
+if (!requireNamespace("yaml", quietly = TRUE)) {
+  message("skip (yaml not installed)")
+  quit(status = 0L)
+}
+
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Top-level `name <- function` definitions; the style the tree already uses.
+defined_names <- function(lines) {
+  hit <- grep("^[A-Za-z_.][A-Za-z0-9_.]*[[:space:]]*<-[[:space:]]*function", lines)
+  sub("[[:space:]]*<-.*$", "", lines[hit])
+}
+
+# How many lines name `name` as a whole symbol.
+mentions <- function(name, lines) {
+  pattern <- paste0("(^|[^A-Za-z0-9._])", gsub("[.]", "[.]", name), "([^A-Za-z0-9._]|$)")
+  sum(grepl(pattern, lines))
+}
+
+# String literals that look like a discovery pattern (`"^scheme_def_"`), in
+# either quote style the tree writes.  Only an anchored prefix of plain name
+# characters counts: a regex class (`"^[A-Za-z_]"`) would match every name and
+# turn the whole scan off.
+regex_literals <- function(lines) {
+  literals <- unlist(regmatches(lines, gregexpr("\"[^\"]*\"|'[^']*'", lines)), use.names = FALSE)
+  literals <- gsub("^[\"']|[\"']$", "", literals)
+  literals[grepl("^\\^[A-Za-z0-9_.]+$", literals)]
+}
+
+named_by_pattern <- function(name, patterns) {
+  any(vapply(patterns, function(p) isTRUE(tryCatch(grepl(p, name), error = function(e) FALSE)), logical(1)))
+}
+
+unused_names <- function(lines, exported = character()) {
+  defs <- unique(defined_names(lines))
+  keep <- !grepl("[.]", defs) & !(defs %in% exported)
+  defs <- defs[keep]
+  patterns <- regex_literals(lines)
+  defs[vapply(defs, function(nm) {
+    mentions(nm, lines) <= 1L && !named_by_pattern(nm, patterns)
+  }, logical(1))]
+}
+
+exported_names <- function() {
+  ns <- readLines("NAMESPACE", warn = FALSE)
+  unique(unlist(strsplit(sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE)), ",", fixed = TRUE)))
+}
+
+# --- self-test ---------------------------------------------------------------
+probe <- c(
+  "used <- function() 1",
+  "caller <- function() used()",
+  "top <- function() caller()",
+  "orphan <- function() 2",
+  "print.thing <- function(x) x",
+  "dispatched <- function() 3",
+  "registry <- function() grep('^dispatch', ls())"
+)
+stopifnot(identical(unused_names(probe), c("top", "orphan", "registry")))
+stopifnot(identical(unused_names(probe, exported = "orphan"), c("top", "registry")))
+
+# --- the scan ---------------------------------------------------------------
+files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
+lines <- unlist(lapply(files, readLines, warn = FALSE), use.names = FALSE)
+site_names <- unused_names(lines, exported_names())
+
+ledger <- yaml::read_yaml("dev/dead.yml")$entries
+if (is.null(ledger)) {
+  ledger <- list()
+}
+declared <- vapply(ledger, function(e) e$symbol %||% NA_character_, character(1))
+reasons <- vapply(ledger, function(e) e$reason %||% "", character(1))
+
+failures <- character()
+undeclared <- setdiff(site_names, declared)
+if (length(undeclared)) {
+  failures <- c(failures, paste0("no body names ", undeclared, "(); remove it or register it in dev/dead.yml"))
+}
+stale <- setdiff(declared, site_names)
+if (length(stale)) {
+  failures <- c(failures, paste0("ledger entry now has a caller: ", stale, "()"))
+}
+blank <- declared[nzchar(declared) & !nzchar(reasons)]
+if (length(blank)) {
+  failures <- c(failures, paste0("ledger entry has no reason: ", blank, "()"))
+}
+duplicated <- declared[duplicated(declared)]
+if (length(duplicated)) {
+  failures <- c(failures, paste0("ledger entry is listed twice: ", unique(duplicated), "()"))
+}
+
+if (length(failures)) {
+  for (f in failures) {
+    message("  fail ", f)
+  }
+  message("fail: ", length(failures), " dead-code problem(s)")
+  quit(status = 1L)
+}
+
+message(
+  "  ok   ", length(site_names), " uncalled helper(s), ",
+  length(declared), " registered with a reason; self-test passed"
+)

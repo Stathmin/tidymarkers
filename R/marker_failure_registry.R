@@ -24,16 +24,6 @@
 #  and land on the row.
 # =============================================================================
 
-#' The columns of the failure registry
-#' @keywords internal
-#' @noRd
-failure_columns <- function() {
-  c(
-    "candidate_id", "target", "scheme", "rule_id", "reason",
-    "source_file", "source_line"
-  )
-}
-
 #' @keywords internal
 #' @noRd
 failure_empty <- function() {

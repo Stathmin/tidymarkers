@@ -19,6 +19,8 @@
 #         (dev/check-empty-schema.R)
 #   2b3f. every base predicate folds case or is registered (dev/check-case.R)
 #   2b3g. every measured R idiom quoted in AGENTS.md is re-measured (dev/check-idioms.R)
+#   2b3h. every top-level helper no body names is removed or registered
+#         (dev/check-dead.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -285,6 +287,17 @@ step("R idiom ledger", function() {
     stop("dev/check-idioms.R failed (status ", status, ")")
   }
   ok("every measured R idiom in AGENTS.md still answers what the doc says")
+})
+
+# 2b3h. dead-helper roster ---------------------------------------------------
+step("dead-helper ledger", function() {
+  # a top-level helper no body names is removed, or registered in dev/dead.yml
+  # with the reason it must stay (ADR 0165, ZV224)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-dead.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-dead.R failed (status ", status, ")")
+  }
+  ok("every uncalled helper is removed or registered with a reason")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
