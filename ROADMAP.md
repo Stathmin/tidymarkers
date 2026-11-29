@@ -12266,3 +12266,36 @@ TRUE)` до правки не названа, после — названа.
       прогоне, а не уходит в зелёное; правило «читай `HEAD`» применимо к любому
       коммиту, который что-то утверждает о файле.
 
+### Ростер писателей называет всё семейство и судит чужих (ZV288)
+
+`dev/check-writers.R` держит один ростер `write_primitive` — вызовы, которые
+создают файл, — и требует стража (`refuse_links`, `declared_path`,
+`declared_index`) до первой записи. Ростер называл три писателя readr из
+восьми: `write_csv`, `write_lines`, `write_file`. `write_tsv`, `write_delim`,
+`write_csv2`, `write_excel_csv`, `write_excel_csv2`, `write_rds` в нём не было,
+а `R/marker_locus_crate.R:844` вызывает `readr::write_tsv()` — гейт читал этот
+вызов как пустоту. Вторая половина та же, что у ZV285 (ADR 0216): ростер,
+судимый в одну сторону, отвечает «это писатель?», но не «это писатель, которого
+ростер забыл?». На копии (ADR 0218) проба `probe_tsv <- function(x, p)
+readr::write_tsv(x, p)` и `probe_json <- function(x, p) save_json(x, p)`: гейт
+из `HEAD` не назвал ни одну, пропатченный называет обе.
+
+- [x] **ZV288. Ростер писателей судится в обе стороны.**
+    - правка: `write_primitive` получает прочих писателей семейства readr;
+      новая `foreign_writers()` обходит юниты и называет голову вида
+      `^(write|save|export)`, которой нет ни в ростере, ни среди определённых в
+      `R/` (локальный писатель судится своим телом); `check_writers()` получает
+      класс находки `writer outside the roster (add it to write_primitive, or to
+      not_a_writer)`, список исключений `not_a_writer` пуст и требует причины.
+      Решение — [ADR 0219](docs/adr/0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md).
+    - проверка: копия `/tmp/opencode/probe-write` с двумя пробами — старый гейт
+      (`git show HEAD:dev/check-writers.R`) называет только протухшие записи
+      `dev/writers.yml`, новый называет `probe_tsv` как незадекларированного
+      писателя и `probe_json (save_json)` как чужого; живой прогон —
+      `ok   36 writer(s), 27 guard in place, 9 registered with a reason;
+      0 writer(s) outside the roster; self-test passed`; self-test несёт по
+      пробе на каждое направление (`tsv_writer`, `save_json_call`).
+    - блокер: нет.
+    - следствие: новый импортированный писатель (`write_json`, обёртка над
+      `saveRDS`) краснеет по имени, а не проходит нечитанным; зелёная строка
+      сама говорит, сколько чужих голов найдено.

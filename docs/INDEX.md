@@ -1165,3 +1165,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `git checkout dev/check-rng.R`, which also reverted that file's own repair, so
   the commit named nine gates and the tenth still skipped; the new ledger step
   caught it on the next run (ZV287)
+- [ADR 0219](adr/0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md) —
+  a writer roster names the whole family, and a writer outside it is a finding:
+  `write_primitive` named three of the eight readr writers, so the live
+  `readr::write_tsv()` in `R/marker_locus_crate.R` was invisible; the gate now
+  also reports a writer-shaped head that is neither on the roster nor defined in
+  `R/` (ZV288)

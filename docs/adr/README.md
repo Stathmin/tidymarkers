@@ -282,3 +282,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0216](0216-a-declared-roster-of-reductions-is-judged-in-both-directions.md) | A declared roster of reductions is judged in both directions | accepted |
 | [0217](0217-a-gate-that-cannot-read-its-subject-fails.md) | A gate that cannot read its subject fails; it does not skip | accepted |
 | [0218](0218-a-negative-control-runs-on-a-copy.md) | A negative control runs on a copy, and the fix is read back from HEAD | accepted |
+| [0219](0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md) | A writer roster names the whole family, and a writer outside it is a finding | accepted |
