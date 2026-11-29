@@ -43,16 +43,20 @@ discrimination_band <- function(disc, limits = KASP_LIMITS) {
 #' with the reasons.  A failure of a *grave* check (an off-target product, a
 #' variant in the AS 3' window, a saturated footprint, an unusable site) is
 #' `high`; any other failure (composition, structure, a milder footprint or PCR
-#' deviation) is `medium`; all passing is `low`.  *Discrimination* is treated as a
+#' deviation) is `medium`; all passing is `low`.  A check that was *not
+#' evaluated* is neither: it is reported in `unknown` and, when nothing failed,
+#' makes the verdict `unknown` rather than `low`.  *Discrimination* is treated as a
 #' continuous margin, not a bare pass/fail: `disc_risk` grades it against
 #' `min_disc` and its margin, so a near-miss reads as `medium`.  This is a roll-up
 #' for a decision, not a calibrated probability of genotyping success.
 #' @param assay result of [assemble_kasp_assay()] (or a `marker_doomed` object,
 #'   whose partial `evaluation` is used when present).
 #' @param limits thresholds (see [marker_design_checks()]).
-#' @return a one-row tibble: `risk` (character, `low` / `medium` / `high`),
+#' @return a one-row tibble: `risk` (character, `low` / `medium` / `high`, or
+#'   `unknown` when no check failed but some were not evaluated),
 #'   `discrimination` (the observed margin), `disc_risk` (the graded band of that
-#'   margin), `n_failed` and `failed` (list-column of the failed criteria).
+#'   margin), `n_failed` and `failed` (list-column of the failed criteria), and
+#'   `n_unknown` and `unknown` (list-column of the criteria with no outcome).
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
@@ -75,10 +79,13 @@ marker_risk <- function(assay, limits = KASP_LIMITS) {
       risk = NA_character_,
       discrimination = NA_real_,
       disc_risk = NA_character_,
-      n_failed = NA_integer_, failed = list(character(0))
+      n_failed = NA_integer_, failed = list(character(0)),
+      n_unknown = NA_integer_, unknown = list(character(0))
     ))
   }
-  failed <- ev$criterion[!ev$pass]
+  status <- evaluation_row_status(ev)
+  failed <- ev$criterion[status == "fail"]
+  unknown <- ev$criterion[status == "unknown"]
   # discrimination is graded from its observed margin, not a bare pass/fail; the
   # other failures stay binary (grave -> high, any -> medium)
   disc <- if ("observed" %in% names(ev)) ev$observed[match("discrimination", ev$criterion)] else NA_real_
@@ -89,6 +96,8 @@ marker_risk <- function(assay, limits = KASP_LIMITS) {
     "high"
   } else if (length(other_fail) || identical(disc_risk, "medium")) {
     "medium"
+  } else if (length(unknown)) {
+    "unknown"
   } else {
     "low"
   }
@@ -96,6 +105,7 @@ marker_risk <- function(assay, limits = KASP_LIMITS) {
     risk = risk,
     discrimination = disc,
     disc_risk = disc_risk,
-    n_failed = length(failed), failed = list(failed)
+    n_failed = length(failed), failed = list(failed),
+    n_unknown = length(unknown), unknown = list(unknown)
   )
 }

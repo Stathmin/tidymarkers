@@ -18,6 +18,49 @@ test_that("marker_risk returns the failed criteria and handles a missing evaluat
   expect_equal(r$n_failed, 2L)
   expect_setequal(r$failed[[1L]], c("AS GC", "discrimination"))
   expect_true(is.na(marker_risk(list())$risk))
+  expect_true(is.na(marker_risk(list())$n_unknown))
+})
+
+test_that("an unevaluated check is unknown, never a named failure", {
+  ev <- tibble::tibble(
+    criterion = c("AS GC", "ALT freq"),
+    status = c("pass", "unknown")
+  )
+  r <- marker_risk(list(evaluation = ev))
+  expect_equal(as.character(r$risk), "unknown")
+  expect_equal(r$n_failed, 0L)
+  expect_length(r$failed[[1L]], 0L)
+  expect_equal(r$n_unknown, 1L)
+  expect_equal(r$unknown[[1L]], "ALT freq")
+})
+
+test_that("a real grave failure still outranks an unknown row", {
+  ev <- tibble::tibble(
+    criterion = c("off-target exact primer hits (n)", "ALT freq"),
+    status = c("fail", "unknown")
+  )
+  r <- marker_risk(list(evaluation = ev))
+  expect_equal(as.character(r$risk), "high")
+  expect_equal(r$n_failed, 1L)
+  expect_equal(r$failed[[1L]], "off-target exact primer hits (n)")
+  expect_equal(r$n_unknown, 1L)
+})
+
+test_that("a legacy pass-only table maps NA to unknown, not to a failure", {
+  r <- marker_risk(mk_assay_ev())
+  expect_equal(as.character(r$risk), "low")
+  ev <- tibble::tibble(criterion = "ALT freq", pass = NA)
+  r <- marker_risk(list(evaluation = ev))
+  expect_equal(as.character(r$risk), "unknown")
+  expect_equal(r$n_failed, 0L)
+  expect_equal(r$unknown[[1L]], "ALT freq")
+})
+
+test_that("an unknown discrimination margin is unknown, not high", {
+  ev <- tibble::tibble(criterion = "discrimination", status = "unknown")
+  r <- marker_risk(list(evaluation = ev))
+  expect_true(is.na(r$disc_risk))
+  expect_equal(as.character(r$risk), "unknown")
 })
 
 test_that("marker_risk refuses a value that is not an assay, by its argument name", {

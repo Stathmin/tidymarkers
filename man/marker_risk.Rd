@@ -13,16 +13,20 @@ whose partial \code{evaluation} is used when present).}
 \item{limits}{thresholds (see \code{\link[=marker_design_checks]{marker_design_checks()}}).}
 }
 \value{
-a one-row tibble: \code{risk} (character, \code{low} / \code{medium} / \code{high}),
+a one-row tibble: \code{risk} (character, \code{low} / \code{medium} / \code{high}, or
+\code{unknown} when no check failed but some were not evaluated),
 \code{discrimination} (the observed margin), \code{disc_risk} (the graded band of that
-margin), \code{n_failed} and \code{failed} (list-column of the failed criteria).
+margin), \code{n_failed} and \code{failed} (list-column of the failed criteria), and
+\code{n_unknown} and \code{unknown} (list-column of the criteria with no outcome).
 }
 \description{
 Collapses \code{\link[=marker_design_checks]{marker_design_checks()}} into one \code{low} / \code{medium} / \code{high} verdict
 with the reasons.  A failure of a \emph{grave} check (an off-target product, a
 variant in the AS 3' window, a saturated footprint, an unusable site) is
 \code{high}; any other failure (composition, structure, a milder footprint or PCR
-deviation) is \code{medium}; all passing is \code{low}.  \emph{Discrimination} is treated as a
+deviation) is \code{medium}; all passing is \code{low}.  A check that was \emph{not
+evaluated} is neither: it is reported in \code{unknown} and, when nothing failed,
+makes the verdict \code{unknown} rather than \code{low}.  \emph{Discrimination} is treated as a
 continuous margin, not a bare pass/fail: \code{disc_risk} grades it against
 \code{min_disc} and its margin, so a near-miss reads as \code{medium}.  This is a roll-up
 for a decision, not a calibrated probability of genotyping success.
