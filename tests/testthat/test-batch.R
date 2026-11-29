@@ -295,3 +295,15 @@ test_that("a locus row refuses a position that is not whole", {
   negative <- tibble::tibble(chrom = "Chr1", pos = -5, ref = "A", alt = "G")
   expect_error(locus_row(negative), "positive whole")
 })
+
+test_that("a misspelt chemistry is refused, not reported as undesignable", {
+  # ADR 0188: `design_markers(scheme = "bogus")` answered a row per locus with
+  # `scheme = "bogus"` and `ok = FALSE`, i.e. a typo read as a design failure;
+  # the answer is refused before the loop, and the summary drops messages
+  expect_error(design_markers(NULL, NULL, scheme = "bogus"), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = "HRM"), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = ""), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = NA_character_), "must be one scheme id")
+  expect_error(design_markers(NULL, NULL, scheme = c("hrm", "caps")), "must be one scheme id")
+  expect_error(design_marker_batch(NULL, NULL, design = 1), "must be one scheme id")
+})

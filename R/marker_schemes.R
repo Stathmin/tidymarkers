@@ -322,11 +322,30 @@ as_scheme_ids <- function(x) {
 #' @noRd
 marker_scheme <- function(scheme = "snp") {
   s <- marker_schemes()
+  check_scheme_id(scheme)
   i <- match(scheme, s$scheme)
   if (is.na(i)) {
     abort_msg("Unknown marker scheme {scheme}; see marker_schemes().")
   }
   s[i, , drop = FALSE]
+}
+
+#' Is this one scheme id, by shape?
+#'
+#' The value half of the question ("is it registered?") is `marker_scheme()`.
+#' The shape half used to be missing everywhere: a vector died inside
+#' `if (is.na(i))` with "the condition has length > 1", a zero-length id with
+#' "argument is of length zero", and `switch()` answered a non-string
+#' positionally (ADR 0188).
+#' @param scheme the value to judge.
+#' @return `scheme`, invisibly; aborts otherwise.
+#' @keywords internal
+#' @noRd
+check_scheme_id <- function(scheme) {
+  if (!is.character(scheme) || length(scheme) != 1L || is.na(scheme)) {
+    abort_msg("`scheme` must be one scheme id; see marker_schemes().")
+  }
+  invisible(scheme)
 }
 
 #' The schemes each check applies to (a list, one element per label)

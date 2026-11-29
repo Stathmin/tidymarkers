@@ -11077,3 +11077,38 @@ with marker_targets() or name a `region`.» — то есть винил выз�
     - следствие: `decision_style(palette = my_palette)` перекрашивает фигуру
       целиком, как и обещает описание. Решение —
       [ADR 0187](docs/adr/0187-a-style-palette-owns-every-colour-the-figure-prints.md).
+
+## ZV248. Идентификатор схемы, которого нет в реестре, — опечатка, а не отказ дизайна
+
+Найдено ночной сменой 2026-11-29 (девятнадцатой) обходом «имя, которого нет,
+называется отсутствием» (ZV245, ADR 0185) слоем ниже: все три публичных входа
+дизайна (`design_markers()`, `design_marker_batch()`, `design_kasp_markers()`)
+сходятся в `marker_design_at()`, а тот читал `NULL` от `scheme_designer()` как
+«у этой химии нет дизайнера локуса». `scheme_designer()` — это `switch()`, и
+незнакомый id не попадает ни в одну ветку. Измерено на одном локусе: `scheme =
+"bogus"`, `"HRM"`, `""` и `NA` отвечали строкой с `ok = FALSE`, а сводка
+`design_markers()` выбрасывает колонку `message`, поэтому опечатка выглядела как
+«локус не дизайнится». Вектор из двух id (`c("hrm","caps")`) давал то же самое.
+`NULL` — верный ответ ровно для одного id: `"primer"` (C13, у него нет
+дизайнера локуса). Заодно сам валидатор `marker_scheme()` читал одну форму
+предмета: `marker_scheme(c("snp","hrm"))` падал с «the condition has length > 1»,
+а `marker_scheme(character(0))` — с «argument is of length zero», то есть
+базовым сообщением без имени аргумента, реестра и допустимых id.
+
+- [x] **ZV248. Незнакомый id схемы отказывает по имени до цикла.**
+    - правка: `check_scheme_id()` (`R/marker_schemes.R`) — одна форма правила
+      («один символьный скаляр, не `NA`») для `marker_scheme()` и
+      `marker_design_at()`; в `marker_design_at()` (`R/marker_target.R`) ветка
+      `f == NULL` спрашивает `marker_scheme(scheme)` и отказывает незнакомому
+      id; `design_marker_batch()` (`R/marker_batch.R`) судит `design` до цикла,
+      потому что по-локусный `tryCatch()` — верное правило для локуса и неверное
+      для химии, одинаковой для всех строк. `"primer"` по-прежнему `NULL`.
+    - проверка: `tests/testthat/test-batch.R`, «a misspelt chemistry is refused,
+      not reported as undesignable» — шесть написаний (`"bogus"`, `"HRM"`, `""`,
+      `NA`, вектор, число) отказывают до дизайна; `test-decision.R`, «a scheme
+      id that is not one name is refused, not crashed on» — четыре формы и одна
+      годная; `Rscript dev/test.R "batch|decision"` — 0 fail.
+    - блокер: нет.
+    - следствие: `sum(ok)` по батчу снова про локусы, а не про опечатку в
+      названии химии. Решение —
+      [ADR 0188](docs/adr/0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md).

@@ -940,3 +940,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   palette still left `#78716C`, `#1C1917` and `#44403C` in the drawing; keys
   `muted` and `rule` were added, every other site reads an existing key with the
   same value, and a sentinel render asserts no default colour survives
+- [ADR 0188](adr/0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md) —
+  an unknown scheme id is a typo, not a design failure: `marker_design_at()` read
+  `scheme_designer()`'s `NULL` as "this chemistry has no locus designer", so
+  `design_markers(scheme = "bogus"/"HRM"/""/NA/vector)` answered `ok = FALSE` for
+  every locus (a verdict about the locus) and the summary drops the message;
+  the `NULL` branch now asks `marker_scheme()`, `check_scheme_id()` holds the
+  one-scalar shape rule for both the validator and the seam, and the batch judges
+  `design` before the loop, while `"primer"` keeps its documented `NULL`

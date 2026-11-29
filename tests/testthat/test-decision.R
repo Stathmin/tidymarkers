@@ -125,6 +125,16 @@ test_that("an unknown scheme is rejected by name", {
   expect_error(marker_scheme("nope"), "Unknown marker scheme")
 })
 
+test_that("a scheme id that is not one name is refused, not crashed on", {
+  # ADR 0188: a vector used to die in `if (is.na(i))` with "the condition has
+  # length > 1", a zero-length id with "argument is of length zero"
+  expect_error(marker_scheme(c("snp", "hrm")), "must be one scheme id")
+  expect_error(marker_scheme(character(0)), "must be one scheme id")
+  expect_error(marker_scheme(NA_character_), "must be one scheme id")
+  expect_error(marker_scheme(1), "must be one scheme id")
+  expect_identical(marker_scheme("hrm")$scheme, "hrm")
+})
+
 test_that("the graph is a tidygraph and can be drawn", {
   g <- marker_decision_graph()
   expect_s3_class(g, "tbl_graph")
