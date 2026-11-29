@@ -770,7 +770,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   an empty candidate set. A window outside the boundary's alphabet is now
   dropped by the shared grid and the scan continues.
 - [ADR 0157](adr/0157-a-run-is-counted-in-any-case-and-an-unknown-anchor-is-not-zero.md) —
+
   `terminal_run()` matched `ACGT` case-sensitively, so a primer read from a
   soft-masked template with a 3-base 3' run was counted as 0 and ranked above a
   clean primer; a 3' base that names no base (`N`, an inosine) was also counted
   as 0. The count now folds case and answers `NA` for an unknown anchor.
+- [ADR 0158](adr/0158-a-lower-case-primer-is-measured-not-filtered-out.md) —
+  a lower-case primer is the same primer in the criterion table too
