@@ -747,6 +747,24 @@ zw1_package_root <- function() {
   }
 }
 
+# Every name a file gives a `test_that()` call, in each spelling R accepts: a
+# single- or double-quoted first argument, whitespace after the parenthesis,
+# `testthat::` qualification and a header wrapped across lines.  Reading only
+# `test_that("name"` red the gate on a rename it did not understand (ADR 0183).
+zw1_test_names <- function(file) {
+  text <- paste(readLines(file, warn = FALSE), collapse = "\n")
+  hits <- regmatches(
+    text,
+    gregexpr("(?s)test_that\\(\\s*(['\"])(?:\\\\.|(?!\\1).)*\\1", text, perl = TRUE)
+  )[[1L]]
+  if (!length(hits)) {
+    return(character(0))
+  }
+  body <- sub("^[^\"']*", "", hits)
+  name <- substring(body, 2L, nchar(body) - 1L)
+  gsub("\\\\(.)", "\\1", name)
+}
+
 zw1_citation_exists <- function(citation) {
   parts <- strsplit(citation, "::", fixed = TRUE)[[1L]]
   test <- paste(parts[-1L], collapse = "::")
@@ -754,10 +772,7 @@ zw1_citation_exists <- function(citation) {
   if (!file.exists(file)) {
     return(FALSE)
   }
-  lines <- trimws(readLines(file, warn = FALSE))
-  headers <- regmatches(lines, regexpr('^test_that[(]".*"', lines))
-  headers <- gsub('^test_that[(]"|"$', "", headers)
-  test %in% headers
+  test %in% zw1_test_names(file)
 }
 
 # Step 3 of the rule: no registered id is left uncovered.  Coverage is derived

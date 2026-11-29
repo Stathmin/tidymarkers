@@ -906,3 +906,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   without that blocker; step `2b3k` requires a journal row dated the newest
   `fix(`/`docs(roadmap` commit's own UTC day, and the dated set comes from
   `repair_stats()$days`
+- [ADR 0183](adr/0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md) —
+  a gate that cites a test reads every spelling of the name: `zw1_citation_exists()`
+  matched only `test_that("name"`, so a header with a space after the parenthesis,
+  a `testthat::` qualifier, single quotes, a wrapped line or an escaped quote
+  answered "does not exist"; `zw1_test_names()` reads the whole file in every
+  spelling and the suite asserts the six names

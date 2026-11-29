@@ -246,3 +246,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0180](0180-a-flag-is-read-as-a-value-not-as-the-text-true.md) | A flag is read as a value, not as the text `TRUE` | accepted |
 | [0181](0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md) | A bind of nothing is the other spelling of a 0x0 answer | accepted |
 | [0182](0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md) | A gate that counts the day's blockers asks for the day's row | accepted |
+| [0183](0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md) | A gate that cites a test reads every spelling of the name | accepted |

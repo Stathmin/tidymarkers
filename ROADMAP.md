@@ -10913,3 +10913,26 @@ ZV240 («каким написанием своего предмета дово�
       [ADR 0182](docs/adr/0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md).
     - следствие: дневная метрика `blockers/hour` перестаёт молча терять
       блокеры, закрытые правкой без `dev/repair.R`.
+
+- [x] **ZV243. Гейт, который ссылается на тест, читает имя в любом написании.**
+    - правка: `zw1_citation_exists()` в `tests/testthat/helper-criterion-fixtures.R`
+      читал заголовок только как `test_that("имя"`, поэтому
+      `test_that( "spaced")`, `testthat::test_that("qualified")`,
+      `test_that('single')`, заголовок, перенесённый на две строки, и имя с
+      экранированной кавычкой отвечали «такого теста нет». Новый
+      `zw1_test_names()` читает файл одним текстом и находит имя в каждом
+      написании, которое принимает R; `zw1_citation_exists()` отвечает
+      вхождением.
+    - проверка: `Rscript /tmp/opencode/probe-citation-spelling.R` (проба на
+      синтетическом файле) — до правки 1 из 6 написаний найдено, после правки 6
+      из 6; `Rscript dev/test.R falsifiable` — `508 pass / 0 fail`, включая
+      новый тест `a cited test is found in every spelling a test_that() header
+      takes (ZV243)`; `Rscript dev/check.R --quick --no-render` — all checks
+      passed, `criterion fixtures (ZW1): 140 registered (gate + check) = 138
+      fixture-backed + 2 exempt; every citation resolves to a real test`.
+    - блокер: нет; живой цитаты в другом написании не было (1696 заголовков в
+      одном, 0 квалифицированных вызовов), поэтому гейт был зелёным, а дефект —
+      ложное красное при переименовании.
+    - следствие: переименование теста в любое написание, которое принимает R,
+      проходит зелёным; гейт краснеет только когда теста правда нет. Решение —
+      [ADR 0183](docs/adr/0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md).

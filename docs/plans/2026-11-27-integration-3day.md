@@ -206,6 +206,14 @@
   [ADR 0182](../adr/0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md):
   шаг `2b3k` требует у самой новой смены (`fix(`/`docs(roadmap`) строку
   журнала датой её коммита, а даты берёт из `repair_stats()$days`.
+- Та же смена (шестнадцатая) спросила, как гейт критериев читает имя теста, на
+  который ссылается фикстура: `zw1_citation_exists()` понимал только
+  `test_that("имя"`, и пять других написаний (пробел после скобки,
+  `testthat::`, одинарные кавычки, перенос строки, экранированная кавычка)
+  отвечали «такого теста нет». Закрыт ZV243, решение —
+  [ADR 0183](../adr/0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md):
+  `zw1_test_names()` читает файл одним текстом, тест в наборе перебирает шесть
+  написаний.
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

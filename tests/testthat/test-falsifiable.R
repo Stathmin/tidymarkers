@@ -309,6 +309,25 @@ test_that("every cited fail fixture names a real test in this repo", {
   expect_true(all(grepl("^tests/testthat/test-.+[.]R::.+$", citations)))
 })
 
+test_that("a cited test is found in every spelling a test_that() header takes (ZV243)", {
+  file <- file.path(withr::local_tempdir(), "test-spelling.R")
+  writeLines(c(
+    'test_that("bare", {})',
+    'test_that( "spaced", {})',
+    'testthat::test_that("qualified", {})',
+    "test_that('single', {})",
+    "test_that(",
+    "  \"wrapped\",",
+    "  {}",
+    ")",
+    'test_that("escaped \\"quotes\\"", {})'
+  ), file)
+  expect_setequal(
+    zw1_test_names(file),
+    c("bare", "spaced", "qualified", "single", "wrapped", 'escaped "quotes"')
+  )
+})
+
 test_that("a new criterion id without a fixture fails the gate, not just the test", {
   # the pull-request gate applies the same rule to the same table
   expect_length(zw1_ledger_violations(), 0L)
