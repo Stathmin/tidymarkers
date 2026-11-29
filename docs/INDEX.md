@@ -1144,3 +1144,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   dead helpers; the roster now comes from `r_definitions()`, while callers stay
   a textual count, and `mentions()` escapes the whole name a quoted operator
   binding may carry (ZV284)
+
+- [ADR 0216](adr/0216-a-declared-roster-of-reductions-is-judged-in-both-directions.md) —
+  a declared roster of reductions is judged in both directions:
+  `dev/check-missing.R` judged only the call heads in `reduce_primitive`, so a
+  `range(x, na.rm = TRUE)` in `R/` dropped a missing value invisibly; the walk
+  now reports a head outside the roster as a finding of its own, `rlang::exec()`
+  stays the one written exemption, and the pass line states the outside count
+  (ZV285)
