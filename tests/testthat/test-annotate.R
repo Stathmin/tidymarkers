@@ -154,6 +154,35 @@ test_that("marker_features() refuses a coordinate that is not a positive whole n
   expect_identical(out$end, 2900L)
 })
 
+test_that("marker_features() names the file that holds no feature line (ZV199)", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+
+  # an empty file, a blank one and comments without a format line name nothing
+  writeLines(character(), gff)
+  expect_error(marker_features(gff), "names no feature line", fixed = TRUE)
+  expect_error(marker_features(gff), fs::path_file(gff), fixed = TRUE)
+
+  writeLines(c("   ", "# library prep failed"), gff)
+  expect_error(marker_features(gff), "names no feature line", fixed = TRUE)
+
+  # a GFF3 that declares its format and carries no feature still has its columns
+  writeLines("##gff-version 3", gff)
+  empty <- marker_features(gff)
+  expect_equal(nrow(empty), 0L)
+  expect_identical(names(empty), c("chrom", "start", "end", "strand", "name", "type"))
+
+  # features after a long comment block are found, not judged by the first 60 lines
+  writeLines(
+    c(
+      "##gff-version 3",
+      rep("# filler", 80),
+      paste("Chr4", "tidymarkers", "gene", "2801", "2900", ".", "+", ".", "ID=AT4G05320", sep = "\t")
+    ),
+    gff
+  )
+  expect_equal(nrow(marker_features(gff)), 1L)
+})
+
 test_that("marker_features() refuses an inverted feature interval", {
   gff <- withr::local_tempfile(fileext = ".gff3")
   writeLines(

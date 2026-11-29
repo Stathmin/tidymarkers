@@ -407,10 +407,24 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
     on.exit(close(con))
     readLines(con, n = n)
   }
+  read_has_record <- function() {
+    con <- open_con()
+    on.exit(close(con))
+    repeat {
+      line <- readLines(con, n = 1L, warn = FALSE)
+      if (!length(line)) {
+        return(FALSE)
+      }
+      if (nzchar(trimws(line)) && !startsWith(line, "#")) {
+        return(TRUE)
+      }
+    }
+  }
 
+  head_lines <- read_head(60L)
   # The NCBI table's first line is its header, `# feature<TAB>class<TAB>...`;
   # everything else with tabs in the first lines is read as GFF3.
-  is_ncbi <- any(grepl("^#?\\s*feature\\tclass\\t", read_head(60L)))
+  is_ncbi <- any(grepl("^#?\\s*feature\\tclass\\t", head_lines))
 
   if (is_ncbi) {
     con <- open_con()
@@ -436,15 +450,26 @@ marker_features <- function(path, chrom = NULL, feature = "gene", chrom_map = NU
       name_v[has_symbol] <- as.character(symbol_v[has_symbol])
     }
   } else {
-    con <- open_con()
-    on.exit(close(con))
-    d <- utils::read.delim(
-      con,
-      header = FALSE, sep = "\t", quote = "", comment.char = "#",
-      stringsAsFactors = FALSE, fill = TRUE
-    )
-    if (ncol(d) < 9L) {
-      abort_msg("`path` is neither an NCBI feature table nor a 9-column GFF3.")
+    # A GFF3 names its format on a `##gff-version` line; a file that names
+    # neither a format nor one feature line is not a feature table (ADR 0137).
+    named <- read_has_record()
+    if (!named && !any(grepl("^##gff-version", head_lines))) {
+      abort_msg("{.path {path}} names no feature line; a file with no record is refused.")
+    }
+    if (named) {
+      con <- open_con()
+      on.exit(close(con))
+      d <- utils::read.delim(
+        con,
+        header = FALSE, sep = "\t", quote = "", comment.char = "#",
+        stringsAsFactors = FALSE, fill = TRUE
+      )
+    } else {
+      # the format is declared and no feature is: the file still has its columns
+      d <- as.data.frame(matrix(character(0), nrow = 0L, ncol = 9L))
+    }
+    if (named && ncol(d) < 9L) {
+      abort_msg("{.path {path}} is neither an NCBI feature table nor a 9-column GFF3.")
     }
     keep <- if (is.null(feature)) rep(TRUE, nrow(d)) else d[[3L]] == feature
     d <- d[keep, , drop = FALSE]

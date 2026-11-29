@@ -718,3 +718,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the `.json` corpus and a crate's outcomes metadata. An empty or truncated file
   answered `premature EOF` with no path. All three now read through
   `read_json_record()`.
+- [ADR 0148](adr/0148-a-feature-table-that-names-no-feature-line-is-refused-by-its-path.md) —
+  `marker_features()` handed an empty or comment-only GFF3 to
+  `utils::read.delim()`, which answered `no lines available in input` with no
+  path; a whitespace-only file got a message naming `path`, not the file. A file
+  that names neither a format nor a feature line is now refused by its path, and
+  a declared `##gff-version 3` with no feature answers 0 rows, as ADR 0137 does
+  for a GenBank record with no feature.

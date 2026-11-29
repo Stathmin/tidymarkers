@@ -211,3 +211,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0145](0145-a-manifest-that-holds-no-record-is-refused-by-its-path.md) | A manifest that holds no record is refused by its path | accepted |
 | [0146](0146-a-crates-metadata-document-is-refused-by-its-path-too.md) | A crate's metadata document is refused by its path too | accepted |
 | [0147](0147-every-reader-of-a-written-json-record-names-its-path.md) | Every reader of a written JSON record names its path | accepted |
+| [0148](0148-a-feature-table-that-names-no-feature-line-is-refused-by-its-path.md) | A feature table that names no feature line is refused by its path | accepted |
