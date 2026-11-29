@@ -29,6 +29,7 @@ root <- if (length(script)) {
   getwd()
 }
 setwd(root)
+source(file.path(root, "dev", "namespace-read.R"))
 
 strict <- "--strict" %in% commandArgs(trailingOnly = TRUE)
 failed <- character()
@@ -59,14 +60,9 @@ r_files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
 r_code <- unlist(lapply(r_files, read_lines))
 r_code <- r_code[!grepl("^\\s*#", r_code)]
 
-namespace <- read_lines("NAMESPACE")
-imported_symbols <- unique(gsub('"', "", sub(
-  "^importFrom\\([^,]+, *\"?([^\"|)]+)\"?.*$", "\\1",
-  grep("^importFrom", namespace, value = TRUE)
-)))
-imported_packages <- unique(gsub('"', "", sub(
-  "^import\\(([^,)]+).*$", "\\1", grep("^import\\(", namespace, value = TRUE)
-)))
+ns <- namespace_file("NAMESPACE")
+imported_symbols <- ns$import_from
+imported_packages <- ns$imports
 
 uses_package <- function(pkg) {
   pkg %in% imported_packages ||
@@ -276,14 +272,8 @@ if (length(duplicate_names)) {
   )
 }
 
-exports <- gsub('"', "", sub(
-  "^export\\((.*)\\)$", "\\1", grep("^export\\(", namespace, value = TRUE)
-))
-methods <- gsub('"', "", sub(
-  "^S3method\\(([^,]+), *([^)]+)\\)$", "\\1.\\2",
-  grep("^S3method", namespace, value = TRUE)
-))
-methods <- sub(".*::", "", methods)
+exports <- ns$exports
+methods <- sub(".*::", "", ns$s3)
 
 # One reference count for the whole tree answers "is this name ever called?";
 # the definition line itself is the one occurrence every function has.

@@ -260,3 +260,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0194](0194-a-default-argument-is-code-the-gates-read.md) | A default argument is code the gates read | accepted |
 | [0195](0195-a-bare-tibble-is-a-call-not-the-text-of-a-comment.md) | A bare tibble is a call, not the text of a comment | accepted |
 | [0196](0196-an-engine-the-path-still-finds-is-not-hidden.md) | An engine the PATH still finds is not hidden | accepted |
+| [0197](0197-a-gate-that-reads-a-registry-parses-its-directives.md) | A gate that reads a registry parses its directives, not their spelling | accepted |

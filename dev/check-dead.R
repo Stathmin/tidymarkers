@@ -52,6 +52,8 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+source(file.path(root, "dev", "namespace-read.R"))
+
 # Top-level `name <- function` definitions; the style the tree already uses.
 defined_names <- function(lines) {
   hit <- grep("^[A-Za-z_.][A-Za-z0-9_.]*[[:space:]]*<-[[:space:]]*function", lines)
@@ -119,8 +121,7 @@ unused_names <- function(lines, exported = character()) {
 }
 
 exported_names <- function() {
-  ns <- readLines("NAMESPACE", warn = FALSE)
-  unique(unlist(strsplit(sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE)), ",", fixed = TRUE)))
+  namespace_file("NAMESPACE")$exports
 }
 
 # --- self-test ---------------------------------------------------------------

@@ -31,6 +31,7 @@ source(file.path(root, "dev", "artifacts.R"))
 
 failures <- character()
 source(file.path(root, "dev", "check-reporter.R"))
+source(file.path(root, "dev", "namespace-read.R"))
 
 doc_text <- function(path) {
   paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
@@ -378,17 +379,8 @@ must_quote("vignettes/reading-results.Rmd", c(
 #  on an internal topic dies there with `could not find function "..."` -- 12
 #  minutes into CI, not here.  S3 methods and data topics are reachable
 #  without an export of their own, so they are exempt.
-ns <- readLines("NAMESPACE", warn = FALSE)
-exported <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE))
-s3_parts <- regmatches(ns, regexec("^S3method\\(\\s*([^,]+),\\s*([^)]+)\\)", ns))
-s3_names <- vapply(
-  s3_parts[vapply(s3_parts, length, integer(1)) == 3L],
-  function(m) {
-    paste0(gsub('"', "", trimws(m[[2L]])), ".", gsub('"', "", trimws(m[[3L]])))
-  },
-  character(1)
-)
-reachable <- c(exported, s3_names)
+ns <- namespace_file("NAMESPACE")
+reachable <- c(ns$exports, ns$s3)
 for (rd in list.files("man", pattern = "[.]Rd$", full.names = TRUE)) {
   text <- doc_text(rd)
   if (!grepl("\\\\examples\\{", text)) next

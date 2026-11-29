@@ -11538,3 +11538,36 @@ scan_writers(list(p = unit_code(u$p)[[1L]]))  # writes "writeLines", guarded FAL
     подставить в пример движок-независимый путь (если у функции есть параметр
     метода), либо `\dontrun{}` вокруг хвоста с честной строкой в документации.
     Пока решается, гейт называет эти шесть в таблице `tolerated` (ADR 0196).
+
+## ZV263. Гейт читает директиву `NAMESPACE`, а не её написание
+
+`NAMESPACE` — это код: `parseNamespaceFile()` принимает `export (foo)`,
+директиву, перенесённую на несколько строк, кавычки (`export("foo")`) и
+квалифицированный generic (`S3method(vctrs::vec_cast, …)`). Семь dev-гейтов
+читали тот же файл построчными регулярками со своим правилом у каждого, поэтому
+ответ зависел от написания: `export (` не находился, а перенесённая директива
+давала имя `export(`. Измерено на пробе из тех же директив:
+
+| директива | старая регулярка | `namespace_directives()` |
+| --- | --- | --- |
+| `export (bar)` | пропущено | `bar` |
+| `export(` / `  baz` / `)` | `export(` | `baz` |
+| `S3method (print, "baz")` | `S3method (print, baz)` | `print.baz` |
+
+- [x] **ZV263. Семь гейтов читают `NAMESPACE` одним парсером.**
+    - правка: новый `dev/namespace-read.R` (`namespace_directives()`,
+      `namespace_file()`) разбирает директивы и отдаёт `exports`, `s3`,
+      `s3_generic`, `s3_class`, `imports`, `import_from`; его используют
+      `dev/check-user-api.R`, `check-dead.R`, `check-docs.R`, `check-formals.R`,
+      `audit-deps.R`, `graphify-faithfulness.R`, `graphify-health.R`. Решение —
+      [ADR 0197](docs/adr/0197-a-gate-that-reads-a-registry-parses-its-directives.md).
+    - проверка: самопроверка в `dev/check-user-api.R` прогоняет читатель по
+      каждой форме директивы (`ok NAMESPACE reader sees every spelling of a
+      directive`); живой счёт не сдвинулся — 215 экспортов, 54 S3-метода,
+      1 `importFrom`; отрицательный контроль: старая регулярка теряет `bar` и
+      `baz` и изобретает `export(` и `S3method (print, baz)`.
+    - блокер: нет.
+    - следствие: новое написание директивы, которое принимает R, — дефект в
+      одном файле, а не в семи, и сажать его пробу нужно в самопроверку
+      `check-user-api.R`. Цена: синтаксически битый `NAMESPACE` теперь валит
+      первый же гейт, который его читает.

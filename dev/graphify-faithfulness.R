@@ -36,6 +36,7 @@ root <- if (length(script)) {
   getwd()
 }
 setwd(root)
+source(file.path(root, "dev", "namespace-read.R"))
 
 OUT_DIR <- "graphify-out"
 RESULT <- file.path(OUT_DIR, ".graphify_faithfulness.jsonl")
@@ -62,10 +63,7 @@ for (pkg in c("jsonlite", "curl")) {
 }
 
 # --- what a caller can call ---------------------------------------------------
-ns <- readLines("NAMESPACE", warn = FALSE)
-exports <- unlist(lapply(grep("^export\\(", ns, value = TRUE), function(s) {
-  trimws(strsplit(sub("^[^(]+\\((.*)\\)$", "\\1", s), ",", fixed = TRUE)[[1L]])
-}))
+exports <- namespace_file("NAMESPACE")$exports
 
 # --- prose and body, per export -----------------------------------------------
 # Same srcref walk as dev/graphify-health.R: a roxygen block is the run of `#'`

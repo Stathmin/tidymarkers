@@ -48,6 +48,8 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+source(file.path(root, "dev", "namespace-read.R"))
+
 call_name <- function(call) {
   if (!is.call(call)) {
     return(NA_character_)
@@ -151,16 +153,8 @@ scan_all <- function(units) {
 # Exported names that are plain functions.  An S3 method carries its generic's
 # `...` by contract, and a generic dispatches on the object rather than reading.
 exported_plain <- function(units) {
-  lines <- readLines("NAMESPACE")
-  exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", lines, value = TRUE))
-  exports <- gsub("[\"`]", "", exports)
-  methods <- grep("^S3method\\(", lines, value = TRUE)
-  parts <- regmatches(
-    methods,
-    regexec("^S3method\\([\"`]?([^,\"`]+)[\"`]?,\\s*[\"`]?([^,\"`)]+)", methods)
-  )
-  method_names <- vapply(parts, function(z) paste0(z[[2L]], ".", z[[3L]]), character(1))
-  setdiff(intersect(exports, names(units)), method_names)
+  ns <- namespace_file("NAMESPACE")
+  setdiff(intersect(ns$exports, names(units)), ns$s3)
 }
 
 # An exported plain function may not accept an argument it cannot read: `...`

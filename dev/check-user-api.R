@@ -29,6 +29,7 @@ setwd(root)
 
 failures <- character()
 source(file.path(root, "dev", "check-reporter.R"))
+source(file.path(root, "dev", "namespace-read.R"))
 
 csv_path <- file.path(root, "docs", "user-api-surface.csv")
 md_path <- file.path(root, "docs", "user-api-surface.md")
@@ -46,22 +47,11 @@ TERMINAL <- c(
 )
 
 read_exports <- function(path) {
-  lines <- readLines(path, warn = FALSE)
-  ex <- grep("^export\\(", lines, value = TRUE)
-  ex <- sub("^export\\((.*)\\)$", "\\1", ex)
-  unique(unlist(strsplit(ex, "[[:space:]]+")))
+  namespace_file(path)$exports
 }
 
 read_s3 <- function(path) {
-  lines <- readLines(path, warn = FALSE)
-  sm <- grep("^S3method\\(", lines, value = TRUE)
-  inner <- sub("^S3method\\((.*)\\)$", "\\1", sm)
-  parts <- strsplit(inner, ",", fixed = TRUE)
-  vapply(parts, function(p) {
-    generic <- gsub('"', "", trimws(p[[1L]]))
-    cls <- gsub('"', "", trimws(p[[2L]]))
-    paste0(generic, ".", cls)
-  }, character(1))
+  namespace_file(path)$s3
 }
 
 # Top-level `name <- function(...)` definitions, so the CSV can be compared
@@ -93,6 +83,23 @@ read_formals <- function(dir) {
   }
   out
 }
+
+# The reader is the gate's whole claim, so it is probed on every run: every
+# spelling R accepts must name the same directive (ADR 0197).
+local({
+  probe <- namespace_directives(c(
+    "export(foo)", "export (bar)", "export(", "  baz", ")", "export(\"quoted\")",
+    "S3method(print, foo)", "S3method (print, \"baz\")",
+    "importFrom(stats, median)"
+  ))
+  if (setequal(probe$exports, c("foo", "bar", "baz", "quoted")) &&
+    setequal(probe$s3, c("print.foo", "print.baz")) &&
+    identical(probe$import_from, "median")) {
+    ok("NAMESPACE reader sees every spelling of a directive")
+  } else {
+    note("NAMESPACE reader missed a spelling: ", paste(probe$exports, collapse = ", "))
+  }
+})
 
 if (!file.exists(csv_path)) {
   note("missing ", csv_path)
