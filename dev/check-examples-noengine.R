@@ -14,6 +14,12 @@
 #  help: R CMD check runs it).
 #
 #  Run:  Rscript dev/check-examples-noengine.R
+#
+#  A name in `tolerated` is a claim that the example still reaches the engine.
+#  ZV270: an entry that no longer reaches it (the example was fixed, renamed, or
+#  its Rd left) used to be ignored, so the list could only grow and the closing
+#  line would count six when fewer were hit -- the same defect as a ledger row
+#  that is no longer about anything (ADR 0191). Such an entry is a failure now.
 # =============================================================================
 
 script <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
@@ -46,6 +52,15 @@ on.exit(assignInNamespace("oligoarrayaux_paths", orig, ns = "tidymarkers"), add 
 tolerated <- c(
   "assemble_primer_assay", "design_lamp_marker", "design_rpa_marker",
   "design_snapshot_marker", "marker_tubes", "primer_set_compatibility"
+)
+# A tolerated name that no longer reaches the engine is stale, and a stale name
+# is a failure: it hides that the example changed back to a runnable one, or
+# that the Rd is gone, and it inflates the count in the closing line.
+stale_tolerated <- function(tolerated, hit) setdiff(tolerated, hit)
+stopifnot(
+  identical(stale_tolerated(c("a", "b"), "a"), "b"),
+  identical(stale_tolerated(character(), character()), character()),
+  identical(stale_tolerated("a", character()), "a")
 )
 
 out <- file.path(tempdir(), "rd-examples")
@@ -102,6 +117,14 @@ for (rd in rds) {
       ))
     }
   }
+}
+stale <- stale_tolerated(tolerated, tolerated_hits)
+if (length(stale)) {
+  fails <- c(fails, vapply(
+    stale,
+    function(nm) sprintf("%s: tolerated but no longer reaches the engine (drop it from `tolerated`)", nm),
+    character(1)
+  ))
 }
 if (length(fails)) {
   stop(
