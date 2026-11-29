@@ -741,3 +741,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `assay$scheme` before judging the container: a number failed at a base `$`
   access, and a `data.frame` answered a plausible NA verdict. One
   `check_assay_record()` refuses a non-list by argument name and class.
+- [ADR 0152](adr/0152-an-empty-dropout-table-keeps-its-documented-columns.md) —
+  `design_sanger_marker()` documents `$allele_dropout` with seven columns, but
+  three empty paths answered a 0x0 tibble: a reader of `$risk`, or
+  `purrr::map_dfr()`, got `NULL` or a missing-column error. One
+  `sanger_dropout_empty()` names the shape.

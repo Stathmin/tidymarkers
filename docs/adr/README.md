@@ -215,3 +215,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0149](0149-a-parallel-backend-that-is-not-one-is-refused-by-its-argument-name.md) | A parallel backend that is not one is refused by its argument name | accepted |
 | [0150](0150-a-record-that-is-not-one-is-refused-by-its-argument-name.md) | A record that is not one is refused by its argument name | accepted |
 | [0151](0151-a-checks-input-that-is-not-an-assay-is-refused-by-its-argument-name.md) | A checks input that is not an assay is refused by its argument name | accepted |
+| [0152](0152-an-empty-dropout-table-keeps-its-documented-columns.md) | An empty dropout table keeps its documented columns | accepted |

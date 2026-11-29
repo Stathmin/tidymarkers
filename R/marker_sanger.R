@@ -612,7 +612,7 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
   )
   out <- structure(out, class = c("marker_sanger", "marker"))
   if (is.null(population)) {
-    out$allele_dropout <- tibble::tibble()
+    out$allele_dropout <- sanger_dropout_empty()
     out$allele_dropout_risk <- NA
     cli::cli_warn(c(
       gettext("Sanger: no population variants supplied; primer-over-variant allele dropout is not checked."),
@@ -648,7 +648,7 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
 #' @param marker a `marker_sanger` object.
 #' @param haplotypes a normalised population table.
 #' @return a tibble (`primer`, `start`, `end`, `pos`, `haplotype`, `freq`, `risk`),
-#'   one row per variant per primer, or an empty tibble.
+#'   one row per variant per primer, or that table with no rows.
 #' @keywords internal
 #' @noRd
 sanger_primer_variants <- function(marker, haplotypes) {
@@ -656,7 +656,7 @@ sanger_primer_variants <- function(marker, haplotypes) {
     drop = FALSE
   ]
   if (!nrow(h)) {
-    return(tibble::tibble())
+    return(sanger_dropout_empty())
   }
   amp <- marker$amplicon
   sp <- marker$seq_primers
@@ -685,8 +685,18 @@ sanger_primer_variants <- function(marker, haplotypes) {
       risk = "allele dropout"
     )
   })
+  # list_rbind() over all-NULL hits is a 0x0 tibble, not NULL
   out <- purrr::list_rbind(hits)
-  if (is.null(out)) tibble::tibble() else out
+  if (!nrow(out)) sanger_dropout_empty() else out
+}
+
+# the documented shape of `$allele_dropout`, with no rows: an empty 0x0 table
+# would make a reader of `$risk` get NULL instead of a column (ADR 0152)
+sanger_dropout_empty <- function() {
+  tibble::tibble(
+    primer = character(), start = integer(), end = integer(), pos = integer(),
+    haplotype = character(), freq = numeric(), risk = character()
+  )
 }
 
 #' @noRd

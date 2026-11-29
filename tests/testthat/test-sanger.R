@@ -16,6 +16,8 @@ test_that("design_sanger_marker returns a unique amplicon with the variant insid
     "allele dropout is not checked"
   )
   expect_identical(m$allele_dropout_risk, NA)
+  expect_named(m$allele_dropout, c("primer", "start", "end", "pos", "haplotype", "freq", "risk"))
+  expect_equal(nrow(m$allele_dropout), 0L)
   expect_s3_class(m, "marker_sanger")
   # the variant is inside the amplicon and clear of both read starts
   expect_gt(m$amplicon$start, 0L)
@@ -295,6 +297,7 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
   m2 <- design_sanger_marker(genome, snp, flank = 500L, population = clear)
   expect_false(m2$allele_dropout_risk)
   expect_equal(nrow(m2$allele_dropout), 0L)
+  expect_named(m2$allele_dropout, c("primer", "start", "end", "pos", "haplotype", "freq", "risk"))
   expect_output(print(m2), "marker_sanger")
 })
 
