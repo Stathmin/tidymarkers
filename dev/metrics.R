@@ -655,7 +655,7 @@ main <- function() {
     # grew after the report was written, the report's row count is stale and
     # the day has two answers. Rendering it again is cheap; comparing is free.
     rep <- file.path(dir, paste0("metrics-", d, ".md"))
-    if (file.exists(rep)) {
+    if (file.exists(rep) && !length(chk$problems)) {
       fresh <- sub("\n+$", "", report_md(d, dir)$md)
       on_disk <- sub("\n+$", "", paste(readLines(rep, warn = FALSE), collapse = "\n"))
       if (!identical(on_disk, fresh)) {
