@@ -662,8 +662,8 @@ marker_example <- function(type = NULL) {
   # an unknown name used to be answered with 0 rows, and the vignette taught
   # the lower-case spelling that did it (ADR 0185)
   known <- unique(ex$type)
-  if (!is.character(type) || !length(type) || anyNA(type) ||
-    any(is.na(match(type, known)))) {
+  named <- is.character(type) && length(type) > 0L && !anyNA(type)
+  if (!named || any(is.na(match(type, known)))) {
     abort_msg("`type` must name an example target type: {paste(known, collapse = \", \")}.")
   }
   ex[ex$type %in% type, , drop = FALSE]
