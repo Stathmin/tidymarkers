@@ -15,6 +15,16 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
   # ADR 0122: a lower-case primer is the same primer.  Every check below reads
   # DNA, so the case is folded before the ACGT filter (ADR 0158, ZV212).
   dna <- toupper(primers[grepl("^[ACGT]+$", toupper(primers))])
+  # The two LAMP rows below compare a primer's 3' base with the ALT allele, which
+  # is a verdict (not a measurement the table can leave `unknown`): a lower-case
+  # FIP that ends in the ALT base was reported as not carrying it (ZV213).
+  fip_alt <- function(fip) {
+    alt <- if (is.null(marker$snp)) NULL else marker$snp[["alt"]]
+    if (!length(alt) || is.na(alt[1L])) {
+      return(NA_real_)
+    }
+    as.numeric(toupper(substr(fip, nchar(fip), nchar(fip))) == toupper(alt[1L]))
+  }
   crit <- marker_criteria(scheme = scheme, limits = limits)
   checks <- crit[crit$role == "check", , drop = FALSE]
   if (!nrow(checks)) {
@@ -155,7 +165,7 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
     } else if (identical(lab, "FIP 3' ALT")) {
       fip <- marker$primers$FIP
       if (!is.null(fip) && nzchar(fip)) {
-        observed[i] <- as.numeric(substr(fip, nchar(fip), nchar(fip)) == marker$snp$alt[1L])
+        observed[i] <- fip_alt(fip)
         pass[i] <- observed[i] == 1
       }
     } else if (identical(lab, "inner arm Tm balance (C)")) {
@@ -176,7 +186,7 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
     } else if (identical(lab, "variant at FIP 3' end")) {
       fip <- marker$primers$FIP
       if (!is.null(fip) && nzchar(fip)) {
-        observed[i] <- as.numeric(substr(fip, nchar(fip), nchar(fip)) == marker$snp$alt[1L])
+        observed[i] <- fip_alt(fip)
         pass[i] <- observed[i] == 1
       }
     } else if (identical(lab, "primer length (nt)")) {

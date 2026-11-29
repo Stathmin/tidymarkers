@@ -429,3 +429,35 @@ test_that("a lower-case primer set is measured, not filtered out (ZV212)", {
   expect_equal(ch$observed, upper$observed)
   expect_equal(ch$status, upper$status)
 })
+
+test_that("a lower-case LAMP FIP still carries the ALT base at its 3' end (ZV213)", {
+  # The ZV212 fold reached the ACGT filter, not the two LAMP rows that compare a
+  # primer's 3' base with the ALT allele: those are a verdict, so a lower-case FIP
+  # that ends in the ALT base was reported as `observed = 0`, `pass = FALSE`.
+  mk <- function(fip) {
+    structure(
+      list(
+        scheme = "lamp",
+        snp = list(chrom = "Chr1", pos = 100L, ref = "A", alt = "T"),
+        primers = list(
+          FIP = fip, BIP = "ACGTTGCAACGTACGTAC", F3 = "ACGTACGTACGTACGTAC",
+          B3 = "TGCATGCATGCATGCATG", forward = "ACGTACGTACGTACGTAC",
+          reverse = "TGCATGCATGCATGCATG", start = 90L, end = 140L
+        )
+      ),
+      class = c("marker_lamp", "marker")
+    )
+  }
+  row <- function(m) {
+    t <- marker_design_checks(m, scheme = "lamp")
+    t[t$criterion == "FIP 3' ALT", c("observed", "pass")]
+  }
+  alt_upper <- row(mk("ACGTACGTACGTACGTT"))
+  alt_lower <- row(mk("acgtacgtacgtacgtt"))
+  ref_lower <- row(mk("acgtacgtacgtacgta"))
+  expect_equal(alt_upper$observed, 1)
+  expect_equal(alt_lower$observed, 1)
+  expect_true(alt_lower$pass)
+  expect_equal(ref_lower$observed, 0)
+  expect_false(ref_lower$pass)
+})
