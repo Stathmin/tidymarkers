@@ -57,7 +57,10 @@ table needs a non-negative \code{cost} and a \code{quality} in \verb{[0, 1]}; an
 \code{linkage_risk} in \verb{[0, 1]} defaults to 0.  For a solved object the cost comes
 from its \code{report}; \code{quality} defaults to a graded \code{\link[=marker_risk]{marker_risk()}} verdict
 (\code{low} / \code{medium} / \code{high} mapped to 1 / 0.5 / 0) and is multiplied by
-\code{pic / 0.375} when \code{genotypes} or \code{haplotypes} is supplied.
+\code{pic / 0.375} when \code{genotypes} or \code{haplotypes} is supplied.  A verdict of
+\code{unknown} (unevaluated checks) is not ranked: the candidate gets \code{NA}
+quality and stays off the front, because an axis nobody measured cannot
+order anything.
 
 \strong{Linkage risk is a rule of thumb.} With an \code{anchor} (or, for a solved
 region, the region midpoint) the distance in bp is converted to Morgans with

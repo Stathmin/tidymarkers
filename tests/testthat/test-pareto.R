@@ -135,3 +135,18 @@ test_that("the recombination rate is one number before the front is ranked", {
   far <- marker_pareto(fake, quality = c(0.8, 0.8), anchor = 1000L)$linkage_risk[2]
   expect_equal(far, (1 - exp(-2 * 1e5 * 1e-8)) / 2)
 })
+
+test_that("a candidate with an unknown axis is off the front, not an error", {
+  # an `unknown` risk verdict yields NA quality (ZV271); it used to reach an
+  # `if (NA)` in the dominance loop
+  d <- tibble::tibble(
+    label = c("known", "unmeasured"),
+    cost = c(1, 0.5), quality = c(0.9, NA), linkage_risk = c(0.1, 0.1)
+  )
+  front <- pareto_front(d)
+  expect_equal(front$on_front, c(TRUE, FALSE))
+  expect_equal(front$recommended, c(TRUE, FALSE))
+  # it neither dominates nor is dominated: the known point stays on the front
+  # even though the unmeasured one is cheaper
+  expect_equal(pareto_front(d[2:1, ])$on_front, c(FALSE, TRUE))
+})
