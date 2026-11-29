@@ -660,3 +660,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `Rsubread::align()` then dies in `.stop_quietly()` with no message at all.
   `marker_fm_index()` and `specificity_fm()` now check `<basename>.files` and
   refuse by name, with the log path and the likely cause in the sentence.
+- [ADR 0139](adr/0139-a-path-that-does-not-exist-is-not-the-directory-above-it.md) —
+  `marker_artefact_read()` decided "directory or manifest" with `fs::is_dir()`,
+  which is `FALSE` for a path that is not there; the reader then looked for
+  `artefact.json` in the parent and, when the parent was an artefact, answered
+  that record under the mistyped path — no error. A path that does not exist is
+  now refused by name.

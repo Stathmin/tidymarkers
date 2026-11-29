@@ -321,6 +321,23 @@ test_that("an artefact reader refuses a schema it does not know and names it", {
   expect_match(conditionMessage(err), "No artefact.json", fixed = TRUE)
 })
 
+test_that("an artefact reader refuses a path that does not exist (ZV189)", {
+  art <- new_artefact()
+  missing <- fs::path(art$dir, "typo-dir")
+  # the parent is a readable artefact; a typo in the child must not answer it
+  err <- tryCatch(marker_artefact_read(missing), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "Nothing at", fixed = TRUE)
+  expect_match(conditionMessage(err), "typo-dir", fixed = TRUE)
+  expect_match(conditionMessage(err), "does not exist", fixed = TRUE)
+
+  # the manifest file of a real artefact is still accepted
+  expect_identical(
+    marker_artefact_read(fs::path(art$dir, "artefact.json"))$id,
+    art$manifest$id
+  )
+})
+
 test_that("an artefact reader refuses a manifest edited after it was written", {
   art <- new_artefact()
   path <- fs::path(art$dir, "artefact.json")

@@ -884,6 +884,11 @@ marker_artefact_read <- function(path) {
   if (!is.character(path) || length(path) != 1L || is.na(path)) {
     abort_msg("`path` must be one directory or artefact.json path.")
   }
+  # A path that does not exist must not be read as its parent directory: the
+  # parent can be an artefact of its own, and a typo would then answer that one.
+  if (!fs::file_exists(path)) {
+    abort_msg("Nothing at {.path {path}}; a path that does not exist is not an artefact.")
+  }
   dir <- if (fs::is_dir(path)) path else fs::path_dir(path)
   manifest <- artefact_manifest(dir)
   parts <- trace_schema_parts(manifest$schema)
