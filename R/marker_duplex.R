@@ -537,13 +537,11 @@ marker_print_duplex <- function(x, ...) {
     )
   }
   if (!is.null(x$compatibility)) {
-    st <- if ("status" %in% names(x$compatibility)) {
-      as.character(x$compatibility$status)
-    } else {
-      ifelse(x$compatibility$pass, "pass", "fail")
-    }
+    # one resolver for both layouts: a legacy `pass = NA` is unknown, not a
+    # failed gate (ADR 0205)
+    st <- evaluation_row_status(x$compatibility)
     bad <- x$compatibility$gate[st == "fail"]
-    unknown <- x$compatibility$gate[st == "not_applicable"]
+    unknown <- x$compatibility$gate[st %in% c("unknown", "not_applicable")]
     cat(
       "  compatibility:",
       if (length(bad)) {

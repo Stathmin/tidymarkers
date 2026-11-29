@@ -575,8 +575,10 @@ tumbler_plot <- function(chk) {
 #' @export
 plot_checks <- function(assay, limits = KASP_LIMITS) {
   chk <- assay$evaluation %||% marker_design_checks(assay, limits)
+  # a legacy table carries only `pass`, where `NA` was unknown; the shared
+  # resolver is the one rule for both layouts (ADR 0205)
   if (!"status" %in% names(chk)) {
-    chk$status <- dplyr::if_else(chk$pass, "pass", "fail")
+    chk$status <- evaluation_row_status(chk)
   }
   chk <- chk |>
     dplyr::mutate(

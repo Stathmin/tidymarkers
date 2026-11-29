@@ -314,6 +314,26 @@ test_that("the adapter grades a pairing by its compatibility gates, NA never pas
   expect_equal(nrow(marker_scheme_adapter("duplex")$evaluate(doomed)), 0L)
 })
 
+test_that("a duplex print says unknown, not ok, in either table layout (ADR 0205)", {
+  with_stubbed_assays()
+  loci <- tibble::tibble(chrom = "Chr1", pos = c(1L, 2L), ref = "A", alt = "G")
+  d <- design_duplex(NULL, loci, readout = "presence-absence", homologous = FALSE)
+  expect_output(print(d), "compatibility: ok", fixed = TRUE)
+  # a gate nobody evaluated must not print as ok
+  u <- d
+  u$compatibility$status <- rep("unknown", nrow(u$compatibility))
+  expect_output(print(u), "not evaluated gate_duplex_targets", fixed = TRUE)
+  # a table written before statuses carries `pass = NA` for that same state
+  legacy <- d
+  legacy$compatibility$status <- NULL
+  legacy$compatibility$pass <- rep(NA, nrow(legacy$compatibility))
+  expect_output(print(legacy), "not evaluated gate_duplex_targets", fixed = TRUE)
+  # a legacy FALSE is a real failure and still reads as one
+  failed <- legacy
+  failed$compatibility$pass[1L] <- FALSE
+  expect_output(print(failed), "failed gate_duplex_targets", fixed = TRUE)
+})
+
 test_that("the duplex track spec is the two loci' own specs", {
   with_stubbed_assays()
   loci <- tibble::tibble(chrom = "Chr1", pos = c(1L, 2L), ref = "A", alt = "G")
