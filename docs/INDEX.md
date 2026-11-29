@@ -627,3 +627,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   unmeasured one read 5.7 C and graded `pass`, and an all-unmeasured pair
   returned `Inf` with a base-R warning. The row is now `unknown` until every
   probe and primer has a finite Tm; a fully measured pair is unchanged.
+- [ADR 0134](adr/0134-a-value-that-was-not-given-is-refused.md) —
+  `write_marker_results()`, `export_primers()` and `marker_primer_table()` built
+  the output base name and the ordered oligo rows by interpolating a record with
+  `glue()`/`paste0()`, which render a missing field as the literal `NA`: two
+  unnamed designs shared `marker_NA_*.csv` (the second silently overwrote the
+  first) and a missing `as_alt` became an orderable primer of sequence `NA`,
+  length 2. Each field written into an output is now checked by `given_field()`
+  and refused by name; a fully named record is byte-for-byte unchanged.

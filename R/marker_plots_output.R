@@ -17,6 +17,29 @@ safe_name_part <- function(x) {
   x
 }
 
+# A record field written into an output is checked before it is interpolated:
+# `glue()` and `paste0()` render a missing field as the literal text "NA"
+# (ADR 0134), so two unnamed records would share one file name and two missing
+# oligos would be ordered as the sequence "NA".  Presence is judged here;
+# spelling stays `safe_name_part()`'s job.
+given_field <- function(x, what) {
+  x <- as.character(x)
+  if (length(x) != 1L || is.na(x) || !nzchar(trimws(x))) {
+    abort_msg("`{what}` must be a non-empty scalar: a missing value is not a value.")
+  }
+  x
+}
+
+# The file base shared by `write_marker_results()` and `export_primers()`.
+assay_output_base <- function(assay, gene) {
+  safe_name_part(paste0(
+    "marker_",
+    given_field(gene$symbol, "gene$symbol"), "_",
+    given_field(assay$snp$chrom, "assay$snp$chrom"), "_",
+    given_field(assay$snp$pos, "assay$snp$pos")
+  ))
+}
+
 #' Write the assay results as a few consolidated files
 #'
 #' Works for any assembled assay, not only KASP: every `marker_assay` carries the
@@ -54,7 +77,7 @@ safe_name_part <- function(x) {
 #' @export
 write_marker_results <- function(assay, gene, dir = tempdir()) {
   fs::dir_create(dir)
-  base <- safe_name_part(glue::glue("marker_{gene$symbol}_{assay$snp$chrom}_{assay$snp$pos}"))
+  base <- assay_output_base(assay, gene)
 
   design <- assay$assay |>
     dplyr::select(
@@ -133,15 +156,25 @@ write_kasp_results <- function(...) {
 #' @family output
 #' @export
 marker_primer_table <- function(assay, gene) {
-  nm <- glue::glue("{gene$symbol}_{assay$snp$chrom}_{assay$snp$pos}_{assay$snp$ref}to{assay$snp$alt}")
+  nm <- paste0(
+    given_field(gene$symbol, "gene$symbol"), "_",
+    given_field(assay$snp$chrom, "assay$snp$chrom"), "_",
+    given_field(assay$snp$pos, "assay$snp$pos"), "_",
+    given_field(assay$snp$ref, "assay$snp$ref"), "to",
+    given_field(assay$snp$alt, "assay$snp$alt")
+  )
   roles <- tibble::tibble(
-    name        = c("AS_ref", "AS_alt", "COM"),
-    role        = c("AS-ref (FAM)", "AS-alt (HEX/VIC)", "common (reverse)"),
-    oligo_id    = c("AS1_FAM", "AS2_HEX", "COM"),
-    tail        = c(KASP_TAIL_FAM, KASP_TAIL_HEX, ""),
+    name = c("AS_ref", "AS_alt", "COM"),
+    role = c("AS-ref (FAM)", "AS-alt (HEX/VIC)", "common (reverse)"),
+    oligo_id = c("AS1_FAM", "AS2_HEX", "COM"),
+    tail = c(KASP_TAIL_FAM, KASP_TAIL_HEX, ""),
     # the AS-alt oligo is the physical (possibly degenerate) primer, so it is the
     # degenerate consensus that is ordered/carried here
-    seq_no_tail = c(assay$assay$as_ref[1], as_alt_sequence(assay), assay$assay$com[1])
+    seq_no_tail = c(
+      given_field(assay$assay$as_ref[1], "assay$assay$as_ref"),
+      given_field(as_alt_sequence(assay), "as_alt_sequence(assay)"),
+      given_field(assay$assay$com[1], "assay$assay$com")
+    )
   )
 
   assay$thermo |>
@@ -186,7 +219,7 @@ marker_primer_table <- function(assay, gene) {
 export_primers <- function(assay, gene, dir = tempdir()) {
   fs::dir_create(dir)
   tbl <- marker_primer_table(assay, gene)
-  base <- safe_name_part(glue::glue("marker_{gene$symbol}_{assay$snp$chrom}_{assay$snp$pos}"))
+  base <- assay_output_base(assay, gene)
   refuse_links(dir, glue::glue("{base}_{c('idt', 'lgc', 'tidy')}.csv"))
 
   tbl |>

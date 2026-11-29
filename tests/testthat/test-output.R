@@ -126,3 +126,40 @@ test_that("declared_index refuses a linked member and cache_present skips it", {
   writeLines("index", plain)
   expect_true(cache_present(plain))
 })
+
+test_that("an unnamed record is refused, not written as the text NA", {
+  assay <- output_fixture()
+  dir <- withr::local_tempdir(pattern = "res")
+
+  # ADR 0134: glue() used to render a missing field as the literal "NA", so two
+  # unnamed designs shared a file base and the second overwrote the first.
+  expect_error(
+    write_marker_results(assay, list(symbol = NA_character_), dir = dir),
+    "gene\\$symbol"
+  )
+  expect_error(
+    export_primers(assay, list(symbol = ""), dir = dir),
+    "gene\\$symbol"
+  )
+  expect_error(
+    marker_primer_table(assay, list(symbol = NULL)),
+    "gene\\$symbol"
+  )
+  unnamed <- assay
+  unnamed$snp$pos <- NA_integer_
+  expect_error(
+    marker_primer_table(unnamed, list(symbol = "FRI")),
+    "assay\\$snp\\$pos"
+  )
+  expect_false(any(grepl("marker_NA", list.files(dir))))
+})
+
+test_that("a missing oligo is refused, not ordered as the sequence NA", {
+  assay <- output_fixture()
+  broken <- assay
+  broken$assay$as_alt <- NA_character_
+  expect_error(marker_primer_table(broken, list(symbol = "FRI")), "as_alt_sequence")
+  # paste0() used to render it as "NA" with nchar() 2, i.e. an orderable oligo
+  dir <- withr::local_tempdir(pattern = "res")
+  expect_error(export_primers(broken, list(symbol = "FRI"), dir = dir), "as_alt_sequence")
+})
