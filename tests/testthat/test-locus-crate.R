@@ -333,6 +333,61 @@ test_that("the soybean fixture keeps its leads and says so", {
   expect_true(all(vapply(design, `[[`, character(1), "target_source") == "lead"))
 })
 
+test_that("the crate writes claims.tsv, one row per locus, with its linkage columns", {
+  crate <- locus_crate_built()
+  expect_true("claims.tsv" %in% list.files(crate$crate))
+  claims <- readr::read_tsv(file.path(crate$crate, "claims.tsv"), show_col_types = FALSE)
+  expect_equal(nrow(claims), nrow(crate$dossier$loci))
+  expect_true(all(c(
+    "locus", "requested_target", "target", "target_source", "linked_to",
+    "linkage_r2", "linkage_source", "discrimination", "discrimination_band",
+    "specificity_verdict", "status"
+  ) %in% names(claims)))
+  expect_setequal(claims$locus, crate$dossier$loci$label)
+  expect_true(all(claims$target_source == "lead"))
+  expect_true(all(is.na(claims$linked_to)))
+  expect_true(all(is.na(claims$linkage_r2)))
+  expect_true(all(claims$status == "designed"))
+  # the claim is the artefact's own grade, not a second opinion
+  expect_equal(claims$pos_assembly, crate$dossier$loci$pos_assembly)
+  expect_equal(claims$discrimination, vapply(
+    crate$provenance$steps$design$targets, `[[`, numeric(1), "discrimination"
+  ))
+  # and it is a member of the crate, hashed like every other
+  meta <- jsonlite::fromJSON(file.path(crate$crate, "ro-crate-metadata.json"), simplifyVector = FALSE)
+  ids <- vapply(meta[["@graph"]], function(e) as.character(e[["@id"]]), character(1))
+  expect_true("claims.tsv" %in% ids)
+})
+
+test_that("a claim table that does not hold together is refused", {
+  doss <- marker_locus_dossier(locus_crate_dir())
+  plan <- locus_claim_plan(doss)
+  panel <- locus_crate_built()$panel
+  spec <- locus_crate_built()$specificity
+  good <- locus_claims(plan, panel, spec)
+  expect_silent(locus_claims_validate(good, doss))
+
+  # a substituted claim with no r2 is not a claim
+  broken <- good
+  broken$target_source[[1L]] <- "linked"
+  broken$linked_to[[1L]] <- broken$locus[[1L]]
+  expect_error(locus_claims_validate(broken, doss), "no r2", class = "tidymarkers_claims_error")
+
+  # a lead that carries a linkage is a contradiction
+  broken <- good
+  broken$linkage_r2[[1L]] <- 0.989
+  expect_error(locus_claims_validate(broken, doss), "carries a linkage", class = "tidymarkers_claims_error")
+
+  # a band that disagrees with the margin beside it is not a grade
+  broken <- good
+  broken$discrimination_band[[1L]] <- "high"
+  expect_error(locus_claims_validate(broken, doss), "policy's grade", class = "tidymarkers_claims_error")
+
+  # one locus, one claim
+  expect_error(locus_claims_validate(rbind(good, good), doss), "twice", class = "tidymarkers_claims_error")
+  expect_error(locus_claims_validate(good[0, ], doss), "empty", class = "tidymarkers_claims_error")
+})
+
 test_that("dossiers from two builds cannot share one crate", {
   doc <- jsonlite::fromJSON(
     readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),

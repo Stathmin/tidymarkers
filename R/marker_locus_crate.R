@@ -619,6 +619,107 @@ locus_claim_plan <- function(doss, failed = NULL, floor = LOCUS_LINKAGE_FLOOR) {
   do.call(rbind, rows)
 }
 
+#' One claim per dossier locus: what was asked for, what was designed
+#'
+#' The crate's verdict used to live only in its provenance JSON and its
+#' specificity tables, where a reader had to join three files to learn whether
+#' the marker they asked for is the marker they got.  A claim is that join, one
+#' row per locus: the requested target, the designed target, the linkage that
+#' justifies the substitution when there was one, and the policy grades.
+#' @keywords internal
+#' @noRd
+locus_claims <- function(plan, panel, spec) {
+  n <- nrow(plan)
+  verdict <- spec$verdict
+  idx <- if (nrow(verdict)) match(plan$target, verdict$target) else rep(NA_integer_, n)
+  rows <- lapply(seq_len(n), function(i) {
+    marker <- panel$targets$assay[[i]]
+    disc <- if (is.null(marker)) {
+      list(value = NA_real_, band = NA_character_)
+    } else {
+      locus_discrimination(marker)
+    }
+    j <- idx[[i]]
+    tibble::tibble(
+      locus = plan$locus[[i]],
+      requested_target = plan$locus[[i]],
+      target = plan$target[[i]],
+      target_source = plan$source[[i]],
+      linked_to = plan$linked_to[[i]],
+      linkage_r2 = plan$linkage_r2[[i]],
+      linkage_source = plan$linkage_source[[i]],
+      chrom = plan$chrom[[i]],
+      pos_assembly = plan$pos_assembly[[i]],
+      scheme = as.character(panel$targets$scheme[[i]]),
+      discrimination = disc$value,
+      discrimination_band = disc$band,
+      specificity_verdict = if (is.na(j)) NA_character_ else as.character(verdict$verdict[[j]]),
+      specificity_tier = if (is.na(j)) NA_character_ else as.character(verdict$tier[[j]]),
+      n_tolerated = if (is.na(j)) NA_integer_ else as.integer(verdict$n_tolerated[[j]]),
+      status = if (isTRUE(panel$targets$ok[[i]])) "designed" else "not designed"
+    )
+  })
+  do.call(rbind, rows)
+}
+
+#' Refuse a claim table that does not hold together
+#'
+#' A claims table is read by people and by later steps, so it is judged before
+#' it is written: one row per locus, a substitution that names its linkage, and
+#' a band that is the policy's own grade of the margin beside it.
+#' @keywords internal
+#' @noRd
+locus_claims_validate <- function(claims, doss) {
+  fail <- function(...) abort_msg(..., class = "tidymarkers_claims_error")
+  if (!nrow(claims)) {
+    fail("The claims table is empty.")
+  }
+  dup <- duplicated(claims$locus)
+  if (any(dup)) {
+    fail("The claims table names {.val {unique(claims$locus[dup])}} twice.", i = "One locus, one claim.")
+  }
+  missing <- setdiff(doss$loci$label, claims$locus)
+  if (length(missing)) {
+    fail("The claims table has no row for {.val {missing}}.")
+  }
+  bad_source <- setdiff(unique(claims$target_source), c("lead", "linked"))
+  if (length(bad_source)) {
+    fail("A claim has target_source {.val {bad_source}}.", i = "A claim is either the lead or a linked target.")
+  }
+  lead <- claims$target_source == "lead"
+  if (any(lead) && !all(claims$target[lead] == claims$locus[lead])) {
+    fail("A lead claim names a target that is not its own locus.")
+  }
+  if (any(lead) && any(!is.na(claims$linkage_r2[lead]))) {
+    fail("A lead claim carries a linkage.", i = "A link belongs to the substituted target, not the lead.")
+  }
+  linked <- claims$target_source == "linked"
+  if (any(linked)) {
+    r2 <- claims$linkage_r2[linked]
+    if (anyNA(r2) || any(r2 < 0 | r2 > 1)) {
+      fail(
+        "A linked claim has no r2 in {.val {c(0, 1)}}.",
+        i = "A substitution is justified by a stated linkage, or it is not made."
+      )
+    }
+    if (!all(claims$linked_to[linked] == claims$locus[linked])) {
+      fail("A linked claim does not name the lead it replaces.")
+    }
+    if (!is.null(doss$candidates) && any(!claims$target[linked] %in% doss$candidates$target)) {
+      fail("A linked claim names a target the dossier does not offer.")
+    }
+  }
+  band <- as.character(discrimination_band(claims$discrimination))
+  disagree <- which(!(is.na(band) & is.na(claims$discrimination_band)) & band != claims$discrimination_band)
+  if (length(disagree)) {
+    fail(
+      "A claim's discrimination band is not the policy's grade of its margin.",
+      x = "row {.val {disagree[[1L]]}}: {.val {claims$discrimination_band[[disagree[[1L]]]]}} vs {.val {band[[disagree[[1L]]]]}}."
+    )
+  }
+  invisible(claims)
+}
+
 #' Build a marker crate from GWAS locus dossiers
 #'
 #' The crate runs the whole chain on real loci: dossier -> allele check against
@@ -716,6 +817,8 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
     abort_msg("No chemistry designed any locus in the dossier.")
   }
   specificity <- locus_crate_specificity(panel, genome, index)
+  claims <- locus_claims(plan, panel, specificity)
+  locus_claims_validate(claims, doss)
 
   crate <- marker_export_rocrate(panel$artefact, dir = dir)
 
@@ -723,7 +826,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
   extras <- c(
     dossier_files, "specificity.csv", "specificity-verdict.csv",
     "multiplex.csv", "multiplex-unassigned.csv", "multiplex-policy.csv",
-    "provenance.json"
+    "provenance.json", "claims.tsv"
   )
   refuse_links(crate, c(extras, "dossier"))
   fs::dir_create(fs::path(crate, "dossier"))
@@ -736,6 +839,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
   }
   write_crate(specificity$scan, "specificity.csv")
   write_crate(specificity$verdict, "specificity-verdict.csv")
+  readr::write_tsv(claims, declared_path(fs::path(crate, "claims.tsv")), na = "")
   write_crate(panel$one_pot$groups, "multiplex.csv")
   write_crate(panel$one_pot$unassigned, "multiplex-unassigned.csv")
   write_crate(panel$one_pot$matrix, "multiplex-policy.csv")
@@ -800,7 +904,8 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
     ),
     files = c(
       dossier_files, "specificity.csv", "specificity-verdict.csv",
-      "multiplex.csv", "multiplex-unassigned.csv", "multiplex-policy.csv"
+      "multiplex.csv", "multiplex-unassigned.csv", "multiplex-policy.csv",
+      "claims.tsv"
     )
   )
   locus_write_json(provenance, fs::path(crate, "provenance.json"))
@@ -814,7 +919,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
     list(
       crate = crate, dossier = doss, panel = panel, specificity = specificity,
       multiplex = panel$one_pot, provenance = provenance, artefact = panel$artefact,
-      plan = plan
+      plan = plan, claims = claims
     ),
     class = "marker_locus_crate"
   )
