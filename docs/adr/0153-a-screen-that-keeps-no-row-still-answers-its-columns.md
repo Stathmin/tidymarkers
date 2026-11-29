@@ -1,6 +1,6 @@
 # 0153. A screen that keeps no row still answers its columns
 
-- Status: accepted
+- Status: accepted (amended)
 - Date: 2026-11-29
 - Found by: night shift, ZV204 and ZV205
 - Builds on: ADR 0136 (a file with no records still has its columns), ADR 0140
@@ -95,6 +95,20 @@ returns on a hit, so the empty and populated tables have one schema.
 - The refusal branches are untouched: `find_dcaps_enzymes()` still prints the
   "single-base substitutions only" message before the empty table, and
   `screen_snp_targets()` still refuses a bad `pos`/`chrom`/`strand` by name.
-- This rule is not gated as a class. Each instance keeps its own regression
-  test (`test-screen.R`, `test-caps.R`) naming its columns; a scan added later
-  has to restate its own schema where it answers no rows.
+- This rule is gated as a class by `dev/check-empty-schema.R`: a top-level
+  function in `R/` whose body answers a bare `tibble::tibble()` must be
+  registered in `dev/empty-schema.yml` with a reason (the nested empties, the
+  documented "or an empty tibble" and the accumulators a caller guards with
+  `nrow()`). Each new instance now has to state why 0x0 is the right shape, or
+  restate its schema.
+
+## Amendment (2026-11-29)
+
+After the fix landed, the same family had been named six times (0136, 0140,
+0141, 0152, 0153 and ZV203) without a mechanism that notices a new member. The
+night shift added `dev/check-empty-schema.R` and step 2b3e of `dev/check.R`:
+the scan is textual over top-level function blocks, the roster is
+`dev/empty-schema.yml`, and the check fails on an undeclared 0x0 answer, a
+stale entry or a missing reason. The five sites that still answer 0x0 are
+registered there; `screen_snp_targets()` and `find_dcaps_enzymes()` no longer
+have one.

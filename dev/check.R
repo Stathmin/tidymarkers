@@ -15,6 +15,8 @@
 #   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
 #   2b3d. every reduction that drops a missing value is registered with a reason
 #         (dev/check-missing.R)
+#   2b3e. every bare `tibble::tibble()` is registered with a reason
+#         (dev/check-empty-schema.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -248,6 +250,17 @@ step("missing-value ledger", function() {
     stop("dev/check-missing.R failed (status ", status, ")")
   }
   ok("every dropped missing value is justified")
+})
+
+# 2b3e. empty-schema roster --------------------------------------------------
+step("empty-schema ledger", function() {
+  # an answer with no rows still keeps its documented columns: a bare 0x0
+  # tibble is registered in dev/empty-schema.yml with a reason (ADR 0153)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-empty-schema.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-empty-schema.R failed (status ", status, ")")
+  }
+  ok("every bare 0x0 answer is justified")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
