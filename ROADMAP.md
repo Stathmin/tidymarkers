@@ -11129,8 +11129,8 @@ with marker_targets() or name a `region`.» — то есть винил выз�
     - правка: `R/marker_plan.R`, `marker_tech()` — `setdiff(c(schemes, exclude),
       marker_schemes()$scheme)` и отказ «Unknown scheme(s): %s. See
       marker_schemes().» той же формы, что у `costs`/`priors`.
-      `as_scheme_ids()` намеренно остаётся про форму (нет `NA`, нет пустой
-      строки), а не про состав: это типизированный мост от таблицы реестра.
+      `as_scheme_ids()` намеренно держит только форму (нет `NA`, нет пустой
+      строки), а не состав: это типизированный мост от таблицы реестра.
     - проверка: `tests/testthat/test-plan.R`, «a misspelt scheme or exclusion is
       refused at marker_tech()» — три отказа и одна годная пара
       (`schemes = c("snp","hrm"), exclude = "hrm"` → `snp`);
