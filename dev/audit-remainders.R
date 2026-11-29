@@ -26,14 +26,25 @@ lines <- readLines(roadmap, encoding = "UTF-8", warn = FALSE)
 # Only top-level items start a new body; anything indented belongs to the item
 # above it, so a nested box cannot hide its parent.
 item_re <- "^([ \t]*)(?:-|[0-9]+\\.)[ \t]+\\[(.)\\]"
+# `пока` is the deferral word; `показал`/`показатель` are prose.  Without the
+# lookahead the audit read "ZV218 показал, что ..." as a deferral and the gate
+# went red on an item that defers nothing (ZV220).
 defer_re <- paste0(
-  "кроме|остаё|Остаё|остат|Остат|пока|только для|не покрыт|",
+  "кроме|остаё|Остаё|остат|Остат|пока(?![а-яёА-ЯЁ])|только для|не покрыт|",
   "отложен|не сделан|TODO|FIXME"
 )
 pointer_re <- paste0(
   "Остатки в закрытых пунктах|Запаркованные остатки|№[ \t]*[0-9]+|",
   "§[A-Z][A-Z0-9.]*|подпункт[ \t]*:"
 )
+
+# A scanner that stopped matching is a silent pass, so the three shapes it must
+# read are checked on every run (the same rule the check-* gates follow).
+selftest <- c("показал, что написание" = FALSE, "пока" = TRUE, "пока не" = TRUE)
+hit <- vapply(names(selftest), function(s) grepl(defer_re, s, perl = TRUE), logical(1))
+if (!identical(unname(hit), unname(selftest))) {
+  stop("deferral self-test failed: the scanner no longer reads the deferral words")
+}
 
 items <- list()
 current <- NULL
