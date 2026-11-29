@@ -127,6 +127,38 @@ test_that("a reader names a path that is not one existing file", {
   }
 })
 
+test_that("a file that names no record is refused, not read as empty (ADR 0137)", {
+  # A 0-byte file used to be a legal 0-row / 0-sequence answer, so a failed
+  # download read as "this genome has no features" several steps downstream.
+  gb <- withr::local_tempfile(fileext = ".gbk")
+  file.create(gb)
+  expect_error(read_genbank(gb), "no 'LOCUS' line", class = "rlang_error")
+  fa <- withr::local_tempfile(fileext = ".fa")
+  file.create(fa)
+  expect_error(read_transcripts(fa), "names no sequence", class = "rlang_error")
+  expect_error(read_genome_fasta(fa), "names no sequence", class = "rlang_error")
+
+  # An index written before ADR 0137 holds the empty parse; it must not answer
+  info <- file.info(gb)
+  saveRDS(
+    list(
+      source_size = as.numeric(info$size), source_mtime = as.numeric(info$mtime),
+      records = tibble::tibble(chrom = character()), features = NULL,
+      origin_offset = integer(0)
+    ),
+    paste0(gb, ".gbidx")
+  )
+  expect_error(read_genbank(gb), "no 'LOCUS' line", class = "rlang_error")
+
+  # A record that declares no feature is still a record: 0 rows, not a refusal
+  writeLines(c(
+    "LOCUS       EMPTYLOCUS           0 bp    DNA     linear   UNK 01-JAN-2026",
+    "FEATURES             Location/Qualifiers",
+    "//"
+  ), gb)
+  expect_equal(nrow(read_genbank(gb)), 0L)
+})
+
 test_that("a VCF header past 1000 lines is still found", {
   skip_if_not_installed("vroom")
   # GATK-style headers carry more than a thousand `##` lines; a 1000-line cap

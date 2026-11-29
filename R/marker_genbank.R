@@ -97,6 +97,11 @@ genbank_index <- function(path) {
   if (!is.list(cached)) {
     cached <- NULL
   }
+  # An index written before ADR 0137 can hold the empty parse of a file that
+  # names no record; treat it as absent so the parse refuses by name instead
+  if (!is.null(cached) && (!is.data.frame(cached$records) || !nrow(cached$records))) {
+    cached <- NULL
+  }
 
   if (!is.null(cached) && isTRUE(cached$source_size == size) && isTRUE(cached$source_mtime == mtime)) {
     return(list(features = cached$features, file_reads = 0L))
@@ -156,13 +161,10 @@ read_lines_with_offsets <- function(path) {
 #' @noRd
 parse_genbank_file <- function(path) {
   lines <- read_lines_with_offsets(path)
-  if (!length(lines$lines)) {
-    return(list(
-      records = empty_records(),
-      features = empty_features(),
-      origin_offset = integer(0),
-      file_reads = lines$file_reads
-    ))
+  # No LOCUS line means the file names no record: an empty or truncated
+  # download would otherwise read as "this genome has no features" (ADR 0137)
+  if (!any(startsWith(trimws(lines$lines), "LOCUS"))) {
+    abort_msg("{path} has no 'LOCUS' line; a file with no record is refused.")
   }
 
   term <- trimws(lines$lines) == "//"
@@ -171,15 +173,6 @@ parse_genbank_file <- function(path) {
   rlines <- split(lines$lines[keep], rec_id)
   roffsets <- split(lines$offsets[keep], rec_id)
   parsed <- purrr::map2(rlines, roffsets, parse_record)
-
-  if (!length(parsed)) {
-    return(list(
-      records = empty_records(),
-      features = empty_features(),
-      origin_offset = integer(0),
-      file_reads = lines$file_reads
-    ))
-  }
 
   records <- purrr::map_dfr(parsed, function(p) {
     tibble::tibble(chrom = p$chrom, accession = p$accession, length_bp = p$length_bp)

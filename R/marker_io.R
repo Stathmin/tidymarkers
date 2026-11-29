@@ -669,7 +669,7 @@ abort_fasta_alphabet <- function(path) {
 read_fasta_strict <- function(path, read) {
   # Biostrings warns and silently drops a letter it does not know; every base
   # after it moves, so a shortened sequence is worse than no sequence
-  tryCatch(
+  s <- tryCatch(
     withCallingHandlers(
       read(),
       warning = function(w) {
@@ -685,6 +685,12 @@ read_fasta_strict <- function(path, read) {
       stop(e)
     }
   )
+  # A file with no '>' header is not an empty FASTA, it is a file that names no
+  # sequence: a truncated download would read as "this genome has none" (ADR 0137)
+  if (!length(s)) {
+    abort_msg("FASTA {path} names no sequence; a file with no record is refused.")
+  }
+  s
 }
 
 # Duplicate names are not cosmetic: `g[["Chr1"]]` would pick one record while

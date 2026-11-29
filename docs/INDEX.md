@@ -648,3 +648,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   column: `alt` vanished, came back last and the reader warned "Unknown or
   uninitialised column" twice. Both paths now build `alt` as a 0-length
   character column, so positional selection means the same on every input.
+- [ADR 0137](adr/0137-a-file-that-names-no-record-is-refused.md) —
+  `read_genbank()` on a 0-byte `.gbk` answered 0 rows and `read_transcripts()` /
+  `read_genome_fasta()` answered a 0-sequence set, so a truncated download read
+  as "this genome has nothing", several steps downstream. All three now refuse
+  by name (`no 'LOCUS' line`, `names no sequence`); a `LOCUS` record with no
+  feature still answers 0 rows.
