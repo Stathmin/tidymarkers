@@ -70,6 +70,17 @@ test_that("a repair row is appended with its measured duration", {
   expect_equal(st$rows, 2L)
   expect_equal(st$fixed, 2L)
   expect_equal(st$malformed, 0L)
+
+  # the row grows the day's data, and the report beside it is a claim about
+  # that data (`metrics.R --check` compares the two): the writer rerenders it,
+  # or the next gate run is red for a repair that was logged correctly (ZV239)
+  report <- file.path(dir, "metrics-2026-01-01.md")
+  expect_true(file.exists(report))
+  expect_identical(
+    paste(readLines(report, warn = FALSE), collapse = "\n"),
+    env$report_md("2026-01-01", dir)$md
+  )
+  expect_match(paste(readLines(report, warn = FALSE), collapse = "\n"), "rows: 1", fixed = TRUE)
 })
 
 test_that("a repair row without an end time writes nothing", {

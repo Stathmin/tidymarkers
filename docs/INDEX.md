@@ -879,3 +879,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   unguarded; the gate now treats all five heads as a cast when the argument is
   a position value (a mention inside arithmetic is still not a cast, so
   `round(bp / 1e6 * n)` stays quiet), and the self-test names each spelling
+- [ADR 0179](adr/0179-a-writer-that-grows-a-reports-data-rerenders-the-report.md) —
+  a writer that grows a report's data rerenders the report: `dev/repair.R`
+  appended the journal row and the timed metric row but left
+  `data/metrics/metrics-<date>.md` at the previous shift's numbers, so
+  `metrics.R --check` (which compares the committed report with a render of the
+  data) went red on a repair that was logged correctly; the same run now
+  rerenders the report after the append and fails if a comparable cell is above
+  its baseline

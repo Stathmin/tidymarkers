@@ -4,7 +4,9 @@
 #
 #  The journal says what happened; the repair metric says how long it took.
 #  Both are written from the same start/end pair, so a fixed blocker leaves a
-#  timed row instead of a markdown-only note with no MTTR.
+#  timed row instead of a markdown-only note with no MTTR.  The same run
+#  rerenders the day's `metrics-<date>.md`, because that report is a committed
+#  claim about these files and a stale one turns the gate red (ZV239).
 
 args <- commandArgs(trailingOnly = TRUE)
 script_arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)
@@ -103,3 +105,20 @@ metric <- env$metrics_row(
 path <- file.path(dir, paste0(date, "-", run, ".jsonl"))
 env$append_row(metric, path)
 cat("ok repair ", path, " (", round(ms), " ms)\n", sep = "")
+
+# The row is the day's data; `data/metrics/metrics-<date>.md` is a committed
+# claim about that data, and `metrics.R --check` compares the two.  A row
+# appended without a rerender leaves the report stale and the next gate run red
+# for a repair that was logged correctly (ZV239), so the writer that grows the
+# data also refreshes the claim.
+report <- file.path(dir, paste0("metrics-", date, ".md"))
+rendered <- tryCatch(env$report_md(date, dir), error = function(e) e)
+if (inherits(rendered, "error")) {
+  message("report not rerendered: ", conditionMessage(rendered))
+} else {
+  writeLines(rendered$md, report)
+  cat("ok report ", report, "\n", sep = "")
+  if (rendered$failed) {
+    stop("the rerendered report has a cell above its baseline", call. = FALSE)
+  }
+}
