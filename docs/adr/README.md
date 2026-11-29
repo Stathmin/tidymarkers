@@ -267,3 +267,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0201](0201-a-tolerated-exception-is-a-roster.md) | A tolerated exception is a roster and is checked in both directions | accepted |
 | [0202](0202-an-unevaluated-check-is-not-a-failure.md) | A check that was not evaluated is not a failure | accepted |
 | [0203](0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) | A pattern is looked up in the case it was written in | accepted |
+| [0204](0204-a-gate-that-read-none-of-its-subject-is-not-green.md) | A gate that read none of its subject is not green | accepted |

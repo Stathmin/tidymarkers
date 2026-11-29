@@ -1053,3 +1053,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   all-`NA` and every near hit scored as a perfect one on the plus strand while
   the minus strand folded it; the lookup now folds case, the caller's spelling is
   unchanged (ZV272)
+
+- [ADR 0204](adr/0204-a-gate-that-read-none-of-its-subject-is-not-green.md) — a
+  gate that read none of its subject is not green: every rule in
+  `zw1_ledger_violations()` is a statement about the registered ids, so an empty
+  registry satisfied all of them and `dev/check-criteria.R` exited 0 with "0
+  registered"; an empty registry is now named, and the gate self-tests its three
+  rules against synthetic ledgers (ZV273)
