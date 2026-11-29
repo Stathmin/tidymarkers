@@ -88,6 +88,19 @@ test_that("exact mode warns when a one-mismatch product is hidden", {
   )
 })
 
+test_that("a lower-case pair still gets its near pass (ZV216, ADR 0161)", {
+  genome <- Biostrings::DNAStringSet(c(chr1 = "ACGGAAAATGCAAAACGT"))
+  expect_warning(
+    in_silico_pcr("acgt", "tgca", genome),
+    "near-match"
+  )
+  # the degenerate-primer warning is about IUPAC codes, not about spelling
+  w <- testthat::capture_warnings(
+    in_silico_pcr("acgt", "tgca", genome, max_mismatch = 1L)
+  )
+  expect_false(any(grepl("degenerate", w)))
+})
+
 test_that("in_silico_pcr finds off-target products too", {
   amp <- "GGGGGGGGGGACGTACGTACGTACGTACGTGGGGGGGGGG"
   genome <- Biostrings::DNAStringSet(c(chr1 = paste0(amp, strrep("C", 40L), amp)))

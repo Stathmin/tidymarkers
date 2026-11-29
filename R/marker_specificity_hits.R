@@ -35,7 +35,7 @@ primer_hit_table <- function(pattern, genome, max_mismatch, scheme, seed_len = N
   # An IUPAC primer cannot be scanned with a mismatch radius (the radius is a
   # base-space distance, not a code distance); scoring it exactly is a degraded,
   # not a faithful, answer, so say so rather than only raising the error.
-  if (max_mismatch > 0L && grepl("[^ACGT]", pattern)) {
+  if (max_mismatch > 0L && grepl("[^ACGT]", toupper(pattern))) {
     rlang::warn(gettext(paste(
       "A degenerate primer cannot be scanned with `max_mismatch > 0`;",
       "only its exact (IUPAC-aware) matches are scored."
@@ -67,7 +67,7 @@ primer_hit_table <- function(pattern, genome, max_mismatch, scheme, seed_len = N
 #' @noRd
 primer_hit_table_from_hits <- function(pattern, hits, genome, max_mismatch, scheme,
                                        seed_len = NA_integer_, side = c("f", "r")) {
-  if (max_mismatch > 0L && grepl("[^ACGT]", pattern)) {
+  if (max_mismatch > 0L && grepl("[^ACGT]", toupper(pattern))) {
     rlang::warn(gettext(paste(
       "A degenerate primer cannot be scanned with `max_mismatch > 0`;",
       "only its exact (IUPAC-aware) matches are scored."

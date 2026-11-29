@@ -79,34 +79,10 @@ entries:
       An inner closure of `screen_one_chrom()`; it reads the same genome bytes,
       so it has the outer entry's reason (ADR 0161, ZV217).
 
-  - symbol: primer_hit_table
-    reason: >-
-      The pattern is the caller's primer and the lower-case case is the
-      registered defect of ADR 0161/ZV217: a lower-case primer is classified as
-      degenerate and answered by the exact path, a degraded answer rather than
-      a wrong match. The fold is planned at the oligo boundary, not here.
-
-  - symbol: primer_hit_table_from_hits
-    reason: >-
-      The same pattern and the same degenerate warning as `primer_hit_table()`;
-      it is the unsearched half of the same call (ADR 0161, ZV217).
-
   - symbol: exact_hit_table/
     reason: >-
       An inner closure of `exact_hit_table()` that builds the dictionary for
       plain-ACGT oligos; its input is the same caller-supplied sequence set
-      (ADR 0161, ZV217).
-
-  - symbol: near_products
-    reason: >-
-      The pair is the caller's primers; a lower-case primer is treated as
-      degenerate and the near pass returns `NULL` instead of a table - a
-      degraded answer, the same registered gap as the scan (ADR 0161, ZV217).
-
-  - symbol: warn_near_pool/
-    reason: >-
-      An inner closure of `warn_near_pool()`; it classifies the same
-      caller-supplied pair as plain or degenerate for the near-pass warning
       (ADR 0161, ZV217).
 
   - symbol: specificity_seed
@@ -114,19 +90,6 @@ entries:
       The seed is sliced from the caller's primers and handed to the scan; a
       lower-case seed follows the same registered gap as the pattern path
       (ADR 0161, ZV217).
-
-  - symbol: pattern_hits_scan
-    reason: >-
-      The pattern is the caller's primer; the `[^ACGT]` test chooses the
-      `fixed = TRUE` fast path, so a lower-case pattern takes the block path
-      and finds no hit instead of scanning. The fold belongs at the oligo
-      boundary (ADR 0161, ZV217).
-
-  - symbol: batch_probe
-    reason: >-
-      The group is a set of caller-supplied patterns; the `[^ACGT]` test picks
-      `PDict()` for the exact pass, so a lower-case group is scanned the slow
-      way and finds no hit (ADR 0161, ZV217).
 
   - symbol: has_palindrome/
     reason: >-

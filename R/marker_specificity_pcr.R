@@ -327,7 +327,10 @@ warn_near_products <- function(f_primer, r_primer, genome, radius, out, BPPARAM 
 #' @keywords internal
 #' @noRd
 near_products <- function(f_primer, r_primer, genome, BPPARAM = NULL) {
-  if (grepl("[^ACGT]", f_primer) || grepl("[^ACGT]", r_primer)) {
+  # the pair is the caller's spelling: a lower-case plain primer is the same
+  # primer (ADR 0122), so the near pass must not read it as degenerate
+  plain <- !grepl("[^ACGT]", toupper(f_primer)) && !grepl("[^ACGT]", toupper(r_primer))
+  if (!plain) {
     return(NULL)
   }
   in_silico_pcr(f_primer, r_primer, genome, max_mismatch = 1L, BPPARAM = BPPARAM)
@@ -366,7 +369,7 @@ warn_near_extra <- function(near, out) {
 #' @noRd
 warn_near_pool <- function(pairs, out, genome, fwd) {
   searchable <- vapply(seq_along(pairs), function(i) {
-    !grepl("[^ACGT]", fwd[[i]]) && !grepl("[^ACGT]", pairs[[i]][["R"]])
+    !grepl("[^ACGT]", toupper(fwd[[i]])) && !grepl("[^ACGT]", toupper(pairs[[i]][["R"]]))
   }, logical(1), USE.NAMES = FALSE)
   if (!any(searchable)) {
     return(invisible(NULL))

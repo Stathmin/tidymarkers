@@ -640,7 +640,7 @@ exact_pattern_hits <- function(pattern, subject, max_mismatch) {
 #' @noRd
 pattern_hits_scan <- function(pattern, subject, max_mismatch) {
   width <- nchar(pattern)
-  if (!grepl("[^ACGT]", pattern)) {
+  if (!grepl("[^ACGT]", toupper(pattern))) {
     # A plain-ACGT pattern needs no block split: `fixed = TRUE` matches the
     # subject byte-for-byte, so an `N` (or any other ambiguity code) in the
     # subject can never satisfy a pattern base - the same invariant the block
@@ -816,7 +816,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch) {
 #' @noRd
 batch_probe <- function(group, subject, bl, bl_len, w, max_mismatch) {
   n <- length(group)
-  fixed <- !any(grepl("[^ACGT]", group))
+  fixed <- !any(grepl("[^ACGT]", toupper(group)))
   # `PDict()` only pays on an exact pass; a mismatch radius is searched with
   # `matchPattern()` below (see the function's note).  A pattern shorter than 6
   # nt is searched the same way on either engine.
