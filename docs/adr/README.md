@@ -263,3 +263,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0197](0197-a-gate-that-reads-a-registry-parses-its-directives.md) | A gate that reads a registry parses its directives, not their spelling | accepted |
 | [0198](0198-a-journal-day-is-the-utc-day-of-its-instant.md) | A journal day is the UTC day of the instant it names | accepted |
 | [0199](0199-a-green-gate-names-the-artifact-it-read.md) | A green gate names the artifact it read, not the day it looked at | accepted |
+| [0200](0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) | A gate that judges a unit uses the shared registry, not its own copy | accepted |

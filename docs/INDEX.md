@@ -1025,3 +1025,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   was older than that, and accepted any row dated the commit's day rather than a
   row naming the commit; it now reads the whole history and needs the row that
   names the shift (ZV267, ZV268)
+- [ADR 0200](adr/0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) — a
+  gate that judges a unit uses the shared registry, not its own copy: the
+  formals gate kept a private `collect_units()` that filed
+  `"+.marker_plan" <- function` as `<anonymous>` after the shared reader had
+  learned the quoted spelling, so a future unread formal there would be a key
+  no ledger entry could name; the gate now sources `dev/template-code.R` and
+  keeps its top-level scope by filtering the shared `parent/child` names (ZV269)
