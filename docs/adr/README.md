@@ -231,3 +231,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0165](0165-a-helper-no-body-names-is-removed-or-registered.md) | A helper no body names is removed or registered | accepted |
 | [0166](0166-an-engine-availability-question-has-one-answer.md) | An engine availability question has one answer | accepted |
 | [0167](0167-an-index-of-records-is-checked-in-both-directions.md) | An index of records is checked in both directions | accepted |
+| [0168](0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md) | A log the day's numbers come from is read whole or refused | accepted |

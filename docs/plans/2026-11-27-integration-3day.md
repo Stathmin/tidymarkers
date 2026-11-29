@@ -159,6 +159,12 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   `docs/adr/README.md` только со стороны строк: ADR 0165 лежал без строки (166
   файлов против 164), и гейт был зелёным; закрыт ZV228, решение —
   [ADR 0167](../adr/0167-an-index-of-records-is-checked-in-both-directions.md).
+- Ночная смена 2026-11-29 (седьмая) сняла дневной отчёт и нашла журнал
+  самопочинки частично нечитаемым: пять строк несли `|` внутри ячейки, читатель
+  отбрасывал их как malformed, и blockers/hour, MTTR и доля авто-решённых
+  считались по 149 строкам из 154, а `dev/metrics.R --check` журнал не читал;
+  закрыт ZV229, решение —
+  [ADR 0168](../adr/0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

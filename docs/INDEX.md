@@ -812,3 +812,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `dev/check-docs.R` checks the ADR index in both directions: a row names one
   record and a record has one row, so a record committed without its row is red
   in the same commit
+- [ADR 0168](adr/0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md) —
+  the self-repair log is read whole or refused: `dev/metrics.R --check` names a
+  row it cannot split by line and cell count, so the day's blockers/hour, MTTR
+  and auto-resolved share are computed from every row, not the readable ones
