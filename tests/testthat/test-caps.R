@@ -385,3 +385,25 @@ test_that("soybean_est_caps_markers: one primer pair per marker, pure ACGT", {
   expect_true(all(grepl("^[ACGT]+$", s$reverse)))
   expect_true(all(nzchar(s$primer_id)))
 })
+
+test_that("an empty dCAPS scan still answers its documented columns", {
+  columns <- c(
+    "enzyme", "allele", "site_start", "site_len", "mm_offset", "fix_base",
+    "fragments_ref", "fragments_alt", "gap", "resolvable", "isoforms"
+  )
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 150L)))
+  indel <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "AA")
+  # the non-substitution branch (after its message) and the no-candidate branch
+  # both answer the hit schema with 0 rows (ADR 0153, ZV205)
+  d <- suppressMessages(find_dcaps_enzymes(genome, indel, flank = 100L))
+  expect_named(d, columns)
+  expect_equal(nrow(d), 0L)
+  none <- find_dcaps_enzymes(
+    Biostrings::DNAStringSet(c(Chr1 = strrep("A", 600L))),
+    tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G"),
+    flank = 150L
+  )
+  expect_named(none, columns)
+  expect_equal(nrow(none), 0L)
+  expect_type(none$resolvable, "logical")
+})

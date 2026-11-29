@@ -345,6 +345,19 @@ site_mismatches <- function(window, site) {
   bad - 1L
 }
 
+# A dCAPS scan that keeps no row still answers the columns it documents
+# (ADR 0153): no candidate is not a 0x0 answer.
+#' @keywords internal
+#' @noRd
+dcaps_enzymes_empty <- function() {
+  tibble::tibble(
+    enzyme = character(), allele = character(), site_start = integer(),
+    site_len = integer(), mm_offset = integer(), fix_base = character(),
+    fragments_ref = list(), fragments_alt = list(), gap = integer(),
+    resolvable = logical(), isoforms = character()
+  )
+}
+
 #' dCAPS: an enzyme the *primer* can turn on for one allele
 #'
 #' A natural CAPS site is absent at most variants, so dCAPS introduces one: a
@@ -363,7 +376,8 @@ site_mismatches <- function(window, site) {
 #' @return tidy tibble, one row per candidate: `enzyme`, `allele` (which allele the
 #'   primer completes the site for), `site_start` (template), `site_len`,
 #'   `mm_offset` (0-based, the base the primer introduces), `fix_base`, the two
-#'   digest `fragments_*`, `gap` and `resolvable`.
+#'   digest `fragments_*`, `gap`, `resolvable` and `isoforms` (the other
+#'   catalogue enzymes that read the same sequence and cut it at the same place).
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
@@ -384,7 +398,7 @@ find_dcaps_enzymes <- function(genome, snp, flank = 250L, enzymes = restriction_
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
     cli::cli_inform(gettext("dCAPS scanning is implemented for single-base substitutions only."))
-    return(tibble::tibble())
+    return(dcaps_enzymes_empty())
   }
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   ref_chr <- as.character(tmpl$seq)
@@ -438,7 +452,7 @@ find_dcaps_enzymes <- function(genome, snp, flank = 250L, enzymes = restriction_
     # `enzymes` carries plain columns (site/cut, not list columns), so pmap hands
     # over values - only the *result* can be empty, and then there is nothing to
     # mark resolvable
-    return(tibble::tibble())
+    return(dcaps_enzymes_empty())
   }
   found |>
     dplyr::mutate(

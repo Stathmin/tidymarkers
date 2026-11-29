@@ -131,3 +131,21 @@ test_that("the screen's strand selector is one or both of the two names", {
     )
   }
 })
+
+test_that("a screen with no target SNP still answers its documented columns", {
+  genome <- clean_genome(seed = 9L)
+  columns <- c(
+    "id", "chrom", "pos", "ref", "alt", "class", "n_tried", "n_ok",
+    "score", "verdict", "reasons"
+  )
+  indel <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "AA")
+  # an indel-only table and an empty table both bound no SNP row; the answer is
+  # an empty screen, not a 0x0 table (ADR 0153, ZV204)
+  for (vt in list(indel, indel[0L, ])) {
+    sc <- expect_no_warning(screen_snp_targets(vt, genome))
+    expect_named(sc, columns)
+    expect_equal(nrow(sc), 0L)
+    expect_type(sc$verdict, "character")
+    expect_equal(nrow(dplyr::filter(sc, .data$verdict == "promising")), 0L)
+  }
+})

@@ -15,6 +15,19 @@
 #  `linked` and the 3' window forgives it (see ROADMAP, "linked variants").
 # =============================================================================
 
+# A screen that keeps no row still answers the columns it documents
+# (ADR 0153): a table with no single-base substitution is not a 0x0 answer.
+#' @keywords internal
+#' @noRd
+screen_targets_empty <- function() {
+  tibble::tibble(
+    id = character(), chrom = character(), pos = integer(), ref = character(),
+    alt = character(), class = character(), n_tried = integer(),
+    n_ok = integer(), score = character(), verdict = character(),
+    reasons = character()
+  )
+}
+
 #' Cheap, vectorised screen of candidate target SNPs
 #'
 #' For each target SNP, counts how many of the canonical AS placements
@@ -92,13 +105,17 @@ screen_snp_targets <- function(variants, genome, lengths = 20:27, strands = c("+
   }
 
   chroms <- unique(v$chrom)
-  purrr::map(chroms, function(ch) {
+  out <- purrr::map(chroms, function(ch) {
     screen_one_chrom(
       v[v$chrom == ch, , drop = FALSE], ch, genome,
       lengths, strands, clean_3p, hotzone, linked, limits
     )
   }) |>
     purrr::list_rbind()
+  if (nrow(out) == 0L) {
+    return(screen_targets_empty())
+  }
+  out
 }
 
 #' Screen the target SNPs of one chromosome
@@ -204,7 +221,7 @@ screen_one_chrom <- function(g, chrom, genome, lengths, strands, clean_3p, hotzo
     purrr::list_rbind()
 
   if (nrow(rows) == 0L) {
-    return(tibble::tibble())
+    return(screen_targets_empty())
   }
   out <- tibble::tibble(
     id = if ("id" %in% names(g)) as.character(g$id[which(is_snp)]) else NA_character_,

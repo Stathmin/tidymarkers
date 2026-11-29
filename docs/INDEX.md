@@ -746,3 +746,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   three empty paths answered a 0x0 tibble: a reader of `$risk`, or
   `purrr::map_dfr()`, got `NULL` or a missing-column error. One
   `sanger_dropout_empty()` names the shape.
+- [ADR 0153](adr/0153-a-screen-that-keeps-no-row-still-answers-its-columns.md) —
+  `screen_snp_targets()` and `find_dcaps_enzymes()` document their columns but
+  answered a 0x0 tibble when a scan kept no row (indel-only table, empty table,
+  non-substitution allele, no candidate site). One empty-shape helper per
+  function restates the schema; `$verdict` and `$resolvable` no longer read
+  `NULL`.

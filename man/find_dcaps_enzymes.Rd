@@ -27,7 +27,8 @@ find_dcaps_enzymes(
 tidy tibble, one row per candidate: \code{enzyme}, \code{allele} (which allele the
 primer completes the site for), \code{site_start} (template), \code{site_len},
 \code{mm_offset} (0-based, the base the primer introduces), \code{fix_base}, the two
-digest \verb{fragments_*}, \code{gap} and \code{resolvable}.
+digest \verb{fragments_*}, \code{gap}, \code{resolvable} and \code{isoforms} (the other
+catalogue enzymes that read the same sequence and cut it at the same place).
 }
 \description{
 A natural CAPS site is absent at most variants, so dCAPS introduces one: a
