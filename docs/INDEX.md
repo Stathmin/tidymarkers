@@ -824,3 +824,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a writer with no records writes no record: `write_variants_vcf()` emits only
   its three header lines for a zero-row table, because `paste()` over a
   zero-length column otherwise wrote one blank record its own reader refused
+- [ADR 0171](adr/0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md) —
+  a gate that matches a spelling matches its whitespace: the empty-schema gate
+  matches `tibble::tibble(\s*)` with `perl = TRUE`, so a spaced or line-split
+  0 × 0 answer is the same answer, and its self-test now probes all three
+  spellings a formatter can write

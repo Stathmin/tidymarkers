@@ -10,7 +10,9 @@
 #
 #  This gate makes the roster checked, not remembered: a top-level function in
 #  R/ whose body contains a bare `tibble::tibble()` must be registered in
-#  `dev/empty-schema.yml` with a reason, or answer a schema instead.
+#  `dev/empty-schema.yml` with a reason, or answer a schema instead.  The call
+#  is matched regardless of the whitespace inside its parentheses (ADR 0171):
+#  the same call split over two lines is the same 0x0 answer.
 #
 #  The scan is textual, over the block a top-level `name <- function` opens
 #  (column 0; the style the tree already uses).  A literal assembled through a
@@ -60,7 +62,7 @@ function_blocks <- function(lines) {
 empty_sites <- function(lines) {
   blocks <- function_blocks(lines)
   nms <- vapply(blocks, function(b) b$name, character(1))
-  nms[vapply(blocks, function(b) grepl("tibble::tibble()", b$text, fixed = TRUE), logical(1))]
+  nms[vapply(blocks, function(b) grepl("tibble::tibble\\(\\s*\\)", b$text, perl = TRUE), logical(1))]
 }
 
 # --- self-test ---------------------------------------------------------------
@@ -69,9 +71,21 @@ probe <- c(
   "  if (!length(x)) return(tibble::tibble())",
   "  tibble::tibble(a = 1)",
   "}",
-  "with_schema <- function(x) tibble::tibble(a = character())"
+  "with_schema <- function(x) tibble::tibble(a = character())",
+  "space_spelling <- function(x) {",
+  "  if (!length(x)) return(tibble::tibble( ))",
+  "  tibble::tibble(a = 1)",
+  "}",
+  "newline_spelling <- function(x) {",
+  "  if (!length(x)) return(tibble::tibble(",
+  "  ))",
+  "  tibble::tibble(a = 1)",
+  "}"
 )
-stopifnot(identical(empty_sites(probe), "empty_answer"))
+stopifnot(identical(
+  sort(empty_sites(probe)),
+  c("empty_answer", "newline_spelling", "space_spelling")
+))
 
 # --- the scan ---------------------------------------------------------------
 files <- list.files("R", pattern = "[.]R$", full.names = TRUE)

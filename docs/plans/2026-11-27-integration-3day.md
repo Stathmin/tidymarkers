@@ -176,6 +176,12 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   колонка даёт пустой текст, поэтому VCF без вариантов нёс пустую запись и
   собственный читатель отказывал файлу; закрыт ZV231, решение —
   [ADR 0170](../adr/0170-a-writer-with-no-records-writes-no-record.md).
+- Та же смена нашла гейт, который читал одно написание своего предмета:
+  `dev/check-empty-schema.R` искал фиксированную строку `tibble::tibble()`,
+  поэтому `tibble::tibble( )` и вызов в две строки проходили мимо; теперь
+  шаблон нечувствителен к пробелам внутри скобок, а самопроверка гейта
+  проверяет оба написания (ZV232,
+  [ADR 0171](../adr/0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md)).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

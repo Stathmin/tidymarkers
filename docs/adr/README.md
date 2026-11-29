@@ -234,3 +234,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0168](0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md) | A log the day's numbers come from is read whole or refused | accepted |
 | [0169](0169-a-dated-report-counts-the-log-as-of-its-own-day.md) | A dated report counts the log as of its own day | accepted |
 | [0170](0170-a-writer-with-no-records-writes-no-record.md) | A writer with no records writes no record | accepted |
+| [0171](0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md) | A gate that matches a spelling matches its whitespace | accepted |
