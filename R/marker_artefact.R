@@ -808,7 +808,7 @@ declared_index <- function(prefix, suffixes) {
 # (ADR 0033).  An index build treats the linked name as absent and lets the
 # declared-name guard refuse; a cache reader must not read through it either.
 cache_present <- function(path) {
-  fs::file_exists(path) && !nzchar(Sys.readlink(path))
+  fs::file_exists(path) && !fs::is_link(path)
 }
 
 artefact_sidecar <- function(dir, file, empty) {

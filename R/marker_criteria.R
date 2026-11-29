@@ -188,8 +188,6 @@ criterion_evidence_from_flag <- function(calibrated) {
   criterion_evidence(ifelse(calibrated, "fitted_here", "rule_of_thumb"))
 }
 
-
-
 # A whole number without the trailing `.0` a threshold never needs.
 criterion_num <- function(x) {
   if (length(x) != 1L || is.na(x)) {

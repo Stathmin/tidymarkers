@@ -40,6 +40,7 @@ test_that("the thermo maps are invariant to the parallel backend", {
 })
 
 test_that("terminal_dg names its terminal window before it is cut", {
+  skip_if_no_oligoarrayaux()
   p <- "ACGTACGTACGTACGTACGT"
   five <- terminal_dg(p, n = 5L)
   # `substr()` truncated a fraction, so 5.9 annealed a 6-mer and 0.5 a
