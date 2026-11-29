@@ -150,7 +150,9 @@ marker_primer_checks <- function(marker, scheme, genome = NULL, limits = KASP_LI
                                  engines = NULL) {
   primers <- tryCatch(marker_primers(marker), error = function(e) character(0))
   primers <- primers[!is.na(primers) & nzchar(primers)]
-  primers <- primers[grepl("^[ACGT]+$", primers)]
+  # a lower-case primer is the same primer (ADR 0122): the filter asks whether
+  # the string is DNA, not how the caller spelled it; the label keeps that case
+  primers <- primers[grepl("^[ACGT]+$", toupper(primers))]
   if (!length(primers)) {
     return(tibble::tibble())
   }
@@ -227,7 +229,9 @@ marker_ideogram <- function(marker, genome) {
   }
   primers <- tryCatch(marker_primers(marker), error = function(e) character(0))
   primers <- primers[!is.na(primers) & nzchar(primers)]
-  primers <- primers[grepl("^[ACGT]+$", primers)]
+  # a lower-case primer is the same primer (ADR 0122): the filter asks whether
+  # the string is DNA, not how the caller spelled it; the label keeps that case
+  primers <- primers[grepl("^[ACGT]+$", toupper(primers))]
   if (!length(primers)) {
     return(NULL)
   }
@@ -470,7 +474,8 @@ primer_nose_spec <- function(spec, scheme, span = range(c(spec$start, spec$end))
     return(NULL)
   }
   tm <- rep(NA_real_, nrow(primers))
-  dna <- grepl("^[ACGT]+$", primers$seq)
+  # a lower-case primer is the same primer (ADR 0122): fold before asking
+  dna <- grepl("^[ACGT]+$", toupper(primers$seq))
   if (any(dna)) {
     tm[dna] <- suppressWarnings(primer_tm(primers$seq[dna]))
   }

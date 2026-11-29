@@ -373,3 +373,28 @@ test_that("a lower-case primer keeps its SSR marks and 3' clamp", {
   expect_equal(b$clamp, a$clamp)
   expect_equal(b$status, a$status)
 })
+
+test_that("a lower-case assay keeps its check rows, ideogram and 3' nose", {
+  skip_if_no_oligoarrayaux()
+  m <- make_plot_assay()
+  lower <- m$assay
+  lower$assay$as_ref <- tolower(lower$assay$as_ref)
+  lower$assay$as_alt <- tolower(lower$assay$as_alt)
+  lower$assay$com <- tolower(lower$assay$com)
+
+  # `marker_primer_checks()` selected the DNA set with `^[ACGT]+$`, so every
+  # primer of a lower-case assay fell out and the tumbler had no row at all
+  up_checks <- marker_primer_checks(m$assay, "snp")
+  expect_gt(nrow(up_checks), 0L)
+  expect_equal(marker_primer_checks(lower, "snp"), up_checks)
+
+  # the same filter in `marker_ideogram()` answered NULL: no off-site panel
+  expect_s3_class(marker_ideogram(m$assay, m$genome), "ggplot")
+  expect_s3_class(marker_ideogram(lower, m$genome), "ggplot")
+  expect_equal(marker_ideogram(lower, m$genome), marker_ideogram(m$assay, m$genome))
+
+  # and in `primer_nose_spec()`: no Tm was read, so the nose row was dropped
+  up_nose <- primer_nose_spec(marker_map_spec(m$assay, "snp"), "snp")
+  expect_false(is.null(up_nose))
+  expect_equal(primer_nose_spec(marker_map_spec(lower, "snp"), "snp"), up_nose)
+})
