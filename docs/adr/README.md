@@ -220,3 +220,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0154](0154-a-wobble-guard-is-defeated-by-the-test-it-feeds.md) | A wobble guard is defeated by the test it feeds | accepted |
 | [0155](0155-a-weak-terminal-flag-that-cannot-name-its-class.md) | A weak-terminal flag that cannot name its class | accepted |
 | [0156](0156-a-template-the-tm-boundary-cannot-read-is-not-a-candidate-primer.md) | A template the Tm boundary cannot read is not a candidate primer | accepted |
+| [0157](0157-a-run-is-counted-in-any-case-and-an-unknown-anchor-is-not-zero.md) | A 3' run is counted in the case the template spells, and an unknown anchor is not zero | accepted |
