@@ -912,3 +912,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a `testthat::` qualifier, single quotes, a wrapped line or an escaped quote
   answered "does not exist"; `zw1_test_names()` reads the whole file in every
   spelling and the suite asserts the six names
+- [ADR 0184](adr/0184-a-journal-hour-names-its-offset-or-it-is-not-an-instant.md) —
+  a journal hour names its offset, or it is not an instant: every row was a bare
+  `YYYY-MM-DD HH:MM` while the file held two clocks (+180 to -0.8 minutes from
+  the commits the rows name), and nothing parsed the hour; the reader instants
+  only `...Z`, `dev/repair.R` writes `...Z`, the header stops claiming UTC, and
+  the row naming the newest shift is checked against that commit's `%ct`

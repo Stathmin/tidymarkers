@@ -247,3 +247,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0181](0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md) | A bind of nothing is the other spelling of a 0x0 answer | accepted |
 | [0182](0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md) | A gate that counts the day's blockers asks for the day's row | accepted |
 | [0183](0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md) | A gate that cites a test reads every spelling of the name | accepted |
+| [0184](0184-a-journal-hour-names-its-offset-or-it-is-not-an-instant.md) | A journal hour names its offset, or it is not an instant | accepted |
