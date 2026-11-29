@@ -162,3 +162,14 @@ test_that("the Python writer refuses a payload that diverges from the schema", {
   ))
   expect_identical(attr(missing_schema, "status"), 2L)
 })
+
+test_that("a solve with nothing gradeable answers no checks table, not a 0x0 one", {
+  # `purrr::list_rbind()` of an all-`NULL` list is a 0x0 table, not `NULL`, and
+  # the writer names `checks.csv` on `!is.null(checks)`: a 0x0 answer wrote a
+  # 0-byte file the manifest still listed (ADR 0181).
+  solved <- list(report = tibble::tibble(
+    ok = TRUE, label = "t1", scheme = "kasp",
+    marker = list(list(evaluation = tibble::tibble()))
+  ))
+  expect_null(artefact_checks(solved))
+})

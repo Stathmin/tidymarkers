@@ -183,7 +183,10 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
   } else {
     bp_lapply(chroms, scan_one, BPPARAM)
   }
-  purrr::list_rbind(res) %||% empty_pcr_products()
+  # a bind of nothing answers a 0x0 table, never `NULL`, so `%||%` alone
+  # would return a product table with no columns at all
+  out <- purrr::list_rbind(res)
+  if (nrow(out)) out else empty_pcr_products()
 }
 
 #' Virtual PCR for many primer pairs with one genome pass per radius

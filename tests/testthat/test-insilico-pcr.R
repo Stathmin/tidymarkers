@@ -331,3 +331,14 @@ test_that("many exact hits pair without an outer product", {
   expect_true(all(unname(substr(chr, pr$start, pr$start + nchar(f) - 1L)) == f))
   expect_true(all(unname(substr(chr, pr$end - nchar(r) + 1L, pr$end)) == rev))
 })
+
+test_that("a scan with no product answers the documented product schema", {
+  # `purrr::list_rbind()` of an all-`NULL` list is a 0x0 table, so `%||%` alone
+  # never reached `empty_pcr_products()` and a no-hit scan lost all 14 columns
+  # (ADR 0181).
+  fh <- tibble::tibble(chrom = character(), start = integer())
+  rh <- tibble::tibble(chrom = character(), end = integer())
+  out <- pcr_products_from_hits(fh, rh, "chr1", "AAA", "TTT")
+  expect_identical(names(out), names(empty_pcr_products()))
+  expect_identical(nrow(out), 0L)
+})
