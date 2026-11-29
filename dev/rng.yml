@@ -6,6 +6,8 @@
 #  `rgamma()`, `rWishart()` and the rest -- or base's `sample()` must draw under
 #  `withr::with_seed()` (the seed is named) or `withr::with_preserve_seed()`
 #  (the caller's stream is restored), or be registered here with a reason.
+#  A default argument is part of that function: it is evaluated on every call,
+#  so `function(n = sample.int(10L, 1L))` draws where the body would (ADR 0193).
 #  `set.seed()`, `RNGkind()` and `RNGversion()` alone are not wrappers: they
 #  reset or change the stream the rule protects.  ADR 0109 made the gate name
 #  every primitive and the seed reset; a primitive R core adds later needs a
