@@ -189,6 +189,16 @@
   Теперь комментарии снимаются до подсчёта, все пять записаны в `dev/dead.yml`
   с причиной (ZV233,
   [ADR 0172](../adr/0172-a-comment-is-not-a-call-site.md)).
+- Ночная смена 2026-11-29 (пятнадцатая) проверила пустой ответ на той же оси:
+  `dev/check-empty-schema.R` читал только `tibble::tibble()`, а
+  `purrr::list_rbind()` пустого списка отвечает таблицей 0x0, не `NULL`,
+  поэтому развилки на `is.null()`/`%||%` не срабатывали. Гейт назвал пять
+  функций, три настоящие: `artefact_checks()` писал 0-байтовый `checks.csv`,
+  который манифест называл, `pcr_products_from_hits()` терял 14 колонок
+  продукта, `haplotype_variants()$linked` — колонки `target`/`linked`; закрыт
+  ZV241, решение —
+  [ADR 0181](../adr/0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md);
+  следующий шаг — ZV242 (строка журнала у смены с найденным дефектом).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),
