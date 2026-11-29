@@ -61,7 +61,7 @@ marker_chunk.data.frame <- function(x, reference = NULL, chrom = "chunk", ...) {
     haps <- normalise_haplotypes(x)
     marker_chunk_new(reference, variants_from_haplotypes(haps), haps, NULL, chrom)
   } else if (all(c("pos", "ref", "alt") %in% names(x))) {
-    marker_chunk_new(reference, as_variant_table(x, chrom), NULL, NULL, chrom)
+    marker_chunk_new(reference, as_variant_table(x, reference, chrom), NULL, NULL, chrom)
   } else {
     abort_msg("A table source needs `pos`/`ref`/`alt`, or `haplotype`/`freq`.")
   }
@@ -107,7 +107,7 @@ marker_chunk_new <- function(reference, variants, haplotypes, alignment, chrom) 
 #' Coerce a table to the variants schema (internal)
 #' @keywords internal
 #' @noRd
-as_variant_table <- function(x, chrom = "chunk") {
+as_variant_table <- function(x, reference, chrom = "chunk") {
   x <- tibble::as_tibble(x)
   # a variant row names a base, not a number to truncate (ADR 0075)
   if (any(bad_position(x$pos))) {
@@ -115,11 +115,43 @@ as_variant_table <- function(x, chrom = "chunk") {
   }
   out <- tibble::tibble(
     chrom = if ("chrom" %in% names(x)) as.character(x$chrom) else chrom,
-    pos = as.integer(x$pos), ref = as.character(x$ref), alt = as.character(x$alt),
+    pos = as.integer(x$pos),
+    ref = toupper(as.character(x$ref)), alt = toupper(as.character(x$alt)),
     pop_freq = if ("pop_freq" %in% names(x)) as.numeric(x$pop_freq) else 1,
     consequence = if ("consequence" %in% names(x)) as.character(x$consequence) else NA_character_
   )
+  out <- check_chunk_alleles(out, as.character(reference))
   out
+}
+
+# The chunk carries the reference, so it can judge the allele instead of
+# trusting it: a `ref` that the reference does not spell at that position builds
+# haplotypes no genome can realise, and a lower-case one never joins a `maf`
+# table by `ref` (ZV221, ADR 0163).
+check_chunk_alleles <- function(v, reference) {
+  dna <- function(s) !is.na(s) & nzchar(s) & grepl("^[ACGTN]+$", s)
+  bad <- !dna(v$ref) | !dna(v$alt)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    abort_msg(gettextf(
+      "Chunk variant row %d needs DNA alleles in `ref` and `alt` (ACGTN); got %s/%s.",
+      i, format(v$ref[[i]]), format(v$alt[[i]])
+    ))
+  }
+  reference <- toupper(reference)
+  start <- v$pos
+  stop <- start + nchar(v$ref) - 1L
+  inside <- stop <= nchar(reference)
+  slice <- substring(reference, start, stop)
+  differs <- !inside | slice != v$ref
+  if (any(differs)) {
+    i <- which(differs)[[1L]]
+    abort_msg(gettextf(
+      "Chunk variant row %d names ref %s at %d, but the reference has %s there.",
+      i, v$ref[[i]], v$pos[[i]], if (inside[[i]]) slice[[i]] else "no base"
+    ))
+  }
+  v
 }
 
 #' Keep only a window of a haplotypes_from_alignment() result (internal)

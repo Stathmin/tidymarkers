@@ -136,6 +136,15 @@ test_that("a MAF override is a proportion at a whole position (ADR 0086)", {
   )
 })
 
+test_that("a separate-case allele still joins the MAF override (ZV221)", {
+  v <- tibble::tibble(
+    chrom = "c", pos = 3L, ref = "G", alt = "T", pop_freq = 1,
+    consequence = NA_character_
+  )
+  got <- apply_maf(v, tibble::tibble(pos = 3L, ref = "g", alt = "t", maf = 0.02))
+  expect_equal(got$pop_freq, 0.02)
+})
+
 test_that("a haplotype share must be a proportion, not an NA turned into 0", {
   skip_if(is.null(sat2_hp), "bundled SAT2 FASTA not found")
   nms <- names(read_transcripts(sat2_path))
@@ -251,4 +260,25 @@ test_that("a chunk table position is whole in its spelling (ADR 0075)", {
   )
   ch <- marker_chunk(data.frame(pos = c(10L, 20L), ref = "A", alt = c("T", "G")), reference = ref)
   expect_identical(ch$variants$pos, c(10L, 20L))
+})
+
+test_that("a chunk variant is judged by the reference it names (ZV221)", {
+  ref <- "ACGTTGCAACGTTGCA"
+  # a REF the reference does not spell there is refused, not carried
+  expect_error(
+    marker_chunk(data.frame(pos = 3L, ref = "A", alt = "T"), reference = ref),
+    "names ref A at 3, but the reference has G there"
+  )
+  expect_error(
+    marker_chunk(data.frame(pos = 16L, ref = "AC", alt = "A"), reference = ref),
+    "the reference has no base there"
+  )
+  expect_error(
+    marker_chunk(data.frame(pos = 3L, ref = "G-T", alt = "T"), reference = ref),
+    "needs DNA alleles in `ref` and `alt`"
+  )
+  # a lower-case allele is the same allele, and comes back in the one spelling
+  ch <- marker_chunk(data.frame(pos = 3L, ref = "g", alt = "t"), reference = ref)
+  expect_identical(ch$variants$ref, "G")
+  expect_identical(ch$variants$alt, "T")
 })

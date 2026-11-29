@@ -252,6 +252,10 @@ apply_maf <- function(v, maf = NULL) {
     abort_msg("A `maf` table needs `pos`, `ref`, `alt` and `maf`/`freq`.")
   }
   m <- m[, c(intersect("chrom", names(m)), "pos", "ref", "alt", fcol)]
+  # the join key is a base: `g` and `G` are one base, and a literal join let a
+  # lower-case spell of the same allele override nothing (ZV221, ADR 0163)
+  m$ref <- toupper(as.character(m$ref))
+  m$alt <- toupper(as.character(m$alt))
   # a fractional `pos` matched no variant, so the override was silently lost;
   # a percent or negative `maf` was joined as if it were a frequency (ADR 0086)
   if (any(bad_position(m$pos))) {
