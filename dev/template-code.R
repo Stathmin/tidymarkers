@@ -134,12 +134,35 @@ collect_units <- function(expr, prefix, out) {
     return(collect_units(expr[[3L]], paste0(unit, "/"), out))
   }
   if (head %in% c("<-", "=") && length(expr) == 3L && identical(node_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
+    # an S3 method may name itself with a string: `"+.marker_plan" <- function`
+    # is the same binding as the bare spelling, so the registry keeps its name
+    # instead of filing it as `<anonymous>` (ZV264, ADR 0197)
+    name <- if (is.name(expr[[2L]])) {
+      as.character(expr[[2L]])
+    } else if (is.character(expr[[2L]])) {
+      expr[[2L]]
+    } else {
+      "<anonymous>"
+    }
     return(collect_units(expr[[3L]], paste0(prefix, name), out))
   }
   for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
   out
 }
+
+# The registry answers "what is this unit called", so it is probed on every
+# run: a binding may be bare, quoted, or may not name a unit at all (ZV264).
+local({
+  exprs <- parse(text = paste(
+    "bare <- function(a) a",
+    '"quoted" <- function(b) b',
+    "held[[1L]] <- function(c) c",
+    sep = "\n"
+  ))
+  out <- list()
+  for (e in as.list(exprs)) out <- collect_units(e, "", out)
+  stopifnot(setequal(names(out), c("bare", "quoted", "<anonymous>")))
+})
 
 # What one unit runs, in order: each formal's default, then the body.  A
 # default is evaluated before the body on every call, so a body guard cannot

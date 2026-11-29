@@ -11571,3 +11571,30 @@ scan_writers(list(p = unit_code(u$p)[[1L]]))  # writes "writeLines", guarded FAL
       одном файле, а не в семи, и сажать его пробу нужно в самопроверку
       `check-user-api.R`. Цена: синтаксически битый `NAMESPACE` теперь валит
       первый же гейт, который его читает.
+
+### Юнит, названный строкой, не `<anonymous>` (ZV264)
+
+`"+.marker_plan" <- function(e1, e2)` — обычное определение на верхнем уровне,
+но `collect_units()` (`dev/template-code.R`) брал имя только из голого символа
+слева, поэтому восемь гейтов видели этот метод как `<anonymous>`, а
+`read_formals()` в `dev/check-user-api.R` не видел его вовсе. Измерено на
+живом дереве: 1 668 юнитов, ровно один `<anonymous>`.
+
+| написание | было | стало |
+| --- | --- | --- |
+| `name <- function(a) a` | `name` | `name` |
+| `"name" <- function(b) b` | `<anonymous>` | `name` |
+| `held[[1L]] <- function(c) c` | `<anonymous>` | `<anonymous>` |
+
+- [x] **ZV264. Реестр юнитов и читатель formals сохраняют имя, заданное строкой.**
+    - правка: `collect_units()` берёт `is.character()` LHS как имя;
+      `read_formals()` в `dev/check-user-api.R` делает то же. Обе пробы
+      встроены: `stopifnot()` в `dev/template-code.R` проверяет три написания
+      на каждом сорсе, `check-user-api.R` печатает
+      `ok formals reader sees a quoted definition`.
+    - проверка: `<anonymous>` 0 (было 1), счёт восьми гейтов не сдвинулся —
+      formals 22/5/215, case 18/19, casts 59/27/32, missing 11/13, hand-roll
+      7/7, unused 0, writers 36/27/9, dead 8/8; это покрытие, а не поведение.
+    - блокер: нет.
+    - следствие: новое написание привязки проверяется пробой в самом
+      `template-code.R`, а не обнаруживается через год в чужом отчёте.

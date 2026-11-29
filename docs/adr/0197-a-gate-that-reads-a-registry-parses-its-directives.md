@@ -69,3 +69,10 @@ should reject, depending on which side of the comparison it lands.
   next spelling gets planted.
 - The reader parses, so a syntactically broken `NAMESPACE` now fails loudly in
   the gate that reads it — the same way `R CMD check` would fail.
+- The rule is not about `NAMESPACE` alone: an R binding may name itself with a
+  string, `"+.marker_plan" <- function(e1, e2)`, and the shared unit registry in
+  `dev/template-code.R` filed that definition as `<anonymous>` for every gate
+  that reads it. The registry and `check-user-api.R`'s formals reader now take
+  the string form as the name (ZV264); the live counts are unchanged (1 668
+  units, 0 `<anonymous>`) because the only such definition in `R/` is an S3
+  method.

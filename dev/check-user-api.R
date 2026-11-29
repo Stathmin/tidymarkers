@@ -69,12 +69,22 @@ read_formals <- function(dir) {
     exprs <- tryCatch(parse(path, keep.source = FALSE), error = function(e) NULL)
     if (is.null(exprs)) next
     for (e in as.list(exprs)) {
-      if (!is.call(e) || length(e) != 3L || !is.name(e[[2L]])) next
+      if (!is.call(e) || length(e) != 3L) next
+      # the binding may be named by a string: `"+.marker_plan" <- function`
+      # is a top-level definition like any other (ZV264, ADR 0197)
+      lhs <- if (is.name(e[[2L]])) {
+        as.character(e[[2L]])
+      } else if (is.character(e[[2L]]) && length(e[[2L]]) == 1L) {
+        e[[2L]]
+      } else {
+        NULL
+      }
+      if (is.null(lhs)) next
       if (!call_name(e) %in% c("<-", "=") || !identical(call_name(e[[3L]]), "function")) next
       fs <- e[[3L]][[2L]]
       is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
       nm <- names(fs)
-      out[[as.character(e[[2L]])]] <- list(
+      out[[lhs]] <- list(
         required = as.character(setdiff(nm[is_req], "...")),
         optional = as.character(setdiff(nm[!is_req], "...")),
         only_dots = identical(as.character(nm), "...")
@@ -98,6 +108,22 @@ local({
     ok("NAMESPACE reader sees every spelling of a directive")
   } else {
     note("NAMESPACE reader missed a spelling: ", paste(probe$exports, collapse = ", "))
+  }
+})
+
+# The formals reader has the same claim, so it is probed on a quoted binding:
+# `"+.marker_plan" <- function` is a definition, not an anonymous unit (ZV264).
+local({
+  dir <- tempfile("user-api-probe")
+  dir.create(dir)
+  writeLines('"quoted_name" <- function(a, b = 1) a', file.path(dir, "probe.R"))
+  probe <- read_formals(dir)
+  unlink(dir, recursive = TRUE)
+  seen <- probe[["quoted_name"]]
+  if (identical(seen$required, "a") && identical(seen$optional, "b")) {
+    ok("formals reader sees a quoted definition")
+  } else {
+    note("formals reader missed a quoted definition")
   }
 })
 

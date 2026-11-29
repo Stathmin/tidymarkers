@@ -6,6 +6,18 @@
 
 ## 0.4.1 (в работе)
 
+### Юнит, названный строкой, — не `<anonymous>` (2026-11-29)
+
+- **Класс изменения: гейт, а не поведение пакета.** `"+.marker_plan" <- function(e1, e2)`
+  — обычное определение, но `collect_units()` в `dev/template-code.R` брал имя
+  только из голого символа слева, поэтому восемь гейтов (`check-formals`,
+  `check-case`, `check-casts`, `check-missing`, `check-handrolled`,
+  `check-unused`, `check-writers` и `check-user-api`) видели метод как
+  `<anonymous>`, а собственный `read_formals()` в `check-user-api.R` не видел
+  его вовсе. Теперь строка слева — имя, проба встроена в `template-code.R` и в
+  `check-user-api.R`. Живой счёт не сдвинулся: 1 668 юнитов, `<anonymous>` 0
+  (было 1), formals 22/5/215, dead 8/8 (ZV264, продолжение ADR 0197).
+
 ### Гейт читает директиву `NAMESPACE`, а не её написание (2026-11-29)
 
 - **Класс изменения: гейт, а не поведение пакета.** Семь dev-гейтов
