@@ -36,10 +36,6 @@ KASP_SCHEME_CAPS <- "caps"
 KASP_SCHEME_ARMS <- "arms"
 KASP_SCHEME_HRM <- "hrm"
 KASP_SCHEME_CORE <- c(KASP_SCHEME_KASP, "duplex", "asq")
-KASP_SCHEME_ALL <- c(
-  KASP_SCHEME_PRIMER, KASP_SCHEME_CORE,
-  KASP_SCHEME_CAPS, KASP_SCHEME_ARMS, KASP_SCHEME_HRM
-)
 
 # The acceptance checks that are true of any primer pair, KASP or not.  Their
 # complement is the allele-specific machinery (the AS/COM Tm and GC windows, the

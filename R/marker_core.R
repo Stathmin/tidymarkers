@@ -135,7 +135,6 @@ ATH_CHROM_MAP <- c(
 # Design targets / thresholds (named, so they are not magic numbers)
 AS_TM_TARGET <- 58 # preferred AS-primer Tm (C); kept below the common primer
 COM_TM_TARGET <- 60 # preferred common-primer Tm (C); KASP wants COM Tm >= AS Tm
-HAIRPIN_DG_WARN <- -3 # flag hairpins with a reaction-temperature dG below this (kcal/mol)
 SEED_K <- 15L # 3'-seed length for the fast specificity screen
 SEED_MISMATCH <- 1L
 # Largest pattern-hit set worth keeping in the per-session scan cache: a result
