@@ -54,6 +54,15 @@ is_shift <- function(subject) {
     grepl("^docs\\(roadmap[),+]", subject)
 }
 
+# A journal row names a commit by an abbreviation of it, and the abbreviation
+# has no fixed length: 129 of 199 rows write seven hex digits, while
+# `git log %h` grows to eight in this tree, so exact equality refused rows that
+# did name their commit (ZV279).  An abbreviation is at least git's default
+# seven characters, and it names the commit only as a prefix of the full id.
+names_commit <- function(cell, sha) {
+  nchar(cell) >= 7L & startsWith(sha, cell)
+}
+
 # Newest first, as `git log` prints.  The day is the UTC day of the committer
 # epoch, never `git`'s local-time rendering: the log's `YYYY-MM-DD HH:MM` (UTC)
 # cell is a UTC claim, and a host three hours ahead (or fourteen) dates the same
@@ -109,7 +118,7 @@ unlogged_shift <- function(commits, log_times = NULL, log_commits = NULL) {
   if (is.null(log_commits)) {
     return(character())
   }
-  row <- which(log_commits == commits$sha[[i]])
+  row <- which(names_commit(log_commits, commits$sha[[i]]))
   if (!length(row)) {
     return(sprintf(
       "commit %s (%s, %s) is the newest shift and no log row names it: append the row (dev/repair.R --commit %s) or the day's blockers/hour and MTTR are short by one",
@@ -199,6 +208,22 @@ selftest <- function() {
     if (length(unlogged_shift(commit("kkk0000", "2026-11-30", subject), NULL, character(0)))) {
       stop("self-test: `", subject, "` was read as a shift", call. = FALSE)
     }
+  }
+  # a row may name the commit by a shorter abbreviation than `%h` (ZV279)
+  if (length(unlogged_shift(
+    commit("ddd44444", "2026-11-29", "fix(gate) z"),
+    as.POSIXct("2026-11-29 12:00:00", tz = "UTC"), "ddd44444"
+  )) || length(unlogged_shift(
+    commit("ddd44444", "2026-11-29", "fix(gate) z"),
+    as.POSIXct("2026-11-29 12:00:00", tz = "UTC"), "ddd4444"
+  ))) {
+    stop("self-test: an abbreviation of the commit was not read as its name", call. = FALSE)
+  }
+  if (!length(unlogged_shift(
+    commit("ddd44444", "2026-11-29", "fix(gate) z"),
+    as.POSIXct("2026-11-29 12:00:00", tz = "UTC"), "ddd44"
+  ))) {
+    stop("self-test: a five-digit cell was read as a commit name", call. = FALSE)
   }
   # the row that names the newest shift must record that commit's UTC hour: a
   # row written from the local clock is three hours off and is named (ADR 0184)

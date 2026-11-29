@@ -1101,3 +1101,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   so their shift was reported unlogged; `log_commit()` in `dev/metrics.R` strips
   backticks and angle brackets once for both the gate and the published metric
   (ZV278)
+
+- [ADR 0210](adr/0210-a-commit-is-named-by-an-abbreviation-of-its-id.md) — a
+  commit is named by an abbreviation of its id: the gate compared the journal
+  cell with `git log %h` exactly, but 129 of 199 rows write seven hex digits
+  while `%h` grows to eight here, so a row that named its commit was refused
+  with "no log row names it"; `names_commit()` accepts a prefix of at least
+  seven characters and the self-test refuses a five-digit cell (ZV279)
