@@ -76,6 +76,17 @@ node_name <- function(e) {
   ""
 }
 
+# The bare name of a call head, or NA when the head is computed.  Three gates
+# kept a byte-identical copy of this reader; a shared reader lives in the
+# registry (ADR 0200, ZV289).
+call_name <- function(call) {
+  if (!is.call(call)) {
+    return(NA_character_)
+  }
+  name <- node_name(call)
+  if (nzchar(name)) name else NA_character_
+}
+
 # The template code one node carries: the parsed expressions of its braced
 # spans, in argument order.
 template_code <- function(e) {

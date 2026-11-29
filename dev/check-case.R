@@ -57,13 +57,6 @@ base_letters <- c("A", "C", "G", "T", "N")
 
 # The bare name of a call head: `min`, `base::min` and `dplyr::first` all
 # resolve to their last component.
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  name <- node_name(call)
-  if (nzchar(name)) name else NA_character_
-}
 
 # The name an assignment binds: a bare symbol or a quoted string, else "".
 bound_name <- function(lhs) {

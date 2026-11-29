@@ -61,13 +61,6 @@ rm_dispatch <- c("exec")
 
 # The bare name of a call head: `min`, `base::min` and `dplyr::first` all
 # resolve to their last component.
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  name <- node_name(call)
-  if (nzchar(name)) name else NA_character_
-}
 
 # The `na.rm` argument of a call as written, or NULL.  The head is not judged
 # here: an in-roster reduction is a drop, an out-of-roster one is a finding of

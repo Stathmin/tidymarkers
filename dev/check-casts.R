@@ -84,13 +84,6 @@ guard_primitive <- c(
 rounding_primitive <- c("trunc", "floor", "ceiling", "round")
 
 # The called name without a namespace prefix, or NA for a computed head.
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  name <- node_name(call)
-  if (nzchar(name)) name else NA_character_
-}
 
 # TRUE when the expression names a position, directly or through `$`/`[[`.
 mentions_position <- function(e) {
