@@ -193,8 +193,8 @@ IUPAC_BASES <- list(
 #' `cover[primer_code, subject_base]` is one logical answer per position, with no
 #' per-base call.  `N` in the subject is covered by every code (an ambiguous
 #' genomic base is not evidence of a mismatch), and `N` as a primer code covers
-#' every base.  A subject base outside the alphabet (an `NA` past a sequence end)
-#' is never covered.
+#' every base.  A subject base outside the alphabet (lower case, an `NA` past a
+#' sequence end) is read as `N`: an unknown base is not evidence of a mismatch.
 #' @return logical matrix, both dimnames the IUPAC codes.
 #' @keywords internal
 #' @noRd
@@ -372,7 +372,10 @@ mismatch_profile <- function(pattern, subject, scheme = "pcr", seed_len = NA_int
   # match.  This is one matrix index for a whole genome-wide hit table: a
   # low-complexity primer returns ~180k hits, and a per-hit call cost seconds.
   cover <- iupac_cover_table()
-  pat_code <- match(strsplit(pattern, "", fixed = TRUE)[[1L]], rownames(cover))
+  # the table is keyed in upper case, and a lower-case pattern is the same
+  # molecule (ADR 0203); without the fold every pattern code is `NA`, which reads
+  # as "no mismatch" and scores a near hit as a perfect one
+  pat_code <- match(toupper(strsplit(pattern, "", fixed = TRUE)[[1L]]), rownames(cover))
   sub_code <- match(sub, rownames(cover))
   sub_code[is.na(sub_code)] <- match("N", rownames(cover))
   covered <- cover[cbind(rep(pat_code, length.out = length(sub_code)), sub_code)]
