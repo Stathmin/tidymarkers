@@ -101,9 +101,13 @@ test_that("write_variants_vcf with no variants writes a header its readers read"
   got <- read_variants_vcf(f)
   expect_equal(nrow(got), 0L)
   expect_named(got, c("chrom", "pos", "ref", "alt"))
+  depth <- read_variant_depth(f)
+  expect_equal(nrow(depth), 0L)
+  expect_named(depth, c("chrom", "pos", "ref", "alt", "depth", "alt_depth", "genotype"))
   # a depth column that was supplied as zero-length is not one blank record
   expect_invisible(write_variants_vcf(tibble::add_column(empty, depth = double()), f))
   expect_length(readLines(f), 3L)
+  expect_named(read_variant_depth(f), names(depth))
 })
 
 test_that("write_variants_vcf writes one record per ALT, as it reads back", {

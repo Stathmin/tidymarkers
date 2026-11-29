@@ -59,7 +59,10 @@ back as the empty answer.
 - The writer's stated round-trip contract holds on the empty input as well as
   on a populated one; `tests/testthat/test-io.R` asserts the three-line file,
   the absence of a blank record, and the 0 × 4 read-back (with and without a
-  zero-length `depth` column).
+  zero-length `depth` column). `read_variant_depth()` answers its documented
+  0 × 7 on the same file; `read_variant_genotypes()` still refuses it, but for
+  its own stated reason — a header with no sample columns has no genotype to
+  read — not for a blank record.
 - No other writer is covered by this decision. `write_marker_results()` and
   `export_primers()` write through `readr`, which writes a header for an empty
   table already; the `paste()`-built line writer was the one shape that
