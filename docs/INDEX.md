@@ -965,3 +965,12 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   and `dev/check-unused.R` (ZV252) turns that tool into a gate: it subtracts the
   names a body reads in its templates and requires a `dev/unused.yml` row for
   anything left
+
+- [ADR 0191](adr/0191-a-ledger-entry-must-still-be-about-something.md) — a
+  ledger entry must still be about something: `check-handrolled.R` judged only
+  the hit side, so a `justified` row naming a deleted function, or one that no
+  longer matched any heuristic, left the gate answering `ok` — and the
+  `supersedes` edge it feeds claimed a replacement that replaced nothing;
+  `justified`/`todo` rows must name a function in `R/`, a `justified` row must
+  still match a heuristic, a `replaced` row must name its replacement, and the
+  scanner runs a synthetic self-test (ZV253)
