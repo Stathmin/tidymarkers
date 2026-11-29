@@ -54,7 +54,10 @@ safety. It is also not folded into `high`: it is not evidence of failure.
 The caller that grades quality from the verdict
 (`pareto_risk_quality()`) already maps an unrecognised band to `NA`, so a
 partially evaluated marker is excluded from the ordering rather than
-ranked as bad.
+ranked as bad. The front had to learn the same rule: an incomplete axis
+reached `if (NA)` in the dominance loop and stopped the whole front, so a
+candidate with an unknown axis is now off the front and neither dominates
+nor is dominated.
 
 ## Consequences
 
