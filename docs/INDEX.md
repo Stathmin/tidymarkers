@@ -978,3 +978,13 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `justified`/`todo` rows must name a function in `R/`, a `justified` row must
   still match a heuristic, a `replaced` row must name its replacement, and the
   scanner runs a synthetic self-test (ZV253)
+- [ADR 0192](adr/0192-a-write-is-a-call-with-a-destination.md) — a write is a
+  call with a destination: `check-writers.R` named writers by verb only, so a
+  docx draft written through `print(doc, target = path)` had no ledger entry; a
+  call is now a writer when its head is a roster primitive or when it carries
+  the destination argument that head is written with (ZV255)
+- [ADR 0193](adr/0193-a-default-argument-is-a-draw-site.md) — a default argument
+  is a draw site: `check-rng.R` scanned the body only, while
+  `function(n = sample.int(10L, 1L))` draws in the caller's stream on every
+  call; the gate now reads the whole definition, and the self-test names a
+  default draw and a default wrapped in `with_seed()` (ZV257)

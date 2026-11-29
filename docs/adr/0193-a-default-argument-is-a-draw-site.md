@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-11-29
 - Related: [0108](0108-a-drawn-nonce-leaves-the-callers-stream-alone.md),
-  [0109](0109-a-cast-gate-names-the-cast-it-judges.md), ZV147, ZV255–ZV257
+  [0109](0109-the-rng-roster-names-every-primitive.md), ZV147, ZV255–ZV257
 
 ## Context
 
