@@ -1000,3 +1000,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   naming the 0x0 answer demanded a ledger row while a default argument with the
   same answer was unread; the gate now parses the block and walks the tree
   (ZV260)
+- [ADR 0196](adr/0196-an-engine-the-path-still-finds-is-not-hidden.md) — an
+  engine the `PATH` still finds is not hidden: the no-engine example gate hid
+  `oligoarrayaux_paths()` while the dG helper falls back to `Sys.which()`, so
+  with `.tools/bin` on `PATH` a probe example reached the engine and passed;
+  the gate now takes that directory off `PATH`, fails on the
+  `OligoArrayAux` warning and clears the once-per-session hint per example
+  (ZV261, ZV262)

@@ -11484,3 +11484,57 @@ scan_writers(list(p = unit_code(u$p)[[1L]]))  # writes "writeLines", guarded FAL
       Цена: блок, текст которого не разбирается, не читается — так же, как у
       `dead_fallbacks()`; шаблон (`glue("... {tibble::tibble()}")`) гейт не
       читает, и это отдельный предмет ADR 0190.
+
+## ZV261. Гейт «без движка» убирает движок, а не прячет резолвер
+
+`dev/check-examples-noengine.R` обещает в шапке: «пример, который дотянулся до
+движка, — провал». Обещание он выполнял, пряча резолвер
+(`assignInNamespace("oligoarrayaux_paths", function() NULL, …)`), а сам движок
+оставался на месте: dG-помощник в `R/marker_core.R` при пустом резолвере
+падает в `Sys.which(bin)`, а документированное окружение держит `.tools/bin` в
+`PATH`. Измерено на `main` при `9d2ef6ba~1`, в постановке самого гейта
+(`helpers = FALSE`, резолвер скрыт, `PATH`/`UNAFOLDDAT` экспортированы):
+
+| измерение | ответ |
+| --- | --- |
+| `Sys.which("hybrid-min")` | `/root/development/tidymarkers/.tools/bin/hybrid-min` |
+| `oligo_dg()` на паре 20-меров | `0.414` (настоящий dG) |
+| тот же прогон гейта с пробой Rd, чей пример зовёт `oligo_dg()` | `ok all 213 examples run without OligoArrayAux` |
+
+Проба напечатала `0.414`, и гейт её пропустил: на этом хосте он гонял все
+примеры **с** движком, утверждая, что гоняет без. Вторая половина дефекта: без
+движка вызов не падает, а один раз за сессию предупреждает и отвечает `NA`, так
+что гейт, считающий только ошибки, пропустит и его; а из-за
+`session_once("oaa_missing_<bin>")` назван был бы только первый по алфавиту
+пример.
+
+- [x] **ZV261. Гейт снимает каталог движка с `PATH`, считает предупреждение и
+      сбрасывает подсказки перед каждым примером.**
+    - правка: `dev/check-examples-noengine.R` резолвит движок, убирает его
+      каталог из `PATH` (восстанавливает на выходе) и только потом прячет
+      резолвер; пример валится и на ошибке, и на предупреждении
+      `OligoArrayAux …`; ключи `oaa_*` из `.marker_state$hints` чистятся перед
+      каждым примером. Шесть примеров, чей единственный вызов — сама
+      документируемая функция дизайна/QC, вынесены в таблицу `tolerated` с
+      причиной. Решение —
+      [ADR 0196](docs/adr/0196-an-engine-the-path-still-finds-is-not-hidden.md).
+    - проверка: проба Rd с `oligo_dg()` даёт `Error: 1 of 213 … zz-probe-noengine:
+      reaches the engine (OligoArrayAux ('hybrid-min') was not found.)`;
+      без пробы — `ok all 212 examples run without OligoArrayAux (6 reached it
+      and answered NA: assemble_primer_assay, design_lamp_marker,
+      design_rpa_marker, design_snapshot_marker, marker_tubes,
+      primer_set_compatibility)`.
+    - блокер: нет.
+    - следствие: ответ гейта больше не зависит от того, лежит ли `.tools/bin` в
+      `PATH` оператора. Цена: таблица `tolerated` — рукописный список, и каждая
+      её строка ждёт решения ZV262.
+
+- [ ] **ZV262. Шесть примеров дизайна доходят до движка и молча отвечают `NA`.**
+    Предмет: `assemble_primer_assay`, `design_lamp_marker`, `design_rpa_marker`,
+    `design_snapshot_marker`, `marker_tubes`, `primer_set_compatibility` — их
+    единственный пример зовёт функцию, которой нужен OligoArrayAux для
+    dG-колонок; на легии без движка пример проходит, а документированный вывод
+    содержит `NA` там, где читатель ждёт число. Решение (оператора): либо
+    подставить в пример движок-независимый путь (если у функции есть параметр
+    метода), либо `\dontrun{}` вокруг хвоста с честной строкой в документации.
+    Пока решается, гейт называет эти шесть в таблице `tolerated` (ADR 0196).
