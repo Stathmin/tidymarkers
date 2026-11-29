@@ -79,7 +79,10 @@ DAG_SCHEME_FLOOR_CONSTANTS <- c(
   sanger = "KASP_GATE_FLOOR_SANGER",
   ssr = "KASP_GATE_FLOOR_SSR",
   hrm = "KASP_GATE_FLOOR_HRM",
-  castpcr = "KASP_GATE_FLOOR_CASTPCR"
+  castpcr = "KASP_GATE_FLOOR_CASTPCR",
+  lamp = "KASP_GATE_FLOOR_LAMP",
+  crispr = "KASP_GATE_FLOOR_CRISPR",
+  rpa = "KASP_GATE_FLOOR_RPA"
 )
 
 # The relaxed floors that apply to one scheme, keyed by gate id.  The scheme's

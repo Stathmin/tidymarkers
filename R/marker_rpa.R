@@ -215,11 +215,26 @@ rpa_anchor_weight <- function(pos, primer_base, template_base) {
 # outside the governing length window still recombines (Wikipedia allows to 38
 # nt), the amplicon may stretch, and the THF / fluorophore-quencher geometry may
 # drift a little - but never without bound.
-RPA_PRIMER_LEN_RELAX <- c(min(RPA_PRIMER_LEN) - 3L, max(RPA_PRIMER_LEN) + 3L)
+RPA_PRIMER_LEN_RELAX <- 3L
 RPA_AMPLICON_RELAX <- 20L
 RPA_PROBE_THF_5P_RELAX <- 25L
 RPA_PROBE_THF_3P_RELAX <- 12L
 RPA_PROBE_FQ_GAP_RELAX <- 6L
+# The probe gate watches three margins at once; its floor is the widest
+# widening, and each relaxed value is a threshold (so the margin is the
+# difference, not the value itself).
+RPA_PROBE_RELAX <- max(
+  RPA_PROBE_THF_5P - RPA_PROBE_THF_5P_RELAX,
+  RPA_PROBE_THF_3P - RPA_PROBE_THF_3P_RELAX,
+  RPA_PROBE_FQ_GAP_RELAX - RPA_PROBE_FQ_GAP
+)
+# The same floors as the decision DAG reads them (C5): one named map keyed by
+# gate id, strictly negative, derived from the constants above.
+KASP_GATE_FLOOR_RPA <- c(
+  gate_rpa_amplicon = -RPA_AMPLICON_RELAX,
+  gate_rpa_probe = -RPA_PROBE_RELAX,
+  gate_rpa_primer_len = -RPA_PRIMER_LEN_RELAX
+)
 
 # The isothermal operating window (Lobato 2018; Wikipedia): recorded for the
 # readout, not gated - RPA needs no thermal cycling.
@@ -581,7 +596,7 @@ design_rpa_marker <- function(genome, snp, flank = 200L,
   )
   attempt <- function(relaxed) {
     lengths <- if ("gate_rpa_primer_len" %in% relaxed) {
-      seq.int(min(strict_len) - 3L, max(strict_len) + 3L)
+      seq.int(min(strict_len) - RPA_PRIMER_LEN_RELAX, max(strict_len) + RPA_PRIMER_LEN_RELAX)
     } else {
       strict_len
     }

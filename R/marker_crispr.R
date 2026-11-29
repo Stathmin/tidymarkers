@@ -62,6 +62,18 @@
 # the magnitude, which this constant does not encode.
 CRISPR_SEED_LEN <- 8L
 
+# The ladder's relaxation floors (bounded; C8), and the same values as the
+# decision DAG reads them (C5): one named map keyed by gate id, strictly
+# negative.
+CRISPR_SPACER_RELAX <- 2L
+CRISPR_GC_RELAX <- 0.10
+CRISPR_AMPLICON_RELAX <- 20L
+KASP_GATE_FLOOR_CRISPR <- c(
+  gate_crispr_spacer = -CRISPR_SPACER_RELAX,
+  gate_crispr_gc = -CRISPR_GC_RELAX,
+  gate_crispr_amplicon = -CRISPR_AMPLICON_RELAX
+)
+
 #' What the literature measured about a seed mismatch (evidence, not a gate)
 #'
 #' `crispr_seed_gate()` is a POSITION rule: it says where a variant must sit, not
@@ -395,8 +407,8 @@ design_crispr_marker <- function(genome, snp, flank = 200L,
   strict_gc <- gc_range %||% c(0.35, 0.65)
   # the relaxation floors (bounded; C8): a guide a little outside the ideal
   # window still works, so these gates are soft, but never widened without bound.
-  relax_spacer <- seq.int(min(strict_spacer) - 2L, max(strict_spacer) + 2L)
-  relax_gc <- c(max(0, strict_gc[1L] - 0.10), min(1, strict_gc[2L] + 0.10))
+  relax_spacer <- seq.int(min(strict_spacer) - CRISPR_SPACER_RELAX, max(strict_spacer) + CRISPR_SPACER_RELAX)
+  relax_gc <- c(max(0, strict_gc[1L] - CRISPR_GC_RELAX), min(1, strict_gc[2L] + CRISPR_GC_RELAX))
   # the pre-amplification is RPA, so its pair is screened with THAT chemistry's
   # length / Tm / GC windows - never KASP's PCR conditions.
   pre <- list(lengths = RPA_PRIMER_LEN, tm = RPA_NO_TM, gc = RPA_GC)
@@ -418,8 +430,8 @@ design_crispr_marker <- function(genome, snp, flank = 200L,
     sl <- if ("gate_crispr_spacer" %in% relaxed) relax_spacer else strict_spacer
     gl <- if ("gate_crispr_gc" %in% relaxed) relax_gc else strict_gc
     spec_max <- specificity_max # hard: never widened, even at the last rung
-    amp_lo <- if ("gate_crispr_amplicon" %in% relaxed) min_product - 20L else min_product
-    amp_hi <- if ("gate_crispr_amplicon" %in% relaxed) max_product + 20L else max_product
+    amp_lo <- if ("gate_crispr_amplicon" %in% relaxed) min_product - CRISPR_AMPLICON_RELAX else min_product
+    amp_hi <- if ("gate_crispr_amplicon" %in% relaxed) max_product + CRISPR_AMPLICON_RELAX else max_product
     cand <- crispr_guide_candidates(tmpl$seq, tmpl$snp_i, cas, sl, gl, strands)
     if (!nrow(cand)) {
       return(NULL)

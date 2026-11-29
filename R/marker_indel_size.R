@@ -85,13 +85,18 @@ KASP_GATE_LIMIT_INDEL_SIZE <- c(
   gate_indel_size_structure = "hairpin/homodimer dG (reaction T) >= limit",
   gate_indel_size_unique = "no off-target exact primer hits; exactly one in-silico product"
 )
-# Human-readable limit, relaxation floor and hard-stop reason per gate (the
-# `_LABEL_` spelling the other schemes use would exceed lintr's 30-char name cap
-# with `INDEL_SIZE`).
-KASP_GATE_FLOOR_INDEL_SIZE <- c(
+# Human-readable relaxation floor per gate (the `_LABEL_` spelling the other
+# schemes use would exceed lintr's 30-char name cap with `INDEL_SIZE`).
+KASP_FLOOR_LABEL_INDEL_SIZE <- c(
   gate_indel_size_amplicon = "widen the amplicon window by 50 bp",
   gate_indel_size_tm = "widen the Tm window by 5 C",
   gate_indel_size_gap = "accept a 3 bp difference (capillary / PAGE)"
+)
+# The static floors as the decision DAG reads them (C5); `gate_indel_size_gap`
+# is not here because its margin depends on the caller's `min_gap`.
+KASP_GATE_FLOOR_INDEL_SIZE <- c(
+  gate_indel_size_amplicon = -as.numeric(KASP_INDEL_SIZE_FLOOR$amplicon),
+  gate_indel_size_tm = -as.numeric(KASP_INDEL_SIZE_FLOOR$tm)
 )
 KASP_GATE_HARD_INDEL_SIZE <- c(
   gate_indel_size_structure = "a self-structured primer does not prime",
@@ -215,7 +220,7 @@ design_indel_size_marker <- function(genome, snp, flank = 250L,
       gate_indel_size_unique = "m_unique"
     ),
     floors = c(
-      gate_indel_size_amplicon = -amp_pad, gate_indel_size_tm = -tm_pad,
+      KASP_GATE_FLOOR_INDEL_SIZE,
       gate_indel_size_gap = gap_floor
     ),
     ties = c("dtm", "product"), confirm = screen,
@@ -322,7 +327,7 @@ scheme_def_indel_size <- function() {
     tiers = KASP_TIERS_INDEL_SIZE,
     gate_short = KASP_GATE_SHORT_INDEL_SIZE,
     gate_limit = KASP_GATE_LIMIT_INDEL_SIZE,
-    gate_floor_label = KASP_GATE_FLOOR_INDEL_SIZE,
+    gate_floor_label = KASP_FLOOR_LABEL_INDEL_SIZE,
     gate_hard_label = KASP_GATE_HARD_INDEL_SIZE,
     stage_label = "InDel size marker"
   )

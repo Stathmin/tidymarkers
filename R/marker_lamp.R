@@ -97,6 +97,13 @@ LAMP_ARM_TOP <- 80L
 LAMP_AMPLICON_RELAX <- 20L # widen the amplicon window by this on each side
 LAMP_OUTER_TM_RELAX <- 3 # widen the outer Tm window by this (C)
 LAMP_DIMER_SLACK <- 2L # allow this many more bp in a cross-dimer run
+# The same floors as the decision DAG reads them (C5): one named map keyed by
+# gate id, strictly negative, derived from the three constants above.
+KASP_GATE_FLOOR_LAMP <- c(
+  gate_lamp_amplicon = -LAMP_AMPLICON_RELAX,
+  gate_lamp_outer_tm = -LAMP_OUTER_TM_RELAX,
+  gate_lamp_cross_dimer = -LAMP_DIMER_SLACK
+)
 # a 5-6 primer LAMP pool has ~15-21 pairs, so some short complementarity is
 # routine; a run of 8 bp (not 6) is what actually risks a cross-dimer, matching
 # the LAMP cross-dimer gate.
