@@ -123,8 +123,8 @@ internal_duplex_dg_one <- function(seq1, seq2, na, temp) {
     return(NA_real_)
   }
   L <- nchar(s)
-  # `substring` is the vectorised slicer here; base `substr` truncates to the
-  # first element on this build (see AGENTS.md).
+  # `substring` slices per position; `substr()` returns `length(x)` values, so
+  # one scalar `s` with a vector `from` would keep the first dinucleotide only.
   dinuc <- substring(s, 1:(L - 1L), 2:L)
   if (anyNA(match(paste0(dinuc, "/", chartr("ACGT", "TGCA", dinuc)), rownames(SANTA_LUCIA_2004)))) {
     return(NA_real_)
@@ -139,8 +139,8 @@ internal_duplex_dg_one <- function(seq1, seq2, na, temp) {
 #' @noRd
 internal_duplex_terms <- function(s, na) {
   L <- nchar(s)
-  # `substring` is the vectorised slicer here; base `substr` truncates to the
-  # first element on this build (see AGENTS.md).
+  # `substring` slices per position; `substr()` returns `length(x)` values, so
+  # one scalar `s` with a vector `from` would keep the first dinucleotide only.
   dinuc <- substring(s, 1:(L - 1L), 2:L)
   keys <- paste0(dinuc, "/", chartr("ACGT", "TGCA", dinuc))
   dh <- sum(SANTA_LUCIA_2004[keys, "dh"])

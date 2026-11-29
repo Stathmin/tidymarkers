@@ -18,6 +18,7 @@
 #   2b3e. every bare `tibble::tibble()` is registered with a reason
 #         (dev/check-empty-schema.R)
 #   2b3f. every base predicate folds case or is registered (dev/check-case.R)
+#   2b3g. every measured R idiom quoted in AGENTS.md is re-measured (dev/check-idioms.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -273,6 +274,17 @@ step("case ledger", function() {
     stop("dev/check-case.R failed (status ", status, ")")
   }
   ok("every base predicate folds case, or is registered with a reason")
+})
+
+# 2b3g. measured R idioms ----------------------------------------------------
+step("R idiom ledger", function() {
+  # a base-R claim in AGENTS.md is re-measured on every run, and the doc may
+  # not drop a claim the gate quotes (ZV223)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-idioms.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-idioms.R failed (status ", status, ")")
+  }
+  ok("every measured R idiom in AGENTS.md still answers what the doc says")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

@@ -49,21 +49,34 @@ TMPDIR=/root/development/.tmp-epic Rscript dev/test.R '^genome$'
 
 These are measured on R 4.6.1 here, not general R folklore. Each one silently
 returned a wrong answer before it was found, so treat the symptoms as a signal
-to check the idiom, not to lengthen the code.
+to check the idiom, not to lengthen the code. The five base-R claims below are
+re-measured by `dev/check-idioms.R` on every gate run: when this build changes
+one, the gate says so, not a reader.
 
-- **`x %in% code` with a multi-base code is element-wise, not a set test.**
-  `"N" %in% c("A", "C", "G", "T")` is a length-4 logical; `isTRUE()` or a
-  one-element `vapply` drops it and the answer becomes `FALSE`. Use
-  `!is.na(match(x, code))`.
-- **`which()` treats `NA` as unset**, and `x[NA]` reads as out of range. A
-  logical with an `NA` therefore gives a short (or empty) index, not a
-  skip-the-`NA`s filter. Resolve `NA` before the lookup.
-- **`substr(x, from, stop)` is not vectorised over `x` here**: it truncates to the
-  first element. Split instead of slicing.
-- **`c()` on a matrix** unlists it, so `c(a_matrix, TRUE, FALSE)` counts the
-  matrix as its number of columns, not its length. `as.vector()` first.
-- **`x[cbind(i, j)]` with repeated `i` returns the cross product**, not pairwise
-  lookups. Build a linear index.
+- **`%in%` maps an unknown to `FALSE` and never looks inside a string.**
+  `NA %in% c("A", "C")` is `FALSE`, while `match(NA, c("A", "C"))` is
+  `NA_integer_`;
+  `"AC" %in% c("A", "C")` is also `FALSE`. The answer has `length(x)`, so
+  `isTRUE()` on a vector answer keeps only the first member. Use
+  `!is.na(match(x, code))` whenever the answer may be unknown (ADR 0154).
+- **`which()` skips an `NA`, and a logical `NA` index answers `NA` in place.**
+  `which(c(TRUE, NA, TRUE))` is `c(1L, 3L)`; `c(1, 2, 3)[NA]` is
+  `c(NA, NA, NA)` and `c(1, 2, 3)[c(TRUE, NA, TRUE)]` is `c(1, NA, 3)`. A
+  length-0 answer makes `x[[i]]` throw instead of reporting "no hit". Resolve
+  `NA` before the lookup.
+- **`substr()` is vectorised over `x`, not over `from`/`stop`.** It returns
+  `length(x)` values: `substr(c("abcd", "efgh"), 1, 2)` is `c("ab", "ef")`, but
+  `substr("ACGT", 1:3, 2:4)` is `"AC"` — the first slice only, while
+  `substring("ACGT", 1:3, 2:4)` gives `c("AC", "CG", "GT")`. Use
+  `substring()` for per-position slices, `substr()` for one slice per string.
+- **`c()` on a matrix unlists every element.**
+  `length(c(matrix(1:6, 2), TRUE, FALSE))` is `8`, not `4`: the logicals land
+  after all six cells. `as.vector()` when you need the length.
+- **`x[cbind(i, j)]` is pairwise only when `x` is a matrix.** A matrix and a
+  data frame answer pairwise (`m[cbind(c(1, 1), c(1, 2))]` is `c(1L, 3L)`); an
+  atomic vector flattens the index matrix instead
+  (`v[cbind(c(1, 1), c(1, 2))]` returns four values). Build a linear index for a
+  vector.
 - `pkgload::load_all()` caches a compiled/lazyloaded copy: if a function you
   edited still behaves like the old body, `recompile = TRUE`.
 - **`load_all()` defaults to `helpers = TRUE`**, which sources
