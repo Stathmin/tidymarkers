@@ -53,8 +53,18 @@ primer_set_compatibility <- function(primers, min_cross_run = 6L, max_selfcomp =
       run = integer(), dg = numeric(), pass = logical()
     ))
   }
+  if (!is.character(primers)) {
+    abort_msg("`primers` must be a character vector of oligos, not {typeof(primers)}.")
+  }
   if (is.null(names(primers)) || any(!nzchar(names(primers)))) {
     names(primers) <- paste0("p", seq_along(primers))
+  }
+  # an entry that was not given cannot be screened: `NA` reached
+  # complementary_run() as a purrr error and a blank string as a clean `pass`
+  # row, so each is refused by its pool name (ADR 0143)
+  missing <- which(is.na(primers) | !nzchar(primers))
+  if (length(missing)) {
+    abort_msg("`primers` has no oligo for `{names(primers)[missing[1L]]}`; every pool entry must name one.")
   }
   d <- tidyr::expand_grid(i = seq_along(primers), j = seq_along(primers)) |>
     dplyr::filter(.data$i <= .data$j) |>

@@ -686,3 +686,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   its reverse complement read `run 0` / `pass TRUE` while `dg` said `-18.6`.
   Both sides are now read in one case, including the 3'-fold test in
   `duplex_selfcomp()`.
+- [ADR 0143](adr/0143-a-pool-entry-that-was-not-given-is-refused-by-its-name.md) —
+  nothing between `unlist()` and the pairwise loop judged what a pool entry was:
+  `NA` failed inside `purrr::map2_int()` without naming the argument, and a blank
+  string came back as a clean row (`run 0`, `dg NA`, `pass TRUE`), so a value lost
+  to a join read as a clean screen. A non-character pool and a blank/`NA` entry
+  are now refused before the quadratic screen, the entry by the pool label the
+  report would have printed.

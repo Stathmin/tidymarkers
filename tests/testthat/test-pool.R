@@ -25,6 +25,28 @@ test_that("an empty pool answers its columns, not an internal error (ZV191)", {
   expect_equal(primer_set_compatibility(list(pool = character(0))), empty)
 })
 
+test_that("a pool entry that was not given is refused by its name (ZV193)", {
+  # `NA` used to die inside purrr without naming the argument, and a blank
+  # string came back as a clean `pass` row
+  expect_error(
+    primer_set_compatibility(c(ok = "ACGTACGTACGT", gap = NA)),
+    "`primers` has no oligo for `gap`"
+  )
+  expect_error(
+    primer_set_compatibility(c(ok = "ACGTACGTACGT", blank = "")),
+    "`primers` has no oligo for `blank`"
+  )
+  expect_error(
+    primer_set_compatibility(list(ACGT = 1:3)),
+    "`primers` must be a character vector"
+  )
+  # an unnamed gap is reported by the label the screen would have used
+  expect_error(
+    primer_set_compatibility(c("ACGTACGTACGT", NA)),
+    "`primers` has no oligo for `p2`"
+  )
+})
+
 test_that("tube_compatibility pools oligos, drops duplicates and tolerates modified bases", {
   expect_null(tube_compatibility(character(0)))
   expect_null(tube_compatibility(c(only = "ACGTACGTACGT")))
