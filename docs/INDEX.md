@@ -635,3 +635,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   first) and a missing `as_alt` became an orderable primer of sequence `NA`,
   length 2. Each field written into an output is now checked by `given_field()`
   and refused by name; a fully named record is byte-for-byte unchanged.
+- [ADR 0135](adr/0135-an-unknown-base-in-the-anchor-window-is-not-a-match.md) —
+  `rpa_anchor_score()` built its mismatch set with `t[idx] %in% c("A", "C", "G",
+  "T")`, so an unknown template or primer base (`N`, empty) left the set and was
+  counted as a match: `ACGTACGTNN` scored `penalty 0`, `basis "exact"`. A base
+  outside A/C/G/T in the anchor window now makes the penalty `NA` with
+  `basis "unknown base in the anchor window"`; a measured anchor scores as
+  before. The score has no production consumer yet (ZV185).
