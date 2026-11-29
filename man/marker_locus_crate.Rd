@@ -11,12 +11,15 @@ marker_locus_crate(
   variants = NULL,
   coordinates = NULL,
   haplotypes = NULL,
+  phasing = NULL,
   chemistries = "kasp",
   index = NULL,
   maf_min = NULL,
   ld_min = NULL,
   dir = tempfile("marker-crate"),
   created = NULL,
+  specificity_scope = NULL,
+  specificity_report = NULL,
   ...
 )
 }
@@ -44,6 +47,9 @@ offset; the selection and the crate record keep the real GWAS coordinates.}
 \item{haplotypes}{optional phased haplotypes (see \code{\link[=marker_design_panel]{marker_design_panel()}});
 they are the dosage source for LD and the population model for MAF.}
 
+\item{phasing}{optional \code{phasing} record from \code{\link[=marker_phase_locus]{marker_phase_locus()}}, stored
+in the crate so the phaser and its limits travel with the haplotypes.}
+
 \item{chemistries}{a \code{KASP_TECH_PRESETS} name or a scheme id vector; the
 default \code{"kasp"} expands to the preset's schemes.}
 
@@ -57,6 +63,14 @@ MAF and LD r2.  A bound on an unmeasured value aborts rather than passing.}
 \item{dir}{the crate directory to write.}
 
 \item{created}{optional crate timestamp; see \code{\link[=marker_artefact]{marker_artefact()}}.}
+
+\item{specificity_scope}{optional literal scope recorded in the crate
+(\code{"whole_genome"}, \code{"locus_slices"}, ...); \code{NULL} derives it from
+\code{coordinates}.}
+
+\item{specificity_report}{optional named list of scan measurements (index
+build and scan time, memory, disk); written as \code{specificity-report.json}
+and listed in the crate.}
 
 \item{...}{passed to \code{\link[=marker_design_panel]{marker_design_panel()}} and then to \code{\link[=marker_solve]{marker_solve()}}.}
 }

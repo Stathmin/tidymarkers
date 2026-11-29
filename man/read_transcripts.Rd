@@ -35,7 +35,9 @@ Other haplotypes:
 \code{\link[=haplotype_groups]{haplotype_groups()}},
 \code{\link[=haplotypes_from_alignment]{haplotypes_from_alignment()}},
 \code{\link[=marker_attach_haplotypes]{marker_attach_haplotypes()}},
+\code{\link[=marker_beagle_jar]{marker_beagle_jar()}},
 \code{\link[=marker_chunk]{marker_chunk()}},
+\code{\link[=marker_phase_locus]{marker_phase_locus()}},
 \code{\link[=plot_alignment]{plot_alignment()}}
 }
 \concept{haplotypes}

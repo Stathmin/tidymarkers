@@ -36,11 +36,19 @@
 #'   offset; the selection and the crate record keep the real GWAS coordinates.
 #' @param haplotypes optional phased haplotypes (see [marker_design_panel()]);
 #'   they are the dosage source for LD and the population model for MAF.
+#' @param phasing optional `phasing` record from [marker_phase_locus()], stored
+#'   in the crate so the phaser and its limits travel with the haplotypes.
 #' @param chemistries a `KASP_TECH_PRESETS` name or a scheme id vector; the
 #'   default `"kasp"` expands to the preset's schemes.
 #' @param index a `genome_index` or a named list of indexes (a pangenome);
 #'   `NULL` builds `genome_index(genome, strategy = "memory")` for a
 #'   fixture-sized `DNAStringSet`.
+#' @param specificity_scope optional literal scope recorded in the crate
+#'   (`"whole_genome"`, `"locus_slices"`, ...); `NULL` derives it from
+#'   `coordinates`.
+#' @param specificity_report optional named list of scan measurements (index
+#'   build and scan time, memory, disk); written as `specificity-report.json`
+#'   and listed in the crate.
 #' @param maf_min,ld_min optional inclusive lower bounds applied to measured
 #'   MAF and LD r2.  A bound on an unmeasured value aborts rather than passing.
 #' @param dir the crate directory to write.
@@ -63,10 +71,12 @@
 #' @export
 marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
                                coordinates = NULL, haplotypes = NULL,
+                               phasing = NULL,
                                chemistries = "kasp", index = NULL,
                                maf_min = NULL, ld_min = NULL,
                                dir = tempfile("marker-crate"), created = NULL,
-                               ...) {
+                               specificity_scope = NULL,
+                               specificity_report = NULL, ...) {
   if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
     abort_msg(
       "`genome` must be a DNAStringSet or a marker_genome (see marker_genome())."
@@ -128,12 +138,26 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
   crate_check_index(index, build)
   specificity <- crate_specificity(panel, index)
   readr::write_csv(specificity, fs::path(artefact_dir, "specificity.csv"))
+  report_file <- NULL
+  if (!is.null(specificity_report)) {
+    report_file <- "specificity-report.json"
+    writeLines(
+      jsonlite::toJSON(
+        specificity_report,
+        auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA
+      ),
+      fs::path(artefact_dir, report_file)
+    )
+  }
 
   record <- crate_record(
     artefact_dir, artefact, gwas_in, gwas_tbl, dossier_in, dossier_tbl,
     selection, selected, panel, specificity, build, index, maf_min, ld_min,
     created, offsets,
-    haplotypes_supplied = !is.null(haplotypes)
+    haplotypes_supplied = !is.null(haplotypes),
+    phasing = phasing,
+    specificity_scope = specificity_scope,
+    specificity_report = report_file
   )
   writeLines(
     jsonlite::toJSON(
@@ -148,7 +172,7 @@ marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
     dir = dir,
     extra = c(
       "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv",
-      "marker-crate.json"
+      "marker-crate.json", report_file
     )
   )
   as.character(dir)
@@ -779,10 +803,13 @@ crate_provenance <- function(gwas_in, gwas, dossier_in, dossier, candidates) {
 crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
                          dossier, selection, selected, panel, specificity,
                          build, index, maf_min, ld_min, created, offsets = NULL,
-                         haplotypes_supplied = FALSE) {
+                         haplotypes_supplied = FALSE, phasing = NULL,
+                         specificity_scope = NULL,
+                         specificity_report = NULL) {
   sidecars <- c(
     "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv", "artefact.json"
   )
+  sidecars <- c(sidecars, specificity_report)
   files <- lapply(sidecars, function(file) {
     path <- fs::path(artefact_dir, file)
     list(
@@ -829,7 +856,8 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       maf_min = maf_min, ld_min = ld_min,
       candidates = selected_rows,
       selected = I(as.character(selected$label)),
-      haplotypes = if (haplotypes_supplied) "supplied" else "not_supplied"
+      haplotypes = if (haplotypes_supplied) "supplied" else "not_supplied",
+      phasing = phasing
     ),
     panel = list(
       artefact_id = artefact$id,
@@ -849,7 +877,8 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       max_hits = if (nrow(specificity)) max(specificity$hits) else 0L,
       builds = I(unique(specificity$build)),
       engine = I(unique(specificity$engine)),
-      scope = if (is.null(offsets)) "genome" else "locus_slices",
+      scope = specificity_scope %||% if (is.null(offsets)) "genome" else "locus_slices",
+      report = specificity_report,
       index = if (is.list(index) && !is.object(index)) {
         I(unname(vapply(index, function(x) x$strategy %||% NA_character_, character(1))))
       } else {
