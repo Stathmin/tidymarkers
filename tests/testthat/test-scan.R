@@ -126,6 +126,22 @@ test_that("marker_blast_index keys an in-memory genome by content (D4)", {
   expect_identical(file.info(idx)$mtime, before)
 })
 
+test_that("blast_primers answers the exact hit and nothing for a stranger", {
+  skip_if_not_full()
+  skip_if_not(has_blast(), "NCBI BLAST+ not installed")
+  skip_if_not_installed("rBLAST")
+  primer <- "GAAGGTGACCAAGTTCATGCT"
+  genome <- Biostrings::DNAStringSet(c(chr1 = paste0("TTTT", primer, "ACGTACGTACGT")))
+  db <- marker_blast_index(genome)
+  hits <- blast_primers(c(AS = primer, NOPE = "CCCCCCCCCCCCCCCCCCCC"), db)
+  expect_s3_class(hits, "tbl_df")
+  expect_true(any(hits$qseqid == "AS" & hits$sseqid == "chr1"))
+  # the stranger shares no 7-mer with the subject, so it has no row at all
+  expect_false(any(hits$qseqid == "NOPE"))
+  # a missing database is `NULL`, not an error
+  expect_null(blast_primers(c(AS = primer), tempfile(fileext = ".fa")))
+})
+
 test_that("specificity_of answers a named genome set one genome at a time", {
   genomes <- list(
     A = genome_index(
