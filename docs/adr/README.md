@@ -253,3 +253,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0187](0187-a-style-palette-owns-every-colour-the-figure-prints.md) | A style palette owns every colour the figure prints | accepted |
 | [0188](0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md) | An unknown scheme id is a typo, not a design failure | accepted |
 | [0189](0189-an-unknown-exclusion-is-a-typo-too.md) | An unknown exclusion is a typo too | accepted |
+| [0190](0190-a-template-carries-code-the-gates-cannot-see.md) | A template carries code the gates cannot see | accepted |

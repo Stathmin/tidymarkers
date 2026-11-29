@@ -954,3 +954,14 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `setdiff()`, while `costs` and `priors` in the same call already name unknown
   ids; `marker_tech()` now judges `schemes` and `exclude` against
   `marker_schemes()$scheme` before the layer is built
+- [ADR 0190](adr/0190-a-template-carries-code-the-gates-cannot-see.md) — a
+  template carries code the gates cannot see: `glue`/`cli` evaluate the R inside
+  `{...}`, and to the syntax tree every gate reads, that R is a string constant,
+  so a planted `as.integer(x$pos)`, `na.rm = TRUE` and base-set predicate inside
+  templates left `check-casts`, `check-missing` and `check-case` all answering
+  `ok`; `dev/template-code.R` parses the braced spans of a template head's
+  string arguments, `check-casts` judges them with the code beside them, and the
+  24 `codetools` "assigned but may not be used" findings are the same blindness,
+  and `dev/check-unused.R` (ZV252) turns that tool into a gate: it subtracts the
+  names a body reads in its templates and requires a `dev/unused.yml` row for
+  anything left

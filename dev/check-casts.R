@@ -43,6 +43,8 @@ root <- local({
 })
 setwd(root)
 
+source("dev/template-code.R")
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
   message("skip (yaml not installed)")
   quit(status = 0L)
@@ -87,37 +89,8 @@ call_name <- function(call) {
   if (!is.call(call)) {
     return(NA_character_)
   }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
-
-# Every function definition in a parsed file, named by its assignment path.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
+  name <- node_name(call)
+  if (nzchar(name)) name else NA_character_
 }
 
 # TRUE when the expression names a position, directly or through `$`/`[[`.
@@ -211,6 +184,10 @@ scan_calls <- function(expr, found = list()) {
   if (identical(name, "function")) {
     return(found)
   }
+  # A template's braced spans are code the evaluator runs, invisible to the
+  # tree above (ADR 0188).
+  template <- template_code(expr)
+  for (code in template) found <- scan_calls(code, found)
   for (i in seq_along(expr)) found <- scan_calls(expr[[i]], found)
   found
 }
@@ -322,7 +299,12 @@ self_test <- function() {
     rounded_fraction = "function(x) round(x$pos, 0L)",
     rounded_guarded = "function(x) { bad_position(x$pos); round(x$pos) }",
     rounded_tm = "function(x) round(x$tm, 2L)",
-    rounded_derived = "function(x) round(x$bp / 1e6 * 2)"
+    rounded_derived = "function(x) round(x$bp / 1e6 * 2)",
+    templated = "function(x) glue::glue(\"pos is {as.integer(x$pos)}\")",
+    templated_guarded = "function(x) { bad_position(x$pos); glue::glue(\"pos is {as.integer(x$pos)}\") }",
+    template_literal = "function(x) glue::glue(\"literal as.integer(x$pos)\")",
+    template_doubled = "function(x) glue::glue(\"{{as.integer(x$pos)}}\")",
+    template_other_head = "function(x) paste0(\"{as.integer(x$pos)}\")"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -337,7 +319,8 @@ self_test <- function() {
     c(
       "cross_guard", "fractional", "late", "threshold", "unguarded",
       "unguarded_interval", "unguarded_bp", "unguarded_bp_raw",
-      "truncated", "floored", "ceilinged", "rounded", "rounded_fraction"
+      "truncated", "floored", "ceilinged", "rounded", "rounded_fraction",
+      "templated"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -348,6 +331,12 @@ self_test <- function() {
   }
   if (any(c("integer_internal", "labelled", "strings", "thermophilic", "rounded_tm", "rounded_derived") %in% names(hits))) {
     stop("self-test: a non-position/non-threshold cast was reported")
+  }
+  if (any(c("template_literal", "template_doubled", "template_other_head") %in% names(hits))) {
+    stop("self-test: text outside a template span was read as code")
+  }
+  if (!isTRUE(hits[["templated_guarded"]]$guarded)) {
+    stop("self-test: a guard did not cover a cast inside a template")
   }
   if (!isTRUE(hits[["guarded_index"]]$guarded)) {
     stop("self-test: a guard on the indexed vector did not cover its cast")
@@ -372,7 +361,8 @@ self_test <- function() {
       list(symbol = "floored", reason = "self-test"),
       list(symbol = "ceilinged", reason = "self-test"),
       list(symbol = "rounded", reason = "self-test"),
-      list(symbol = "rounded_fraction", reason = "self-test")
+      list(symbol = "rounded_fraction", reason = "self-test"),
+      list(symbol = "templated", reason = "self-test")
     ),
     hits
   )
@@ -383,16 +373,6 @@ self_test <- function() {
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
-
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
-}
 
 self_test()
 hits <- scan_casts(r_functions())

@@ -35,6 +35,8 @@ root <- local({
 })
 setwd(root)
 
+source("dev/template-code.R")
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
   message("skip (yaml not installed)")
   quit(status = 0L)
@@ -56,37 +58,8 @@ call_name <- function(call) {
   if (!is.call(call)) {
     return(NA_character_)
   }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
-
-# Every function definition in a parsed file, named by its assignment path.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
+  name <- node_name(call)
+  if (nzchar(name)) name else NA_character_
 }
 
 # The `na.rm` argument of a reduction as written, or NULL.
@@ -131,6 +104,8 @@ scan_drops <- function(expr, found = character()) {
   if (identical(name, "function")) {
     return(found)
   }
+  # A template's braced spans are code the evaluator runs (ADR 0190).
+  for (code in template_code(expr)) found <- scan_drops(code, found)
   for (i in seq_along(expr)) found <- scan_drops(expr[[i]], found)
   found
 }
@@ -190,7 +165,10 @@ self_test <- function() {
     in_brace = "function(x) { y <- x; all(is.finite(y), na.rm = TRUE) }",
     strings = "function(x) paste0(\"sum(x, na.rm = TRUE)\")",
     shadowed = "function(x) { na.rm <- TRUE; sum(x) }",
-    helper = "function(x) { inner <- function(y) max(y, na.rm = TRUE); inner(x) }"
+    helper = "function(x) { inner <- function(y) max(y, na.rm = TRUE); inner(x) }",
+    templated = "function(x) glue::glue(\"sum so far {sum(x, na.rm = TRUE)}\")",
+    template_literal = "function(x) glue::glue(\"sum(x, na.rm = TRUE)\")",
+    template_doubled = "function(x) glue::glue(\"{{sum(x, na.rm = TRUE)}}\")"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -204,7 +182,7 @@ self_test <- function() {
     "undedicated missing-value drop (keep the NA, or add to dev/missing.yml): ",
     c(
       "any_drop", "dropped", "dropped_short", "dropped_one", "in_brace", "nested",
-      "namespaced", "helper/inner"
+      "namespaced", "helper/inner", "templated"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -215,6 +193,9 @@ self_test <- function() {
   }
   if (any(c("kept", "literal_false", "quoted_true", "strings", "shadowed") %in% names(hits))) {
     stop("self-test: a non-drop was reported")
+  }
+  if (any(c("template_literal", "template_doubled") %in% names(hits))) {
+    stop("self-test: text outside a template span was read as code")
   }
   if (!identical(hits[["dropped"]], "sum") || !identical(hits[["helper/inner"]], "max") ||
     !identical(hits[["dropped_short"]], "sum")) {
@@ -232,16 +213,6 @@ self_test <- function() {
     stop("self-test: an entry with no site was not caught")
   }
   invisible(TRUE)
-}
-
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
 }
 
 self_test()

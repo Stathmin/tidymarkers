@@ -45,6 +45,8 @@ root <- local({
 })
 setwd(root)
 
+source("dev/template-code.R")
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
   message("skip (yaml not installed)")
   quit(status = 0L)
@@ -60,44 +62,8 @@ call_name <- function(call) {
   if (!is.call(call)) {
     return(NA_character_)
   }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
-
-# Every function definition in a parsed file, named by its assignment path.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    if (!is.null(out[[unit]])) {
-      # number a closure among its own siblings: a package-wide counter renames
-      # every entry below it whenever a function is added anywhere (ZV222)
-      n <- 2L
-      while (!is.null(out[[paste0(unit, "#", n)]])) n <- n + 1L
-      base <- sub("#[0-9]+$", "", unit)
-      unit <- paste0(base, "#", n)
-    }
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
+  name <- node_name(call)
+  if (nzchar(name)) name else NA_character_
 }
 
 # A character literal as written, or NA.
@@ -246,6 +212,8 @@ scan_predicates <- function(expr, constants = list(), found = character()) {
   if (!is.na(hit)) {
     found <- c(found, hit)
   }
+  # A template's braced spans are code the evaluator runs (ADR 0190).
+  for (code in template_code(expr)) found <- scan_predicates(code, constants, found)
   for (i in seq_along(expr)) found <- scan_predicates(expr[[i]], constants, found)
   found
 }
@@ -325,7 +293,10 @@ self_test <- function() {
     set_op_names = "function(x) union(BASES, x)",
     set_op_other = "function(x) setdiff(x, y)",
     strings = "function(x) paste0(\"grepl('ACGT', x)\")",
-    nested = "function(x) { inner <- function(y) grepl(\"[^ACGT]\", y); inner(x) }"
+    nested = "function(x) { inner <- function(y) grepl(\"[^ACGT]\", y); inner(x) }",
+    templated = "function(x) glue::glue(\"bases: {x %in% c('A', 'C', 'G', 'T')}\")",
+    template_literal = "function(x) glue::glue(\"x %in% c('A', 'C', 'G', 'T')\")",
+    template_doubled = "function(x) glue::glue(\"{{x %in% c('A', 'C', 'G', 'T')}}\")"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -337,7 +308,8 @@ self_test <- function() {
   expected <- c(
     "chartr_upper", "const_local", "const_package", "grepl_anchored", "grepl_class",
     "grepl_negated_class", "grepl_reordered", "in_set", "in_set_left", "in_set_partial",
-    "match_nomatch", "match_set", "match_set_left", "nested/inner", "set_op", "set_op_names"
+    "match_nomatch", "match_set", "match_set_left", "nested/inner", "set_op", "set_op_names",
+    "templated"
   )
   if (!identical(sort(names(hits)), sort(expected))) {
     stop(sprintf(
@@ -347,7 +319,8 @@ self_test <- function() {
   }
   if (any(c(
     "both_cases", "const_not_base", "fixed_literal", "fixed_short", "folded",
-    "folded_early", "ignore_case", "not_a_base", "set_op_other", "strings"
+    "folded_early", "ignore_case", "not_a_base", "set_op_other", "strings",
+    "template_literal", "template_doubled"
   ) %in% names(hits))) {
     stop("self-test: a non-predicate or a folded body was reported")
   }
@@ -372,16 +345,6 @@ self_test <- function() {
     stop("self-test: an entry with no site was not caught")
   }
   invisible(TRUE)
-}
-
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
 }
 
 # Package-level base sets, e.g. `BASES <- c("A", "C", "G", "T")` in
