@@ -784,3 +784,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the plot layer folds case before it complements a base or tests it, so a
   lower-case oligo draws, pairs and clamps like its upper-case twin; the
   drawing keeps the spelling the caller gave it
+- [ADR 0161](adr/0161-a-lower-case-pair-still-gets-its-near-pass.md) —
+  a lower-case pair is not a degenerate pair: the near pass and its warning read
+  the base content, not the spelling, and `dev/check-case.R` keeps every literal
+  `ACGT` predicate registered or folded
