@@ -82,6 +82,25 @@ test_that("LAMP cross-dimer dG is evaluated at the LAMP temperature, not 37 C (Z
   expect_equal(relaxed$dg, m$compatibility$dg)
 })
 
+test_that("a lower-case target allele designs the same LAMP set as its upper case", {
+  # the ALT is written into FIP's 3' terminus as an allele, not as a comparison.
+  # Before the fold, `alt = "c"` gave FIP a lower-case clamp and the set was
+  # reported unstable ("terminal base c is not G/C"), while "C" was fine.
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture()
+  up <- suppressWarnings(design_lamp_marker(f$genome, f$snp, flank = 150L))
+  lower <- f$snp
+  lower$ref <- tolower(lower$ref)
+  lower$alt <- tolower(lower$alt)
+  lo <- suppressWarnings(design_lamp_marker(f$genome, lower, flank = 150L))
+  expect_s3_class(lo, "marker_lamp")
+  expect_identical(lo$primers, up$primers)
+  expect_identical(lo$geometry$checks, up$geometry$checks)
+  expect_true(all(grepl("^[ACGT]+$", unlist(lo$primers))))
+  # the designer reports the allele it used, in the canonical spelling
+  expect_identical(lo$snp$alt, up$snp$alt)
+})
+
 test_that("lamp_geometry accepts a well-formed inner-primer pair", {
   # the stability assertions need the dG engine; without it they are NA, not TRUE
   skip_if_no_oligoarrayaux()

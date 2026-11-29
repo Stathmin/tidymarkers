@@ -648,6 +648,13 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
   prod <- check_window_pair(min_product, max_product, "min_product", "max_product")
   min_product <- prod[[1L]]
   max_product <- prod[[2L]]
+  # A base is the same base in either case (ADR 0161), and the ALT is written
+  # into FIP's 3' terminus and compared with it.  Fold the target's spelling
+  # once, here, before an allele becomes a primer base or a comparison: a
+  # lower-case `alt` built a lower-case clamp that `lamp_geometry()` read as
+  # "not G/C" (ZV218).
+  snp$ref <- toupper(as.character(snp$ref))
+  snp$alt <- toupper(as.character(snp$alt))
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   q <- tmpl$snp_i
   target_tm <- mean(inner_tm)
