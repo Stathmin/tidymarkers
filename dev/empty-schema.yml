@@ -12,3 +12,9 @@ entries:
     reason: "local `prods` accumulator: an empty table means no PCR product, and `assay_ideogram()` reads it only after `nrow()`; the function's answer is a plot, not this table."
   - symbol: trace_empty_decisions
     reason: "the literal is the nested empty `attempts` field of a record built by `artefact_decisions()`, not the function's answer."
+
+# Functions allowed to keep a NULL fallback on a value `list_rbind()`,
+# `bind_rows()` or `map_dfr()` produced, with the reason the 0x0 table is
+# harmless there.  A NULL test without an emptiness test beside it cannot catch
+# a 0x0 answer; register it here or read `nrow()` (ADR 0181).
+fallbacks: []

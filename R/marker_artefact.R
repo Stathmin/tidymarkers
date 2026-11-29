@@ -240,7 +240,8 @@ artefact_overrides <- function(knobs, schemes) {
     out[is.na(out$overridden) | out$overridden, , drop = FALSE]
   }) |>
     purrr::list_rbind()
-  if (is.null(rows)) empty else rows
+  # a bind of nothing answers a 0x0 table, never `NULL` (ADR 0181)
+  if (!nrow(rows)) empty else rows
 }
 
 # --- the decision log --------------------------------------------------------

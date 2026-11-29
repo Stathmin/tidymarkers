@@ -14,9 +14,17 @@
 #  is matched regardless of the whitespace inside its parentheses (ADR 0171):
 #  the same call split over two lines is the same 0x0 answer.
 #
-#  The scan is textual, over the block a top-level `name <- function` opens
-#  (column 0; the style the tree already uses).  A literal assembled through a
-#  variable or `rlang::exec()` is outside it.
+#  The second spelling of the same 0x0 answer is a bind of nothing: ADR 0181
+#  named it.  `purrr::list_rbind()`, `dplyr::bind_rows()` and `purrr::map_dfr()`
+#  answer a 0x0 table for an empty input, never `NULL`, so a fallback keyed on
+#  `NULL` (`%||%`, or `is.null(x)` with no `nrow()`/`ncol()`/`length()` test of
+#  the same name beside it) cannot fire and the 0x0 answer travels on.  Such a
+#  block must read `nrow()` or be registered under `fallbacks:`.
+#
+#  The scan is over the block a top-level `name <- function` opens.  A literal
+#  assembled through a variable or `rlang::exec()` is outside it, and the NULL
+#  rule is name-based: a block that tests `nrow(x)` anywhere is not asked about
+#  its `is.null(x)`.
 #
 #  Fails when:
 #    - a bare `tibble::tibble()` has no ledger entry   (new 0x0 answer)
@@ -65,6 +73,85 @@ empty_sites <- function(lines) {
   nms[vapply(blocks, function(b) grepl("tibble::tibble\\(\\s*\\)", b$text, perl = TRUE), logical(1))]
 }
 
+# The other spelling of the same 0x0 answer: a bind of nothing.  `list_rbind()`,
+# `bind_rows()` and `map_dfr()` answer a 0x0 table for an empty input, never
+# `NULL`, so a fallback keyed on `NULL` (`%||%`, `is.null()`) cannot fire and the
+# 0x0 answer travels on (ADR 0181).  `rbind()` is not a bind here: base answers
+# `NULL` for no rows, which the fallback does catch.
+bind_primitive <- c("list_rbind", "bind_rows", "map_dfr")
+
+call_head <- function(x) {
+  if (!is.call(x)) {
+    return(NA_character_)
+  }
+  h <- tryCatch(x[[1L]], error = function(e) NULL)
+  if (is.name(h)) {
+    return(as.character(h))
+  }
+  if (is.call(h) && as.character(h[[1L]]) %in% c("::", ":::")) {
+    return(as.character(h[[3L]]))
+  }
+  NA_character_
+}
+
+is_bind <- function(x) {
+  if (!is.call(x)) {
+    return(FALSE)
+  }
+  if (call_head(x) %in% bind_primitive) {
+    return(TRUE)
+  }
+  # a pipe is a bind when its last stage is one: `map(x, f) |> list_rbind()`
+  identical(call_head(x), "|>") && is_bind(x[[length(x)]])
+}
+
+# Blocks that keep a NULL fallback on a value a bind produced.  A block that
+# tests `nrow()`/`ncol()`/`length()` of the same name is not reported: the
+# fallback is accompanied by the emptiness test that catches the 0x0 table.
+# `%||%` is always reported, because it is the fallback itself.
+dead_fallbacks <- function(lines) {
+  blocks <- function_blocks(lines)
+  hit <- vapply(blocks, function(b) {
+    ex <- tryCatch(parse(text = b$text)[[1L]], error = function(e) NULL)
+    if (is.null(ex)) {
+      return(FALSE)
+    }
+    bound <- integer()
+    empty_tested <- character()
+    null_tests <- integer()
+    percent <- FALSE
+    step <- 0L
+    walk <- function(e) {
+      if (!is.call(e)) {
+        return(invisible(NULL))
+      }
+      step <<- step + 1L
+      at <- step
+      head <- call_head(e)
+      if (identical(head, "<-") && length(e) == 3L && is.name(e[[2L]]) && is_bind(e[[3L]])) {
+        bound[as.character(e[[2L]])] <<- at
+      }
+      if (head %in% c("nrow", "ncol", "length") && length(e) == 2L && is.name(e[[2L]])) {
+        empty_tested <<- c(empty_tested, as.character(e[[2L]]))
+      }
+      if (identical(head, "%||%") && is_bind(e[[2L]])) {
+        percent <<- TRUE
+      }
+      if (identical(head, "is.null") && length(e) == 2L && is.name(e[[2L]])) {
+        null_tests[as.character(e[[2L]])] <<- at
+      }
+      for (i in seq_along(e)) walk(e[[i]])
+      invisible(NULL)
+    }
+    walk(ex)
+    # a null test counts only when the bind it tests was assigned earlier
+    tested <- names(null_tests)[bound[names(null_tests)] < null_tests]
+    tested <- tested[!is.na(tested)]
+    percent || length(setdiff(tested, empty_tested)) > 0L
+  }, logical(1))
+  vapply(blocks[hit], function(b) b$name, character(1))
+}
+
 # --- self-test ---------------------------------------------------------------
 probe <- c(
   "empty_answer <- function(x) {",
@@ -87,35 +174,69 @@ stopifnot(identical(
   c("empty_answer", "newline_spelling", "space_spelling")
 ))
 
+fallback_probe <- c(
+  "dead_percent <- function(x) purrr::list_rbind(x) %||% tibble::tibble(a = 1)",
+  "dead_assign <- function(x) {",
+  "  y <- purrr::map_dfr(x, identity)",
+  "  if (is.null(y)) tibble::tibble(a = 1) else y",
+  "}",
+  "dead_pipe <- function(x) x |> dplyr::bind_rows() %||% tibble::tibble(a = 1)",
+  "live_rows <- function(x) {",
+  "  y <- purrr::list_rbind(x)",
+  "  if (nrow(y)) y else tibble::tibble(a = 1)",
+  "}",
+  "live_null_and_rows <- function(x) {",
+  "  y <- purrr::list_rbind(x)",
+  "  if (is.null(y) || !nrow(y)) tibble::tibble(a = 1) else y",
+  "}"
+)
+stopifnot(identical(
+  sort(dead_fallbacks(fallback_probe)),
+  c("dead_assign", "dead_percent", "dead_pipe")
+))
+
 # --- the scan ---------------------------------------------------------------
 files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
-sites <- unlist(lapply(files, function(f) empty_sites(readLines(f, warn = FALSE))), use.names = FALSE)
-sites <- sort(unique(sites))
+lines_by_file <- lapply(files, function(f) readLines(f, warn = FALSE))
+sites <- sort(unique(unlist(lapply(lines_by_file, empty_sites), use.names = FALSE)))
+fallbacks <- sort(unique(unlist(lapply(lines_by_file, dead_fallbacks), use.names = FALSE)))
 
-ledger <- yaml::read_yaml("dev/empty-schema.yml")$entries
-if (is.null(ledger)) {
-  ledger <- list()
+ledger <- yaml::read_yaml("dev/empty-schema.yml")
+if (is.null(ledger$entries)) {
+  ledger$entries <- list()
 }
-declared <- vapply(ledger, function(e) e$symbol %||% NA_character_, character(1))
-reasons <- vapply(ledger, function(e) e$reason %||% "", character(1))
+if (is.null(ledger$fallbacks)) {
+  ledger$fallbacks <- list()
+}
 
-failures <- character()
-undeclared <- setdiff(sites, declared)
-if (length(undeclared)) {
-  failures <- c(failures, paste0("undeclared 0x0 answer: ", undeclared, "()"))
+# One judge for both rosters: a site needs a row, a row needs a site and a reason.
+roster_problems <- function(sites, rows, what) {
+  declared <- vapply(rows, function(e) e$symbol %||% NA_character_, character(1))
+  reasons <- vapply(rows, function(e) e$reason %||% "", character(1))
+  out <- character()
+  undeclared <- setdiff(sites, declared)
+  if (length(undeclared)) {
+    out <- c(out, paste0("undeclared ", what, ": ", undeclared, "()"))
+  }
+  stale <- setdiff(declared, sites)
+  if (length(stale)) {
+    out <- c(out, paste0("ledger ", what, " entry has no site: ", stale, "()"))
+  }
+  blank <- declared[nzchar(declared) & !nzchar(reasons)]
+  if (length(blank)) {
+    out <- c(out, paste0("ledger ", what, " entry has no reason: ", blank, "()"))
+  }
+  duplicated <- declared[duplicated(declared)]
+  if (length(duplicated)) {
+    out <- c(out, paste0("ledger ", what, " entry is listed twice: ", unique(duplicated), "()"))
+  }
+  out
 }
-stale <- setdiff(declared, sites)
-if (length(stale)) {
-  failures <- c(failures, paste0("ledger entry has no site: ", stale, "()"))
-}
-blank <- declared[nzchar(declared) & !nzchar(reasons)]
-if (length(blank)) {
-  failures <- c(failures, paste0("ledger entry has no reason: ", blank, "()"))
-}
-duplicated <- declared[duplicated(declared)]
-if (length(duplicated)) {
-  failures <- c(failures, paste0("ledger entry is listed twice: ", unique(duplicated), "()"))
-}
+
+failures <- c(
+  roster_problems(sites, ledger$entries, "0x0 answer"),
+  roster_problems(fallbacks, ledger$fallbacks, "dead NULL fallback")
+)
 
 if (length(failures)) {
   for (f in failures) {
@@ -127,5 +248,7 @@ if (length(failures)) {
 
 message(
   "  ok   ", length(sites), " empty answer(s), ",
-  length(declared), " registered with a reason; self-test passed"
+  length(ledger$entries), " registered; ",
+  length(fallbacks), " dead NULL fallback(s), ",
+  length(ledger$fallbacks), " registered; self-test passed"
 )
