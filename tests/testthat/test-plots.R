@@ -343,3 +343,33 @@ test_that("plot_self_complementarity marks every Watson-Crick pairing", {
   b <- strsplit(s, "")[[1L]]
   expect_equal(nrow(p$data), sum(outer(b, chartr("ACGT", "TGCA", b), "==")))
 })
+
+test_that("a lower-case oligo pairs and clamps like its upper-case twin", {
+  s <- "GAAGGTGACCAAGTTCATGCT"
+  up <- plot_self_complementarity(s)
+  lo <- plot_self_complementarity(tolower(s))
+  # chartr() leaves a lower-case base unchanged, so before ADR 0160 an `a`
+  # paired with `a` instead of with `t` and the dot-plot drew another map
+  expect_equal(lo$data, up$data)
+  # a character that names no base is a gap, never a self-complementary base
+  x <- plot_self_complementarity("ACGTXACGT")$data
+  expect_false(any(x$x == 5L | x$y == 5L))
+})
+
+test_that("a lower-case primer keeps its SSR marks and 3' clamp", {
+  up <- oligo_letters("ACGTACACACGTACGT", 1L, 16L, TRUE, "p")
+  lo <- oligo_letters("acgtacacacgtacgt", 1L, 16L, TRUE, "p")
+  expect_equal(lo$colour, up$colour)
+  expect_true(any(up$colour == "#d7191c"))
+
+  skip_if_no_oligoarrayaux()
+  m <- make_plot_assay()
+  lower <- m$assay
+  lower$assay$as_ref <- tolower(lower$assay$as_ref)
+  lower$assay$as_alt <- tolower(lower$assay$as_alt)
+  lower$assay$com <- tolower(lower$assay$com)
+  a <- primer_features(m$assay)
+  b <- primer_features(lower)
+  expect_equal(b$clamp, a$clamp)
+  expect_equal(b$status, a$status)
+})

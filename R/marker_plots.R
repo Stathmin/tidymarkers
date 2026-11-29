@@ -319,7 +319,7 @@ primer_features <- function(assay, limits = KASP_LIMITS) {
   # the primer string is always 5'->3'; the 3' base is its last letter
   last <- nchar(d$seq)
   d$three_x <- dplyr::if_else(d$forward, d$end, d$start)
-  d$clamp <- dplyr::if_else(substr(d$seq, last, last) %in% c("G", "C"), "ok", "broken")
+  d$clamp <- dplyr::if_else(substr(toupper(d$seq), last, last) %in% c("G", "C"), "ok", "broken")
   d$label <- glue::glue("{d$role} \u00b7 {round(d$tm)}C {round(100 * d$gc)}%")
   # the injected destabilising mismatch is not in the assay row; recover it from
   # the AS candidates (the chosen primer's own row)
@@ -364,7 +364,9 @@ oligo_letters <- function(seq, start, end, forward, role, seq_disp = seq, clamp_
   colour[clamp] <- "black"
   # A displayed oligo may carry a non-DNA chemistry (e.g. the RPA THF `X`).
   # Show the character, but do not ask the DNA secondary-structure code about it.
-  if (grepl("^[ACGT]+$", s)) {
+  # a lower-case oligo is the same oligo (ADR 0122): fold before asking the DNA
+  # secondary-structure code, which reads only ACGT (ADR 0160)
+  if (grepl("^[ACGT]+$", toupper(s))) {
     sp <- repeat_spans(s)
     pal <- find_palindromes(s)[[1L]]
     if (nrow(pal)) sp <- rbind(sp, as.matrix(pal[, c("start", "end")]))

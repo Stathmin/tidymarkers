@@ -735,9 +735,14 @@ plot_oligo_structure <- function(assay, min_armlength = 4L, max_looplength = 6L)
 #' @export
 plot_self_complementarity <- function(seq) {
   seq <- as.character(seq)[1L]
-  b <- strsplit(seq, "")[[1L]]
-  # i pairs j when base i is the complement of base j
+  b <- strsplit(toupper(seq), "")[[1L]]
+  # i pairs j when base i is the complement of base j.  A lower-case base is the
+  # same base (ADR 0122), so the complement is taken on the folded sequence; a
+  # character that names no base pairs with nothing (ADR 0160).
   good <- outer(b, chartr("ACGT", "TGCA", b), "==")
+  unnamed <- !b %in% c("A", "C", "G", "T")
+  good[unnamed, ] <- FALSE
+  good[, unnamed] <- FALSE
   hit <- which(good, arr.ind = TRUE)
   n <- length(b)
   ggplot2::ggplot(tibble::tibble(x = hit[, 1L], y = hit[, 2L]), ggplot2::aes(x = .data$x, y = .data$y)) +
