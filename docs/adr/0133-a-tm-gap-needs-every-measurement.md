@@ -71,3 +71,36 @@ complete, not about one value's spelling — that is the designer's gate
   first that is not a frequency. The roster of `na.rm = TRUE` sites is now
   checked by `dev/check-missing.R` (amendment), so the next one is either
   fixed or justified rather than remembered.
+
+## Amendment (2026-11-30) — the roster is checked, not remembered
+
+The four members of this family (`marker_population_checks()`,
+`marker_attach_haplotypes()`/`marker_alt_alleles()`, `informativeness_haplotypes()`
+and this row) were all found the same way: a reducing call carried
+`na.rm = TRUE` and the remainder was reported as the set. One at a time is not a
+rule; the same defect is invisible until a night shift reads that line again.
+
+`dev/check-missing.R` now walks every top-level function in `R/` and names each
+call to `sum`/`min`/`max`/`mean`/`median`/`prod`/`any`/`all`/`pmin`/`pmax`/`sd`/`var`
+that drops a missing value with `na.rm = TRUE`. Each site is either fixed (keep
+the `NA`) or registered in `dev/missing.yml` with a reason. The ledger fails on a
+new unregistered drop, on an entry that no longer covers a site, and on an entry
+without a reason; a built-in self-test runs on every invocation.
+
+The eleven registered sites are the ones where dropping is the safe or the only
+reading: a signed-distance guard (`design_as_primers()`, `design_arms_marker()`),
+a dooming-message chooser that runs behind `any(!is.na())`
+(`design_indel_size_marker()`, `design_sanger_marker()`, `design_ssr_marker()`),
+a filter that must not pass on unknown (`as_grid_can_pass()`), an r² that is
+undefined for a monomorphic dosage and so is not evidence of linkage
+(`panel_ld()`), a margin relaxer already guarded by `any(!is.na(m))`
+(`select_with_ladder()`), the design-time structure filter whose rows stay
+`unknown` in the checks table (`pair_structure_ok()`), the regret spread
+(`bncc_regret()`), and the row-wise max that answers `NA` for an all-`NA` row
+(`.row_max()`).
+
+The scan is syntactic, so a reduction dispatched through `rlang::exec()` is
+outside it; the one site, `thermo_crosscheck()` (`R/marker_priors.R:131`),
+binds optional scheme columns where `NA` means "this scheme has no such Tm".
+That limit is stated in the gate's header rather than left for the next reader
+to discover.
