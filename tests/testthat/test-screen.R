@@ -149,3 +149,25 @@ test_that("a screen with no target SNP still answers its documented columns", {
     expect_equal(nrow(dplyr::filter(sc, .data$verdict == "promising")), 0L)
   }
 })
+
+test_that("a screen that binds one empty chromosome keeps the full schema", {
+  s <- as.character(clean_genome(seed = 11L)[["Chr1"]])
+  genome <- Biostrings::DNAStringSet(c(Chr1 = s, Chr2 = s))
+  ref <- substr(s, 200L, 200L)
+  vt <- tibble::tibble(
+    chrom = c("Chr1", "Chr2"), pos = c(200L, 200L),
+    ref = c(ref, "A"), alt = c(setdiff(c("A", "C", "G", "T"), ref)[1L], "AA")
+  )
+  # Chr1 bounds a SNP and Chr2 bounds none; the inner empty branch must keep
+  # its columns for list_rbind() to bind the two (ADR 0153, ZV204)
+  sc <- screen_snp_targets(vt, genome)
+  expect_equal(nrow(sc), 1L)
+  expect_equal(sc$chrom, "Chr1")
+  expect_named(
+    sc,
+    c(
+      "id", "chrom", "pos", "ref", "alt", "class", "n_tried", "n_ok",
+      "score", "verdict", "reasons"
+    )
+  )
+})
