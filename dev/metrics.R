@@ -284,12 +284,22 @@ rows_as_df <- function(rows) {
 
 REPAIR_STATUSES <- c("open", "fixed", "bypassed", "quarantined", "watchdog")
 
+# The table's own header: time, blocker, class, action, result, commit,
+# attempt, status, next task.
+REPAIR_LOG_CELLS <- 9L
+
 repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self-repair-log.md")) {
+  empty <- list(
+    rows = 0L, fixed = 0L, bypassed = 0L, quarantined = 0L, open = 0L,
+    malformed = 0L, unknown = 0L, malformed_lines = integer(0),
+    malformed_cells = integer(0), unknown_lines = integer(0)
+  )
   if (!file.exists(log_path)) {
-    return(list(rows = 0L, resolved = 0L, quarantined = 0L))
+    return(empty)
   }
   lines <- readLines(log_path, warn = FALSE)
-  rows <- grep("^\\| [0-9]", lines, value = TRUE)
+  idx <- grep("^\\| [0-9]", lines)
+  rows <- lines[idx]
   # `dev/repair.R` escapes a pipe inside a cell as `\|` for the markdown
   # table; splitting on every pipe turned six well-formed rows into
   # "malformed" and dropped them from the status counts.
@@ -297,8 +307,11 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
   # the header has nine cells and a leading empty one; a short row would put
   # `next task` where the status belongs, so it is named and left out, not
   # silently counted as an unknown status or allowed to crash the report.
-  whole <- lengths(cells) == 10L
+  # The line number is kept: a row the report cannot read is a row the gate
+  # has to name, or the day's self-repair numbers are a partial count.
+  whole <- lengths(cells) == REPAIR_LOG_CELLS + 1L
   status <- vapply(cells[whole], function(x) trimws(x[[9]]), character(1))
+  unknown <- !status %in% REPAIR_STATUSES
   list(
     rows = length(rows),
     fixed = sum(status == "fixed"),
@@ -306,8 +319,55 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
     quarantined = sum(status == "quarantined"),
     open = sum(status == "open"),
     malformed = sum(!whole),
-    unknown = sum(!status %in% REPAIR_STATUSES)
+    unknown = sum(unknown),
+    malformed_lines = idx[!whole],
+    malformed_cells = lengths(cells)[!whole] - 1L,
+    unknown_lines = idx[whole][unknown]
   )
+}
+
+# The self-repair log is the evidence that no blocker stopped the lane
+# (ADR 0012), so a row the reader cannot split is a refused row, not a footnote
+# in a generated report.
+check_repair_log <- function(log_path = file.path(root_dir(), "docs", "plans", "self-repair-log.md")) {
+  s <- repair_stats(log_path)
+  problems <- character(0)
+  for (i in seq_along(s$malformed_lines)) {
+    problems <- c(problems, sprintf(
+      "self-repair log line %d has %d cells, not %d: a pipe inside a cell is written \\|",
+      s$malformed_lines[[i]], s$malformed_cells[[i]], REPAIR_LOG_CELLS
+    ))
+  }
+  for (i in seq_along(s$unknown_lines)) {
+    problems <- c(problems, sprintf(
+      "self-repair log line %d names an unknown status (one of %s)",
+      s$unknown_lines[[i]], paste(REPAIR_STATUSES, collapse = ", ")
+    ))
+  }
+  problems
+}
+
+# A scanner that stopped splitting, or a reader that stopped naming its line,
+# would leave both gates green; this proves both on a fixture every run.
+selftest_repair <- function() {
+  path <- tempfile(fileext = ".md")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c(
+    "| time | blocker | class | action | result | commit | attempt | status | next |",
+    "| 2026-01-01 00:00 | a blocker | logic | fix | `a \\| b` | abc1234 | 1 | fixed | next |",
+    "| 2026-01-01 00:01 | a blocker | logic | fix | fix | abc1234 | 1 | fixed | next |",
+    "| 2026-01-01 00:02 | an unescaped `a | b` cell | logic | fix | `a | b` | abc1234 | 1 | fixed | next |",
+    "| 2026-01-01 00:03 | a status nobody can act on | logic | fix | fix | abc1234 | 1 | maybe | next |"
+  ), path)
+  s <- repair_stats(path)
+  if (s$rows != 4L || s$malformed != 1L || s$malformed_lines != 4L ||
+    s$malformed_cells != 11L || s$unknown != 1L || s$unknown_lines != 5L) {
+    stop("self-test: the repair-log reader miscounted a fixture row", call. = FALSE)
+  }
+  if (length(check_repair_log(path)) != 2L) {
+    stop("self-test: the repair-log gate did not name both refused rows", call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 route_of <- function(object_id) {
@@ -481,8 +541,11 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
   )
   if ((rep_stats$malformed %||% 0L) > 0L || (rep_stats$unknown %||% 0L) > 0L) {
     out <- c(out, sprintf(
-      "- self-repair log: %d malformed row(s) left out, %d row(s) with an unknown status",
-      rep_stats$malformed %||% 0L, rep_stats$unknown %||% 0L
+      "- self-repair log: %d malformed row(s) left out (line(s) %s), %d row(s) with an unknown status (line(s) %s)",
+      rep_stats$malformed %||% 0L,
+      paste(rep_stats$malformed_lines %||% integer(0), collapse = ", "),
+      rep_stats$unknown %||% 0L,
+      paste(rep_stats$unknown_lines %||% integer(0), collapse = ", ")
     ), "")
   }
   if (rep_stats$rows > 0L && !any(df$stage == "repair")) {
@@ -540,13 +603,20 @@ main <- function() {
   if ("--check" %in% args) {
     d <- arg_value(args, "--check", format(Sys.Date()))
     if (identical(d, TRUE)) d <- format(Sys.Date())
+    selftest_repair()
     chk <- check_date(d, dir)
+    # the self-repair log is the day's evidence, not a note: a row the reader
+    # cannot split is refused here, with its line number (ADR 0168)
+    chk$problems <- c(chk$problems, check_repair_log())
     if (length(chk$problems)) {
       cat("FAIL metrics: ", length(chk$problems), " problem(s)\n", sep = "")
       cat(paste0("  - ", chk$problems, collapse = "\n"), "\n")
       quit(status = 1L)
     }
-    cat("ok metrics ", d, ": ", length(chk$files), " file(s), ", chk$rows, " row(s)\n", sep = "")
+    cat("ok metrics ", d, ": ", length(chk$files), " file(s), ", chk$rows, " row(s)",
+      "; self-repair log rows: ", repair_stats()$rows, "\n",
+      sep = ""
+    )
     return(invisible(NULL))
   }
 
