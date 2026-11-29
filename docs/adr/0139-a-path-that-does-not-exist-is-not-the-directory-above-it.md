@@ -38,10 +38,14 @@ with a plausible record instead of a refusal. Every other reader in the package
 already refuses a path that is not one existing file and names it; this reader
 did not.
 
+The same idiom sits in `marker_import_rocrate()`, which accepts a crate
+directory or its `ro-crate-metadata.json`, so a mistyped crate path imported the
+parent crate the same way.
+
 ## Decision
 
-`marker_artefact_read()` refuses a path that does not exist, before it decides
-whether the path is a directory or a manifest:
+Both readers refuse a path that does not exist, before they decide whether the
+path is a directory or a manifest:
 
 ```r
 if (!fs::file_exists(path)) {
@@ -49,7 +53,11 @@ if (!fs::file_exists(path)) {
 }
 ```
 (`fs::file_exists()` is `TRUE` for a directory as well, measured on this build;
-`fs::dir_exists()` is not needed.)
+`fs::dir_exists()` is not needed. The crate reader says `is not a crate`.)
+
+The guard is written at each site rather than shared: the two functions already
+diverge in their parameter names, messages and entry points, and a three-line
+guard reads better where its noun is.
 
 Nothing else changes: an existing directory is read as before, an existing
 `artefact.json` path is still accepted where its directory is, and a directory

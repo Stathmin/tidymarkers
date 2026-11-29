@@ -311,6 +311,11 @@ marker_import_rocrate <- function(path) {
   if (!is.character(path) || length(path) != 1L || is.na(path)) {
     abort_msg("`path` must be one crate directory or its ro-crate-metadata.json.")
   }
+  # Same guard as marker_artefact_read(): a missing path must not be read as
+  # its parent crate (ADR 0139).
+  if (!fs::file_exists(path)) {
+    abort_msg("Nothing at {.path {path}}; a path that does not exist is not a crate.")
+  }
   dir <- if (fs::is_dir(path)) path else fs::path_dir(path)
   meta_path <- artefact_member_path(dir, "ro-crate-metadata.json")
   if (!fs::file_exists(meta_path)) {

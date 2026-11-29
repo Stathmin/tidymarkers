@@ -242,6 +242,17 @@ test_that("a crate round-trips back to the same artefact", {
   expect_identical(from_meta$id, art$id)
 })
 
+test_that("the crate reader refuses a path that does not exist (ZV189)", {
+  art <- rocrate_fixture()$artefact
+  crate <- marker_export_rocrate(art, dir = tempfile("crate"))
+
+  # the crate is readable; a typo one level down must not import the parent
+  err <- tryCatch(marker_import_rocrate(fs::path(crate, "typo-dir")), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "Nothing at", fixed = TRUE)
+  expect_match(conditionMessage(err), "typo-dir", fixed = TRUE)
+})
+
 test_that("a crate cannot declare a file outside its own directory", {
   art <- rocrate_fixture()$artefact
   crate <- marker_export_rocrate(art, dir = tempfile("crate"))
