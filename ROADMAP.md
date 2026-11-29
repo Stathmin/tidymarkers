@@ -11907,3 +11907,38 @@ ADR 0202 закрыл одного читателя трёхзначной та�
       как решённый. Цена: `verdict` получает четвёртое значение (`unknown`) и
       таблица — колонку `n_unknown`; любой новый `switch()` по `verdict` обязан
       иметь ветку по умолчанию.
+
+### Предупреждение называет провал, а не непроверенную проверку (ZV275)
+
+`assemble_kasp_assay()` предупреждал о непроверенных ungated-критериях так же,
+как о проваленных: `hit <- !out$evaluation$pass & ...` читал трёхзначную
+таблицу через `pass`, а `marker_evaluation_table()` хранит `pass = FALSE` для
+`unknown`. Замер: при ошибке in-silico PCR (`assay_pcr_products` падает, геном
+дан, `variants = NULL`) предупреждение называло `in-silico PCR (REF 1 / ALT 0)`
+и `off-target exact primer hits (n)` — обе строки имели `status = "unknown"` и
+`observed = NA`. Та же арифметика называла провалом и `not_applicable` строку.
+
+- [x] **ZV275. Резолвер `ungated_failures()` читает `evaluation_row_status()`.**
+    - правка: `ungated_failures(ev, scheme)` в `R/marker_criteria.R` рядом с
+      `KASP_UNGATED_CHECKS()` возвращает только критерии со статусом `fail`,
+      которые схема не гейтит; `assemble_kasp_assay()` предупреждает только по
+      этому вектору. Текст предупреждения и фильтр схемы (C10) не менялись.
+      Решение — [ADR 0206](docs/adr/0206-a-warning-names-a-failure-not-an-unevaluated-check.md).
+    - правка (второй сайт): `design_search_frames()` тоже называл такие строки
+      `failing:` в финальном кадре, а при отсутствии настоящих провалов печатал
+      `ready to order`; теперь `fail` идёт в `failing:`, `unknown` — в
+      `not evaluated:`, а `ready to order` — только когда пройдено всё.
+    - проверка: новый тест «an unevaluated ungated check is not warned as a
+      failure (ZV275)» судит таблицу с `unknown`/`fail`/`not_applicable` и
+      схему `indel_size` (её ворота покрывают off-target); второй тест
+      «a failed in-silico PCR is not reported as a failed specificity screen»
+      ловит предупреждения ассамблеи при падении PCR и требует
+      `in-silico PCR failed` без `fails structural/specificity checks`;
+      «the final frame does not call an unevaluated check a failure» делает
+      две footprint-колонки `NA` и требует `not evaluated:` без `failing:`.
+      `Rscript dev/test.R '^marker-assemble$'` — 32 прошло, 0 упало;
+      `'^search-anim$'` — 32 прошло, 0 упало.
+    - блокер: нет.
+    - следствие: «не измерено» больше не звучит как «провалено» (ADR 0202);
+      цена — при неизвестном ungated-критерии предупреждения нет, статус
+      сохраняется в `evaluation` и в вердикте.

@@ -1069,3 +1069,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   unevaluated gate; all three now resolve rows through
   `evaluation_row_status()`, and the batch row gains `n_unknown` and the verdict
   value `unknown` (ZV274)
+
+- [ADR 0206](adr/0206-a-warning-names-a-failure-not-an-unevaluated-check.md) — a
+  warning names a failure, not an unevaluated check: the constructor stores an
+  `unknown` row as `pass = FALSE`, so `assemble_kasp_assay()` warned that the
+  chosen assay fails the in-silico PCR and off-target screens when neither was
+  measured, and `design_search_frames()` listed the row under `failing:` or
+  said `ready to order` despite it; both now resolve the row status, warn/name
+  only real failures and report `not evaluated:` separately (ZV275)
