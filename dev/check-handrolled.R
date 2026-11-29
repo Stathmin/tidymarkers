@@ -18,8 +18,17 @@
 #    - a heuristic hit has no registry entry              (unregistered hand-roll)
 #    - a `todo` symbol still exists in R/                 (unfinished replacement)
 #    - a `replaced` symbol still exists in R/             (stale registry claim)
+#    - a `replaced` entry names no `replacement`          (claim with no content)
+#    - a `justified`/`todo` symbol is not in R/           (entry names nothing)
+#    - a `justified` entry no longer matches a heuristic  (stale justification)
 #    - an entry has an unknown status or no reason
 #    - a `package::function` in `replacement` does not exist
+#
+#  Both directions are checked, like the other rosters in dev/: an entry that
+#  stopped describing a hand-roll is a reason nobody reads, and the graphify
+#  `supersedes` edge it emits would claim a replacement that replaced nothing
+#  (ADR 0191, ZV253).  A synthetic self-test runs on every call, so a scanner
+#  that stopped matching fails the gate instead of answering "all registered".
 #
 #  Run:  Rscript dev/check-handrolled.R      (exit 1 on a problem)
 # =============================================================================
@@ -95,6 +104,8 @@ replacement_exists <- function(replacement) {
     exists(parts[[2L]], envir = asNamespace(parts[[1L]]), inherits = FALSE)
 }
 
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
 check_handrolled <- function(registry, hits, bodies) {
   problems <- character()
   symbols <- vapply(registry, `[[`, character(1), "symbol")
@@ -119,6 +130,26 @@ check_handrolled <- function(registry, hits, bodies) {
   if (length(stale)) {
     problems <- c(problems, paste0("registry says replaced but symbol exists: ", stale))
   }
+  empty_claim <- gone[!nzchar(replacement[status == "replaced"])]
+  if (length(empty_claim)) {
+    problems <- c(
+      problems,
+      paste0("replaced entry names no replacement: ", empty_claim)
+    )
+  }
+  # A row must still be about something.  `replaced` is the one status whose
+  # symbol is supposed to be absent, so only the two keeping statuses are asked.
+  absent <- setdiff(symbols[status %in% c("justified", "todo")], names(bodies))
+  if (length(absent)) {
+    problems <- c(problems, paste0("hand-roll entry names no function: ", absent))
+  }
+  unmatched <- setdiff(symbols[status == "justified"], names(hits))
+  if (length(unmatched)) {
+    problems <- c(
+      problems,
+      paste0("justified entry no longer covers a hand-roll: ", unmatched)
+    )
+  }
   unregistered <- setdiff(names(hits), symbols)
   if (length(unregistered)) {
     problems <- c(
@@ -134,7 +165,41 @@ check_handrolled <- function(registry, hits, bodies) {
   problems
 }
 
-`%||%` <- function(x, y) if (is.null(x)) y else x
+# The gate's own scanner, on synthetic input, so a pattern list or a status
+# comparison that stopped matching fails here rather than answering "all
+# registered" over a tree nobody can plant in (ADR 0191).
+local({
+  probe_bodies <- list(top = "chartr(\"ACGT\", x)", other = "x + 1L")
+  probe_hits <- list(top = "manual_complement")
+  entry <- function(symbol, status, replacement = "") {
+    list(symbol = symbol, status = status, replacement = replacement, reason = "probe")
+  }
+  reports <- function(...) check_handrolled(list(...), probe_hits, probe_bodies)
+
+  clean <- reports(entry("top", "justified"))
+  stopifnot(length(clean) == 0L)
+
+  absent <- reports(entry("top", "justified"), entry("gone", "justified"))
+  stopifnot(any(grepl("names no function: gone", absent)))
+
+  unmatched <- reports(entry("top", "justified"), entry("other", "justified"))
+  stopifnot(
+    any(grepl("no longer covers a hand-roll: other", unmatched)),
+    !any(grepl("names no function", unmatched))
+  )
+
+  replaced <- reports(entry("top", "replaced", "Biostrings::complement"))
+  stopifnot(any(grepl("says replaced but symbol exists: top", replaced)))
+
+  empty <- reports(entry("top", "replaced"))
+  stopifnot(any(grepl("names no replacement: top", empty)))
+
+  todo <- reports(entry("top", "todo"))
+  stopifnot(any(grepl("still present \\(todo\\): top", todo)))
+
+  unregistered <- check_handrolled(list(), probe_hits, probe_bodies)
+  stopifnot(any(grepl("unregistered hand-roll", unregistered)))
+})
 
 bodies <- r_functions()
 hits <- scan_handrolled(bodies)
