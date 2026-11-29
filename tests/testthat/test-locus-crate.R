@@ -122,6 +122,17 @@ test_that("a dossier with the wrong schema is refused by name", {
   expect_error(marker_locus_dossier(path), "gwas-locus-dossier-v1")
 })
 
+test_that("a dossier that holds no record is refused by its path (ZV198)", {
+  path <- withr::local_tempfile(fileext = ".json")
+  fs::file_create(path)
+  expect_error(marker_locus_dossier(path), "is empty", fixed = TRUE)
+  expect_error(marker_locus_dossier(path), fs::path_file(path), fixed = TRUE)
+
+  readr::write_lines("{oops", path)
+  expect_error(marker_locus_dossier(path), "not JSON this reader can parse", fixed = TRUE)
+  expect_error(marker_locus_dossier(path), fs::path_file(path), fixed = TRUE)
+})
+
 test_that("the crate runs the chain on the soybean fixture", {
   crate <- locus_crate_built()
   expect_s3_class(crate, "marker_locus_crate")

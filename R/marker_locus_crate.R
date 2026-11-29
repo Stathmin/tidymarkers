@@ -48,7 +48,7 @@ locus_dossier_paths <- function(path) {
 #' @keywords internal
 #' @noRd
 locus_dossier_read <- function(path) {
-  doc <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  doc <- read_json_record(path)
   schema <- as.character(doc$schema %||% NA_character_)
   if (!identical(schema, LOCUS_DOSSIER_SCHEMA)) {
     abort_msg(

@@ -210,3 +210,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0144](0144-a-pool-entry-the-engine-cannot-read-is-refused-by-its-name.md) | A pool entry the engine cannot read is refused by its name | accepted |
 | [0145](0145-a-manifest-that-holds-no-record-is-refused-by-its-path.md) | A manifest that holds no record is refused by its path | accepted |
 | [0146](0146-a-crates-metadata-document-is-refused-by-its-path-too.md) | A crate's metadata document is refused by its path too | accepted |
+| [0147](0147-every-reader-of-a-written-json-record-names-its-path.md) | Every reader of a written JSON record names its path | accepted |

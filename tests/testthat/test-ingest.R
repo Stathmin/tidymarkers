@@ -140,6 +140,17 @@ test_that("the JSON path sorts rows exactly like the CSV path", {
   object <- fs::path(tmp, "object.json")
   readr::write_lines('{"record_id": "r1"}', object)
   expect_error(marker_ingest_literature(object), "top-level array")
+
+  # jsonlite's own message names neither the file nor the emptiness (ZV198)
+  empty <- fs::path(tmp, "empty.json")
+  fs::file_create(empty)
+  expect_error(marker_ingest_literature(empty), "is empty", fixed = TRUE)
+  expect_error(marker_ingest_literature(empty), "empty.json", fixed = TRUE)
+
+  broken <- fs::path(tmp, "broken.json")
+  readr::write_lines("{oops", broken)
+  expect_error(marker_ingest_literature(broken), "not JSON this reader can parse", fixed = TRUE)
+  expect_error(marker_ingest_literature(broken), "broken.json", fixed = TRUE)
 })
 
 test_that("provenance_required = FALSE admits a doi-less row, leaving its doi NA", {

@@ -9253,3 +9253,36 @@ empty_records (R/marker_genbank.R)`. Функция строила пустой 
     - следствие: набор внутренних функций совпадает с фактическим
       использованием, поэтому следующий прогон аудита не тонет в известном
       ложном FAIL.
+
+## ZV198. Каждый читатель записанной JSON-записи называет свой путь
+
+Найдено ночной сменой 2026-11-29 после ZV195/196: правило из ADR 0145 осталось
+у одного читателя. Поиск той же формы вызова
+(`jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)`) нашёл три
+места, которые по-прежнему отдавали сырой текст парсеру: `locus_dossier_read()`
+(`R/marker_locus_crate.R`), `ingest_read_json()` (`R/marker_ingest.R`) и
+`outcomes_attach()` (`R/marker_export_outcomes.R`). Замер на `02e85eaf`: пустой
+`dossier.json` и пустой `corpus.json` дают `Error: parse error: premature EOF`,
+обрезанный — `lexical error: invalid char in json text`; ни файла, ни записи в
+сообщении нет. Читатель каталога досье не может сказать, какой файл пуст, хотя
+неверную схему и отсутствующий хромосомный номер он уже называет путём.
+
+- [x] **ZV198. Три читателя идут через `read_json_record()`.**
+    - правка: `locus_dossier_read()`, `ingest_read_json()` и `outcomes_attach()`
+      читают через общий `read_json_record()` (`R/marker_artefact.R`). Пустой
+      или пробельный файл отвергается путём, нечитаемый JSON — путём с ошибкой
+      парсера в `parent`. Порядок остальных проверок не изменился: разобранный
+      документ доходит до той же схемы, контракта или проверки корпуса.
+      Решение — [ADR 0147](../docs/adr/0147-every-reader-of-a-written-json-record-names-its-path.md),
+      продолжает ADR 0145/0146.
+    - проверка: `tests/testthat/test-locus-crate.R`, «a dossier that holds no
+      record is refused by its path (ZV198)» — 0-байтовый файл называет путь и
+      «is empty», `{oops` называет путь и «not JSON this reader can parse»;
+      `tests/testthat/test-ingest.R` — то же для `.json` корпуса, а отказ
+      «top-level array» для разобранного объекта сохранён. `Rscript dev/test.R
+      "ingest|locus-crate|outcomes-crate"` — 165 pass, 0 fail, 2 warn
+      (те же два предупреждения, что в базовой линии).
+    - блокер: нет.
+    - следствие: читатель каталога досье и корпуса называет файл, который не
+      читается; у правила одно определение на все читатели записанного JSON,
+      поэтому следующий читатель вызывает его, а не пишет четвёртую защиту.

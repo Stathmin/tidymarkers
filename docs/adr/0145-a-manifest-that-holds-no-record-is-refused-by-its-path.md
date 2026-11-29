@@ -65,3 +65,5 @@ one.
 - A valid manifest is read exactly once, as before; the cost is one `trimws()`.
 - No artefact that read before stops reading: the new refusals only cover bytes
   that `jsonlite::fromJSON()` rejected.
+- ADR 0147 extends the same rule to the other readers of a written JSON record
+  (the locus dossier and the `.json` corpus).

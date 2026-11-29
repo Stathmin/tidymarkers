@@ -129,7 +129,7 @@ ingest_read <- function(path) {
 #' @keywords internal
 #' @noRd
 ingest_read_json <- function(path) {
-  items <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  items <- read_json_record(path)
   if (!is.list(items) || !is.null(names(items)) || !all(vapply(items, is.list, logical(1)))) {
     abort_msg("A JSON literature source must be a top-level array of objects.")
   }

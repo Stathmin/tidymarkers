@@ -713,3 +713,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   without naming the crate. It now reads through the same `read_json_record()`
   rule, and a document that parses but is not an RO-Crate 1.1 keeps its schema
   refusal.
+- [ADR 0147](adr/0147-every-reader-of-a-written-json-record-names-its-path.md) —
+  after ADR 0145/0146 three readers still parsed raw text: the locus dossier,
+  the `.json` corpus and a crate's outcomes metadata. An empty or truncated file
+  answered `premature EOF` with no path. All three now read through
+  `read_json_record()`.

@@ -38,7 +38,7 @@
 #' @noRd
 outcomes_attach <- function(crate, rows) {
   meta_path <- fs::path(crate, "ro-crate-metadata.json")
-  meta <- jsonlite::fromJSON(readr::read_file(meta_path), simplifyVector = FALSE)
+  meta <- read_json_record(meta_path)
   graph <- meta[["@graph"]]
   ids <- vapply(graph, function(entry) as.character(entry[["@id"]] %||% NA_character_), character(1))
 
