@@ -1060,3 +1060,12 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   registry satisfied all of them and `dev/check-criteria.R` exited 0 with "0
   registered"; an empty registry is now named, and the gate self-tests its three
   rules against synthetic ledgers (ZV273)
+
+- [ADR 0205](adr/0205-a-summary-of-an-evaluation-reads-the-row-status.md) — a
+  summary of an evaluation reads the row status, not the `pass` column: the
+  constructor stores an unevaluated row as `pass = FALSE`, so
+  `design_kasp_markers()` counted it as a failure and `plot_checks()` drew a
+  legacy `NA` row red, while `marker_print_duplex()` printed `ok` for an
+  unevaluated gate; all three now resolve rows through
+  `evaluation_row_status()`, and the batch row gains `n_unknown` and the verdict
+  value `unknown` (ZV274)

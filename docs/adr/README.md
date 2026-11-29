@@ -268,3 +268,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0202](0202-an-unevaluated-check-is-not-a-failure.md) | A check that was not evaluated is not a failure | accepted |
 | [0203](0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) | A pattern is looked up in the case it was written in | accepted |
 | [0204](0204-a-gate-that-read-none-of-its-subject-is-not-green.md) | A gate that read none of its subject is not green | accepted |
+| [0205](0205-a-summary-of-an-evaluation-reads-the-row-status.md) | A summary of an evaluation reads the row status, not the pass column | accepted |
