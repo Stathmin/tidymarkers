@@ -438,7 +438,7 @@ marker_engines <- function(thermo = getOption("tidymarkers.thermo_engine", "auto
           iupac = TRUE,
           mismatch = TRUE,
           bowtie = has_bowtie(),
-          blast = requireNamespace("rBLAST", quietly = TRUE) && has_blast(),
+          blast = blast_available(),
           fm = requireNamespace("Rsubread", quietly = TRUE) &&
             requireNamespace("Rsamtools", quietly = TRUE)
         ),

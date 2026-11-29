@@ -30,6 +30,14 @@ has_blast <- function() {
   !is.null(blast_bin())
 }
 
+# The indexed scan needs the binary *and* the wrapper that calls it, so this is
+# the flag an engine table reports (ZV227).  The bowtie flag diverged when two
+# bodies answered the same question (ZV226); one probe per engine keeps the
+# registry, the policy backend and the version stamp from disagreeing.
+blast_available <- function() {
+  has_blast() && requireNamespace("rBLAST", quietly = TRUE)
+}
+
 #' Build (once) a BLAST database for a genome
 #'
 #' For an in-memory `DNAStringSet` or a Bioconductor `BSgenome` the FASTA is written

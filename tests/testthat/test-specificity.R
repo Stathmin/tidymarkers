@@ -523,6 +523,28 @@ test_that("the backend reports the bowtie scan by its package probe, not a PATH 
   expect_identical(flag, has_bowtie())
 })
 
+test_that("a capability flag is the probe, not a second copy of the rule", {
+  # blast and bwa were each answered twice (the registry and one branch of the
+  # backend); the bowtie pair already diverged that way (ZV226), so the rule is
+  # now one probe per engine and every reader must agree with it (ZV227).
+  expect_identical(tidymarkers:::blast_available(), has_blast() &&
+    isTRUE(requireNamespace("rBLAST", quietly = TRUE)))
+  bare <- specificity_backend(NULL, "pcr")$capabilities
+  expect_identical(bare[["blast"]], tidymarkers:::blast_available())
+  expect_identical(bare[["bwa"]], nzchar(Sys.which("bwa")))
+  expect_identical(
+    capabilities(marker_engines()$specificity, "blast"),
+    tidymarkers:::blast_available()
+  )
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">1", "ACGTACGTACGTACGT"), fa)
+  idx <- genome_index(Biostrings::readDNAStringSet(fa), strategy = "memory")
+  indexed <- specificity_backend(idx, "pcr")
+  # both branches of the same call answer the bwa and blast questions the same
+  expect_identical(indexed$capabilities[["bwa"]], bare[["bwa"]])
+  expect_identical(indexed$capabilities[["blast"]], bare[["blast"]])
+})
+
 test_that("specificity_policy encodes the chemistry tolerances", {
   pcr <- specificity_policy("pcr")
   rpa <- specificity_policy("rpa")
