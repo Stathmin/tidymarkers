@@ -61,6 +61,25 @@ counterpart (`lamp_paired_set()`), and judged as a clamp (`lamp_geometry()`).
 Folding each comparison would leave the product itself mixed-case; the spelling
 enters once, at the designer's door.
 
+The same question was then asked of every builder that pastes an allele into an
+oligo. `make_as_primer()` builds the AS primer from a plain string:
+
+```r
+p <- paste0(substr(seg, 1L, IRanges::start(blk) - 1L), allele, ...)
+if (!identical(strand, "+")) p <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
+```
+
+so on `"+"` the caller's spelling reached the primer, while `"-"` answered upper
+through `reverseComplement()`. Measured through `design_as_primers()` on the
+committed fixture (`T`/`c`, lengths 18:20): **21 of 42 ALT primers carried a
+lower-case base**, and the REF primers (built from an upper `ref`) none. The
+builder folds the allele it pastes:
+
+```r
+# make_as_primer()
+allele <- toupper(as.character(allele))
+```
+
 ## Decision
 
 Fold the target's alleles once, at the entry of the designer, before an allele
@@ -97,6 +116,16 @@ the primers are built from a `DNAString` template with a folded ALT, and the
   primers, the same geometry checks, and no "not G/C" warning for a base that is
   a G/C. `test-lamp.R` pins it; the old bodies give 4 failures, the fix gives 0
   (`pass 467 / fail 4` vs `pass 471 / fail 0`).
+- Every allele-specific primer is written upper-case by the builder, so an ARMS,
+  CAPS, castPCR or KASP primer built from a lower-case allele is the same oligo
+  as its upper-case twin. `test-as-primer.R` pins both strands and a
+  substitution block; the old builder gives 3 failures, the fix 0 (`55 / 3` vs
+  `58 / 0`).
+- The sweep of the 17 designers that take `(genome, snp)` on the committed
+  fixture: 8 answer identically, and the other 9 differ only in the label that
+  spells the caller's alleles back (`T>C` vs `t>c`, `detects ALT C` vs
+  `detects ALT c`) — the display keeps the caller's spelling, per ADR 0160. No
+  verdict moved.
 - A base set written once as `BASES` and used ten times is now a gate hit at
   every call site; a new one is red on the next run, not a review finding.
 - No verdict moves on an upper-case input: the designer folds what was already
@@ -108,9 +137,11 @@ the primers are built from a `DNAString` template with a folded ALT, and the
 
 - Other designers take `snp$alt` raw from the same public row
   (`marker_taqman.R`, `marker_crispr.R`, `marker_haplotypes.R`,
-  `marker_specificity_pcr.R`). Whether a lower-case spelling changes a verdict
-  there was not measured in this shift, so none is claimed broken; the sweep is
-  ZV219.
+  `marker_specificity_pcr.R`), and `marker_site_class()` /
+  `hrm_resolvability()` classify a pair by its two strings. The 17-designer
+  sweep measured no verdict difference on the fixture, so none is folded here;
+  a verdict that turns out to read the spelling is ZV219's successor, not this
+  ADR's.
 - `seed_ball()` enumerates `c("A", "C", "G", "T")` into a local variable and
   builds strings with it rather than testing a base against it. It is outside
   the predicate class, and a lower-case seed still yields upper-case neighbours

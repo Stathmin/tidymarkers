@@ -171,6 +171,12 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
   # objects, which dominated the design pass.  The geometry is the same
   # `primer_interval()` the S4 path uses; `block_in_seg()` only differs from a
   # plain 1-based substring when the window runs off the template edge.
+  #
+  # The allele is folded: it is pasted into the primer as a base, and the "+"
+  # path never passes through a `DNAString`, so an ALT written `c` was ordered
+  # as a lower-case base while the "-" path (reverseComplement) answered upper
+  # (ZV219, ADR 0162).
+  allele <- toupper(as.character(allele))
   iv <- primer_interval(anchor, strand, length, role = "AS")
   s <- as.character(window)
   wlen <- nchar(s)

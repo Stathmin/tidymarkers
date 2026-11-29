@@ -146,7 +146,9 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   нижнем регистре (`t`/`c`) писала нижний зажим в 3'-конец FIP и получала
   лишний отказ «terminal base c is not G/C», которого верхний регистр не даёт;
   закрыты ZV217 и ZV218, решение —
-  [ADR 0162](../adr/0162-a-base-set-is-a-set-whatever-it-is-called.md).
+  [ADR 0162](../adr/0162-a-base-set-is-a-set-whatever-it-is-called.md); её
+  обзор 17 дизайнеров дал ZV219 — `make_as_primer()` писал аллель в праймер как
+  есть на прямой цепи (21 ALT-праймер из 42 с `c`), теперь складывает.
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

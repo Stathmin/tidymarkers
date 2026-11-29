@@ -32,6 +32,19 @@ test_that("make_as_primer puts the requested allele at the 3' end on both strand
   }
 })
 
+test_that("make_as_primer writes the allele upper-case on both strands", {
+  # the "+" path pasted the caller's spelling and never built a DNAString, so an
+  # ALT given as `c` was ordered as a lower-case base; the "-" path answered
+  # upper through reverseComplement(). Measured: 21 of 42 ALT primers built by
+  # design_as_primers() carried a lower-case base (ZV219, ADR 0162).
+  for (st in c("+", "-")) {
+    expect_identical(make_as_primer(W, SNP_I, 22L, "c", strand = st), make_as_primer(W, SNP_I, 22L, "C", strand = st))
+    expect_false(grepl("[a-z]", make_as_primer(W, SNP_I, 22L, "c", strand = st)))
+  }
+  # a substitution block is the same base(s) in either case
+  expect_identical(make_as_primer(W, SNP_I, 22L, "cA", strand = "+"), make_as_primer(W, SNP_I, 22L, "CA", strand = "+"))
+})
+
 test_that("the DECIPHER target is the reverse complement of the primer (no stabiliser)", {
   L <- 21L
   for (st in c("+", "-")) {
