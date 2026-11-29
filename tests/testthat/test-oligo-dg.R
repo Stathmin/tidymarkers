@@ -252,12 +252,13 @@ test_that("scheme_conditions() encodes the documented reaction temperatures", {
 })
 
 test_that("scheme_conditions() keeps the historical buffer for every scheme", {
-  for (scheme in c("pcr", "snp", "lamp", "rpa", "ambient", "not_a_scheme")) {
+  for (scheme in c("pcr", "snp", "lamp", "rpa", "ambient")) {
     cond <- scheme_conditions(scheme)
     expect_equal(cond[c("Na", "Mg", "dNTPs", "DMSO")], reaction_conditions()[c("Na", "Mg", "dNTPs", "DMSO")])
   }
-  # an unregistered id is a PCR-style chemistry, not an error
-  expect_equal(scheme_conditions("not_a_scheme")$temperature, 60)
+  # an id in no table and no registry names no chemistry, so it is refused
+  # rather than answered with the 60 C PCR window (ADR 0192)
+  expect_error(scheme_conditions("not_a_scheme"), "Unknown marker scheme")
   expect_error(scheme_conditions(c("lamp", "rpa")), "single scheme id")
   expect_error(scheme_conditions(NA_character_), "single scheme id")
 })
@@ -275,7 +276,7 @@ test_that("scheme_conditions() names the additives no engine models", {
   expect_equal(attr(scheme_conditions("rpa"), "unmodelled"), "crowding")
   expect_equal(attr(scheme_conditions("crispr"), "unmodelled"), "crowding")
   expect_length(attr(scheme_conditions("snp"), "unmodelled"), 0L)
-  expect_length(attr(scheme_conditions("not_a_scheme"), "unmodelled"), 0L)
+  expect_error(scheme_conditions("not_a_scheme"), "Unknown marker scheme")
 })
 
 test_that("RPA is not gated on a PCR-style Tm", {

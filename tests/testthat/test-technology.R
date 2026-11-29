@@ -347,8 +347,8 @@ test_that("a composed technology keeps its base family's reaction conditions", {
   expect_identical(attr(kasp, "temperature_range"), c(60, 60))
   expect_false(attr(kasp, "tm_informational"))
 
-  # an id in neither table nor registry keeps the documented fallback
-  none <- scheme_conditions("not_a_scheme")
-  expect_identical(attr(none, "temperature_range"), c(60, 60))
-  expect_false(attr(none, "tm_informational"))
+  # the `kasp` family above is the one legitimate PCR-window fallback: a
+  # registered scheme whose family is outside the temperature tables.  An id in
+  # neither table nor registry is refused, not answered (ADR 0192).
+  expect_error(scheme_conditions("not_a_scheme"), "Unknown marker scheme")
 })

@@ -309,8 +309,8 @@ as_reaction_conditions <- function(conditions = reaction_conditions()) {
 #' @param scheme a scheme id (see [marker_schemes()]) or a temperature family
 #'   (`"pcr"`, `"lamp"`, `"rpa"`, `"ambient"`).  A scheme registered with
 #'   [marker_technology()] uses its registered family's conditions.  An id in
-#'   neither table nor registry is treated as PCR-style, matching the package's
-#'   historical behaviour.
+#'   neither table nor registry is refused: it names no chemistry, so its
+#'   temperature is unknown rather than 60 C (ADR 0127, amendment).
 #' @return a [reaction_conditions()] object with a `temperature_range` attribute
 #'   (C, the method's operating window), a `tm_informational` attribute
 #'   (`TRUE` for RPA and CRISPR, whose Tm must not gate) and an `unmodelled`
@@ -329,12 +329,15 @@ scheme_conditions <- function(scheme = "pcr") {
   }
   # a scheme registered with marker_technology() names its own family; read it
   # back rather than handing an RPA chemistry the PCR window.  An id in no table
-  # and no registry is the PCR-style fallback the doc declares.
+  # and no registry names no chemistry: `marker_scheme()` refuses it instead of
+  # answering the 60 C PCR window for a typo (ADR 0127, amendment).
+  # A registered family outside the temperature tables (`lax`, family `kasp`)
+  # keeps the PCR-style window below.
   known <- scheme %in% names(SCHEME_TEMPERATURE) || scheme %in% names(SCHEME_TEMP_FAMILY)
   spec_family <- if (known) {
     scheme
   } else {
-    tryCatch(marker_scheme(scheme)$family[[1L]], error = function(e) NULL)
+    marker_scheme(scheme)$family[[1L]]
   }
   family <- if (scheme %in% names(SCHEME_TEMPERATURE)) {
     scheme

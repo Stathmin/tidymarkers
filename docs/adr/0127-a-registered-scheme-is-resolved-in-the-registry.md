@@ -59,9 +59,9 @@ current path and cost.
   The returned policy still carries the caller's id in `$scheme`, so a verdict
   names the scheme it was asked about.
 - An id in neither the tables nor the registry keeps its documented behaviour:
-  `scheme_conditions()` stays PCR-style (that path is what makes a new base
-  chemistry usable before it has a temperature family) and `specificity_policy()`
-  still refuses, because a policy is a screening budget, not a default.
+  `scheme_conditions()` stays PCR-style and `specificity_policy()` still
+  refuses, because a policy is a screening budget, not a default. (The first
+  half was reversed on 2026-11-29: see the amendment below.)
 
 ## Consequences
 
@@ -77,3 +77,29 @@ current path and cost.
 - The silent PCR fallback for a typo stays by contract. If that is judged a
   defect, the fix belongs to a separate item: refusing an id in no table and no
   registry breaks `marker_technology()` bases that declare a family of their own.
+
+## Amendment (2026-11-29): an id in no table and no registry is refused
+
+The fallback was kept here "for a typo stays by contract"; the closing
+consequences named the case to watch — "a base that declares a family of its
+own". Measured on `eeab62ec`, that case is the registry family `kasp`
+(`lax`), and it never needs the silent branch:
+
+| `scheme` | answer before | answer after |
+|---|---|---|
+| `"lax"` (family `kasp`) | 60 C, no `unmodelled` term | unchanged |
+| a technology registered on `base = "lax"` | 60 C | unchanged |
+| `"lampp"` | 60 C, as if it were PCR | error, `Unknown marker scheme lampp` |
+| `"kasp"` (a family name, not an id) | 60 C | error |
+
+`marker_technology()` composes a registered base whose family is already in the
+temperature tables, so a scheme that exists always resolves; the only caller
+reaching the fallback was an id that names nothing. A LAMP typo therefore got
+the anneal/extension window of PCR, 5 C below the chemistry it was meant to be,
+and every dG and dimer screen for it ran at that temperature silently — the
+class ZV245 and ZV249 closed for name filters.
+
+The branch now reads `marker_scheme(scheme)` without a `tryCatch`: an
+unregistered id is refused by name, and a registered family outside the tables
+(`kasp`) keeps the PCR-style window as the decision above requires.
+`specificity_policy()` is unchanged. ZV254.

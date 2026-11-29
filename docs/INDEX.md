@@ -581,7 +581,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   window, no informational-Tm flag and no "crowding" term while the registry
   said `rpa`, and its own policy could not be fetched by its own id. Both
   fallbacks now read the registry family; built-in ids and the documented
-  PCR-style fallback for an unknown id are unchanged.
+  PCR-style fallback for an unknown id are unchanged. Amended 2026-11-29: that
+  fallback answered `"lampp"` with the 60 C PCR window, so a LAMP typo ran every
+  dG and dimer screen 5 C below its chemistry; an id in no table and no
+  registry is now refused by name, while the registered family `kasp` keeps the
+  PCR window it needs (ZV254)
 
 - [ADR 0128](adr/0128-a-character-outside-the-tm-alphabet-is-refused.md) —
   `TmCalculator` keeps only `A`/`C`/`G`/`T`/`I` and silently drops the rest, so
