@@ -11302,3 +11302,28 @@ may not be used», и каждая из них — переменная, чит�
       реестра; новое написание записи требует строки в `file_argument` и
       самопроверки, как новый RNG-примитив требует строки в
       `dev/check-rng.R` (ADR 0109).
+
+## ZV256. Единица с телом `NULL` — всё ещё единица
+
+Найдено ночной сменой 2026-11-29 после ZV255, когда писательский гейт перешёл
+на общий обходчик единиц. `collect_units()` в `dev/template-code.R` записывал
+тело так: `out[[unit]] <- expr[[3L]]`; для `function(...) NULL` это присваивание
+`NULL` в именованный список — удаление элемента, поэтому помощник исчезал из
+ростера. Измерено на `28ffd477^`: `marker_as_footprint.default`
+(`R/marker_haplotypes.R:243`) видели `check-dead` (по регэкспу строк) и
+`check-rng` (свой обходчик), а `check-casts`, `check-missing`, `check-case`,
+`check-unused` и `check-writers` — нет.
+
+- [x] **ZV256. Тело `NULL` записывается в ростер, а не удаляет запись.**
+    - правка: `out[unit] <- list(expr[[3L]])` в `collect_units()`;
+      самопроверка `dev/check-writers.R` сажает `null_body <- function(p) NULL`
+      и требует, чтобы имя осталось в ростере.
+    - проверка: `Rscript dev/check-writers.R` — `ok 36 writer(s) … self-test
+      passed`; `Rscript -e 'source("dev/template-code.R"); "marker_as_footprint.default" %in%
+      names(r_functions())'` — `TRUE` (было `FALSE`); гейты приведений,
+      пропусков, регистра, неиспользуемых имён и формолов зелёные на прежних
+      числах (59/27/32, 13/11, 19/18, 0, 22/5).
+    - блокер: нет.
+    - следствие: ростер единиц больше не теряет членов; новый гейт, читающий
+      `r_functions()`, видит каждый помощник, а не только те, у кого непустое
+      тело.
