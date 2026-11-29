@@ -804,3 +804,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a top-level helper no body names is removed or registered in `dev/dead.yml`
   with a reason; the first scan found two copies of a rule (`two_pass()`,
   `failure_columns()`) and three helpers a test or a reader keeps alive
+- [ADR 0166](adr/0166-an-engine-availability-question-has-one-answer.md) —
+  an engine availability flag is computed by one probe and read, never
+  restated: `blast_available()` feeds the registry and both branches of
+  `specificity_backend()`, and the regression test asserts identity, not value
+- [ADR 0167](adr/0167-an-index-of-records-is-checked-in-both-directions.md) —
+  `dev/check-docs.R` checks the ADR index in both directions: a row names one
+  record and a record has one row, so a record committed without its row is red
+  in the same commit

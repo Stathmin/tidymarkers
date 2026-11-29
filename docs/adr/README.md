@@ -228,4 +228,6 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0162](0162-a-base-set-is-a-set-whatever-it-is-called.md) | A base set is a set whatever it is called, and an allele is folded before it becomes a primer base | accepted |
 | [0163](0163-a-chunk-variant-is-judged-by-the-reference-it-names.md) | A chunk variant is judged by the reference it names | accepted |
 | [0164](0164-a-claim-about-the-build-is-measured.md) | A claim about the build is measured, not remembered | accepted |
+| [0165](0165-a-helper-no-body-names-is-removed-or-registered.md) | A helper no body names is removed or registered | accepted |
 | [0166](0166-an-engine-availability-question-has-one-answer.md) | An engine availability question has one answer | accepted |
+| [0167](0167-an-index-of-records-is-checked-in-both-directions.md) | An index of records is checked in both directions | accepted |

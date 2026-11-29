@@ -446,6 +446,25 @@ for (row in grep("^\\| \\[[0-9]{4}\\]", adr_index, value = TRUE)) {
   }
 }
 
+# The index must also name every record --------------------------------
+#  The loop above reads rows, so a record with no row is invisible to it.  On
+#  2026-11-29 ADR 0165 (committed the same night) had a record and no row, and
+#  the docs gate stayed green: 166 files, 164 rows.  A row is also required in
+#  the other direction -- the row loop already fails a row with no file.
+adr_record_nums <- sub(
+  "^([0-9]{4})-.*$", "\\1",
+  list.files("docs/adr", pattern = "^[0-9]{4}-.*[.]md$")
+)
+adr_row_nums <- sub("^\\| \\[([0-9]{4})\\].*$", "\\1", grep("^\\| \\[[0-9]{4}\\]", adr_index, value = TRUE))
+unindexed <- sort(setdiff(adr_record_nums, adr_row_nums))
+if (length(unindexed)) {
+  for (num in unindexed) {
+    note("docs/adr/README.md: ADR ", num, " has a record but no index row")
+  }
+} else {
+  ok("every ADR record has an index row (", length(adr_record_nums), ")")
+}
+
 if (length(failures)) {
   message("docs check FAILED:")
   for (f in failures) message("  - ", f)
