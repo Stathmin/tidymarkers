@@ -224,10 +224,11 @@ guard_covers <- function(guard, cast_arg) {
     any(startsWith(cast_arg, paste0(guard$args, "[")))
 }
 
-scan_casts <- function(bodies) {
+scan_casts <- function(units) {
   out <- list()
-  for (symbol in names(bodies)) {
-    calls <- scan_calls(bodies[[symbol]])
+  for (symbol in names(units)) {
+    calls <- list()
+    for (code in unit_code(units[[symbol]])) calls <- c(calls, scan_calls(code))
     kinds <- vapply(calls, `[[`, character(1), "kind")
     if (!"cast" %in% kinds) next
     cast_at <- which(kinds == "cast")
@@ -304,7 +305,11 @@ self_test <- function() {
     templated_guarded = "function(x) { bad_position(x$pos); glue::glue(\"pos is {as.integer(x$pos)}\") }",
     template_literal = "function(x) glue::glue(\"literal as.integer(x$pos)\")",
     template_doubled = "function(x) glue::glue(\"{{as.integer(x$pos)}}\")",
-    template_other_head = "function(x) paste0(\"{as.integer(x$pos)}\")"
+    template_other_head = "function(x) paste0(\"{as.integer(x$pos)}\")",
+    # a default argument runs on every call, before the body (ZV258)
+    default_cast = "function(pos = as.integer(x$pos)) pos",
+    default_after_guard = "function(pos = as.integer(x$pos)) { bad_position(x$pos); pos }",
+    default_guarded = "function(chk = bad_position(x$pos), pos = as.integer(x$pos)) pos"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -320,7 +325,7 @@ self_test <- function() {
       "cross_guard", "fractional", "late", "threshold", "unguarded",
       "unguarded_interval", "unguarded_bp", "unguarded_bp_raw",
       "truncated", "floored", "ceilinged", "rounded", "rounded_fraction",
-      "templated"
+      "templated", "default_cast", "default_after_guard"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -347,6 +352,9 @@ self_test <- function() {
   if (!isTRUE(hits[["threshold_guarded"]]$guarded)) {
     stop("self-test: a guarded threshold cast was reported as unguarded")
   }
+  if (!isTRUE(hits[["default_guarded"]]$guarded)) {
+    stop("self-test: an earlier default's guard did not cover a later default's cast")
+  }
   ok <- check_casts(
     list(
       list(symbol = "cross_guard", reason = "self-test"),
@@ -362,7 +370,9 @@ self_test <- function() {
       list(symbol = "ceilinged", reason = "self-test"),
       list(symbol = "rounded", reason = "self-test"),
       list(symbol = "rounded_fraction", reason = "self-test"),
-      list(symbol = "templated", reason = "self-test")
+      list(symbol = "templated", reason = "self-test"),
+      list(symbol = "default_cast", reason = "self-test"),
+      list(symbol = "default_after_guard", reason = "self-test")
     ),
     hits
   )
@@ -375,7 +385,7 @@ self_test <- function() {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 self_test()
-hits <- scan_casts(r_functions())
+hits <- scan_casts(r_definitions())
 registry <- cast_registry()
 problems <- check_casts(registry, hits)
 

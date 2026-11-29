@@ -110,10 +110,11 @@ scan_drops <- function(expr, found = character()) {
   found
 }
 
-scan_missing <- function(bodies) {
+scan_missing <- function(units) {
   out <- list()
-  for (symbol in names(bodies)) {
-    drops <- scan_drops(bodies[[symbol]])
+  for (symbol in names(units)) {
+    drops <- character()
+    for (code in unit_code(units[[symbol]])) drops <- scan_drops(code, drops)
     if (length(drops)) out[[symbol]] <- drops
   }
   out
@@ -168,7 +169,10 @@ self_test <- function() {
     helper = "function(x) { inner <- function(y) max(y, na.rm = TRUE); inner(x) }",
     templated = "function(x) glue::glue(\"sum so far {sum(x, na.rm = TRUE)}\")",
     template_literal = "function(x) glue::glue(\"sum(x, na.rm = TRUE)\")",
-    template_doubled = "function(x) glue::glue(\"{{sum(x, na.rm = TRUE)}}\")"
+    template_doubled = "function(x) glue::glue(\"{{sum(x, na.rm = TRUE)}}\")",
+    # a default argument runs on every call (ZV258)
+    default_drop = "function(x, total = sum(x, na.rm = TRUE)) total",
+    default_kept = "function(x, total = sum(x)) total"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -182,7 +186,7 @@ self_test <- function() {
     "undedicated missing-value drop (keep the NA, or add to dev/missing.yml): ",
     c(
       "any_drop", "dropped", "dropped_short", "dropped_one", "in_brace", "nested",
-      "namespaced", "helper/inner", "templated"
+      "namespaced", "helper/inner", "templated", "default_drop"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -191,7 +195,7 @@ self_test <- function() {
       paste(sort(empty), collapse = ", ")
     ))
   }
-  if (any(c("kept", "literal_false", "quoted_true", "strings", "shadowed") %in% names(hits))) {
+  if (any(c("kept", "literal_false", "quoted_true", "strings", "shadowed", "default_kept") %in% names(hits))) {
     stop("self-test: a non-drop was reported")
   }
   if (any(c("template_literal", "template_doubled") %in% names(hits))) {
@@ -216,7 +220,7 @@ self_test <- function() {
 }
 
 self_test()
-hits <- scan_missing(r_functions())
+hits <- scan_missing(r_definitions())
 registry <- missing_registry()
 problems <- check_missing(registry, hits)
 

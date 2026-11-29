@@ -107,6 +107,11 @@ template_code <- function(e) {
 # ---------------------------------------------------------------------------
 
 # Every function definition in a parsed file, named by its assignment path.
+#
+# A unit is the whole definition, not just its body: a default argument is
+# evaluated on every call, before the body, so a rule written there runs
+# (ZV258, ADR 0194).  `unit_code()` answers what the unit runs; a gate that
+# judges the body alone asks `unit_bodies()` for it.
 collect_units <- function(expr, prefix, out) {
   if (!is.call(expr)) {
     return(out)
@@ -125,7 +130,7 @@ collect_units <- function(expr, prefix, out) {
     # single-bracket, list-wrapped: `out[[unit]] <- NULL` deletes the entry,
     # so a `function() NULL` helper was dropped from every gate's roster
     # (ZV256)
-    out[unit] <- list(expr[[3L]])
+    out[unit] <- list(expr)
     return(collect_units(expr[[3L]], paste0(unit, "/"), out))
   }
   if (head %in% c("<-", "=") && length(expr) == 3L && identical(node_name(expr[[3L]]), "function")) {
@@ -136,8 +141,25 @@ collect_units <- function(expr, prefix, out) {
   out
 }
 
-# Every function definition in R/, as a named list of bodies.
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
+# What one unit runs, in order: each formal's default, then the body.  A
+# default is evaluated before the body on every call, so a body guard cannot
+# cover one; reading them in this order keeps that true for the gates.
+unit_code <- function(definition) {
+  out <- list()
+  formals <- definition[[2L]]
+  for (i in seq_along(formals)) {
+    # a formal with no default holds the empty symbol: read it straight from
+    # the pairlist, since forcing it into a variable errors (ADR 0193)
+    if (identical(formals[[i]], quote(expr = ))) next
+    # list-wrapped single bracket: a `NULL` body would delete its entry (ZV256)
+    out[length(out) + 1L] <- list(formals[[i]])
+  }
+  out[length(out) + 1L] <- list(definition[[3L]])
+  out
+}
+
+# Every function definition in R/, as a named list of definitions.
+r_definitions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
   out <- list()
   for (file in files) {
     exprs <- tryCatch(parse(file), error = function(e) NULL)
@@ -145,4 +167,14 @@ r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
     for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
   }
   out
+}
+
+# The bodies alone, for a gate that judges what the body does.
+unit_bodies <- function(definitions) {
+  lapply(definitions, function(definition) definition[[3L]])
+}
+
+# Every function definition in R/, as a named list of bodies.
+r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
+  unit_bodies(r_definitions(files))
 }

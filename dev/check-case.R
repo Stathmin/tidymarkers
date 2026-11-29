@@ -218,18 +218,21 @@ scan_predicates <- function(expr, constants = list(), found = character()) {
   found
 }
 
-scan_case <- function(bodies, constants = list()) {
+scan_case <- function(units, constants = list()) {
   out <- list()
-  for (symbol in names(bodies)) {
-    body <- bodies[[symbol]]
-    if (folds_case(body)) {
+  for (symbol in names(units)) {
+    codes <- unit_code(units[[symbol]])
+    # a fold anywhere in the unit (a default included) answers a set predicate
+    if (any(vapply(codes, folds_case, logical(1)))) {
       next
     }
+    body <- codes[[length(codes)]]
     local <- base_constants(body)
     consts <- constants
     if (length(local)) consts[names(local)] <- local
-    hits <- scan_predicates(body, consts)
-    if (length(hits)) out[[symbol]] <- hits
+    hits <- character()
+    for (code in codes) hits <- scan_predicates(code, consts, hits)
+    if (length(hits)) out[[symbol]] <- unique(hits)
   }
   out
 }
@@ -296,7 +299,10 @@ self_test <- function() {
     nested = "function(x) { inner <- function(y) grepl(\"[^ACGT]\", y); inner(x) }",
     templated = "function(x) glue::glue(\"bases: {x %in% c('A', 'C', 'G', 'T')}\")",
     template_literal = "function(x) glue::glue(\"x %in% c('A', 'C', 'G', 'T')\")",
-    template_doubled = "function(x) glue::glue(\"{{x %in% c('A', 'C', 'G', 'T')}}\")"
+    template_doubled = "function(x) glue::glue(\"{{x %in% c('A', 'C', 'G', 'T')}}\")",
+    # a default argument runs on every call (ZV258)
+    default_predicate = "function(kind = grepl(\"^[ACGT]+$\", x)) kind",
+    default_folded = "function(kind = grepl(\"^[ACGT]+$\", toupper(x))) kind"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -309,7 +315,7 @@ self_test <- function() {
     "chartr_upper", "const_local", "const_package", "grepl_anchored", "grepl_class",
     "grepl_negated_class", "grepl_reordered", "in_set", "in_set_left", "in_set_partial",
     "match_nomatch", "match_set", "match_set_left", "nested/inner", "set_op", "set_op_names",
-    "templated"
+    "templated", "default_predicate"
   )
   if (!identical(sort(names(hits)), sort(expected))) {
     stop(sprintf(
@@ -320,7 +326,7 @@ self_test <- function() {
   if (any(c(
     "both_cases", "const_not_base", "fixed_literal", "fixed_short", "folded",
     "folded_early", "ignore_case", "not_a_base", "set_op_other", "strings",
-    "template_literal", "template_doubled"
+    "template_literal", "template_doubled", "default_folded"
   ) %in% names(hits))) {
     stop("self-test: a non-predicate or a folded body was reported")
   }
@@ -367,7 +373,7 @@ r_constants <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
 
 self_test()
 files <- list.files("R", "\\.R$", full.names = TRUE)
-hits <- scan_case(r_functions(files), r_constants(files))
+hits <- scan_case(r_definitions(files), r_constants(files))
 registry <- case_registry()
 problems <- check_case(registry, hits)
 

@@ -201,7 +201,7 @@ self_test <- function() {
   if (!identical(names(collect_units(null_unit, "", list())), "null_body")) {
     stop("self-test: a unit with a NULL body was dropped from the roster")
   }
-  hits <- scan_writers(units)
+  hits <- scan_writers(unit_bodies(units))
   empty <- check_writers(list(), hits)
   expected <- paste0(
     "undeclared writer (guard it, or add to dev/writers.yml): ",
