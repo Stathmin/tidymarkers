@@ -264,3 +264,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0198](0198-a-journal-day-is-the-utc-day-of-its-instant.md) | A journal day is the UTC day of the instant it names | accepted |
 | [0199](0199-a-green-gate-names-the-artifact-it-read.md) | A green gate names the artifact it read, not the day it looked at | accepted |
 | [0200](0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) | A gate that judges a unit uses the shared registry, not its own copy | accepted |
+| [0201](0201-a-tolerated-exception-is-a-roster.md) | A tolerated exception is a roster and is checked in both directions | accepted |

@@ -1032,3 +1032,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   learned the quoted spelling, so a future unread formal there would be a key
   no ledger entry could name; the gate now sources `dev/template-code.R` and
   keeps its top-level scope by filtering the shared `parent/child` names (ZV269)
+- [ADR 0201](adr/0201-a-tolerated-exception-is-a-roster.md) — a tolerated
+  exception is a roster and is checked in both directions: the example gate read
+  its `tolerated` names only when an example reached the engine, so a name whose
+  example was fixed, renamed or removed stayed green and the closing count could
+  not fall; a stale name now fails by name, and the test is a pure function with
+  a self-test (ZV270)
