@@ -799,6 +799,12 @@ zw1_ledger_violations <- function(ledger = zw1_ledger(), registered = ledger$reg
   cited <- unique(c(ledger$fixtures$test, zw1_status_citations()$test))
   missing <- cited[!vapply(cited, zw1_citation_exists, logical(1))]
   c(
+    # every rule below is a statement about the ids in `registered`; with none,
+    # all of them are vacuously true and the gate prints the same closing line
+    # as a complete run (ADR 0204)
+    if (!length(registered)) {
+      "the criterion registry named no id: the gate read none of its subject (ZW1)"
+    },
     zw1_ledger_problems(ledger, registered),
     zw1_uncovered_problems(ledger, registered),
     if (length(missing)) {

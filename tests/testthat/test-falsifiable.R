@@ -393,6 +393,19 @@ test_that("coverage is derived from the ledger, so a removed row is a violation"
   expect_match(problems, paste0("criterion ", target, " ("), fixed = TRUE)
 })
 
+test_that("a registry that named no id is a problem, not a clean ledger (ADR 0204)", {
+  # every rule is a statement about the registered ids, so an empty registry
+  # satisfied all of them and printed the closing line of a complete run
+  empty <- list(
+    registered = character(0),
+    fixtures = zw1_fail_fixtures()[0, , drop = FALSE],
+    exempt = character(0)
+  )
+  problems <- zw1_ledger_violations(empty)
+  expect_length(problems, 1L)
+  expect_match(problems, "read none of its subject", fixed = TRUE)
+})
+
 test_that("each site / assay criterion really fails when its driver is applied", {
   drivers <- zw1_check_drivers()
   labels <- stats::setNames(
