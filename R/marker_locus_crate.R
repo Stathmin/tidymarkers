@@ -124,7 +124,8 @@ locus_window <- function(doc, path) {
   if (bad_position(win$assembly_start) || bad_position(win$assembly_end)) {
     abort_msg(
       "The dossier at {.path {path}} has a window bound that is not a positive whole number.",
-      x = "assembly_start = {.val {as.character(win$assembly_start)}}, assembly_end = {.val {as.character(win$assembly_end)}}."
+      x = "assembly_start = {.val {as.character(win$assembly_start)}}, \
+           assembly_end = {.val {as.character(win$assembly_end)}}."
     )
   }
   start <- as.integer(win$assembly_start)
@@ -714,7 +715,8 @@ locus_claims_validate <- function(claims, doss) {
   if (length(disagree)) {
     fail(
       "A claim's discrimination band is not the policy's grade of its margin.",
-      x = "row {.val {disagree[[1L]]}}: {.val {claims$discrimination_band[[disagree[[1L]]]]}} vs {.val {band[[disagree[[1L]]]]}}."
+      x = "row {.val {disagree[[1L]]}}: {.val {claims$discrimination_band[[disagree[[1L]]]]}} \
+           vs {.val {band[[disagree[[1L]]]]}}."
     )
   }
   invisible(claims)

@@ -239,3 +239,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0173](0173-an-identical-body-is-a-declared-pair.md) | An identical body is a declared pair, not a rule written twice | accepted |
 | [0174](0174-a-check-script-is-run-by-the-gate.md) | A file named `check-` is run by the gate, or it is not a check | accepted |
 | [0175](0175-an-unspecified-base-has-no-dg.md) | An unspecified base has no dG | accepted |
+| [0176](0176-a-crate-states-the-target-it-designed.md) | A crate states the target it designed, and converts a window before it designs | accepted |

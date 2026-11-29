@@ -855,3 +855,12 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   refused the alphabet and the internal dG engine already answered `NA`; the
   adapter now answers `NA` too (one session warning), with the measured
   per-base table in the ADR
+- [ADR 0176](adr/0176-a-crate-states-the-target-it-designed.md) —
+  a crate states the target it designed: the soybean window fixture recorded
+  its first base one past its true assembly coordinate and the crate never
+  applied the offset, so an assembly-coordinate dossier designed one base away
+  from the allele and the pair scan found no product; the offset is recorded
+  and applied in both directions, discrimination travels with the policy's own
+  band, a failed lead is replaced by a dossier candidate at `r2 >= 0.8`, and
+  the crate writes and validates `claims.tsv` (requested vs designed target,
+  `target_source`, linkage)
