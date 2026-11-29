@@ -123,6 +123,22 @@ settings <- list(
   tm_53_62 = list(
     flank = 500L, tm_range = c(53, 62), as_tm_target = 59,
     com_gaps = 18:150, min_disc = 0.3
+  ),
+  wide = list(
+    flank = 500L, min_gc = 0.25, max_gc = 0.80,
+    tm_range = c(48, 68), as_tm_target = 58,
+    com_gaps = 8:250, min_disc = 0.3
+  ),
+  wide_1000 = list(
+    flank = 1000L, min_gc = 0.20, max_gc = 0.85,
+    tm_range = c(45, 70), as_tm_target = 58,
+    com_gaps = 8:300, min_disc = 0.3
+  ),
+  wide_pcr = list(
+    flank = 500L, min_gc = 0.25, max_gc = 0.80,
+    tm_range = c(48, 68), as_tm_target = 58,
+    com_gaps = 8:250, min_disc = 0.3,
+    specificity_candidates = 5L, pair_screen = 5L
   )
 )
 
