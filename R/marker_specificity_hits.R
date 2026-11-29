@@ -124,7 +124,9 @@ hit_tables_per_chrom <- function(pattern, genome, chroms, max_mismatch, scheme, 
   }
   res <- lapply(chroms, scan_one)
   out <- purrr::list_rbind(res)
-  if (is.null(out)) {
+  # `list_rbind()` drops the NULLs and answers a 0-column table when every
+  # chromosome missed, so the schema is restated here (ADR 0140).
+  if (is.null(out) || nrow(out) == 0L) {
     out <- tibble::tibble(
       chrom = character(), start = integer(), end = integer(),
       n_mismatch = integer(), mismatch_positions = list(integer()),

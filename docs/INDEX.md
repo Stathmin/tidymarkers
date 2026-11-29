@@ -666,3 +666,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `artefact.json` in the parent and, when the parent was an artefact, answered
   that record under the mistyped path — no error. A path that does not exist is
   now refused by name.
+- [ADR 0140](adr/0140-a-scan-with-no-hit-still-has-its-columns.md) —
+  `hit_tables_per_chrom()` restated the hit table's schema only when
+  `purrr::list_rbind()` returned `NULL`, but it drops the per-chromosome `NULL`s
+  and answers a 0-column table, so a primer that hit nothing lost all eleven
+  columns (`$penalty` was `NULL`). The schema is now restated whenever the
+  bound result has no rows, matching `exact_hit_table()`.

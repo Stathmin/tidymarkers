@@ -28,6 +28,23 @@ test_that("exact_hit_table carries the seven profile fields", {
   expect_equal(h$penalty, 0)
 })
 
+test_that("a scan with no hit still returns every documented column (ADR 0140)", {
+  absent <- strrep("C", nchar(p))
+  g_absent <- Biostrings::DNAStringSet(c(chr1 = strrep("A", 200L)))
+
+  h <- primer_hit_table(absent, g_absent, 0L, "kasp")
+  expect_equal(nrow(h), 0L)
+  expect_equal(
+    names(h),
+    c("chrom", "start", "end", profile_cols)
+  )
+  expect_type(h$penalty, "double")
+
+  # the batch half restates the same schema
+  h2 <- primer_hit_table_from_hits(absent, list(chr1 = IRanges::IRanges()), g_absent, 0L, "kasp")
+  expect_equal(names(h2), names(h))
+})
+
 test_that("offtarget_profile grades an exact, a 3'-terminal and an inner miss", {
   hits <- exact_hit_table(c(AS = p), g, max_mismatch = 1L)
   h <- offtarget_profile(hits, c(AS = p), g)

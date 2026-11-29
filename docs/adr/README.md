@@ -203,3 +203,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0137](0137-a-file-that-names-no-record-is-refused.md) | A file that names no record is refused, not read as empty | accepted |
 | [0138](0138-a-build-that-wrote-no-files-is-not-a-built-index.md) | A build that wrote no files is not a built index | accepted |
 | [0139](0139-a-path-that-does-not-exist-is-not-the-directory-above-it.md) | A path that does not exist is not the directory above it | accepted |
+| [0140](0140-a-scan-with-no-hit-still-has-its-columns.md) | A scan with no hit still has its columns | accepted |
