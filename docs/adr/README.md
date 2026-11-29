@@ -194,3 +194,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted |
 | [0129](0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) | A haplotype frequency is a proportion in its own spelling | accepted |
 | [0130](0130-a-coverage-ratio-needs-every-weight.md) | A coverage ratio needs every weight | accepted |
+| [0131](0131-a-partial-sum-is-not-a-total.md) | A partial sum is not a total | accepted |

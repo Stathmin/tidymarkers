@@ -604,3 +604,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   "100%" and `ok`, while `panel_footprint_dropout()` answered `NA` for the same
   marker. An unknown share or binding now makes the coverage `"-"`, which the
   gate grades `unknown`, never a pass.
+- [ADR 0131](adr/0131-a-partial-sum-is-not-a-total.md) —
+  `marker_attach_haplotypes()` and `marker_alt_alleles()` summed the ALT
+  carriers' frequencies with `na.rm = TRUE`, so a partially measured allele
+  reported the measured part as its frequency: one carrier at 6 % beside an
+  unmeasured one printed `ALT freq 6% ok`, and the gate's "unknown frequency"
+  branch could never fire because the value was never `NA`. Both sums now
+  refuse to drop a carrier; an ALT frequency is `"-"` (gate: `unknown`) until
+  every carrier is measured, and a monomorphic target still sums to `0`.
