@@ -270,3 +270,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0204](0204-a-gate-that-read-none-of-its-subject-is-not-green.md) | A gate that read none of its subject is not green | accepted |
 | [0205](0205-a-summary-of-an-evaluation-reads-the-row-status.md) | A summary of an evaluation reads the row status, not the pass column | accepted |
 | [0206](0206-a-warning-names-a-failure-not-an-unevaluated-check.md) | A warning names a failure, not an unevaluated check | accepted |
+| [0207](0207-an-explanation-reads-the-row-status.md) | An explanation reads the row status, and names a column it did not get | accepted |

@@ -1077,3 +1077,12 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   measured, and `design_search_frames()` listed the row under `failing:` or
   said `ready to order` despite it; both now resolve the row status, warn/name
   only real failures and report `not evaluated:` separately (ZV275)
+
+- [ADR 0207](adr/0207-an-explanation-reads-the-row-status.md) — an explanation
+  reads the row status, and names a column it did not get: `marker_explain()` is
+  exported and accepts a check table, but read `chk$status` directly, so a legacy
+  `pass`-only table gave `character(0)` and the row subscript threw
+  `Can't subset rows with keep`, after warning about an uninitialised column; a
+  table without `detail` also warned once per row. The view now resolves the
+  status through `evaluation_row_status()` and declares `observed`, `limit` and
+  `detail` as `NA` when absent (ZV276)

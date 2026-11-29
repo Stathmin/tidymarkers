@@ -35,12 +35,21 @@
 #' @export
 marker_explain <- function(x, scheme = NULL) {
   chk <- if (is.data.frame(x)) x else marker_design_checks(x, scheme = scheme)
+  # a table may lack a column the viewer reads (`detail` on a hand-built table,
+  # `status` on a legacy one); name it once here rather than warn per row and
+  # refuse the input (ADR 0207)
+  for (col in c("observed", "limit", "detail")) {
+    if (!col %in% names(chk)) chk[[col]] <- NA
+  }
   if (!nrow(chk)) {
     out <- tibble::tibble(
       criterion = character(), status = character(), reason = character()
     )
     return(structure(out, class = c("marker_explain", class(out)), headline = "no checks"))
   }
+  # a legacy table carries only `pass`, where `NA` was unknown; the shared
+  # resolver is the one rule for both layouts (ADR 0205, ADR 0207)
+  chk$status <- evaluation_row_status(chk)
   status <- as.character(chk$status)
   rank <- match(status, c("fail", "unknown", "pass", "not_applicable"))
   keep <- !is.na(rank) & status != "not_applicable"
