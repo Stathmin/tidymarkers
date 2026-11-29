@@ -1158,3 +1158,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   exited 0 when `yaml` was missing, so the gate was green while judging no
   ledger; each now stops with the reason, and the gate-script ledger refuses a
   script that still carries a skip message (ZV286)
+
+- [ADR 0218](adr/0218-a-negative-control-runs-on-a-copy.md) —
+  a negative control runs on a copy, and the fix is read back from `HEAD`: the
+  probe that proved the ZV286 skip guard was reverted with
+  `git checkout dev/check-rng.R`, which also reverted that file's own repair, so
+  the commit named nine gates and the tenth still skipped; the new ledger step
+  caught it on the next run (ZV287)
