@@ -1007,3 +1007,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the gate now takes that directory off `PATH`, fails on the
   `OligoArrayAux` warning and clears the once-per-session hint per example
   (ZV261, ZV262)
+- [ADR 0197](adr/0197-a-gate-that-reads-a-registry-parses-its-directives.md) — a
+  gate that reads a registry parses its directives, not their spelling: seven
+  dev gates matched `NAMESPACE` lines with their own regexes, so `export (bar)`
+  was missed and a wrapped directive became `export(`; one
+  `dev/namespace-read.R` now parses the file for all of them, and
+  `check-user-api.R` self-tests every spelling (ZV263)
