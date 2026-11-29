@@ -893,3 +893,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   and `mean(x, na.rm = 1)` dropped a missing value unseen; `flag_true()` reads
   the three spellings R reads as true and rejects the string `"TRUE"`, and the
   self-test names each one
+- [ADR 0181](adr/0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md) —
+  a bind of nothing is the other spelling of a 0x0 answer: `list_rbind()` of an
+  empty or all-`NULL` list is a table, not `NULL`, so `artefact_checks()` wrote
+  a headerless `checks.csv` the manifest named, `pcr_products_from_hits()` lost
+  its 14 product columns, and `haplotype_variants()` answered a linked table
+  with no `target` column; the empty-schema gate reads the bind spelling and
+  `nrow()`, not `is.null()`, is the fallback
