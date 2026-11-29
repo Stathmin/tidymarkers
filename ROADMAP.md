@@ -9763,3 +9763,30 @@ Error in `primer_tm(d$primer, conditions = conditions)`:
       вырожденный 3'-конец (пользовательский олиг) получает неизвестную маржу
       и не проходит `gate_sanger_primer`; общая сетка таких праймеров не
       производит (ADR 0156).
+
+## ZV211. C5-инвариант полов видит не все схемные таблицы
+
+Найдено ночной сменой 2026-11-29 при обходе ZV210. `tests/testthat/test-selection.R`
+(«every scheme reads only its own floors, strictly negative (C5)») собирает
+таблицы полов через `helper-dag.R::dag_scheme_floors()`, а тот читает только
+константы с именем `KASP_GATE_FLOOR_*` плюс `gate_floor` из обнаруженного
+spec-файла. У восьми схем полы живут в самой функции дизайнера (локальное
+`floors` в `marker_sanger.R`, `marker_rpa.R`, `marker_lamp.R`, `marker_hrm.R`,
+`marker_ssr.R`, `marker_indel*`, `marker_crispr.R`, `marker_castpcr.R`), поэтому
+`dag_scheme_floors()` для них возвращает пусто и C5 пропускает их целиком
+(`soft=1..3, floored=0`). У `sanger` константа называется `KASP_SANGER_FLOOR`,
+что под шаблон `^KASP_GATE_FLOOR_` не подходит.
+
+Отдельные схемные тесты частично закрывают дыру (`test-dpcr.R:161-164`,
+`test-crispr.R:195`, `test-castpcr.R:144` — `names(gate_floor)` ⊆ `relax`), но
+C5-инвариант про «пол мягкого гейта конечен и строго отрицателен» для этих схем
+сегодня не выполняется ни разу.
+
+- [ ] **ZV211. Один именованный шаблон (или один читатель) для таблиц полов.**
+    - шаг: либо переименовать локальные таблицы в `KASP_GATE_FLOOR_<SCHEME>` /
+      отдать их в `extra_scheme_defs()`, либо научить `dag_scheme_floors()`
+      читать локальные `floors` из spec-функции схемы.
+    - критерий: для каждой схемы `soft == floored` в пробном прогоне
+      `dag_scheme_floors()`, и C5 выполняется без `next`.
+    - риск: переименование внутренней константы — правка без внешнего эффекта,
+      но её надо согласовать с ADR 0119 (реестр мёртвых внутренних имён).
