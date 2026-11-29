@@ -288,11 +288,15 @@ REPAIR_STATUSES <- c("open", "fixed", "bypassed", "quarantined", "watchdog")
 # attempt, status, next task.
 REPAIR_LOG_CELLS <- 9L
 
-repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self-repair-log.md")) {
+# `up_to` is the report's date: a report for 2026-11-28 counts the log as it
+# stood at the end of that day, not as it stands when the report is written.
+# A log that is only appended to then gives the same numbers on every rerun.
+repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self-repair-log.md"),
+                         up_to = NULL) {
   empty <- list(
     rows = 0L, fixed = 0L, bypassed = 0L, quarantined = 0L, open = 0L,
-    malformed = 0L, unknown = 0L, malformed_lines = integer(0),
-    malformed_cells = integer(0), unknown_lines = integer(0)
+    malformed = 0L, unknown = 0L, no_date = 0L, malformed_lines = integer(0),
+    malformed_cells = integer(0), unknown_lines = integer(0), no_date_lines = integer(0)
   )
   if (!file.exists(log_path)) {
     return(empty)
@@ -300,10 +304,18 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
   lines <- readLines(log_path, warn = FALSE)
   idx <- grep("^\\| [0-9]", lines)
   rows <- lines[idx]
+  # the first cell is `YYYY-MM-DD HH:MM`; a row without one cannot be placed
+  # in a day, so it is named by check_repair_log() instead of being dated by
+  # guess. `has_day` is separate from `keep`: a row dated after `up_to` is
+  # simply not written yet, a row with no date is a row the reader refuses.
+  day <- substr(trimws(sub("^\\|", "", rows)), 1L, 10L)
+  has_day <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", day)
+  keep <- if (is.null(up_to)) rep(TRUE, length(rows)) else has_day & day <= up_to
+  sel <- idx[keep]
   # `dev/repair.R` escapes a pipe inside a cell as `\|` for the markdown
   # table; splitting on every pipe turned six well-formed rows into
   # "malformed" and dropped them from the status counts.
-  cells <- strsplit(rows, "(?<!\\\\)\\|", perl = TRUE)
+  cells <- strsplit(rows[keep], "(?<!\\\\)\\|", perl = TRUE)
   # the header has nine cells and a leading empty one; a short row would put
   # `next task` where the status belongs, so it is named and left out, not
   # silently counted as an unknown status or allowed to crash the report.
@@ -313,16 +325,18 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
   status <- vapply(cells[whole], function(x) trimws(x[[9]]), character(1))
   unknown <- !status %in% REPAIR_STATUSES
   list(
-    rows = length(rows),
+    rows = sum(keep),
     fixed = sum(status == "fixed"),
     bypassed = sum(status == "bypassed"),
     quarantined = sum(status == "quarantined"),
     open = sum(status == "open"),
     malformed = sum(!whole),
     unknown = sum(unknown),
-    malformed_lines = idx[!whole],
+    no_date = sum(!has_day),
+    malformed_lines = sel[!whole],
     malformed_cells = lengths(cells)[!whole] - 1L,
-    unknown_lines = idx[whole][unknown]
+    unknown_lines = sel[whole][unknown],
+    no_date_lines = idx[!has_day]
   )
 }
 
@@ -342,6 +356,12 @@ check_repair_log <- function(log_path = file.path(root_dir(), "docs", "plans", "
     problems <- c(problems, sprintf(
       "self-repair log line %d names an unknown status (one of %s)",
       s$unknown_lines[[i]], paste(REPAIR_STATUSES, collapse = ", ")
+    ))
+  }
+  for (i in seq_along(s$no_date_lines)) {
+    problems <- c(problems, sprintf(
+      "self-repair log line %d names no start time: the first cell is YYYY-MM-DD HH:MM",
+      s$no_date_lines[[i]]
     ))
   }
   problems
@@ -366,6 +386,23 @@ selftest_repair <- function() {
   }
   if (length(check_repair_log(path)) != 2L) {
     stop("self-test: the repair-log gate did not name both refused rows", call. = FALSE)
+  }
+  # a report for a day counts the log as it stood at the end of that day: a row
+  # written the next day must not move yesterday's numbers, and a row with no
+  # start time must be named rather than dated by guess.
+  writeLines(c(
+    "| time | blocker | class | action | result | commit | attempt | status | next |",
+    "| 2026-01-01 09:00 | first | logic | fix | fix | abc1234 | 1 | fixed | next |",
+    "| 2026-01-02 09:00 | second | logic | fix | fix | abc1234 | 1 | open | next |",
+    "| 2026-1-3 09:00 | undated | logic | fix | fix | abc1234 | 1 | open | next |"
+  ), path)
+  d <- repair_stats(path, up_to = "2026-01-01")
+  if (d$rows != 1L || d$fixed != 1L || d$open != 0L || d$no_date != 1L ||
+    d$no_date_lines != 4L) {
+    stop("self-test: the repair-log reader did not stop at the report date", call. = FALSE)
+  }
+  if (!any(grepl("names no start time", check_repair_log(path), fixed = TRUE))) {
+    stop("self-test: the repair-log gate did not name a row with no start time", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -433,7 +470,7 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
   rows <- unlist(lapply(chk$files, function(f) lapply(read_rows(f), `[[`, "row")), recursive = FALSE)
   df <- rows_as_df(rows)
   s <- summary_of(df)
-  rep_stats <- repair_stats(repair_log)
+  rep_stats <- repair_stats(repair_log, up_to = date)
   failures <- sum(df$status %in% c("fail", "error"))
 
   base <- NULL
@@ -533,19 +570,25 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
     sprintf("- cache-hit rate: %s%%", fmt(s$cache_hit_rate)),
     sprintf("- p95 queue depth: %s", fmt(s$queue_p95, 0)),
     sprintf(
-      "- self-repair: %d log line(s), fixed %d, bypassed %d, quarantined %d, open %d",
-      rep_stats$rows, rep_stats$fixed %||% 0L, rep_stats$bypassed %||% 0L,
+      "- self-repair: %d log line(s) up to %s, fixed %d, bypassed %d, quarantined %d, open %d",
+      rep_stats$rows, date, rep_stats$fixed %||% 0L, rep_stats$bypassed %||% 0L,
       rep_stats$quarantined %||% 0L, rep_stats$open %||% 0L
     ),
     ""
   )
-  if ((rep_stats$malformed %||% 0L) > 0L || (rep_stats$unknown %||% 0L) > 0L) {
+  if ((rep_stats$malformed %||% 0L) > 0L || (rep_stats$unknown %||% 0L) > 0L ||
+    (rep_stats$no_date %||% 0L) > 0L) {
     out <- c(out, sprintf(
-      "- self-repair log: %d malformed row(s) left out (line(s) %s), %d row(s) with an unknown status (line(s) %s)",
+      paste0(
+        "- self-repair log: %d malformed row(s) left out (line(s) %s), %d row(s) with ",
+        "an unknown status (line(s) %s), %d row(s) with no start time (line(s) %s)"
+      ),
       rep_stats$malformed %||% 0L,
       paste(rep_stats$malformed_lines %||% integer(0), collapse = ", "),
       rep_stats$unknown %||% 0L,
-      paste(rep_stats$unknown_lines %||% integer(0), collapse = ", ")
+      paste(rep_stats$unknown_lines %||% integer(0), collapse = ", "),
+      rep_stats$no_date %||% 0L,
+      paste(rep_stats$no_date_lines %||% integer(0), collapse = ", ")
     ), "")
   }
   if (rep_stats$rows > 0L && !any(df$stage == "repair")) {
@@ -608,13 +651,27 @@ main <- function() {
     # the self-repair log is the day's evidence, not a note: a row the reader
     # cannot split is refused here, with its line number (ADR 0168)
     chk$problems <- c(chk$problems, check_repair_log())
+    # a committed report is a claim about the files beside it: when the JSONL
+    # grew after the report was written, the report's row count is stale and
+    # the day has two answers. Rendering it again is cheap; comparing is free.
+    rep <- file.path(dir, paste0("metrics-", d, ".md"))
+    if (file.exists(rep)) {
+      fresh <- sub("\n+$", "", report_md(d, dir)$md)
+      on_disk <- sub("\n+$", "", paste(readLines(rep, warn = FALSE), collapse = "\n"))
+      if (!identical(on_disk, fresh)) {
+        chk$problems <- c(chk$problems, sprintf(
+          "the committed report %s is not what its data renders: rerun dev/metrics.R --report %s",
+          rep, d
+        ))
+      }
+    }
     if (length(chk$problems)) {
       cat("FAIL metrics: ", length(chk$problems), " problem(s)\n", sep = "")
       cat(paste0("  - ", chk$problems, collapse = "\n"), "\n")
       quit(status = 1L)
     }
     cat("ok metrics ", d, ": ", length(chk$files), " file(s), ", chk$rows, " row(s)",
-      "; self-repair log rows: ", repair_stats()$rows, "\n",
+      "; self-repair log rows up to ", d, ": ", repair_stats(up_to = d)$rows, "\n",
       sep = ""
     )
     return(invisible(NULL))
