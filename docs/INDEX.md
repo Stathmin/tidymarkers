@@ -864,3 +864,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   band, a failed lead is replaced by a dossier candidate at `r2 >= 0.8`, and
   the crate writes and validates `claims.tsv` (requested vs designed target,
   `target_source`, linkage)
+- [ADR 0177](adr/0177-a-base-set-predicate-is-read-as-a-call.md) —
+  a base-set predicate is read as a call, not as one spelling of it: the case
+  gate required the substring `ACGT` in a regex class, exactly two arguments in
+  `match()`, and the set on the right of `%in%`, so `[ATGC]`,
+  `match(x, BASES, nomatch = 0L)` and `c("A","C","G","T") %in% x` were
+  invisible, while `ignore.case = TRUE` and `fixed = T` were read as the
+  opposite of what they say; four axes fixed, the self-test names both
+  spellings, and the live scan stays at 18 functions / 19 predicates
