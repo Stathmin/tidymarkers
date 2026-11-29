@@ -757,3 +757,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `%in%`, which answers `FALSE`; `N`, `R`, `""` and a multi-base string did the
   same. The pair now judges both alleles with `match()` and answers `NA`,
   matching `marker_mismatch_severity()` on the same input.
+- [ADR 0155](adr/0155-a-weak-terminal-flag-that-cannot-name-its-class.md) —
+  `design_as_primers()`'s `weak_terminal` tests a set of pairs (with the REF
+  primer's 3' base) of which only `T:T` is reachable, and never reads `alt`.
+  Recorded with the probe; the ranking is left unchanged and the fix is ROADMAP
+  `ZV208`.

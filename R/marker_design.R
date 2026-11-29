@@ -398,14 +398,11 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   # so its terminal base is the 3' base the assay reads.
   term_base <- substr(cfgs$ref_primer, nchar(cfgs$ref_primer), nchar(cfgs$ref_primer))
   on <- rep(as.character(ref)[1L], nrow(cfgs))
-  # the package's soft mismatch index, by the same four pairs `wobble_mismatch()`
-  # classifies (C:T / A:G / G:T / A:C) but as a direct element-wise test: the
-  # helper sorts a whole vector when given more than one pair
-  # a 3' wobble on Ts: a T opposite G or C at the primer's terminal base, which
-  # is exactly Kwok's `minimal` class (T:G, T:C, T:T).  Read off the pair rather
-  # than through `wobble_mismatch()`, which sorts the WHOLE vector when given
-  # more than one pair (checked: it answers FALSE for a batch whose single-pair
-  # calls are TRUE).
+  # the implemented weak-terminal set: a T at the REF primer's 3' base facing G,
+  # C or T.  Written out rather than through `wobble_mismatch()`, which sorts a
+  # whole vector when given more than one pair.  This is NOT the four pairs the
+  # decision record names: with the pair read as (primer 3' base, REF allele),
+  # only `T:T` is reachable and `alt` never enters (ADR 0155, ROADMAP ZV208).
   wobble <- c("G:T", "C:T", "T:T")
   term_pair <- vapply(seq_along(term_base), function(i) {
     paste(sort(c(term_base[[i]], on[[i]])), collapse = ":")
@@ -414,9 +411,8 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   cfgs$weak_terminal <- !is.na(cfgs$stab_at) & weak_pairs
   cfgs$weak_terminal[is.na(cfgs$weak_terminal)] <- FALSE
   # `pmap()` below sees every remaining column, so the policy flag is kept on
-  # its own table and joined back by key once the configurations survive
-  # kept on its own table and joined back, because purrr::pmap() takes its
-  # argument names from the column ORDER of `cfgs`
+  # its own table and joined back by key, because `pmap()` takes its argument
+  # names from the column ORDER of `cfgs`
   policy <- tibble::tibble(
     strand = cfgs[["strand"]], as_length = cfgs[["as_length"]],
     stab_at = cfgs[["stab_at"]], stab_base = cfgs[["stab_base"]],
