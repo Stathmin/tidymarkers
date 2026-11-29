@@ -1128,3 +1128,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `dev/check-case.R` required a bare symbol, so `"BASES" <- c("A","C","G","T")`
   never entered the map and `x %in% BASES` went unjudged; `bound_name()` reads
   a quoted and a bare binding alike (ZV282)
+
+- [ADR 0214](adr/0214-a-gate-that-judges-a-unit-reads-the-shared-registry.md) —
+  a gate that judges a unit reads the shared registry: `dev/check-empty-schema.R`
+  found its subject with a private line regex, so `"quoted" <- function`, a
+  definition split after `<-` and `name = function` were invisible and could
+  answer a 0x0 table with the gate green; the gate now judges
+  `r_definitions()` from `dev/template-code.R` and the self-test plants each
+  spelling (ZV283)

@@ -21,10 +21,14 @@
 #  the same name beside it) cannot fire and the 0x0 answer travels on.  Such a
 #  block must read `nrow()` or be registered under `fallbacks:`.
 #
-#  The scan is over the block a top-level `name <- function` opens.  A literal
-#  assembled through a variable or `rlang::exec()` is outside it, and the NULL
-#  rule is name-based: a block that tests `nrow(x)` anywhere is not asked about
-#  its `is.null(x)`.
+#  The scan reads the shared unit registry (`dev/template-code.R`), so a
+#  top-level binding is seen however R spells it — `name <- function`,
+#  `"name" <- function`, a definition that starts on the next line, and
+#  `name = function`.  This file kept its own line regex, and three of those
+#  four spellings were invisible to it (ADR 0214, ZV283).  A literal assembled
+#  through a variable or `rlang::exec()` is outside the scan, and the NULL rule
+#  is name-based: a unit that tests `nrow(x)` anywhere is not asked about its
+#  `is.null(x)`.  A nested definition is judged under its parent's name.
 #
 #  Fails when:
 #    - a bare `tibble::tibble()` has no ledger entry   (new 0x0 answer)
@@ -49,21 +53,24 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
-# The blocks one file opens with a top-level `name <- function`; a definition
-# ends where the next one starts.  Indented helpers inside a function are part
-# of that function's block.
-function_blocks <- function(lines) {
-  starts <- grep("^[A-Za-z_.][A-Za-z0-9_.]*[[:space:]]*<-[[:space:]]*function", lines)
-  if (!length(starts)) {
-    return(list())
-  }
-  ends <- c(starts[-1L] - 1L, length(lines))
-  out <- vector("list", length(starts))
-  for (i in seq_along(starts)) {
-    name <- sub("[[:space:]]*<-.*$", "", lines[[starts[[i]]]])
-    out[[i]] <- list(name = name, text = paste(lines[starts[[i]]:ends[[i]]], collapse = "\n"))
-  }
-  out
+# the one unit registry: this file read units with a private line regex, so
+# `"quoted" <- function`, a definition split after `<-` and `name = function`
+# were invisible to the scan (ADR 0214, ZV283)
+source(file.path(root, "dev", "template-code.R"))
+
+# Top-level units only: a nested definition is judged as part of its parent's
+# name, as this gate has always attributed it.  An `<anonymous>` unit has no
+# name a ledger row could carry, so it is outside the roster.
+top_level <- function(definitions) {
+  definitions[!grepl("/", names(definitions), fixed = TRUE) &
+    names(definitions) != "<anonymous>"]
+}
+
+# The units a probe text defines, read by the same registry as the scan.
+probe_units <- function(text) {
+  out <- list()
+  for (e in as.list(parse(text = text))) out <- collect_units(e, "", out)
+  top_level(out)
 }
 
 # A call to a bare `tibble()`: no argument, whatever the namespace spelling.
@@ -91,17 +98,10 @@ answers_empty <- function(e) {
   any(vapply(as.list(e)[-1L], answers_empty, logical(1)))
 }
 
-# The names of the blocks that answer a bare 0x0 tibble.
-empty_sites <- function(lines) {
-  blocks <- function_blocks(lines)
-  hit <- vapply(blocks, function(b) {
-    ex <- tryCatch(parse(text = b$text)[[1L]], error = function(e) NULL)
-    if (is.null(ex)) {
-      return(FALSE)
-    }
-    answers_empty(ex)
-  }, logical(1))
-  vapply(blocks[hit], function(b) b$name, character(1))
+# The names of the units that answer a bare 0x0 tibble.
+empty_sites <- function(units) {
+  hit <- vapply(units, answers_empty, logical(1))
+  names(units)[hit]
 }
 
 # The other spelling of the same 0x0 answer: a bind of nothing.  `list_rbind()`,
@@ -136,17 +136,12 @@ is_bind <- function(x) {
   identical(call_head(x), "|>") && is_bind(x[[length(x)]])
 }
 
-# Blocks that keep a NULL fallback on a value a bind produced.  A block that
+# Units that keep a NULL fallback on a value a bind produced.  A unit that
 # tests `nrow()`/`ncol()`/`length()` of the same name is not reported: the
 # fallback is accompanied by the emptiness test that catches the 0x0 table.
 # `%||%` is always reported, because it is the fallback itself.
-dead_fallbacks <- function(lines) {
-  blocks <- function_blocks(lines)
-  hit <- vapply(blocks, function(b) {
-    ex <- tryCatch(parse(text = b$text)[[1L]], error = function(e) NULL)
-    if (is.null(ex)) {
-      return(FALSE)
-    }
+dead_fallbacks <- function(units) {
+  hit <- vapply(units, function(ex) {
     bound <- integer()
     empty_tested <- character()
     null_tests <- integer()
@@ -180,7 +175,7 @@ dead_fallbacks <- function(lines) {
     tested <- tested[!is.na(tested)]
     percent || length(setdiff(tested, empty_tested)) > 0L
   }, logical(1))
-  vapply(blocks[hit], function(b) b$name, character(1))
+  names(units)[hit]
 }
 
 # --- self-test ---------------------------------------------------------------
@@ -207,11 +202,25 @@ probe <- c(
   "  inform_msg(\"a bare tibble::tibble() would lose the columns\")",
   "  tibble::tibble(a = x)",
   "}",
-  "default_answer <- function(x, out = tibble::tibble()) out"
+  "default_answer <- function(x, out = tibble::tibble()) out",
+  # three spellings the line regex missed: a quoted binding, a definition that
+  # starts on the next line, and `=` at the top level (ADR 0214)
+  "\"quoted_answer\" <- function(x) tibble::tibble()",
+  "split_answer <-",
+  "  function(x) tibble::tibble()",
+  "equals_answer = function(x) tibble::tibble()",
+  "nested_owner <- function(x) {",
+  "  helper <- function(y) tibble::tibble()",
+  "  helper(x)",
+  "}"
 )
+empty_probe <- probe_units(paste(probe, collapse = "\n"))
 stopifnot(identical(
-  sort(empty_sites(probe)),
-  c("default_answer", "empty_answer", "newline_spelling", "space_spelling")
+  sort(empty_sites(empty_probe)),
+  c(
+    "default_answer", "empty_answer", "equals_answer", "nested_owner",
+    "newline_spelling", "quoted_answer", "space_spelling", "split_answer"
+  )
 ))
 
 fallback_probe <- c(
@@ -228,18 +237,25 @@ fallback_probe <- c(
   "live_null_and_rows <- function(x) {",
   "  y <- purrr::list_rbind(x)",
   "  if (is.null(y) || !nrow(y)) tibble::tibble(a = 1) else y",
-  "}"
+  "}",
+  # the same three spellings, on the fallback roster
+  "\"quoted_dead\" <- function(x) purrr::list_rbind(x) %||% tibble::tibble(a = 1)",
+  "split_dead <-",
+  "  function(x) purrr::list_rbind(x) %||% tibble::tibble(a = 1)",
+  "equals_dead = function(x) purrr::list_rbind(x) %||% tibble::tibble(a = 1)"
 )
 stopifnot(identical(
-  sort(dead_fallbacks(fallback_probe)),
-  c("dead_assign", "dead_percent", "dead_pipe")
+  sort(dead_fallbacks(probe_units(paste(fallback_probe, collapse = "\n")))),
+  c(
+    "dead_assign", "dead_percent", "dead_pipe", "equals_dead", "quoted_dead",
+    "split_dead"
+  )
 ))
 
 # --- the scan ---------------------------------------------------------------
-files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
-lines_by_file <- lapply(files, function(f) readLines(f, warn = FALSE))
-sites <- sort(unique(unlist(lapply(lines_by_file, empty_sites), use.names = FALSE)))
-fallbacks <- sort(unique(unlist(lapply(lines_by_file, dead_fallbacks), use.names = FALSE)))
+units <- top_level(r_definitions())
+sites <- sort(unique(empty_sites(units)))
+fallbacks <- sort(unique(dead_fallbacks(units)))
 
 ledger <- yaml::read_yaml("dev/empty-schema.yml")
 if (is.null(ledger$entries)) {
