@@ -792,3 +792,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the case gate resolves a base set held in a constant and names the set
   operations; the first run found a LAMP target whose lower-case ALT became a
   lower-case 3' clamp, so the designer now folds the target's alleles once
+- [ADR 0163](adr/0163-a-chunk-variant-is-judged-by-the-reference-it-names.md) —
+  a chunk table is judged by the reference it names: an allele outside `ACGTN`,
+  or a `ref` the reference does not spell at that position, is refused with the
+  row number, and the MAF join key is folded like any other base
