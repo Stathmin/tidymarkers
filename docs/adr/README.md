@@ -232,3 +232,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0166](0166-an-engine-availability-question-has-one-answer.md) | An engine availability question has one answer | accepted |
 | [0167](0167-an-index-of-records-is-checked-in-both-directions.md) | An index of records is checked in both directions | accepted |
 | [0168](0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md) | A log the day's numbers come from is read whole or refused | accepted |
+| [0169](0169-a-dated-report-counts-the-log-as-of-its-own-day.md) | A dated report counts the log as of its own day | accepted |

@@ -816,3 +816,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the self-repair log is read whole or refused: `dev/metrics.R --check` names a
   row it cannot split by line and cell count, so the day's blockers/hour, MTTR
   and auto-resolved share are computed from every row, not the readable ones
+- [ADR 0169](adr/0169-a-dated-report-counts-the-log-as-of-its-own-day.md) —
+  a dated report counts the log as of its own day: `repair_stats(up_to = date)`
+  stops at the report's date, and `--check` re-renders the committed report and
+  refuses it byte for byte when its own JSONL no longer says the same

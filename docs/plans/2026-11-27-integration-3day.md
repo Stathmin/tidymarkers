@@ -165,6 +165,12 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   считались по 149 строкам из 154, а `dev/metrics.R --check` журнал не читал;
   закрыт ZV229, решение —
   [ADR 0168](../adr/0168-a-log-the-days-numbers-come-from-is-read-whole-or-refused.md).
+  Следом та же смена нашла, что датированный отчёт считал журнал целиком, а не
+  на свою дату: отчёт за 2026-11-27 показывал 17 строк, включая строку
+  `2026-11-28 01:40`, а отчёт за 2026-11-28 — 97 строк, где день спустя стояло
+  154; `--check` при этом не сверял коммиченный отчёт со строками, из которых тот
+  был снят. Закрыт ZV230, решение —
+  [ADR 0169](../adr/0169-a-dated-report-counts-the-log-as-of-its-own-day.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),
