@@ -73,6 +73,30 @@ test_that("the wobble flag is the same call on one pair and on a batch", {
   expect_equal(unname(batch), unname(ones))
 })
 
+test_that("an unknown base in a wobble pair is unknown, not a miss (ADR 0154)", {
+  # `wobble_mismatch()` used to return NA_character_ from its own guard and then
+  # feed it to `%in%`, which answers FALSE: a pair that was never named was
+  # reported as a measured "not the wobble pair"
+  for (bad in list(c(NA, "A"), c("A", NA), c("N", "A"), c("A", "N"), c("R", "A"),
+                   c("", "A"), c("ACGT", "A"), c("a", ""))) {
+    expect_true(is.na(wobble_mismatch(bad[[1L]], bad[[2L]])), info = paste(bad, collapse = "/"))
+  }
+  # the measured pairs are unchanged, in either spelling and either order
+  expect_true(wobble_mismatch("A", "G"))
+  expect_true(wobble_mismatch("g", "a"))
+  expect_false(wobble_mismatch("A", "C"))
+  expect_false(wobble_mismatch("A", "A"))
+  # the scalar and batch forms still agree, now including the unknown member
+  on <- c("A", "N", "C", "g")
+  off <- c("G", "A", "T", "a")
+  batch <- wobble_mismatch(on, off)
+  ones <- vapply(seq_along(on), function(i) wobble_mismatch(on[[i]], off[[i]]), logical(1))
+  expect_equal(batch, ones)
+  expect_equal(is.na(batch), c(FALSE, TRUE, FALSE, FALSE))
+  # the sibling classifier of the same pair agrees on the unknown input
+  expect_true(is.na(marker_mismatch_severity("N", "A")))
+})
+
 test_that("a KASP evaluation reports the terminal mismatch class, not a silent pass", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()

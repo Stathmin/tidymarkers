@@ -11,7 +11,9 @@ wobble_mismatch(on_allele, off_allele)
 other allele is \code{off}).}
 }
 \value{
-a logical vector, one per allele pair.
+a logical vector, one per allele pair; \code{NA} where either allele is not
+a single \code{A}/\code{C}/\code{G}/\code{T} base (an IUPAC code, an empty string, a multi-base
+string or \code{NA} names no pair to call).
 }
 \description{
 \code{on_allele}/\code{off_allele} are the plus-strand alleles.  The primer carries the
@@ -22,6 +24,7 @@ poorest allelic discrimination (LGC/KBioscience note).  Reported as a flag.
 \examples{
 wobble_mismatch("A", "G") # TRUE (A:C mismatch)
 wobble_mismatch("A", "C") # FALSE
+wobble_mismatch("N", "A") # NA, not a pair this index can call
 }
 \seealso{
 Other thermodynamics:

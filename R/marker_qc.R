@@ -70,26 +70,34 @@ terminal_dg <- function(primer, n = 5L, BPPARAM = NULL) {
 #' poorest allelic discrimination (LGC/KBioscience note).  Reported as a flag.
 #' @param on_allele,off_allele plus-strand alleles (the primer carries `on`, the
 #'   other allele is `off`).
-#' @return a logical vector, one per allele pair.
+#' @return a logical vector, one per allele pair; `NA` where either allele is not
+#'   a single `A`/`C`/`G`/`T` base (an IUPAC code, an empty string, a multi-base
+#'   string or `NA` names no pair to call).
 #' @examples
 #' wobble_mismatch("A", "G") # TRUE (A:C mismatch)
 #' wobble_mismatch("A", "C") # FALSE
+#' wobble_mismatch("N", "A") # NA, not a pair this index can call
 #' @family thermodynamics
 #' @export
 wobble_mismatch <- function(on_allele, off_allele) {
-  faced <- as.character(Biostrings::complement(Biostrings::DNAStringSet(toupper(off_allele))))
+  on <- toupper(as.character(on_allele))
+  off <- toupper(as.character(off_allele))
+  n <- max(length(on), length(off))
+  on <- rep_len(on, n)
+  off <- rep_len(off, n)
+  # the pair is a claim about two named bases: `match()` and not `%in%` decides
+  # membership (ADR 0154), so an unnamed allele becomes `NA`, not `FALSE`
+  known <- !is.na(match(on, c("A", "C", "G", "T"))) &
+    !is.na(match(off, c("A", "C", "G", "T")))
+  faced <- rep(NA_character_, n)
+  faced[known] <- as.character(Biostrings::complement(Biostrings::DNAStringSet(off[known])))
   # element-wise, never `sort(c(a, b))` on the whole vector: on this R that
   # returns the ordering of every element, so a batch call disagrees with the
   # single-pair call it is supposed to be a vectorisation of
-  pair <- mapply(function(a, b) {
-    if (is.na(a) || is.na(b)) {
-      return(NA_character_)
-    }
-    lo <- if (a <= b) a else b
-    hi <- if (a <= b) b else a
-    paste0(lo, hi)
-  }, toupper(on_allele), faced, USE.NAMES = FALSE)
-  pair %in% c("GT", "AC")
+  pair <- ifelse(on <= faced, paste0(on, faced), paste0(faced, on))
+  out <- pair %in% c("GT", "AC")
+  out[!known] <- NA
+  out
 }
 
 #' The published severity class of a 3'-terminal allele mismatch (Kwok 1990)
