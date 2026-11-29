@@ -130,6 +130,10 @@
   Релизный гейт
   `dev/check.R --full` в ночную смену 2026-11-27 не прогонялся (R CMD check,
   ~7 мин); ZV12 ждёт CI-раннер. Дни 1–3 закрыты своими гейтами; см. §8.
+  Ночная смена 2026-11-29 закрыла ZV277/ZV278: гейт журнала читает смену по
+  глаголу (`fix`, `fix(scope)!`, `docs(roadmap,news)`), а ячейку commit — без
+  markdown-обёртки вокруг SHA ([ADR 0208](../adr/0208-a-shift-is-named-by-its-verb-not-by-its-scope.md),
+  [ADR 0209](../adr/0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md)).
 - Ночная смена 2026-11-28 (третья) нашла дефект воспроизводимости: соль
   `marker_export_outcomes()` сдвигала глобальный `.Random.seed`, и засеянный
   скрипт после выгрузки давал другие числа; закрыты ZV147 и ZV148, решение —
