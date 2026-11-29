@@ -213,3 +213,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0147](0147-every-reader-of-a-written-json-record-names-its-path.md) | Every reader of a written JSON record names its path | accepted |
 | [0148](0148-a-feature-table-that-names-no-feature-line-is-refused-by-its-path.md) | A feature table that names no feature line is refused by its path | accepted |
 | [0149](0149-a-parallel-backend-that-is-not-one-is-refused-by-its-argument-name.md) | A parallel backend that is not one is refused by its argument name | accepted |
+| [0150](0150-a-record-that-is-not-one-is-refused-by-its-argument-name.md) | A record that is not one is refused by its argument name | accepted |

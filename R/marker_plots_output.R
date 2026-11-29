@@ -30,8 +30,29 @@ given_field <- function(x, what) {
   x
 }
 
+# `$` on an atomic aborts in base R with "$ operator is invalid for atomic
+# vectors", naming neither the argument nor its class; the symbol is what a
+# caller has in hand, so the mistake is likely (ADR 0150).  Both readers of
+# `assay$snp`/`gene$symbol` judge the two arguments here, once.
+check_assay_gene <- function(assay, gene) {
+  if (!is.list(assay)) {
+    abort_msg(
+      "`assay` is not an assembled assay: it is {.cls {class(assay)[1L]}}.",
+      i = "Pass the object `assemble_primer_assay()` returned."
+    )
+  }
+  if (!is.list(gene)) {
+    abort_msg(
+      "`gene` is not a gene record: it is {.cls {class(gene)[1L]}}.",
+      i = "Pass a list with a `symbol`, for example `list(symbol = \"AT4G05320\")`."
+    )
+  }
+  invisible(NULL)
+}
+
 # The file base shared by `write_marker_results()` and `export_primers()`.
 assay_output_base <- function(assay, gene) {
+  check_assay_gene(assay, gene)
   safe_name_part(paste0(
     "marker_",
     given_field(gene$symbol, "gene$symbol"), "_",
@@ -156,6 +177,7 @@ write_kasp_results <- function(...) {
 #' @family output
 #' @export
 marker_primer_table <- function(assay, gene) {
+  check_assay_gene(assay, gene)
   nm <- paste0(
     given_field(gene$symbol, "gene$symbol"), "_",
     given_field(assay$snp$chrom, "assay$snp$chrom"), "_",

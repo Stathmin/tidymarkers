@@ -9353,3 +9353,44 @@ unable to find an inherited method for function 'bplapply' for signature
     - блокер: нет.
     - следствие: опечатка в `BPPARAM` останавливается на аргументе, а не внутри
       чужого пакета; проверка одна на все точки входа.
+
+## ZV201. Запись, которая ею не является, отвергается по имени аргумента
+
+`write_marker_results()`, `export_primers()` и `marker_primer_table()` объявлены
+с аргументами `assay` («собранный ассеc») и `gene` («запись гена»), но ни один
+из трёх не проверял, что аргумент — запись: путь файла строится из
+`gene$symbol`, и `$` на атомарном векторе решает судьбу вызова. Замер на
+`b254b82b` с настоящим ассеc и символом гена вместо записи — значение, которое
+у вызывающего обычно под рукой:
+
+```r
+write_marker_results(assay, "AT4G05320", dir = dir)
+#> Error in gene$symbol: $ operator is invalid for atomic vectors
+```
+
+Сообщение приходит из base R на обращении `$`; оно не называет ни функцию, ни
+аргумент, и одинаково для символа, вектора id и объекта `marker_gene`, который
+этот писатель прочитать не может. Форму поля пакет уже судит
+(`` `gene$symbol` must be a non-empty scalar ``), а контейнер — нет.
+
+- [x] **ZV201. Один `check_assay_gene()` судит `assay` и `gene` до первого `$`.**
+    - правка: внутренняя `check_assay_gene(assay, gene)` в
+      `R/marker_plots_output.R` рядом с `assay_output_base()`: `assay` должен
+      быть списком («`assay` is not an assembled assay: it is <character>»),
+      `gene` — списком («`gene` is not a gene record: it is <character>» с
+      подсказкой `list(symbol = ...)`). Вызвана из `marker_primer_table()` и
+      `assay_output_base()`; вторая обслуживает `write_marker_results()` и
+      `export_primers()`, поэтому все три точки входа покрыты один раз.
+      Существующие проверки полей остаются: список без годного `symbol`
+      по-прежнему отвечает `` `gene$symbol` must be a non-empty scalar ``.
+      Решение —
+      [ADR 0150](../docs/adr/0150-a-record-that-is-not-one-is-refused-by-its-argument-name.md).
+    - проверка: `tests/testthat/test-output.R`, «a record that is not one is
+      refused by its argument name (ZV201)» — строка вместо записи гена
+      отвергается в `write_marker_results()` и `export_primers()` с именем
+      аргумента и `<character>`; строка вместо ассеc отвергается как «not an
+      assembled assay». `Rscript dev/test.R "output|scenario-j1"` — 58 pass,
+      0 fail.
+    - блокер: нет.
+    - следствие: символ, переданный вместо записи, останавливается на
+      аргументе; отказ написан один раз на три публичных писателя.

@@ -181,3 +181,20 @@ test_that("the order sheet and the file base name one design the same way", {
   )
   expect_true(all(startsWith(idt$Name, paste0(label, "_"))))
 })
+
+test_that("a record that is not one is refused by its argument name (ZV201)", {
+  assay <- output_fixture()
+  dir <- withr::local_tempdir(pattern = "res")
+
+  # the symbol is what a caller has in hand; `gene$symbol` on a string aborted in
+  # base R with "$ operator is invalid for atomic vectors"
+  expect_error(write_marker_results(assay, "FRI", dir = dir), "`gene`", fixed = TRUE)
+  expect_error(write_marker_results(assay, "FRI", dir = dir), "not a gene record", fixed = TRUE)
+  expect_error(write_marker_results(assay, "FRI", dir = dir), "<character>", fixed = TRUE)
+  expect_error(export_primers(assay, "FRI", dir = dir), "not a gene record", fixed = TRUE)
+  expect_error(
+    write_marker_results("nope", list(symbol = "FRI"), dir = dir),
+    "not an assembled assay",
+    fixed = TRUE
+  )
+})

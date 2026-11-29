@@ -730,3 +730,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   dispatch error naming neither the function nor the argument. `bp_lapply()` now
   refuses a value that is neither a `BiocParallelParam` nor a list of them,
   naming `BPPARAM` and its class, for every entry point that takes a backend.
+- [ADR 0150](adr/0150-a-record-that-is-not-one-is-refused-by-its-argument-name.md) —
+  `write_marker_results()`, `export_primers()` and `marker_primer_table()` took
+  a gene symbol where the record belongs and failed at a base `$` access
+  (`$ operator is invalid for atomic vectors`). One
+  `check_assay_gene(assay, gene)` judges both arguments and names the one the
+  caller must fix.
