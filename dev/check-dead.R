@@ -24,7 +24,9 @@
 #  The scan is textual over R/, like the other rosters.  A call built by
 #  `do.call()`/`get()` from a string that is neither a literal nor a `paste0()`
 #  of literals is outside it; a helper reached only from tests is a hit, because
-#  tests are not a caller.
+#  tests are not a caller.  A mention inside a comment is not a caller either:
+#  the prose "see `orphan()`" names nothing the code runs (ADR 0172).  String
+#  literals still count, because `get("name")` is a call the tree does make.
 #
 #  Fails when:
 #    - an uncalled helper has no ledger entry             (new dead function)
@@ -56,6 +58,35 @@ defined_names <- function(lines) {
   sub("[[:space:]]*<-.*$", "", lines[hit])
 }
 
+# The lines a caller can come from: comments removed, string literals kept.
+# A `#` inside a string is text, not a comment (`sprintf("##synthesized_by=...")`
+# in R/marker_reprex.R is that line); a quote inside a comment is prose
+# (`# don't`), so one pass tracks both states.  ADR 0172.
+without_comments <- function(lines) {
+  vapply(lines, function(line) {
+    chars <- strsplit(line, "", fixed = TRUE)[[1L]]
+    quote <- ""
+    escaped <- FALSE
+    for (i in seq_along(chars)) {
+      ch <- chars[[i]]
+      if (nzchar(quote)) {
+        if (escaped) {
+          escaped <- FALSE
+        } else if (ch == "\\") {
+          escaped <- TRUE
+        } else if (ch == quote) {
+          quote <- ""
+        }
+      } else if (ch == "#") {
+        return(if (i > 1L) paste(chars[seq_len(i - 1L)], collapse = "") else "")
+      } else if (ch %in% c("\"", "'")) {
+        quote <- ch
+      }
+    }
+    line
+  }, character(1), USE.NAMES = FALSE)
+}
+
 # How many lines name `name` as a whole symbol.
 mentions <- function(name, lines) {
   pattern <- paste0("(^|[^A-Za-z0-9._])", gsub("[.]", "[.]", name), "([^A-Za-z0-9._]|$)")
@@ -77,6 +108,7 @@ named_by_pattern <- function(name, patterns) {
 }
 
 unused_names <- function(lines, exported = character()) {
+  lines <- without_comments(lines)
   defs <- unique(defined_names(lines))
   keep <- !grepl("[.]", defs) & !(defs %in% exported)
   defs <- defs[keep]
@@ -103,6 +135,18 @@ probe <- c(
 )
 stopifnot(identical(unused_names(probe), c("top", "orphan", "registry")))
 stopifnot(identical(unused_names(probe, exported = "orphan"), c("top", "registry")))
+
+# A comment that names a helper is not a caller; a string that holds a `#` does
+# not hide the call after it (ADR 0172).
+commented <- c(
+  "documented <- function() 4",
+  "# documented() is explained here",
+  "quoted <- function() 5",
+  "note <- paste0('##', quoted())",
+  "apostrophe <- function() 6",
+  "# don't call apostrophe()"
+)
+stopifnot(identical(unused_names(commented), c("documented", "apostrophe")))
 
 # --- the scan ---------------------------------------------------------------
 files <- list.files("R", pattern = "[.]R$", full.names = TRUE)

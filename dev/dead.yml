@@ -19,6 +19,41 @@ entries:
         inverse is what an operator's own arithmetic and the readout note refer
         to (ZV224).
 
+  - symbol: two_pass_schemes
+    reason: >-
+        The schemes whose design walks a genome-level second pass, in one list;
+        its test asserts the partition against `marker_schemes()` and no body
+        reads it since ZV224 removed `two_pass()`, so this is the only
+        statement of the partition, not a copy of one (ADR 0172).
+
+  - symbol: evaluation_evidence
+    reason: >-
+        The evidence rung a verdict carries (the weakest rung among the checks
+        that pass); a documented law kept for a reader and asserted by
+        `tests/testthat/test-evidence.R`.  No stage reports the rung beside the
+        verdict yet, so the function has no production caller (ADR 0172).
+
+  - symbol: crispr_seed_evidence
+    reason: >-
+        The measured single-mismatch ratios (Commun Biol 2024, DOI
+        10.1038/s42003-024-07173-7) as a classed record with its own print
+        method; a test oracle for the ranges the CRISPR seed gate does NOT
+        claim.  Nothing prints it in a run yet (ADR 0172).
+
+  - symbol: index_verify
+    reason: >-
+        The explicit shard-versus-manifest check, with its missing and integrity
+        error classes asserted in `test-genome-index.R`; no stage opens the
+        shards (ADR 0005), so verification is a call a caller makes on purpose
+        (ADR 0172).
+
+  - symbol: plot_hrm_amplicon
+    reason: >-
+        The HRM gel analogue (amplicon bar, two primers, variant at the centre);
+        the map registry renders HRM through `marker_map_hrm()`, so this ggplot
+        renderer is kept for the test that draws it and is not a copy of the map
+        spec (ADR 0172).
+
   - symbol: rpa_anchor_weights
     reason: >-
         A test oracle, not a caller: `tests/testthat/test-rpa-anchor.R` asserts

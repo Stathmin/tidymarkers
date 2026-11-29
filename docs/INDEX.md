@@ -829,3 +829,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   matches `tibble::tibble(\s*)` with `perl = TRUE`, so a spaced or line-split
   0 × 0 answer is the same answer, and its self-test now probes all three
   spellings a formatter can write
+- [ADR 0172](adr/0172-a-comment-is-not-a-call-site.md) —
+  a comment is not a call site: the dead-code gate drops comments before it
+  counts mentions (keeping `#` inside a string literal), so prose cannot pass
+  for a caller; the five helpers only their tests read are registered with a
+  reason, and the ZV224 premise about `two_pass_schemes()` is named as prose
