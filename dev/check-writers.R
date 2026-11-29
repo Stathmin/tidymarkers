@@ -14,6 +14,14 @@
 #  create a file are listed, and `dev/writers.yml` records those whose name is
 #  declared by their caller (a helper that cannot know the directory).
 #
+#  A write is a call with a destination, whatever its head is called: a
+#  document prints into `target`, base text goes to `file`, an aligner writes
+#  `output_file`.  Those pairs are named in `file_argument`, because a call
+#  without the argument (`print(doc)`, `cat("x")`) writes nothing (ZV255,
+#  ADR 0192).  The head alone is never enough: before that row the gate saw
+#  `print(doc, target = path)` as a console print and `patent_docx_write()`
+#  passed as a function that writes no file at all.
+#
 #  Fails when:
 #    - an unguarded write has no ledger entry        (new undeclared writer)
 #    - a ledger entry no longer has a write          (stale justification)
@@ -46,6 +54,14 @@ write_primitive <- c(
   "file.rename", "writeBin", "write.csv", "write.table", "writeXStringSet",
   "untar", "unzip", "tar", "zip"
 )
+# A write is a call with a destination, whatever its head is called: an
+# officer/rmarkdown document prints into `target`/`output_file`, and base text
+# goes to `file`.  The pairs are named here because `print(x)` and `cat("x")`
+# write nothing; the argument is what makes the call a writer (ZV255, ADR 0192).
+file_argument <- c(
+  print = "target", cat = "file", write = "file", sink = "file",
+  align = "output_file"
+)
 # A guard refuses a name; it does not merely report one. `cache_present()` is a
 # hit test (ZV44), so a body that asks it and then writes is still undeclared
 # (ADR 0035).
@@ -65,6 +81,24 @@ call_name <- function(call) {
     if (op %in% c("::", ":::")) {
       return(as.character(tryCatch(head[[3L]], error = function(e) "")))
     }
+  }
+  NA_character_
+}
+
+# The write token a call is, or NA: the head itself for a roster primitive, or
+# `head(argument=)` for a destination spelled as an argument.  A call without
+# that argument writes nothing, so `print(doc)` stays a console print.
+write_token <- function(e) {
+  name <- call_name(e)
+  if (is.na(name)) {
+    return(NA_character_)
+  }
+  if (name %in% write_primitive) {
+    return(name)
+  }
+  argument <- file_argument[name]
+  if (!is.na(argument) && argument %in% names(e)) {
+    return(paste0(name, "(", argument, "=)"))
   }
   NA_character_
 }
@@ -100,7 +134,10 @@ calls_in <- function(expr) {
       return(invisible(NULL))
     }
     name <- call_name(e)
-    if (!is.na(name) && name %in% c(write_primitive, guard_primitive)) {
+    write <- write_token(e)
+    if (!is.na(write)) {
+      found <<- c(found, write)
+    } else if (!is.na(name) && name %in% guard_primitive) {
       found <<- c(found, name)
     }
     if (identical(name, "function")) {
@@ -111,6 +148,12 @@ calls_in <- function(expr) {
   }
   walk(expr)
   found
+}
+
+# The write tokens in one call list: a roster primitive by name, a destination
+# spelled as an argument by its `head(argument=)` token.
+write_tokens <- function(calls) {
+  calls[calls %in% write_primitive | grepl("\\([a-z_]+=\\)$", calls)]
 }
 
 # Function units in R/, from the parse tree so a call in a comment or a string
@@ -132,12 +175,12 @@ scan_writers <- function(bodies) {
   out <- list()
   for (symbol in names(bodies)) {
     calls <- calls_in(bodies[[symbol]])
-    writes <- intersect(calls, write_primitive)
+    writes <- write_tokens(calls)
     if (!length(writes)) next
     guards <- which(calls %in% guard_primitive)
     out[[symbol]] <- list(
       writes = sort(unique(writes)),
-      guarded = length(guards) > 0L && min(guards) < min(which(calls %in% write_primitive))
+      guarded = length(guards) > 0L && min(guards) < min(which(calls %in% writes))
     )
   }
   out
@@ -185,7 +228,12 @@ self_test <- function() {
     sequences = "function(p) Biostrings::writeXStringSet(x, p)",
     archive = "function(d, a) utils::untar(a, exdir = d)",
     zipped = "function(d, a) utils::unzip(a, exdir = d)",
-    late = "function(p) { writeLines(\"x\", p); refuse_links(p, \"a.csv\") }"
+    late = "function(p) { writeLines(\"x\", p); refuse_links(p, \"a.csv\") }",
+    print_target = "function(doc, p) print(doc, target = p)",
+    print_console = "function(doc) print(doc)",
+    cat_file = "function(p) cat(\"x\", file = p)",
+    cat_console = "function() cat(\"x\")",
+    aligned = "function(p) Rsubread::align(index = i, readfile1 = r, output_file = p)"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -197,13 +245,16 @@ self_test <- function() {
   empty <- check_writers(list(), hits)
   expected <- paste0(
     "undeclared writer (guard it, or add to dev/writers.yml): ",
-    c("archive", "cached", "imported", "late", "laundered/f", "sequences", "undeclared", "zipped")
+    c(
+      "archive", "cached", "cat_file", "imported", "late", "laundered/f",
+      "aligned", "print_target", "sequences", "undeclared", "zipped"
+    )
   )
   if (!identical(sort(empty), sort(expected))) {
     stop("self-test: an unguarded writer was not caught")
   }
-  if ("strings" %in% names(hits)) {
-    stop("self-test: a call built as text was reported as a writer")
+  if (any(c("strings", "print_console", "cat_console") %in% names(hits))) {
+    stop("self-test: a call with no destination was reported as a writer")
   }
   ok <- check_writers(
     list(
@@ -214,7 +265,10 @@ self_test <- function() {
       list(symbol = "sequences", reason = "self-test"),
       list(symbol = "archive", reason = "self-test"),
       list(symbol = "zipped", reason = "self-test"),
-      list(symbol = "late", reason = "self-test")
+      list(symbol = "late", reason = "self-test"),
+      list(symbol = "print_target", reason = "self-test"),
+      list(symbol = "cat_file", reason = "self-test"),
+      list(symbol = "aligned", reason = "self-test")
     ),
     hits
   )
