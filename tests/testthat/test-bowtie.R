@@ -9,6 +9,15 @@ oracle_hits <- function(primer, genome) {
   }, integer(1)))
 }
 
+test_that("the registry reads the bowtie capability from its own probe", {
+  # `has_bowtie()` is the documented answer; the registry answers the same
+  # question, so it calls the probe instead of restating requireNamespace()
+  # (ZV225, ADR 0165's copy-of-a-rule class).
+  flag <- capabilities(marker_engines()$specificity, "bowtie")
+  expect_type(flag, "logical")
+  expect_identical(flag, has_bowtie())
+})
+
 test_that("a bowtie build worker count is a positive whole number", {
   genome <- Biostrings::DNAStringSet(c(chr1 = "ACGTACGTACGTACGTACGT"))
   for (x in list(0.5, 0L, -1L, Inf, "4", c(4L, 8L))) {
