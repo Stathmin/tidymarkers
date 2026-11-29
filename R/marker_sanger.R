@@ -85,6 +85,15 @@ SANGER_DETECTION <- list(
 # the primer structure confirmation tolerates 3 kcal/mol more stable a duplex.
 KASP_SANGER_FLOOR <- list(amplicon = 200L, tm = 5, primer = 1L, structure = 3)
 
+# The same three margins as the ladder reads them — negative, keyed by gate — in
+# the `KASP_GATE_FLOOR_<SCHEME>` spelling so the C5 invariant can see them
+# (ZV211).  Derived from the paddings above: one number, one home.
+KASP_GATE_FLOOR_SANGER <- c(
+  gate_sanger_amplicon = -as.numeric(KASP_SANGER_FLOOR$amplicon),
+  gate_sanger_tm = -as.numeric(KASP_SANGER_FLOOR$tm),
+  gate_sanger_primer = -as.numeric(KASP_SANGER_FLOOR$primer)
+)
+
 # The Sanger selection gates, in *application* order (grave / cheap first, C6):
 # the variant must be readable (a hard, cheap placement test), then the pair's
 # cheap windows, then the 3'-end / structure quality, then the expensive
@@ -575,10 +584,7 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
       gate_sanger_tm = "m_tm", gate_sanger_primer = "m_primer",
       gate_sanger_unique = "m_unique"
     ),
-    floors = c(
-      gate_sanger_amplicon = -amp_pad, gate_sanger_tm = -tm_pad,
-      gate_sanger_primer = -as.numeric(KASP_SANGER_FLOOR$primer)
-    ),
+    floors = KASP_GATE_FLOOR_SANGER,
     ties = c("dtm", "product"), confirm = screen,
     max_alternatives = Inf, skip_on_failure = TRUE
   )
