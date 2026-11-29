@@ -461,3 +461,15 @@ test_that("a lower-case LAMP FIP still carries the ALT base at its 3' end (ZV213
   expect_equal(ref_lower$observed, 0)
   expect_false(ref_lower$pass)
 })
+
+test_that("a homopolymer is counted in any case, and unreadable input is unknown (ZV214)", {
+  run <- tidymarkers:::longest_run
+  expect_equal(run("ACGTAAAA"), 4)
+  expect_equal(run("acgtaaaa"), 4)
+  expect_equal(run("AcgTaaaa"), 4)
+  # a sequence with nothing to count is unknown: -Inf would pass every `<` bar
+  expect_true(is.na(run("NNNN")))
+  expect_true(is.na(run("")))
+  expect_true(is.na(run(NA_character_)))
+  expect_warning(run("NNNN"), NA)
+})

@@ -6,7 +6,18 @@
 #' @keywords internal
 #' @noRd
 longest_run <- function(seq) {
-  max(nchar(stringr::str_extract_all(seq, "([ACGT])\\1*")[[1L]]))
+  # ADR 0122: a lower-case base is the same base. ADR 0132/ZV214: a sequence
+  # the pattern cannot read at all is unknown, not a run of zero (-Inf passes
+  # every `<` threshold silently).
+  seq <- stringr::str_to_upper(seq)
+  if (length(seq) != 1L || is.na(seq)) {
+    return(NA_real_)
+  }
+  runs <- nchar(stringr::str_extract_all(seq, "([ACGT])\\1*")[[1L]])
+  if (!length(runs)) {
+    return(NA_real_)
+  }
+  as.numeric(max(runs))
 }
 
 # ---------------------------------------------------------------------------
