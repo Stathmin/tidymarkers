@@ -11112,3 +11112,30 @@ with marker_targets() or name a `region`.» — то есть винил выз�
     - следствие: `sum(ok)` по батчу снова про локусы, а не про опечатку в
       названии химии. Решение —
       [ADR 0188](docs/adr/0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md).
+
+## ZV249. Исключение, которого нет в реестре, — опечатка, а не пустое множество
+
+Найдено той же ночью, что и ZV248, по его собственному «вне области»: у
+`marker_tech()` четыре аргумента, называющих химию, и трое из них судят имена
+(`costs` — «Unknown chemistry cost(s)», `priors` — «Unknown scheme(s) in
+`priors`», `schemes` — на решении, в `plan_schemes()`). Четвёртый, `exclude`,
+не судил ничего: единственное место, которое могло бы поймать опечатку, само
+её выбрасывает — `allowed <- setdiff(allowed, plan$exclude)` идёт до проверки
+неизвестных. Измерено на `example_region.fa`: `exclude = "hrm"` оставлял
+`snp`, а `exclude = "hrh"` оставлял `snp, hrm` молча, то есть план пробовал
+именно ту химию, которую пользователь хотел исключить.
+
+- [x] **ZV249. `marker_tech()` судит `schemes` и `exclude` до сборки слоя.**
+    - правка: `R/marker_plan.R`, `marker_tech()` — `setdiff(c(schemes, exclude),
+      marker_schemes()$scheme)` и отказ «Unknown scheme(s): %s. See
+      marker_schemes().» той же формы, что у `costs`/`priors`.
+      `as_scheme_ids()` намеренно остаётся про форму (нет `NA`, нет пустой
+      строки), а не про состав: это типизированный мост от таблицы реестра.
+    - проверка: `tests/testthat/test-plan.R`, «a misspelt scheme or exclusion is
+      refused at marker_tech()» — три отказа и одна годная пара
+      (`schemes = c("snp","hrm"), exclude = "hrm"` → `snp`);
+      `Rscript dev/test.R "plan"` — 226 pass / 0 fail.
+    - блокер: нет.
+    - следствие: `exclude` и `costs`/`priors` отказывают одинаково; план,
+      исключающий химию, которой нет в сборке, теперь ошибка, а не no-op.
+      Решение — [ADR 0189](docs/adr/0189-an-unknown-exclusion-is-a-typo-too.md).

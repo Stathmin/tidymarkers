@@ -851,3 +851,13 @@ test_that("the scheme registry is a typed input to marker_tech", {
   plan <- marker_plan(genome) + marker_tech(schemes = schemes)
   expect_identical(plan$schemes, ids)
 })
+
+test_that("a misspelt scheme or exclusion is refused at marker_tech()", {
+  # ADR 0189: `marker_tech(exclude = "hrh")` dropped nothing and said nothing,
+  # while `costs` and `priors` in the same call already name their unknown ids.
+  expect_error(marker_tech(exclude = "hrh"), "Unknown scheme")
+  expect_error(marker_tech(schemes = c("snp", "hrh")), "Unknown scheme")
+  expect_error(marker_tech(schemes = "hrh", exclude = "hrh"), "hrh")
+  p <- dummy_plan() + marker_tech(schemes = c("snp", "hrm"), exclude = "hrm")
+  expect_identical(plan_schemes(p), "snp")
+})

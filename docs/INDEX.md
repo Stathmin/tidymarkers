@@ -948,3 +948,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the `NULL` branch now asks `marker_scheme()`, `check_scheme_id()` holds the
   one-scalar shape rule for both the validator and the seam, and the batch judges
   `design` before the loop, while `"primer"` keeps its documented `NULL`
+- [ADR 0189](adr/0189-an-unknown-exclusion-is-a-typo-too.md) — an unknown
+  exclusion is a typo too: `marker_tech(exclude = "hrh")` dropped nothing and
+  said nothing, because `plan_schemes()` judges only what survives the
+  `setdiff()`, while `costs` and `priors` in the same call already name unknown
+  ids; `marker_tech()` now judges `schemes` and `exclude` against
+  `marker_schemes()$scheme` before the layer is built
