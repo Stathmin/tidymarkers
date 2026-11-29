@@ -511,6 +511,18 @@ test_that("a primer-level index knows no tolerated product, so it cannot pass", 
   expect_false("seed" %in% c("pair", "blast", "fm", "none"))
 })
 
+test_that("the backend reports the bowtie scan by its package probe, not a PATH binary", {
+  # Rbowtie ships the binaries it calls, so `Sys.which("bowtie")` answers a
+  # different question: on this host Rbowtie is installed and the PATH has no
+  # `bowtie`, so the two flags disagreed (ZV226).
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">1", "ACGTACGTACGTACGT"), fa)
+  genome <- marker_genome(fa, chrom_map = c("1" = "Chr1"))
+  flag <- specificity_backend(genome, "pcr")$capabilities[["bowtie"]]
+  expect_type(flag, "logical")
+  expect_identical(flag, has_bowtie())
+})
+
 test_that("specificity_policy encodes the chemistry tolerances", {
   pcr <- specificity_policy("pcr")
   rpa <- specificity_policy("rpa")

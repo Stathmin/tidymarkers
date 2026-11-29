@@ -322,9 +322,10 @@ print.specificity_policy <- function(x, ...) {
 #' The in-memory scan needs a `DNAStringSet` (or an indexed `marker_genome` read
 #' through Rsamtools).  An indexed genome without a BLAST database on this
 #' machine has **no** genome-wide engine, and that is reported as missing - the
-#' caller must not read it as a pass.  A Bowtie/BWA/crisprVerse backend is not
-#' implemented here; when one is needed (CRISPR genome-wide), it is reported
-#' missing too, with its capability flag.
+#' caller must not read it as a pass.  The bowtie1 scan is implemented for an
+#' indexed genome ([specificity_bowtie()]), so its flag is the package probe
+#' ([has_bowtie()]); a BWA or crisprVerse backend is not implemented here and is
+#' reported missing too, with its capability flag.
 #' @param genome a `DNAStringSet`, a `marker_genome`, or `NULL`.
 #' @param scheme specificity scheme ([specificity_policy()]).
 #' @return `TRUE`/`FALSE` for `engine` (a usable in-memory/indexed scan) and
@@ -368,7 +369,7 @@ specificity_backend <- function(genome = NULL, scheme = "pcr") {
     mismatch_scan = in_memory,
     blast = blast_ok,
     crispr_offtarget = FALSE,
-    bowtie = nzchar(Sys.which("bowtie")),
+    bowtie = has_bowtie(),
     bwa = nzchar(Sys.which("bwa")),
     crisprverse = namespace_available("crisprVerse")
   )
