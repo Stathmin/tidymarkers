@@ -21,12 +21,15 @@
 #    - a name matched by a regular-expression literal in R/ (a registry that
 #      discovers functions by prefix, e.g. `"^scheme_def_"`).
 #
-#  The scan is textual over R/, like the other rosters.  A call built by
-#  `do.call()`/`get()` from a string that is neither a literal nor a `paste0()`
-#  of literals is outside it; a helper reached only from tests is a hit, because
-#  tests are not a caller.  A mention inside a comment is not a caller either:
-#  the prose "see `orphan()`" names nothing the code runs (ADR 0172).  String
-#  literals still count, because `get("name")` is a call the tree does make.
+#  The definitions come from the shared unit registry (`dev/template-code.R`),
+#  so a quoted name, a definition split after `<-` and `name = function` are all
+#  units; the callers are counted textually over R/, like the other rosters.  A
+#  call built by `do.call()`/`get()` from a string that is neither a literal nor
+#  a `paste0()` of literals is outside it; a helper reached only from tests is a
+#  hit, because tests are not a caller.  A mention inside a comment is not a
+#  caller either: the prose "see `orphan()`" names nothing the code runs (ADR
+#  0172).  String literals still count, because `get("name")` is a call the tree
+#  does make.
 #
 #  Fails when:
 #    - an uncalled helper has no ledger entry             (new dead function)
@@ -53,11 +56,23 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 source(file.path(root, "dev", "namespace-read.R"))
+# the one unit registry: the private line regex below read only
+# `name <- function`, so a quoted, split or `=` definition was never a unit
+# this gate could call dead (ADR 0215, ZV284)
+source(file.path(root, "dev", "template-code.R"))
 
-# Top-level `name <- function` definitions; the style the tree already uses.
-defined_names <- function(lines) {
-  hit <- grep("^[A-Za-z_.][A-Za-z0-9_.]*[[:space:]]*<-[[:space:]]*function", lines)
-  sub("[[:space:]]*<-.*$", "", lines[hit])
+# Top-level units, by the shared registry.  A nested definition is part of its
+# parent's body, and an `<anonymous>` unit has no name the ledger could carry.
+unit_names <- function(definitions) {
+  keep <- !grepl("/", names(definitions), fixed = TRUE) & names(definitions) != "<anonymous>"
+  names(definitions)[keep]
+}
+
+# The units a probe text defines, read the same way as the scan.
+units_in_text <- function(text) {
+  out <- list()
+  for (e in as.list(parse(text = text))) out <- collect_units(e, "", out)
+  out
 }
 
 # The lines a caller can come from: comments removed, string literals kept.
@@ -89,9 +104,11 @@ without_comments <- function(lines) {
   }, character(1), USE.NAMES = FALSE)
 }
 
-# How many lines name `name` as a whole symbol.
+# How many lines name `name` as a whole symbol.  The name is escaped first: a
+# quoted binding may be an operator such as `%op%`, whose characters are regex.
 mentions <- function(name, lines) {
-  pattern <- paste0("(^|[^A-Za-z0-9._])", gsub("[.]", "[.]", name), "([^A-Za-z0-9._]|$)")
+  literal <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", name)
+  pattern <- paste0("(^|[^A-Za-z0-9._])", literal, "([^A-Za-z0-9._]|$)")
   sum(grepl(pattern, lines))
 }
 
@@ -109,9 +126,9 @@ named_by_pattern <- function(name, patterns) {
   any(vapply(patterns, function(p) isTRUE(tryCatch(grepl(p, name), error = function(e) FALSE)), logical(1)))
 }
 
-unused_names <- function(lines, exported = character()) {
+unused_names <- function(lines, units, exported = character()) {
   lines <- without_comments(lines)
-  defs <- unique(defined_names(lines))
+  defs <- unique(unit_names(units))
   keep <- !grepl("[.]", defs) & !(defs %in% exported)
   defs <- defs[keep]
   patterns <- regex_literals(lines)
@@ -132,10 +149,30 @@ probe <- c(
   "orphan <- function() 2",
   "print.thing <- function(x) x",
   "dispatched <- function() 3",
-  "registry <- function() grep('^dispatch', ls())"
+  "registry <- function() grep('^dispatch', ls())",
+  # three spellings the line regex missed (ADR 0215)
+  "\"quoted_orphan\" <- function() 7",
+  "split_orphan <-",
+  "  function() 8",
+  "equals_orphan = function() 9"
 )
-stopifnot(identical(unused_names(probe), c("top", "orphan", "registry")))
-stopifnot(identical(unused_names(probe, exported = "orphan"), c("top", "registry")))
+stopifnot(identical(
+  sort(unused_names(
+    probe,
+    units_in_text(paste(probe, collapse = "\n"))
+  )),
+  c(
+    "equals_orphan", "orphan", "quoted_orphan", "registry", "split_orphan",
+    "top"
+  )
+))
+stopifnot(identical(
+  sort(unused_names(
+    probe, units_in_text(paste(probe, collapse = "\n")),
+    exported = "orphan"
+  )),
+  c("equals_orphan", "quoted_orphan", "registry", "split_orphan", "top")
+))
 
 # A comment that names a helper is not a caller; a string that holds a `#` does
 # not hide the call after it (ADR 0172).
@@ -147,12 +184,15 @@ commented <- c(
   "apostrophe <- function() 6",
   "# don't call apostrophe()"
 )
-stopifnot(identical(unused_names(commented), c("documented", "apostrophe")))
+stopifnot(identical(
+  unused_names(commented, units_in_text(paste(commented, collapse = "\n"))),
+  c("documented", "apostrophe")
+))
 
 # --- the scan ---------------------------------------------------------------
 files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
 lines <- unlist(lapply(files, readLines, warn = FALSE), use.names = FALSE)
-site_names <- unused_names(lines, exported_names())
+site_names <- unused_names(lines, r_definitions(files), exported_names())
 
 ledger <- yaml::read_yaml("dev/dead.yml")$entries
 if (is.null(ledger)) {

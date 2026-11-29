@@ -1136,3 +1136,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   answer a 0x0 table with the gate green; the gate now judges
   `r_definitions()` from `dev/template-code.R` and the self-test plants each
   spelling (ZV283)
+
+- [ADR 0215](adr/0215-a-dead-code-ledger-reads-definitions-from-the-registry.md) —
+  a dead-code ledger reads definitions from the registry, callers from text:
+  `dev/check-dead.R` found its definitions with the same private line regex, so
+  a quoted, split or `=` binding never became a unit and the gate under-reported
+  dead helpers; the roster now comes from `r_definitions()`, while callers stay
+  a textual count, and `mentions()` escapes the whole name a quoted operator
+  binding may carry (ZV284)
