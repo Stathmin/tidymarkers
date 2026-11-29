@@ -149,6 +149,16 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   [ADR 0162](../adr/0162-a-base-set-is-a-set-whatever-it-is-called.md); её
   обзор 17 дизайнеров дал ZV219 — `make_as_primer()` писал аллель в праймер как
   есть на прямой цепи (21 ALT-праймер из 42 с `c`), теперь складывает.
+- Ночная смена 2026-11-29 (шестая) продолжила обход экспортов ZV224–ZV226:
+  флаг доступности движка был записан дважды для `blast` (реестр и политика) и
+  дважды в одной функции для `bwa` и `crisprVerse`, поэтому обе ветки
+  `specificity_backend()` могли разойтись на одном вызове; закрыт ZV227,
+  решение —
+  [ADR 0166](../adr/0166-an-engine-availability-question-has-one-answer.md).
+  Та же смена добавила ADR 0166 и нашла, что гейт документации проверял индекс
+  `docs/adr/README.md` только со стороны строк: ADR 0165 лежал без строки (166
+  файлов против 164), и гейт был зелёным; закрыт ZV228, решение —
+  [ADR 0167](../adr/0167-an-index-of-records-is-checked-in-both-directions.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),
