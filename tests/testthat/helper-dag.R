@@ -49,6 +49,23 @@ dag_ungated <- function(scheme) {
 # in at run time (R/marker_select.R) and the static constant must stay 0.
 DAG_FLOOR_ZERO_OK <- "gate_com_footprint"
 
+# The soft gates whose floor lives only inside a designer (a local `floors`
+# table or a `KASP_SANGER_FLOOR`-style constant with a non-standard name), so
+# `dag_scheme_floors()` cannot read it and the C5 invariant walks past it.  This
+# list is the exact gap, not an excuse: C5 asserts the unfloored set equals it,
+# so a newly unfloored gate fails and a gate that gains a readable floor fails
+# until it is removed here.  Closing a row is roadmap item ZV211.
+DAG_FLOORS_OUT_OF_SCOPE <- list(
+  hrm = "gate_hrm_tm",
+  castpcr = c("gate_castpcr_as_tm", "gate_castpcr_amplicon"),
+  crispr = c("gate_crispr_spacer", "gate_crispr_gc", "gate_crispr_amplicon"),
+  indel_size = c("gate_indel_size_gap", "gate_indel_size_amplicon", "gate_indel_size_tm"),
+  lamp = c("gate_lamp_outer_tm", "gate_lamp_cross_dimer", "gate_lamp_amplicon"),
+  rpa = c("gate_rpa_primer_len", "gate_rpa_probe", "gate_rpa_amplicon"),
+  sanger = c("gate_sanger_amplicon", "gate_sanger_tm", "gate_sanger_primer"),
+  ssr = c("gate_ssr_polymorphic", "gate_ssr_amplicon", "gate_ssr_tm")
+)
+
 # The numeric `KASP_GATE_FLOOR_*` constant each scheme owns, spelled out rather
 # than derived from the scheme id: the two disagree often enough (snp -> _PAIR,
 # asq -> _AS, indel_size -> _INDEL_SIZE) that a derived name matches nothing and
@@ -248,6 +265,10 @@ expect_dag_invariants <- function(scheme) {
   expect_true(
     all(names(DAG_SCHEME_FLOOR_CONSTANTS) %in% marker_schemes()$scheme),
     info = at("DAG_SCHEME_FLOOR_CONSTANTS names an unknown scheme")
+  )
+  expect_true(
+    all(names(DAG_FLOORS_OUT_OF_SCOPE) %in% marker_schemes()$scheme),
+    info = at("DAG_FLOORS_OUT_OF_SCOPE names an unknown scheme")
   )
   fl <- dag_scheme_floors(scheme, gate_ids)
   # a floor keyed to a gate the scheme does not own is a copy from another

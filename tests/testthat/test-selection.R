@@ -489,6 +489,13 @@ test_that("every scheme reads only its own floors, strictly negative (C5)", {
     gn <- gn[gn$kind == "gate", ]
     ids <- sub("^[^:]+:gate:", "", gn$name)
     fl <- dag_scheme_floors(sc, ids)
+    # silence here would read as coverage: name the gap instead (ZV211)
+    out_of_scope <- DAG_FLOORS_OUT_OF_SCOPE[[sc]]
+    if (is.null(out_of_scope)) out_of_scope <- character(0)
+    expect_setequal(
+      unname(setdiff(ids[!gn$hard], names(fl$values))),
+      out_of_scope
+    )
     if (!length(fl$values) && !length(fl$stray)) next
     expect_true(!length(fl$stray), info = paste0(
       sc, ": floors for gates it does not own: ", paste(fl$stray, collapse = "; ")
