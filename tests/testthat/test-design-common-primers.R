@@ -64,3 +64,32 @@ test_that("a strand is one of the two names before it places a primer", {
     )
   }
 })
+
+test_that("every window the shared screener hands on is inside the Tm alphabet", {
+  # ADR 0156: the grid is the only place a template letter meets the Tm
+  # boundary, so the grid must drop the windows the boundary cannot read.  The
+  # guard is a property, not one designer: every IUPAC code at every position
+  # of a scanned template, both strands, lengths 18:25.
+  codes <- c("N", "R", "Y", "S", "W", "K", "M", "B", "D", "H", "V", "I")
+  W <- as.character(bseq(200L, 3L))
+  for (code in codes) {
+    for (at in c(20L, 100L, 180L)) {
+      s <- paste0(substr(W, 1L, at - 1L), code, substr(W, at + 1L, nchar(W)))
+      for (strand in c("+", "-")) {
+        d <- tidymarkers:::primer_candidates(s, seq_len(nchar(s)), 18:25, strand, c(0, 100), c(0, 1))
+        expect_false(
+          any(grepl("[^ACGTacgt]", d$primer)),
+          info = paste(code, at, strand)
+        )
+      }
+    }
+  }
+  # and the gap costs only the windows over it: a 200 bp template with one gap
+  # at 100 still offers every 18-mer that ends before it
+  gapped <- paste0(substr(W, 1L, 99L), "N", substr(W, 101L, 200L))
+  d <- tidymarkers:::primer_candidates(gapped, seq_len(nchar(gapped)), 18L, "+", c(0, 100), c(0, 1))
+  expect_true(all(d$start + d$len - 1L < 100L | d$start > 100L))
+  full <- tidymarkers:::primer_candidates(W, seq_len(nchar(W)), 18L, "+", c(0, 100), c(0, 1))
+  over <- full$start <= 100L & full$start + full$len - 1L >= 100L
+  expect_equal(d[c("start", "len", "tm")], full[!over, c("start", "len", "tm")])
+})

@@ -52,9 +52,11 @@ primer_candidates <- function(seq, starts, lengths, strand = c("+", "-"), tm_ran
   # boundary; it did so only for the allele it writes, not for the template it
   # scans.  A reference gap (`N`) inside a 500 bp flank reached `primer_tm()`
   # and aborted the whole design with "Oligo 1 has `N`" (ADR 0156).  A window
-  # the Tm boundary cannot read is not a candidate primer, so drop the row and
-  # keep scanning the other windows.
-  d <- dplyr::filter(d, grepl("^[ACGTIacgti]+$", .data$primer))
+  # the grid cannot read is not a candidate primer, so drop the row and keep
+  # scanning the other windows.  `I` is in the Tm alphabet but not in
+  # Biostrings' complement table, so a minus-strand window holding one failed
+  # in `reverseComplement()`; the class is ACGT on both strands.
+  d <- dplyr::filter(d, grepl("^[ACGTacgt]+$", .data$primer))
   if (!nrow(d)) {
     return(d)
   }
