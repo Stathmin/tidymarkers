@@ -3,10 +3,10 @@
 # =============================================================================
 #  Static audit of the dependency and function surface: declared-but-unused
 #  `Imports`, unused `importFrom` symbols, duplicate top-level definitions,
-#  internal functions nothing calls, and byte-identical bodies. It is a report,
-#  not part of `dev/check.R` (CI has no reason to fail on a stale `Suggests`
-#  entry), but the first three classes are failures here because they are
-#  always mistakes.
+#  internal functions nothing calls, and byte-identical bodies. `dev/check.R`
+#  step 2b3i runs it with `--strict` (ADR 0173), so an unused `Imports` entry and
+#  an undeclared copy of a rule are gate failures; a stale `Suggests` entry stays
+#  a warning, because an external workflow may need the package.
 #
 #  Limits: this reads parsed code, not the loaded namespace. `getExportedValue()`,
 #  `requireNamespace()` and NSE (a column name that matches a package) are

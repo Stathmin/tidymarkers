@@ -236,3 +236,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0170](0170-a-writer-with-no-records-writes-no-record.md) | A writer with no records writes no record | accepted |
 | [0171](0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md) | A gate that matches a spelling matches its whitespace | accepted |
 | [0172](0172-a-comment-is-not-a-call-site.md) | A comment is not a call site | accepted |
+| [0173](0173-an-identical-body-is-a-declared-pair.md) | An identical body is a declared pair, not a rule written twice | accepted |

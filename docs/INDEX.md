@@ -834,3 +834,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   counts mentions (keeping `#` inside a string literal), so prose cannot pass
   for a caller; the five helpers only their tests read are registered with a
   reason, and the ZV224 premise about `two_pass_schemes()` is named as prose
+- [ADR 0173](adr/0173-an-identical-body-is-a-declared-pair.md) —
+  an identical body is a declared pair, not a rule written twice: the dependency
+  audit's identical-body class was printed by a script no gate ran; `--strict`
+  now fails on a group `dev/deps-duplicates.yml` does not declare and on a stale
+  declaration, and step 2b3i runs it, so the four measured dispatch/registry
+  pairs are stated with their reason
