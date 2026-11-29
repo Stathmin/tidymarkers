@@ -777,3 +777,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   as 0. The count now folds case and answers `NA` for an unknown anchor.
 - [ADR 0158](adr/0158-a-lower-case-primer-is-measured-not-filtered-out.md) —
   a lower-case primer is the same primer in the criterion table too
+- [ADR 0159](adr/0159-a-homopolymer-run-is-counted-in-any-case.md) —
+  the homopolymer primitive folds case, and a sequence with nothing to count
+  answers `unknown` instead of `-Inf`
