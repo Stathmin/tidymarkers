@@ -218,3 +218,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0152](0152-an-empty-dropout-table-keeps-its-documented-columns.md) | An empty dropout table keeps its documented columns | accepted |
 | [0153](0153-a-screen-that-keeps-no-row-still-answers-its-columns.md) | A screen that keeps no row still answers its columns | accepted (amended) |
 | [0154](0154-a-wobble-guard-is-defeated-by-the-test-it-feeds.md) | A wobble guard is defeated by the test it feeds | accepted |
+| [0155](0155-a-weak-terminal-flag-that-cannot-name-its-class.md) | A weak-terminal flag that cannot name its class | accepted |
