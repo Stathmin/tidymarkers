@@ -140,6 +140,13 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   держал свою копию стража, а `ensembl_gene()` возвращал ген на `"Chr"` или
   молчаливую таблицу из 0 строк; закрыты ZV166 и ZV167, решение —
   [ADR 0121](../adr/0121-a-chromosome-name-that-was-not-given-is-not-a-chromosome.md).
+- Ночная смена 2026-11-29 (пятая) расширила реестровый гейт регистра на набор
+  оснований, записанный в константу (`BASES <- c("A","C","G","T")` против
+  `%in%`/`match()`/`setdiff()`), и первый же прогон нашёл дефект: цель LAMP в
+  нижнем регистре (`t`/`c`) писала нижний зажим в 3'-конец FIP и получала
+  лишний отказ «terminal base c is not G/C», которого верхний регистр не даёт;
+  закрыты ZV217 и ZV218, решение —
+  [ADR 0162](../adr/0162-a-base-set-is-a-set-whatever-it-is-called.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

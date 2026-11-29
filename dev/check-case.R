@@ -19,7 +19,9 @@
 #    - `grepl()`/`gsub()`/`sub()`/`gregexpr()`/`regexpr()` whose pattern is an
 #      upper-case character class over `ACGTN` and is not `fixed = TRUE`;
 #    - `%in%`, `match()`, `setequal()` whose table is a literal `c()` of single
-#      upper-case `ACGTN` letters;
+#      upper-case `ACGTN` letters, or a name assigned that set in the same body
+#      or at package level (`BASES <- c("A","C","G","T")`, ZV217);
+#    - `setdiff()`/`union()`/`intersect()` with such a set on either side;
 #    - `chartr()` whose `from` has no lower-case letter and names a base.
 #  A pattern that already spells both cases (`[ACGTacgt]`) is not a hit.
 #
@@ -92,8 +94,13 @@ literal_chr <- function(expr) {
   if (is.character(expr) && length(expr) == 1L) expr else NA_character_
 }
 
-# The literal `c()` a base set is written as, or NULL.
-literal_base_set <- function(expr) {
+# The literal `c()` a base set is written as, or NULL. A bare name resolves to
+# the set it was assigned in the same body or at package level (ZV217).
+literal_base_set <- function(expr, constants = list()) {
+  if (is.name(expr)) {
+    name <- as.character(expr)
+    return(if (name %in% names(constants)) constants[[name]] else NULL)
+  }
   if (!is.call(expr) || !identical(call_name(expr), "c") || length(expr) < 2L) {
     return(NULL)
   }
@@ -128,7 +135,7 @@ is_fixed <- function(expr) {
 }
 
 # The name of the base predicate in one call, or NA.
-base_call <- function(expr) {
+base_call <- function(expr, constants = list()) {
   name <- call_name(expr)
   if (is.na(name)) {
     return(NA_character_)
@@ -142,10 +149,16 @@ base_call <- function(expr) {
       return(name)
     }
   }
-  if (name == "%in%" && length(args) == 2L && !is.null(literal_base_set(args[[2L]]))) {
+  if (name == "%in%" && length(args) == 2L && !is.null(literal_base_set(args[[2L]], constants))) {
     return(name)
   }
-  if (name %in% c("match", "setequal") && length(args) == 2L && !is.null(literal_base_set(args[[2L]]))) {
+  if (name %in% c("match", "setequal") && length(args) == 2L && !is.null(literal_base_set(args[[2L]], constants))) {
+    return(name)
+  }
+  # a set operation compares a base against a set on either side: `setdiff()`
+  # names the set first, `union()`/`intersect()` are symmetric (ZV217)
+  if (name %in% c("setdiff", "union", "intersect") && length(args) == 2L &&
+    any(vapply(args, function(a) !is.null(literal_base_set(a, constants)), logical(1)))) {
     return(name)
   }
   if (name == "chartr" && length(args) == 3L) {
@@ -168,30 +181,47 @@ folds_case <- function(expr) {
   any(vapply(as.list(expr)[-1L], folds_case, logical(1)))
 }
 
+# Base sets named rather than spelled at the call site (ZV217): a top-level
+# `BASES <- c("A", "C", "G", "T")` in R/ and a body-local assignment both count.
+base_constants <- function(expr, constants = list()) {
+  if (!is.call(expr)) {
+    return(constants)
+  }
+  if (identical(call_name(expr), "<-") && length(expr) == 3L && is.name(expr[[2L]])) {
+    set <- literal_base_set(expr[[3L]])
+    if (!is.null(set)) constants[[as.character(expr[[2L]])]] <- set
+  }
+  for (i in seq_along(expr)) constants <- base_constants(expr[[i]], constants)
+  constants
+}
+
 # Base predicates in body order; a nested definition is its own unit.
-scan_predicates <- function(expr, found = character()) {
+scan_predicates <- function(expr, constants = list(), found = character()) {
   if (!is.call(expr)) {
     return(found)
   }
   if (identical(call_name(expr), "function")) {
     return(found)
   }
-  hit <- base_call(expr)
+  hit <- base_call(expr, constants)
   if (!is.na(hit)) {
     found <- c(found, hit)
   }
-  for (i in seq_along(expr)) found <- scan_predicates(expr[[i]], found)
+  for (i in seq_along(expr)) found <- scan_predicates(expr[[i]], constants, found)
   found
 }
 
-scan_case <- function(bodies) {
+scan_case <- function(bodies, constants = list()) {
   out <- list()
   for (symbol in names(bodies)) {
     body <- bodies[[symbol]]
     if (folds_case(body)) {
       next
     }
-    hits <- scan_predicates(body)
+    local <- base_constants(body)
+    consts <- constants
+    if (length(local)) consts[names(local)] <- local
+    hits <- scan_predicates(body, consts)
     if (length(hits)) out[[symbol]] <- hits
   }
   out
@@ -241,6 +271,12 @@ self_test <- function() {
     folded = "function(x) grepl(\"^[ACGT]+$\", toupper(x))",
     folded_early = "function(x) { x <- toupper(x); x %in% c(\"A\", \"C\", \"G\", \"T\") }",
     not_a_base = "function(x) x %in% c(\"foo\", \"bar\")",
+    const_local = "function(x) { bases <- c(\"A\", \"C\", \"G\", \"T\"); x %in% bases }",
+    const_not_base = "function(x) { y <- c(\"foo\"); x %in% y }",
+    const_package = "function(x) match(x, BASES)",
+    set_op = "function(x) setdiff(c(\"A\", \"C\", \"G\", \"T\"), x)",
+    set_op_names = "function(x) union(BASES, x)",
+    set_op_other = "function(x) setdiff(x, y)",
     strings = "function(x) paste0(\"grepl('ACGT', x)\")",
     nested = "function(x) { inner <- function(y) grepl(\"[^ACGT]\", y); inner(x) }"
   )
@@ -250,19 +286,25 @@ self_test <- function() {
   )
   units <- list()
   for (expr in exprs) units <- collect_units(expr, "", units)
-  hits <- scan_case(units)
-  expected <- c("chartr_upper", "grepl_anchored", "grepl_class", "in_set", "match_set", "nested/inner")
+  hits <- scan_case(units, list(BASES = c("A", "C", "G", "T")))
+  expected <- c(
+    "chartr_upper", "const_local", "const_package", "grepl_anchored", "grepl_class",
+    "in_set", "match_set", "nested/inner", "set_op", "set_op_names"
+  )
   if (!identical(sort(names(hits)), sort(expected))) {
     stop(sprintf(
       "self-test: a case-sensitive base predicate was not caught (got: %s)",
       paste(sort(names(hits)), collapse = ", ")
     ))
   }
-  if (any(c("both_cases", "fixed_literal", "folded", "folded_early", "not_a_base", "strings") %in% names(hits))) {
+  if (any(c("both_cases", "const_not_base", "fixed_literal", "folded", "folded_early", "not_a_base", "set_op_other", "strings") %in% names(hits))) {
     stop("self-test: a non-predicate or a folded body was reported")
   }
   if (!identical(hits[["in_set"]], "%in%") || !identical(hits[["chartr_upper"]], "chartr")) {
     stop("self-test: a detected predicate does not name its call")
+  }
+  if (!identical(hits[["const_package"]], "match") || !identical(hits[["set_op"]], "setdiff")) {
+    stop("self-test: a constant set or a set operation does not name its call")
   }
   ok <- check_case(
     lapply(names(hits), function(s) list(symbol = s, reason = "self-test")),
@@ -288,8 +330,27 @@ r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
   out
 }
 
+# Package-level base sets, e.g. `BASES <- c("A", "C", "G", "T")` in
+# `R/marker_qc.R`; a name assigned inside a body is resolved per body instead.
+r_constants <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
+  out <- list()
+  for (file in files) {
+    exprs <- tryCatch(parse(file), error = function(e) NULL)
+    if (is.null(exprs)) next
+    for (expr in as.list(exprs)) {
+      if (!is.call(expr) || !identical(call_name(expr), "<-") || length(expr) != 3L || !is.name(expr[[2L]])) {
+        next
+      }
+      set <- literal_base_set(expr[[3L]])
+      if (!is.null(set)) out[[as.character(expr[[2L]])]] <- set
+    }
+  }
+  out
+}
+
 self_test()
-hits <- scan_case(r_functions())
+files <- list.files("R", "\\.R$", full.names = TRUE)
+hits <- scan_case(r_functions(files), r_constants(files))
 registry <- case_registry()
 problems <- check_case(registry, hits)
 

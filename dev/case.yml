@@ -55,6 +55,25 @@ entries:
       fail-closed direction, not a verdict about a base. Target tables enter
       through the normalised variant readers.
 
+  - symbol: design_as_primers/mismatch_bases
+    reason: >-
+      The base it removes from the set is read with `Biostrings::subseq()` from
+      a `DNAString` window, and a `DNAString` is upper-case by construction
+      (measured: `DNAString("acgt")` answers `ACGT`). No caller spelling reaches
+      the comparison (ZV217, ADR 0162).
+
+  - symbol: lamp_geometry/stable_3p
+    reason: >-
+      Reads `clamps[[nm]]`, taken from the inner primers by `lamp_geometry()`
+      itself; those primers are fused from a `DNAString` template with the ALT
+      base folded to upper at `design_lamp_marker()`'s entry, so the clamp is an
+      upper-case base by value (ZV218, ADR 0162).
+
+  - symbol: lamp_geometry/unstable_msg
+    reason: >-
+      The same clamp as `stable_3p`, read only to word the message; the value is
+      folded at the designer's entry (ZV218, ADR 0162).
+
   - symbol: screen_one_chrom
     reason: >-
       The subject is the genome sequence as the caller stored it; the scan is a

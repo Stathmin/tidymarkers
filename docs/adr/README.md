@@ -225,3 +225,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0159](0159-a-homopolymer-run-is-counted-in-any-case.md) | A homopolymer run is counted in any case, and nothing to count is unknown | accepted |
 | [0160](0160-a-drawn-base-is-read-in-the-case-it-was-written-in.md) | A drawn base is read in the case it was written in | accepted |
 | [0161](0161-a-lower-case-pair-still-gets-its-near-pass.md) | A lower-case pair still gets its near pass, and the base predicates are a checked roster | accepted |
+| [0162](0162-a-base-set-is-a-set-whatever-it-is-called.md) | A base set is a set whatever it is called, and an allele is folded before it becomes a primer base | accepted |

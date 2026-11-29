@@ -788,3 +788,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a lower-case pair is not a degenerate pair: the near pass and its warning read
   the base content, not the spelling, and `dev/check-case.R` keeps every literal
   `ACGT` predicate registered or folded
+- [ADR 0162](adr/0162-a-base-set-is-a-set-whatever-it-is-called.md) —
+  the case gate resolves a base set held in a constant and names the set
+  operations; the first run found a LAMP target whose lower-case ALT became a
+  lower-case 3' clamp, so the designer now folds the target's alleles once
