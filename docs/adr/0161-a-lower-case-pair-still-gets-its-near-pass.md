@@ -100,7 +100,7 @@ refuses the lower-case row (`check_target_loci()`), or the genome, which
 
 - A predicate written through a variable (`bases <- c("A", "C", "G", "T");
   x %in% bases`) is outside the syntactic scan. The gate is narrow on purpose;
-  the ledger names the literal form.
+  the ledger names the literal form (follow-up: ZV217).
 - `exact_hit_table()` still builds `PDict()` from the caller's spelling when the
   set is plain; a lower-case set answers the same rows on the per-pattern path
   (measured), and the entry move is a performance question, not a verdict.
