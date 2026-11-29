@@ -10,14 +10,18 @@
 #
 #  The gate asks the newest commit of a shift for its row.  A shift commit is
 #  one whose subject starts `fix(` or `docs(roadmap` -- the two markers the
-#  roadmap names.  Its day is the committer date in UTC, the clock the log's
-#  first cell already uses.  Only the newest shift is judged: older commits are
+#  roadmap names.  Its day is the committer date in UTC, and the row that names
+#  it must record that commit's UTC hour (`YYYY-MM-DDTHH:MMZ`): a bare hour has
+#  no offset, and the measured history holds both local and UTC in that
+#  spelling (ADR 0184).  Only the newest shift is judged: older commits are
 #  history the log was not written for, so a gate that reddens them forever
 #  would be bypassed rather than obeyed.
 #
 #  Fails when:
 #    - the newest `fix(` / `docs(roadmap` commit has no journal row dated its
 #      own day
+#    - the row that names it carries no offset, or its hour is more than 120
+#      minutes from the commit it names
 #  Passes a built-in self-test on synthetic pairs every run, so a scanner that
 #  stopped reading git or the log is caught.
 #
@@ -41,32 +45,43 @@ source(file.path(root, "dev", "metrics.R"))
 is_shift <- function(subject) grepl("^(fix\\(|docs\\(roadmap)", subject)
 
 # Newest first, as `git log` prints.  `format-local` with TZ=UTC gives the same
-# day the log's `YYYY-MM-DD HH:MM` (UTC) cell names.
+# day the log's `YYYY-MM-DD HH:MM` (UTC) cell names.  The committer epoch is
+# read beside the day so the newest row's hour can be compared with it.
 read_commits <- function(n = 60L) {
   out <- suppressWarnings(system2(
     "git",
-    c("log", paste0("-n", n), "--date=format-local:%Y-%m-%d", "--format=%h%x1f%cd%x1f%s"),
+    c("log", paste0("-n", n), "--date=format-local:%Y-%m-%d", "--format=%h%x1f%ct%x1f%cd%x1f%s"),
     stdout = TRUE, stderr = FALSE
   ))
   if (!length(out) || !is.null(attr(out, "status"))) {
     return(NULL)
   }
   parts <- strsplit(out, "\x1f", fixed = TRUE)
-  parts <- parts[lengths(parts) == 3L]
+  parts <- parts[lengths(parts) == 4L]
   if (!length(parts)) {
     return(NULL)
   }
   data.frame(
     sha = vapply(parts, `[[`, character(1), 1L),
-    date = vapply(parts, `[[`, character(1), 2L),
-    subject = vapply(parts, `[[`, character(1), 3L),
+    time = as.POSIXct(as.numeric(vapply(parts, `[[`, character(1), 2L)),
+      origin = "1970-01-01", tz = "UTC"
+    ),
+    date = vapply(parts, `[[`, character(1), 3L),
+    subject = vapply(parts, `[[`, character(1), 4L),
     stringsAsFactors = FALSE
   )
 }
 
-# The whole rule, as a pure function: a commit frame (newest first) and the
-# dates the log carries.  Returns the messages the gate prints.
-unlogged_shift <- function(commits, log_days) {
+# The whole rule, as a pure function: a commit frame (newest first), the dates
+# the log carries, and the hours and commit cells of its rows.  Returns the
+# messages the gate prints.
+#
+# A row names the commit it was written for, so the hour it records is a claim
+# about a commit whose own UTC time is in git: the two must agree.  A row that
+# carries no offset cannot be compared and is named instead of trusted -- the
+# measured history holds both local and UTC hours under the same bare spelling
+# (ADR 0184).
+unlogged_shift <- function(commits, log_days, log_times = NULL, log_commits = NULL) {
   if (is.null(commits) || !nrow(commits)) {
     return(character())
   }
@@ -75,19 +90,44 @@ unlogged_shift <- function(commits, log_days) {
     return(character())
   }
   i <- hit[[1L]]
-  if (commits$date[[i]] %in% log_days) {
+  if (!commits$date[[i]] %in% log_days) {
+    return(sprintf(
+      "commit %s (%s, %s) is a shift with no self-repair log row dated %s: append the row (dev/repair.R) or the day's blockers/hour and MTTR are short by one",
+      commits$sha[[i]], commits$date[[i]], commits$subject[[i]], commits$date[[i]]
+    ))
+  }
+  if (is.null(log_times) || is.null(log_commits)) {
     return(character())
   }
-  sprintf(
-    "commit %s (%s, %s) is a shift with no self-repair log row dated %s: append the row (dev/repair.R) or the day's blockers/hour and MTTR are short by one",
-    commits$sha[[i]], commits$date[[i]], commits$subject[[i]], commits$date[[i]]
-  )
+  row <- which(log_commits == commits$sha[[i]])
+  if (!length(row)) {
+    return(character())
+  }
+  at <- format(commits$time[[i]], "%Y-%m-%dT%H:%MZ", tz = "UTC")
+  out <- character(0)
+  for (j in row) {
+    if (is.na(log_times[[j]])) {
+      out <- c(out, sprintf(
+        "the row for commit %s (%s) carries no offset: write the commit's UTC hour as YYYY-MM-DDTHH:MMZ",
+        commits$sha[[i]], at
+      ))
+      next
+    }
+    mins <- round(as.numeric(difftime(log_times[[j]], commits$time[[i]], units = "mins")))
+    if (abs(mins) > 120) {
+      out <- c(out, sprintf(
+        "the row for commit %s records %s, but the commit was made at %s (%d min apart): the journal's first cell is the commit's UTC hour",
+        commits$sha[[i]], format(log_times[[j]], "%Y-%m-%dT%H:%MZ", tz = "UTC"), at, mins
+      ))
+    }
+  }
+  out
 }
 
 selftest <- function() {
   days <- c("2026-11-28", "2026-11-29")
-  commit <- function(sha, date, subject) {
-    data.frame(sha = sha, date = date, subject = subject, stringsAsFactors = FALSE)
+  commit <- function(sha, date, subject, time = as.POSIXct(paste(date, "12:00:00"), tz = "UTC")) {
+    data.frame(sha = sha, time = time, date = date, subject = subject, stringsAsFactors = FALSE)
   }
   # a fix on a logged day passes
   if (length(unlogged_shift(commit("aaa1111", "2026-11-29", "fix(gate) x"), days))) {
@@ -118,6 +158,37 @@ selftest <- function() {
   if (length(unlogged_shift(commit("ggg7777", "2026-11-30", "fixture(gate) u"), days))) {
     stop("self-test: a non-shift subject was read as a shift", call. = FALSE)
   }
+  # the row that names the newest shift must record that commit's UTC hour: a
+  # row written from the local clock is three hours off and is named (ADR 0184)
+  off <- unlogged_shift(
+    commit("hhh8888", "2026-11-29", "fix(gate) t"),
+    days, as.POSIXct("2026-11-29 15:00:00", tz = "UTC"), "hhh8888"
+  )
+  if (length(off) != 1L || !grepl("180 min apart", off, fixed = TRUE)) {
+    stop("self-test: a row three hours from its commit was not named", call. = FALSE)
+  }
+  # the same row at the commit's hour passes
+  if (length(unlogged_shift(
+    commit("hhh8888", "2026-11-29", "fix(gate) t"),
+    days, as.POSIXct("2026-11-29 12:10:00", tz = "UTC"), "hhh8888"
+  ))) {
+    stop("self-test: a row at its commit's hour was refused", call. = FALSE)
+  }
+  # a bare legacy hour cannot be compared, so it is named, not trusted
+  bare <- unlogged_shift(
+    commit("hhh8888", "2026-11-29", "fix(gate) t"),
+    days, as.POSIXct(NA, tz = "UTC"), "hhh8888"
+  )
+  if (length(bare) != 1L || !grepl("no offset", bare, fixed = TRUE)) {
+    stop("self-test: a row with no offset was trusted", call. = FALSE)
+  }
+  # a row for another commit is not compared with this one
+  if (length(unlogged_shift(
+    commit("hhh8888", "2026-11-29", "fix(gate) t"),
+    days, as.POSIXct("2026-11-29 15:00:00", tz = "UTC"), "iii9999"
+  ))) {
+    stop("self-test: another commit's row was compared", call. = FALSE)
+  }
   invisible(TRUE)
 }
 
@@ -129,7 +200,8 @@ if (!dir.exists(".git")) {
 }
 
 commits <- read_commits()
-problems <- unlogged_shift(commits, repair_stats()$days)
+st <- repair_stats()
+problems <- unlogged_shift(commits, st$days, st$times, st$commits)
 
 if (length(problems)) {
   for (p in problems) {
