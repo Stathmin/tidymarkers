@@ -40,8 +40,7 @@ root <- local({
 setwd(root)
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 # The unit walker is shared: check-casts/check-missing/check-case/check-unused

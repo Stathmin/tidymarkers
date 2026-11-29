@@ -1152,3 +1152,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   now reports a head outside the roster as a finding of its own, `rlang::exec()`
   stays the one written exemption, and the pass line states the outside count
   (ZV285)
+
+- [ADR 0217](adr/0217-a-gate-that-cannot-read-its-subject-fails.md) —
+  a gate that cannot read its subject fails; it does not skip: ten ledger gates
+  exited 0 when `yaml` was missing, so the gate was green while judging no
+  ledger; each now stops with the reason, and the gate-script ledger refuses a
+  script that still carries a skip message (ZV286)

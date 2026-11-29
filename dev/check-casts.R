@@ -46,8 +46,7 @@ setwd(root)
 source("dev/template-code.R")
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 # The names a position can be spelled with.  `start`/`end` are included: an

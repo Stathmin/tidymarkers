@@ -42,8 +42,7 @@ setwd(root)
 source(file.path(root, "dev", "template-code.R"))
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 # The heuristic is deliberately narrow: these are the sequence primitives the

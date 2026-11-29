@@ -34,8 +34,7 @@ setwd(root)
 source("dev/template-code.R")
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x

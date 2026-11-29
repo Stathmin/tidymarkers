@@ -354,6 +354,22 @@ step("gate script ledger", function() {
     stop("dev/check.R runs no step for: ", paste(unwired, collapse = ", "))
   }
 
+  # a gate that cannot read its subject fails; it does not skip (ADR 0217).
+  # The tell is the skip message: an exit status of 0 from a gate that judged
+  # nothing is a green light nobody earned.
+  skips <- function(lines) any(grepl("message\\(\"skip", lines))
+  stopifnot(
+    skips('  message("skip (yaml not installed)")'),
+    !skips('  stop("yaml is not installed: the ledger gate would judge nothing")')
+  )
+  skipped <- Filter(
+    function(script) skips(readLines(file.path("dev", script), warn = FALSE)),
+    scripts
+  )
+  if (length(skipped)) {
+    stop("a gate skips instead of failing: ", paste(skipped, collapse = ", "))
+  }
+
   # the same file carries two maps of its own steps: the list a reader sees
   # first, and the banner above each step.  They drift apart one line at a time
   # (this shift found `2e` twice and three banners no line named), so the two

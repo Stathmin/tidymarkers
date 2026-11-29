@@ -280,3 +280,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0214](0214-a-gate-that-judges-a-unit-reads-the-shared-registry.md) | A gate that judges a unit reads the shared registry | accepted |
 | [0215](0215-a-dead-code-ledger-reads-definitions-from-the-registry.md) | A dead-code ledger reads definitions from the registry, callers from text | accepted |
 | [0216](0216-a-declared-roster-of-reductions-is-judged-in-both-directions.md) | A declared roster of reductions is judged in both directions | accepted |
+| [0217](0217-a-gate-that-cannot-read-its-subject-fails.md) | A gate that cannot read its subject fails; it does not skip | accepted |
