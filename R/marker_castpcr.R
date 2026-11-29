@@ -63,6 +63,12 @@ CASTPCR_PROBE_TM_MAX <- 80
 CASTPCR_AMPLICON_FLOOR <- 10L
 # The ladder may widen the ASP Tm window by this many degrees each side (C).
 CASTPCR_TM_FLOOR <- 2
+# The floors the decision DAG reads (C5), one named map keyed by gate id and
+# strictly negative, derived from the two constants above.
+KASP_GATE_FLOOR_CASTPCR <- c(
+  gate_castpcr_as_tm = -CASTPCR_TM_FLOOR,
+  gate_castpcr_amplicon = -as.numeric(CASTPCR_AMPLICON_FLOOR)
+)
 # Real ASB oligos are short MGB oligos; the MGB is not modelled, so lengths are
 # the unmodified-oligo window and the blocker is screened on composition.
 CASTPCR_BLOCKER_LENGTHS <- 14:24

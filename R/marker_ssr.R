@@ -70,6 +70,13 @@ KASP_SSR_FLOOR <- list(
   amplicon = 50L, tm = 5,
   polymorphic = KASP_SSR_LIMITS$polymorphic_copies - KASP_SSR_LIMITS$min_copies
 )
+# The same floors as the decision DAG reads them (C5): one named map keyed by
+# gate id, strictly negative, derived from `KASP_SSR_FLOOR`.
+KASP_GATE_FLOOR_SSR <- c(
+  gate_ssr_amplicon = -as.numeric(KASP_SSR_FLOOR$amplicon),
+  gate_ssr_tm = -as.numeric(KASP_SSR_FLOOR$tm),
+  gate_ssr_polymorphic = -as.numeric(KASP_SSR_FLOOR$polymorphic)
+)
 
 # The SSR gates, in application order (grave / cheap first, C6): the flanks'
 # 3'-seed uniqueness (cheap, fatal), then the marker-level criteria (is the
@@ -258,10 +265,7 @@ design_ssr_marker <- function(genome, snp, flank = 250L,
       gate_ssr_amplicon = "m_amplicon", gate_ssr_tm = "m_tm",
       gate_ssr_offtarget = "m_offtarget"
     ),
-    floors = c(
-      gate_ssr_amplicon = -amp_pad, gate_ssr_tm = -tm_pad,
-      gate_ssr_polymorphic = -as.numeric(KASP_SSR_FLOOR$polymorphic)
-    ),
+    floors = KASP_GATE_FLOOR_SSR,
     ties = c("dtm", "product"), confirm = confirm,
     max_alternatives = Inf, skip_on_failure = TRUE
   )

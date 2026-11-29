@@ -206,6 +206,10 @@ hrm_resolvability_row <- function(marker) {
 # How far the ladder may widen the flanking primers' Tm window (C, each side)
 # when nothing clears the strict one: a bounded, reachable floor (C8).
 HRM_TM_FLOOR <- 2
+# The same floor as the decision DAG reads it (C5): a named map keyed by gate id,
+# strictly negative, derived from the one constant above.  The scheme test
+# (`tests/testthat/helper-dag.R`) reads this map instead of guessing the local.
+KASP_GATE_FLOOR_HRM <- c(gate_hrm_tm = -HRM_TM_FLOOR)
 # Bases of melt domain kept between the variant and each primer's 3' end.  A
 # primer 3' base on (or adjacent to) the variant reads the allele, so the pair
 # must clear it on both sides - structural, not a gate.
