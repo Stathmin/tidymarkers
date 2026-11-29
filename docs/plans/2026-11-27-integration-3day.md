@@ -260,7 +260,9 @@
   тело, а не определение, — открыла ZV258 отдельным пунктом и закрыла его:
   единица — определение, `unit_code()` читает значение по умолчанию раньше
   тела, решение —
-  [ADR 0194](../adr/0194-a-default-argument-is-code-the-gates-read.md).
+  [ADR 0194](../adr/0194-a-default-argument-is-code-the-gates-read.md); тем же
+  приёмом закрыт ZV259 — запись в значении по умолчанию больше не прячется от
+  гейта записи.
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

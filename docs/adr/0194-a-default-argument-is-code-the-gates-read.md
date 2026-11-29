@@ -75,6 +75,6 @@ folding default predicate (not reported).
 - The RNG gate already reads the definition (ADR 0193), so the family now agrees
   on what a unit is. `dev/check-formals.R` and `dev/check-handrolled.R` still
   carry their own walkers; unifying them is not part of this change.
-- `check-writers` still judges the body only. A writer called from a default is
-  not a shape the package has, and a default that writes would be a defect worth
-  its own rule rather than a silent pass in this one.
+- `check-writers` was the fourth gate of the same family and was repaired in the
+  same shift: `scan_writers()` walks `unit_code()` too, so a write in a default
+  is counted and a body guard cannot cover it (ZV259).

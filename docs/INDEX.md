@@ -992,4 +992,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   argument is code the gates read: `check-casts`, `check-missing` and
   `check-case` read the body only, so a cast, an NA drop or a base predicate in
   a default ran unread; a unit is now the whole definition, `unit_code()` reads
-  a default before the body, and a body guard cannot cover one (ZV258)
+  a default before the body, and a body guard cannot cover one; the writer gate
+  reads the same code (ZV258, ZV259)
