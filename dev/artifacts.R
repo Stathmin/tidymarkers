@@ -33,6 +33,10 @@
 #  Run:
 #    Rscript dev/artifacts.R --write   # refresh hashes + docs/generated/artifacts.md
 #    Rscript dev/artifacts.R --check   # fail (exit 1) on stale hashes/projection
+#
+#  `--write` records what is on disk; it does not redraw anything.  Re-run each
+#  changed artifact's generator first, or a stale image gets a fresh hash and
+#  `--check` then agrees with it.
 # =============================================================================
 
 ARTIFACT_MANIFEST <- "docs/artifacts.yml"
