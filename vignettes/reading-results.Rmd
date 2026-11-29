@@ -54,7 +54,7 @@ chk <- marker_design_checks(assay)
 chk
 chk[!chk$pass, c("stage", "criterion", "observed", "limit", "status")]
 passes_all(assay) # TRUE / FALSE in one line
-marker_risk(assay) # low / medium / high + the list of failures
+marker_risk(assay) # low / medium / high / unknown + the failed and untested criteria
 ```
 
 The `status` column is the main one, not `pass`:
