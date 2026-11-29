@@ -1013,3 +1013,15 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   was missed and a wrapped directive became `export(`; one
   `dev/namespace-read.R` now parses the file for all of them, and
   `check-user-api.R` self-tests every spelling (ZV263)
+- [ADR 0198](adr/0198-a-journal-day-is-the-utc-day-of-its-instant.md) — a
+  journal day is the UTC day of the instant it names: the shift gate read the
+  commit day with `--date=format-local`, and `repair.R` filed its metric under
+  `Sys.Date()`, so on a host east of UTC a correct journal reddened and a 22:40Z
+  repair landed in tomorrow's file; all three readers now derive the day from
+  the UTC instant, and the gate measures that under UTC+14 (ZV266)
+- [ADR 0199](adr/0199-a-green-gate-names-the-artifact-it-read.md) — a green gate
+  names the artifact it read, not the day it looked at: the shift gate read the
+  newest sixty commits and printed `ok newest shift NA` when the newest shift
+  was older than that, and accepted any row dated the commit's day rather than a
+  row naming the commit; it now reads the whole history and needs the row that
+  names the shift (ZV267, ZV268)

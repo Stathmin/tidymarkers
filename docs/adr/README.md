@@ -261,3 +261,5 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0195](0195-a-bare-tibble-is-a-call-not-the-text-of-a-comment.md) | A bare tibble is a call, not the text of a comment | accepted |
 | [0196](0196-an-engine-the-path-still-finds-is-not-hidden.md) | An engine the PATH still finds is not hidden | accepted |
 | [0197](0197-a-gate-that-reads-a-registry-parses-its-directives.md) | A gate that reads a registry parses its directives, not their spelling | accepted |
+| [0198](0198-a-journal-day-is-the-utc-day-of-its-instant.md) | A journal day is the UTC day of the instant it names | accepted |
+| [0199](0199-a-green-gate-names-the-artifact-it-read.md) | A green gate names the artifact it read, not the day it looked at | accepted |
