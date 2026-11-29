@@ -238,3 +238,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0172](0172-a-comment-is-not-a-call-site.md) | A comment is not a call site | accepted |
 | [0173](0173-an-identical-body-is-a-declared-pair.md) | An identical body is a declared pair, not a rule written twice | accepted |
 | [0174](0174-a-check-script-is-run-by-the-gate.md) | A file named `check-` is run by the gate, or it is not a check | accepted |
+| [0175](0175-an-unspecified-base-has-no-dg.md) | An unspecified base has no dG | accepted |

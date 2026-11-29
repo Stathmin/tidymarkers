@@ -848,3 +848,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   measurements are out of scope by name. The step also compares the two maps of
   its own steps the file carries — the head and the banners — after the head was
   found listing `2e` twice and never naming `2b2`, `2c` or `2d`
+- [ADR 0175](adr/0175-an-unspecified-base-has-no-dg.md) —
+  an unspecified base has no dG: `oligo_dg()` accepted `N` and UNAFold printed
+  a number for it, ~0 for all-`N` — the best fold any sequence can have — so a
+  degenerate primer passed every dimer/hairpin gate, while `primer_tm()`
+  refused the alphabet and the internal dG engine already answered `NA`; the
+  adapter now answers `NA` too (one session warning), with the measured
+  per-base table in the ADR
