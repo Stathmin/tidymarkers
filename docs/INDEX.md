@@ -654,3 +654,9 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   as "this genome has nothing", several steps downstream. All three now refuse
   by name (`no 'LOCUS' line`, `names no sequence`); a `LOCUS` record with no
   feature still answers 0 rows.
+- [ADR 0138](adr/0138-a-build-that-wrote-no-files-is-not-a-built-index.md) —
+  `Rsubread::buildindex()` returns `NULL`/`TRUE` and prints "successfully built"
+  after writing only its log (a full `/tmp` does this), and
+  `Rsubread::align()` then dies in `.stop_quietly()` with no message at all.
+  `marker_fm_index()` and `specificity_fm()` now check `<basename>.files` and
+  refuse by name, with the log path and the likely cause in the sentence.

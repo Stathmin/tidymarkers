@@ -14,6 +14,27 @@
 # Mismatches tolerated when mapping the whole primer with the FM-index.
 FM_MISMATCH <- 2L
 
+#' Refuse an FM-index basename that has no index files (internal)
+#'
+#' `Rsubread::buildindex()` returns `TRUE` and prints "successfully built" even
+#' when the only file it managed to write is the log, and `Rsubread::align()`
+#' then stops through `.stop_quietly()`, which prints `Error in
+#' .stop_quietly()` and names neither the index nor the reason.  One check turns
+#' both shapes into a message with the basename, the log and the likely cause.
+#' @keywords internal
+#' @noRd
+check_fm_index <- function(basename) {
+  if (fs::file_exists(paste0(basename, ".files"))) {
+    return(invisible(basename))
+  }
+  abort_msg(
+    "No FM index at {.path {basename}}: Subread wrote no index files.
+     {.file {paste0(basename, '.log')}} says why; a full disk is the usual cause.",
+    class = "tidymarkers_fm_index_missing"
+  )
+}
+
+
 #' Build an FM-index for a genome (`Rsubread::buildindex`)
 #'
 #' Writes the (uncompressed) genome FASTA once and builds a Subread FM-index next
@@ -87,6 +108,10 @@ marker_fm_index <- function(genome, basename = fs::path(fs::path_temp(), "marker
   cli::cli_alert_info(gettext("Building a Subread FM-index at {.path {basename}} (one-off)."))
   # buildindex reports progress on stdout with no quiet switch
   invisible(utils::capture.output(Rsubread::buildindex(basename = basename, reference = fasta)))
+  # `buildindex()` returns TRUE and prints "successfully built" even when it
+  # wrote nothing but the log (a full disk does this); say so here, where the
+  # basename and the log are in hand, instead of in a later message-less stop
+  check_fm_index(basename)
   log <- paste0(basename, ".log")
   rewritten <- fs::file_exists(log) &&
     any(grepl("non-ACGT", readLines(log, warn = FALSE), fixed = TRUE))
@@ -131,6 +156,10 @@ specificity_fm <- function(primers, index, max_mismatches = FM_MISMATCH, nthread
   rlang::check_installed("Rsubread", reason = gettext("for the FM-index genome scan"))
   rlang::check_installed("Rsamtools", reason = gettext("to read the alignments"))
   index <- as.character(index) # Rsubread wants a plain string
+  # Without the index files `align()` stops through Rsubread's `.stop_quietly()`,
+  # which prints `Error in .stop_quietly()` and names neither the index nor the
+  # cause; a build that ran out of disk leaves exactly this shape (ADR 0138)
+  check_fm_index(index)
   td <- as.character(withr::local_tempdir())
   reads <- file.path(td, "reads.fa")
   bam <- file.path(td, "hits.bam")

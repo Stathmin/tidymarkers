@@ -34,6 +34,17 @@ Do **not** set `R_LIBS` to that path: R then puts it first and loads system-R's
 (`undefined symbol: R_getRegisteredNamespace`); the working copy is 0.4.2 from
 `/usr/lib/R/site-library`, and the package only uses `facet_zoom` and `geom_arc`.
 
+`/tmp` is a 15 GB tmpfs here and is often nearly full. A tool that cannot write
+its index fails in a way that reads like a package bug: `Rsubread`'s
+`buildindex()` prints "successfully built" after writing only its log, and
+`align()` then stops with `Error in .stop_quietly():` (ADR 0138). Point `TMPDIR`
+at the workspace disk for the heavy cross-checks:
+
+```sh
+mkdir -p /root/development/.tmp-epic
+TMPDIR=/root/development/.tmp-epic Rscript dev/test.R '^genome$'
+```
+
 ### R behaviour on this build that has bitten real work
 
 These are measured on R 4.6.1 here, not general R folklore. Each one silently

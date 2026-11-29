@@ -185,3 +185,18 @@ test_that("specificity_fm finds a planted primer and none that is absent", {
   # D7: an absent primer aligns nowhere, so an unaligned record is not a hit
   expect_equal(hits$hits[hits$primer == "absent"], 0L)
 })
+
+test_that("a missing FM index names the basename, not Rsubread's silent stop (ZV188)", {
+  skip_if_not_installed("Rsubread")
+  skip_if_not_installed("Rsamtools")
+  # A build that ran out of disk leaves only `<basename>.log`, and
+  # `Rsubread::align()` then stops through `.stop_quietly()`, so the caller saw
+  # `Error in .stop_quietly()` with no index and no cause.
+  base <- withr::local_tempfile(pattern = "noidx")
+  writeLines("ERROR: Unable to write into the output file.", paste0(base, ".log"))
+  expect_error(
+    specificity_fm(c(AS = "ACGTACGTACGTACGTACGT"), base),
+    "No FM index at",
+    class = "tidymarkers_fm_index_missing"
+  )
+})

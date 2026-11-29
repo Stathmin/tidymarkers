@@ -201,3 +201,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0135](0135-an-unknown-base-in-the-anchor-window-is-not-a-match.md) | An unknown base in the anchor window is not a match | accepted |
 | [0136](0136-a-file-with-no-records-still-has-its-columns.md) | A file with no records still has its columns | accepted |
 | [0137](0137-a-file-that-names-no-record-is-refused.md) | A file that names no record is refused, not read as empty | accepted |
+| [0138](0138-a-build-that-wrote-no-files-is-not-a-built-index.md) | A build that wrote no files is not a built index | accepted |
