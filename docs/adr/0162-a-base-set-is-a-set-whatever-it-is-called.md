@@ -139,9 +139,9 @@ the primers are built from a `DNAString` template with a folded ALT, and the
   (`marker_taqman.R`, `marker_crispr.R`, `marker_haplotypes.R`,
   `marker_specificity_pcr.R`), and `marker_site_class()` /
   `hrm_resolvability()` classify a pair by its two strings. The 17-designer
-  sweep measured no verdict difference on the fixture, so none is folded here;
-  a verdict that turns out to read the spelling is ZV219's successor, not this
-  ADR's.
+  sweep measured no verdict difference on the fixture, and the two classifiers
+  answer the same for `t/c` as for `T/C` (`biallelic` / `disc = TRUE`, and
+  `bimorphism = C/T, status = resolvable`), so none is folded here.
 - `seed_ball()` enumerates `c("A", "C", "G", "T")` into a local variable and
   builds strings with it rather than testing a base against it. It is outside
   the predicate class, and a lower-case seed still yields upper-case neighbours
