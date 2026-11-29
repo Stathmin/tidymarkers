@@ -255,7 +255,9 @@
   вычисляется при каждом вызове и двигает поток вызывающего; подсаженный
   `function(n = sample.int(10L, 1L))` оставлял гейт зелёным. Закрыт ZV257,
   решение —
-  [ADR 0193](../adr/0193-a-default-argument-is-a-draw-site.md).
+  [ADR 0193](../adr/0193-a-default-argument-is-a-draw-site.md); та же смена
+  измерила остаток семейства на стороне приведений — три гейта кода читают
+  тело, а не определение, — и открыла ZV258 отдельным пунктом.
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),
