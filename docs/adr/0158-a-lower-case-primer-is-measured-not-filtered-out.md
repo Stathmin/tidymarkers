@@ -51,6 +51,15 @@ The reported table gains no column: `observed`, `status` and `pass` are
 identical to the upper-case object for the same oligos, which the new test in
 `tests/testthat/test-criteria.R` asserts row for row.
 
+The fold is not only a filter.  Two LAMP rows — `FIP 3' ALT` and `variant at
+FIP 3' end` — compare a primer's 3' base with the ALT allele, and that
+comparison is a *verdict*, not a measurement the table is allowed to leave
+unknown.  A raw `substr(fip, nchar(fip), nchar(fip)) == alt` answered
+`observed = 0`, `pass = FALSE` for a lower-case FIP that ends in the ALT base,
+so the same oligo was judged as not carrying the variant.  Both rows read the
+folded base now, through one local `fip_alt()`, and an `NA` ALT answers `NA`
+rather than a measured miss (ADR 0132).
+
 ## Consequences
 
 - A lower-case primer set is measured, not filtered out: the homopolymer,
@@ -59,6 +68,8 @@ identical to the upper-case object for the same oligos, which the new test in
   excluded from `dna`, so those rows stay `NA` — the fold does not widen what
   counts as DNA.
 - Upper-case input is unchanged; the table has no new rows and no new columns.
+- A lower-case LAMP FIP that ends in the ALT base passes the two 3'-allele rows;
+  one that ends in another base still fails them, as it should.
 
 ## What this does not decide
 
