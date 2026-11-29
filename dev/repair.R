@@ -53,7 +53,6 @@ end <- need("--end")
 log <- arg("--log", file.path("docs", "plans", "self-repair-log.md"))
 dir <- arg("--dir", file.path("data", "metrics"))
 run <- arg("--run", "repair")
-date <- arg("--date", format(Sys.Date()))
 
 if (!class %in% classes) {
   stop("--class must be one of ", paste(classes, collapse = ", "), call. = FALSE)
@@ -74,6 +73,11 @@ as_time <- function(x, name) {
 }
 started <- as_time(start, "--start")
 ended <- as_time(end, "--end")
+# The metric is filed under the same day as the row it measures, and that row's
+# day is the UTC day of `ended` (the journal's clock, ADR 0184, 0198).  The
+# operator's calendar is not that day: a host ahead of UTC files a 22:40Z repair
+# on tomorrow and the day's MTTR is short by one.
+date <- arg("--date", format(ended, "%Y-%m-%d", tz = "UTC"))
 ms <- as.numeric(difftime(ended, started, units = "secs")) * 1000
 if (!is.finite(ms) || ms < 0) {
   stop("--end must not be before --start; an unmeasured duration is not 0 ms", call. = FALSE)

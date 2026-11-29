@@ -683,10 +683,16 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
 
 # --- CLI --------------------------------------------------------------------
 
+# A day in this file is a UTC day: the journal cells it counts are UTC (ADR
+# 0184), so the day is read from the same clock, not from the operator's
+# calendar.  A host ahead of UTC at 22:00Z would otherwise check, report and
+# re-baseline tomorrow (ADR 0198).
+utc_day <- function() format(Sys.time(), "%Y-%m-%d", tz = "UTC")
+
 main <- function() {
   args <- commandArgs(trailingOnly = TRUE)
   dir <- arg_value(args, "--dir", metrics_dir())
-  date <- arg_value(args, "--date", format(Sys.Date()))
+  date <- arg_value(args, "--date", utc_day())
 
   if ("--emit" %in% args || "--append" %in% args) {
     run <- arg_value(args, "--run", "run")
@@ -718,8 +724,8 @@ main <- function() {
   }
 
   if ("--check" %in% args) {
-    d <- arg_value(args, "--check", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--check", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     selftest_repair()
     chk <- check_date(d, dir)
     # the self-repair log is the day's evidence, not a note: a row the reader
@@ -752,8 +758,8 @@ main <- function() {
   }
 
   if ("--report" %in% args) {
-    d <- arg_value(args, "--report", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--report", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     res <- report_md(d, dir, arg_value(args, "--baseline"))
     path <- file.path(dir, paste0("metrics-", d, ".md"))
     writeLines(res$md, path)
@@ -766,8 +772,8 @@ main <- function() {
   }
 
   if ("--baseline" %in% args) {
-    d <- arg_value(args, "--baseline", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--baseline", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     chk <- check_date(d, dir)
     if (length(chk$problems)) stop(paste(chk$problems, collapse = "\n"), call. = FALSE)
     rows <- unlist(lapply(chk$files, function(f) lapply(read_rows(f), `[[`, "row")), recursive = FALSE)

@@ -44,30 +44,32 @@ source(file.path(root, "dev", "metrics.R"))
 # the two subjects the roadmap names as a shift
 is_shift <- function(subject) grepl("^(fix\\(|docs\\(roadmap)", subject)
 
-# Newest first, as `git log` prints.  `format-local` with TZ=UTC gives the same
-# day the log's `YYYY-MM-DD HH:MM` (UTC) cell names.  The committer epoch is
-# read beside the day so the newest row's hour can be compared with it.
+# Newest first, as `git log` prints.  The day is the UTC day of the committer
+# epoch, never `git`'s local-time rendering: the log's `YYYY-MM-DD HH:MM` (UTC)
+# cell is a UTC claim, and a host three hours ahead (or fourteen) dates the same
+# commit on another day (ADR 0198).
 read_commits <- function(n = 60L) {
   out <- suppressWarnings(system2(
     "git",
-    c("log", paste0("-n", n), "--date=format-local:%Y-%m-%d", "--format=%h%x1f%ct%x1f%cd%x1f%s"),
+    c("log", paste0("-n", n), "--format=%h%x1f%ct%x1f%s"),
     stdout = TRUE, stderr = FALSE
   ))
   if (!length(out) || !is.null(attr(out, "status"))) {
     return(NULL)
   }
   parts <- strsplit(out, "\x1f", fixed = TRUE)
-  parts <- parts[lengths(parts) == 4L]
+  parts <- parts[lengths(parts) == 3L]
   if (!length(parts)) {
     return(NULL)
   }
+  time <- as.POSIXct(as.numeric(vapply(parts, `[[`, character(1), 2L)),
+    origin = "1970-01-01", tz = "UTC"
+  )
   data.frame(
     sha = vapply(parts, `[[`, character(1), 1L),
-    time = as.POSIXct(as.numeric(vapply(parts, `[[`, character(1), 2L)),
-      origin = "1970-01-01", tz = "UTC"
-    ),
-    date = vapply(parts, `[[`, character(1), 3L),
-    subject = vapply(parts, `[[`, character(1), 4L),
+    time = time,
+    date = format(time, "%Y-%m-%d", tz = "UTC"),
+    subject = vapply(parts, `[[`, character(1), 3L),
     stringsAsFactors = FALSE
   )
 }
@@ -198,6 +200,25 @@ if (!dir.exists(".git")) {
   message("  ok   no .git in this tree: a tarball has no shift; self-test passed")
   quit(status = 0L)
 }
+
+# The day a commit is filed under is the UTC day of its epoch.  A read that
+# takes the host clock instead passes here and invents a day on a host ahead of
+# UTC, so the rule is measured under a zone fourteen hours ahead (ADR 0198).
+selftest_utc_day <- function() {
+  old <- Sys.getenv("TZ", unset = NA_character_)
+  on.exit(if (is.na(old)) Sys.unsetenv("TZ") else Sys.setenv(TZ = old), add = TRUE)
+  Sys.setenv(TZ = "Pacific/Kiritimati")
+  read <- read_commits()
+  if (is.null(read) || !nrow(read)) {
+    stop("self-test: a git tree answered no commits", call. = FALSE)
+  }
+  if (!identical(read$date, format(read$time, "%Y-%m-%d", tz = "UTC"))) {
+    stop("self-test: a commit's day came from the host clock, not its UTC epoch", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+selftest_utc_day()
 
 commits <- read_commits()
 st <- repair_stats()
