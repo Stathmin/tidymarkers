@@ -66,11 +66,42 @@ function_blocks <- function(lines) {
   out
 }
 
+# A call to a bare `tibble()`: no argument, whatever the namespace spelling.
+empty_call <- function(e) {
+  is.call(e) && length(e) == 1L && identical(call_head(e), "tibble")
+}
+
+# Does this code answer a bare `tibble()`?  The tree, not the text: a comment or
+# a message that names the answer is not the answer (ADR 0195, the rule ADR 0172
+# set for the other gates).  A default argument is walked too, because it runs on
+# every call.
+answers_empty <- function(e) {
+  if (!is.call(e)) {
+    return(FALSE)
+  }
+  if (empty_call(e)) {
+    return(TRUE)
+  }
+  if (identical(call_head(e), "function")) {
+    defaults <- as.list(e[[2L]])
+    return(
+      any(vapply(defaults, answers_empty, logical(1))) || answers_empty(e[[3L]])
+    )
+  }
+  any(vapply(as.list(e)[-1L], answers_empty, logical(1)))
+}
+
 # The names of the blocks that answer a bare 0x0 tibble.
 empty_sites <- function(lines) {
   blocks <- function_blocks(lines)
-  nms <- vapply(blocks, function(b) b$name, character(1))
-  nms[vapply(blocks, function(b) grepl("tibble::tibble\\(\\s*\\)", b$text, perl = TRUE), logical(1))]
+  hit <- vapply(blocks, function(b) {
+    ex <- tryCatch(parse(text = b$text)[[1L]], error = function(e) NULL)
+    if (is.null(ex)) {
+      return(FALSE)
+    }
+    answers_empty(ex)
+  }, logical(1))
+  vapply(blocks[hit], function(b) b$name, character(1))
 }
 
 # The other spelling of the same 0x0 answer: a bind of nothing.  `list_rbind()`,
@@ -167,11 +198,20 @@ probe <- c(
   "  if (!length(x)) return(tibble::tibble(",
   "  ))",
   "  tibble::tibble(a = 1)",
-  "}"
+  "}",
+  "commented <- function(x) {",
+  "  # a bare tibble::tibble() here is prose, not a call",
+  "  tibble::tibble(a = x)",
+  "}",
+  "messaged <- function(x) {",
+  "  inform_msg(\"a bare tibble::tibble() would lose the columns\")",
+  "  tibble::tibble(a = x)",
+  "}",
+  "default_answer <- function(x, out = tibble::tibble()) out"
 )
 stopifnot(identical(
   sort(empty_sites(probe)),
-  c("empty_answer", "newline_spelling", "space_spelling")
+  c("default_answer", "empty_answer", "newline_spelling", "space_spelling")
 ))
 
 fallback_probe <- c(
