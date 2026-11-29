@@ -116,9 +116,13 @@ KASP_GATE_HARD_LABEL_DUPLEX <- c(
 #' @keywords internal
 #' @noRd
 complementary_run <- function(a, b) {
-  x <- strsplit(as.character(a)[1L], "")[[1L]]
+  # reverseComplement() answers in upper case while the caller's spelling of `a`
+  # is kept, so a literal comparison made a lower-case oligo complementary to
+  # nothing (ADR 0142); the package already reads case as the same sequence
+  x <- strsplit(toupper(as.character(a)[1L]), "")[[1L]]
   y <- strsplit(
-    as.character(Biostrings::reverseComplement(Biostrings::DNAString(as.character(b)[1L]))), ""
+    toupper(as.character(Biostrings::reverseComplement(Biostrings::DNAString(as.character(b)[1L])))),
+    ""
   )[[1L]]
   prev <- integer(length(y) + 1L)
   best <- 0L
@@ -148,7 +152,7 @@ complementary_run <- function(a, b) {
 #' @keywords internal
 #' @noRd
 duplex_selfcomp <- function(primer) {
-  p <- as.character(primer)[1L]
+  p <- toupper(as.character(primer)[1L])
   n <- nchar(p)
   run <- complementary_run(p, p)
   fold <- FALSE

@@ -679,3 +679,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   with `'names' attribute [1] must be the same length as the vector [0]`.
   An empty pool now answers the documented 0-row, 6-column table, like the
   empty scan of ADR 0140 and the 0-record VCF of ADR 0136.
+- [ADR 0142](adr/0142-a-lower-case-oligo-is-the-same-oligo-to-the-run-screen.md) —
+  `complementary_run()` compared the caller's spelling of the first oligo with
+  the upper-case reverse complement Biostrings returns, so a lower-case pair
+  found no complementarity at all: `primer_set_compatibility()` on a 20-mer and
+  its reverse complement read `run 0` / `pass TRUE` while `dg` said `-18.6`.
+  Both sides are now read in one case, including the 3'-fold test in
+  `duplex_selfcomp()`.

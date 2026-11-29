@@ -39,6 +39,22 @@ test_that("duplex_selfcomp applies both halves of the multiplex self-comp rule",
   expect_true(duplex_selfcomp(P_FOLD)$fold)
 })
 
+test_that("a lower-case oligo is the same oligo to the run screen (ZV192)", {
+  p <- "ACGTACGTACGTACGTACGT"
+  rc <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
+  # reverseComplement() answers in upper case; comparing it literally with the
+  # caller's lower-case spelling used to find no complementarity at all
+  expect_equal(complementary_run(tolower(p), tolower(rc)), complementary_run(p, rc))
+  expect_equal(duplex_selfcomp(tolower(P_FOLD)), duplex_selfcomp(P_FOLD))
+  # `p` and its reverse complement are a full-length cross-dimer: the pool must
+  # fail both ways, not pass silently because the input was typed in lower case
+  upper <- primer_set_compatibility(c(x = p, y = rc))
+  lower <- primer_set_compatibility(c(x = tolower(p), y = tolower(rc)))
+  expect_equal(lower$run, upper$run)
+  expect_equal(lower$pass, upper$pass)
+  expect_false(any(lower$pass))
+})
+
 test_that("the duplex gates are the four computed ones, with no amplicon pseudo-gate", {
   a <- mk_assay(P_RUN6, P_RUN6, P_CLEAN)
   cc <- duplex_compatibility(list(a, a),
