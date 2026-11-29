@@ -71,6 +71,10 @@ unchanged for a table that already carries every column.
 - A legacy table is explained instead of refused: each row gets its status, its
   reason and the headline counts (`0 passed, 1 failed, 1 unknown`), and the
   caller sees no warning.
+- `marker_artefact()` is the second caller: it explains `artefact_checks()`
+  output, and an old solved object carries a pass-only evaluation. Such an
+  object now writes `why.csv` with its unevaluated row as `unknown` instead of
+  failing the write.
 - A hand-built table without `detail` no longer emits a per-row tibble warning;
   its unknown rows explain as `not evaluated` with no parenthetical detail.
 - The viewer reads what it was given, like `plot_checks()`. A future column it

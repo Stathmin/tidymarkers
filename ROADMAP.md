@@ -11970,7 +11970,10 @@ column: 'status'` и падение `Can't subset rows with 'keep'. Logical subs
       провалом и `NA` даёт две строки, статусы `fail`/`unknown`, headline
       `0 passed, 1 failed, 1 unknown` и ни одного предупреждения
       (`expect_no_warning()`); легаси-таблица из одних `TRUE` даёт
-      `2 passed, 0 failed, 0 unknown`. `Rscript dev/test.R 'explain'` — 8
+      `2 passed, 0 failed, 0 unknown`; третий тест проводит легаси-таблицу через
+      `artefact_checks()` — путь `marker_artefact()`, где старый solved-объект
+      несёт pass-only `evaluation`, — и получает `why.csv`-таблицу с провалом и
+      `unknown`, а не ошибку записи. `Rscript dev/test.R 'explain'` — 13
       прошло, 0 упало; `'explain|scenario-j1|trace-conformance'` — 47 прошло,
       0 упало.
     - блокер: нет.

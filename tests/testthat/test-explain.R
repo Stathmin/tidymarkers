@@ -29,3 +29,26 @@ test_that("a legacy all-pass table explains every row as a pass (ZV276)", {
   expect_equal(ex$status, c("pass", "pass"))
   expect_equal(attr(ex, "headline"), "2 passed, 0 failed, 0 unknown")
 })
+
+test_that("the artefact writer reaches the view with a legacy table (ZV276)", {
+  # marker_artefact() calls marker_explain(artefact_checks(solved)), and a solved
+  # object written before statuses existed carries a pass-only evaluation; the
+  # writer must still produce why.csv instead of erroring
+  legacy <- tibble::tibble(
+    criterion = c("AS GC", "off-target exact primer hits (n)"),
+    observed = c(70, NA_real_),
+    limit = c("40-60", "0"),
+    pass = c(FALSE, NA)
+  )
+  solved <- list(report = tibble::tibble(
+    ok = TRUE, label = "1:1:A>G", scheme = "snp",
+    marker = list(list(evaluation = legacy))
+  ))
+  checks <- tidymarkers:::artefact_checks(solved)
+  expect_equal(nrow(checks), 2L) # one row per check, each stamped with the target
+  expect_true(all(checks$target == "1:1:A>G"))
+  expect_false("status" %in% names(checks))
+  ex <- marker_explain(checks)
+  expect_equal(ex$status, c("fail", "unknown"))
+  expect_equal(attr(ex, "headline"), "0 passed, 1 failed, 1 unknown")
+})
