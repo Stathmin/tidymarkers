@@ -36,3 +36,18 @@ A crate can still be honestly incomplete: on the J8 slice the q.PH.19-2 linked
 target has no assay that passes the amplicon and discrimination checks. The
 record then says `verdict = "incomplete"` and names the target and reason; it is
 not reported as a pass.
+
+## 2026-11-29 — whole-genome build is honestly incomplete
+
+The slice crate designs 4/4. The whole-genome run designs 2/4. The two failures
+are not the slice bugs above: with the real genome attached, the lead assays for
+q.TSW.19-1 (Gm19:37069082 A>G) and q.VER2.06-1 (Gm06:18429048 C>T) carry 6 and 2
+exact off-target primer hits. The crate retries their only LD tags, and those
+tags cannot be designed (homopolymer/SSR and no surviving AS pair). The verdict
+is `incomplete` with both targets named. A slice-only pass is not promoted to a
+genome-wide pass.
+
+`dev/soybean-whole-genome.R` also assumed `marker_locus_crate()` returned the
+record; it returns the crate directory. The wrapper now reads
+`marker-crate.json` from that directory before reporting.
+

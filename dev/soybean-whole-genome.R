@@ -92,10 +92,14 @@ stub <- list(
   note = "filled after the design and scan complete"
 )
 crate_seconds <- clock(
-  final_record <- do.call(
+  final_path <- do.call(
     marker_locus_crate,
     c(crate_args, list(dir = final, specificity_report = stub))
   )
+)
+final_record <- jsonlite::fromJSON(
+  file.path(final_path, "marker-crate.json"),
+  simplifyVector = FALSE
 )
 gc(reset = TRUE)
 
