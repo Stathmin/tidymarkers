@@ -527,8 +527,8 @@ test_that("a capability flag is the probe, not a second copy of the rule", {
   # blast and bwa were each answered twice (the registry and one branch of the
   # backend); the bowtie pair already diverged that way (ZV226), so the rule is
   # now one probe per engine and every reader must agree with it (ZV227).
-  expect_identical(tidymarkers:::blast_available(), has_blast() &&
-    isTRUE(requireNamespace("rBLAST", quietly = TRUE)))
+  expected_blast <- has_blast() && isTRUE(requireNamespace("rBLAST", quietly = TRUE))
+  expect_identical(tidymarkers:::blast_available(), expected_blast)
   bare <- specificity_backend(NULL, "pcr")$capabilities
   expect_identical(bare[["blast"]], tidymarkers:::blast_available())
   expect_identical(bare[["bwa"]], nzchar(Sys.which("bwa")))
