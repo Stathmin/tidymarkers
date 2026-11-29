@@ -124,10 +124,13 @@ write_tokens <- function(calls) {
 # Every write call in a unit, and whether a guard call comes before the first
 # one.  Position is body order, not execution order: a guard in an untaken
 # branch still counts, which is why this stays a heuristic (ADR 0037).
-scan_writers <- function(bodies) {
+scan_writers <- function(units) {
   out <- list()
-  for (symbol in names(bodies)) {
-    calls <- calls_in(bodies[[symbol]])
+  for (symbol in names(units)) {
+    calls <- character()
+    # a default argument runs before the body, so a guard in the body cannot
+    # cover a write written in a formal (ADR 0194)
+    for (code in unit_code(units[[symbol]])) calls <- c(calls, calls_in(code))
     writes <- write_tokens(calls)
     if (!length(writes)) next
     guards <- which(calls %in% guard_primitive)
@@ -187,7 +190,11 @@ self_test <- function() {
     cat_file = "function(p) cat(\"x\", file = p)",
     bare_write = "function(x) write(x)",
     cat_console = "function() cat(\"x\")",
-    aligned = "function(p) Rsubread::align(index = i, readfile1 = r, output_file = p)"
+    aligned = "function(p) Rsubread::align(index = i, readfile1 = r, output_file = p)",
+    # a default argument runs on every call, before the body (ADR 0194)
+    default_write = "function(con = writeLines(\"x\", p)) con",
+    default_guarded = "function(chk = declared_path(p), con = writeLines(\"x\", p)) con",
+    default_after_guard = "function(con = writeLines(\"x\", p)) { declared_path(p); con }"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -201,13 +208,14 @@ self_test <- function() {
   if (!identical(names(collect_units(null_unit, "", list())), "null_body")) {
     stop("self-test: a unit with a NULL body was dropped from the roster")
   }
-  hits <- scan_writers(unit_bodies(units))
+  hits <- scan_writers(units)
   empty <- check_writers(list(), hits)
   expected <- paste0(
     "undeclared writer (guard it, or add to dev/writers.yml): ",
     c(
       "archive", "cached", "cat_file", "imported", "late", "laundered/f",
-      "aligned", "bare_write", "print_target", "sequences", "undeclared", "zipped"
+      "aligned", "bare_write", "print_target", "sequences", "undeclared", "zipped",
+      "default_write", "default_after_guard"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -229,7 +237,9 @@ self_test <- function() {
       list(symbol = "print_target", reason = "self-test"),
       list(symbol = "cat_file", reason = "self-test"),
       list(symbol = "aligned", reason = "self-test"),
-      list(symbol = "bare_write", reason = "self-test")
+      list(symbol = "bare_write", reason = "self-test"),
+      list(symbol = "default_write", reason = "self-test"),
+      list(symbol = "default_after_guard", reason = "self-test")
     ),
     hits
   )
@@ -242,8 +252,7 @@ self_test <- function() {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 self_test()
-bodies <- r_functions()
-hits <- scan_writers(bodies)
+hits <- scan_writers(r_definitions())
 registry <- writer_registry()
 problems <- check_writers(registry, hits)
 
