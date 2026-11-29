@@ -29,6 +29,7 @@ setwd(root)
 
 failures <- character()
 source(file.path(root, "dev", "check-reporter.R"))
+source(file.path(root, "dev", "template-code.R"))
 source(file.path(root, "dev", "namespace-read.R"))
 
 csv_path <- file.path(root, "docs", "user-api-surface.csv")
@@ -54,42 +55,23 @@ read_s3 <- function(path) {
   namespace_file(path)$s3
 }
 
-# Top-level `name <- function(...)` definitions, so the CSV can be compared
-# with the code without loading the package (this gate runs before `load_all`).
+# Top-level definitions come from the shared unit registry, so the CSV is
+# compared with the roster every other gate reads, and a spelling R accepts is
+# a defect in `collect_units()` only (ADR 0197, ZV263, ZV264).  The package is
+# not loaded: the registry parses `R/` alone.
 read_formals <- function(dir) {
-  call_name <- function(cl) {
-    if (!is.call(cl)) {
-      return(NA_character_)
-    }
-    h <- cl[[1L]]
-    if (is.name(h)) as.character(h) else NA_character_
-  }
+  defs <- r_definitions(list.files(dir, "\\.R$", full.names = TRUE))
   out <- list()
-  for (path in list.files(dir, "\\.R$", full.names = TRUE)) {
-    exprs <- tryCatch(parse(path, keep.source = FALSE), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (e in as.list(exprs)) {
-      if (!is.call(e) || length(e) != 3L) next
-      # the binding may be named by a string: `"+.marker_plan" <- function`
-      # is a top-level definition like any other (ZV264, ADR 0197)
-      lhs <- if (is.name(e[[2L]])) {
-        as.character(e[[2L]])
-      } else if (is.character(e[[2L]]) && length(e[[2L]]) == 1L) {
-        e[[2L]]
-      } else {
-        NULL
-      }
-      if (is.null(lhs)) next
-      if (!call_name(e) %in% c("<-", "=") || !identical(call_name(e[[3L]]), "function")) next
-      fs <- e[[3L]][[2L]]
-      is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
-      nm <- names(fs)
-      out[[lhs]] <- list(
-        required = as.character(setdiff(nm[is_req], "...")),
-        optional = as.character(setdiff(nm[!is_req], "...")),
-        only_dots = identical(as.character(nm), "...")
-      )
-    }
+  for (unit in names(defs)) {
+    if (grepl("/", unit, fixed = TRUE) || identical(unit, "<anonymous>")) next
+    fs <- defs[[unit]][[2L]]
+    is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
+    nm <- names(fs)
+    out[[sub("#[0-9]+$", "", unit)]] <- list(
+      required = as.character(setdiff(nm[is_req], "...")),
+      optional = as.character(setdiff(nm[!is_req], "...")),
+      only_dots = identical(as.character(nm), "...")
+    )
   }
   out
 }
