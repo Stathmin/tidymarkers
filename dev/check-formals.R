@@ -14,6 +14,11 @@
 #  message: `abort_msg("`{arg}` must be ...")` reads `arg` through the string,
 #  so a scan that only looks at symbols would call every message helper dead.
 #
+#  The unit comes from `dev/template-code.R`, the registry every gate shares.
+#  This file kept its own copy, which filed `"+.marker_plan" <- function` as
+#  `<anonymous>`, so an unread formal there was a key no ledger entry could
+#  name (ADR 0200, ZV269).  A private copy drifts one shared fix at a time.
+#
 #  Skipped in the script, because the language owns the argument:
 #    - an S3 generic or method whose body calls `UseMethod()`/`NextMethod()`;
 #    - `x`, `y`, `to` in a `vec_*` method (the vctrs protocol).
@@ -49,42 +54,10 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 source(file.path(root, "dev", "namespace-read.R"))
-
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
-
-# Top-level units only: a closure inside a body is part of that body, not an
-# API, and a formal it fails to read is the parent's business (ZV142).
-collect_units <- function(expr, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  if (identical(call_name(expr), "function")) {
-    return(out)
-  }
-  if (call_name(expr) %in% c("<-", "=") && length(expr) == 3L &&
-    identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    out[[name]] <- expr[[3L]]
-    return(out)
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], out)
-  out
-}
+# the one unit registry: a private copy here filed `"+.marker_plan" <-
+# function` as `<anonymous>`, so the ledger could not name the method it
+# justified (ADR 0200)
+source(file.path(root, "dev", "template-code.R"))
 
 # A body owns its dispatch if it calls UseMethod()/NextMethod() anywhere: the
 # object is read by the dispatch, not by this frame.  `all.names()` sees the
@@ -132,16 +105,13 @@ unread_keys <- function(unit, fn) {
   dead
 }
 
+# Top-level units only: a closure inside a body is part of that body, not an
+# API, and a formal it fails to read is the parent's business (ZV142).  The
+# shared registry numbers a nested unit `parent/child`, so the filter is the
+# same rule rather than a second reader.
 scan_units <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  units <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file, keep.source = FALSE), error = function(e) NULL)
-    if (is.null(exprs)) {
-      next
-    }
-    for (expr in as.list(exprs)) units <- collect_units(expr, units)
-  }
-  units
+  definitions <- r_definitions(files)
+  definitions[!grepl("/", names(definitions), fixed = TRUE)]
 }
 
 scan_all <- function(units) {
@@ -235,7 +205,13 @@ self_test <- function() {
   )
   units <- list()
   for (name in names(texts)) {
-    units <- collect_units(parse(text = paste0(name, " <- ", texts[[name]]))[[1L]], units)
+    units <- collect_units(parse(text = paste0(name, " <- ", texts[[name]]))[[1L]], "", units)
+  }
+  # a binding may name itself with a string: the shared registry keeps the
+  # name, so the ledger key is `quoted|a` and not `<anonymous>|a` (ADR 0200)
+  quoted <- collect_units(parse(text = '"quoted" <- function(a) a')[[1L]], "", list())
+  if (!identical(names(quoted), "quoted")) {
+    stop("self-test: a quoted binding lost its name")
   }
   keys <- character()
   for (unit in names(units)) keys <- c(keys, unread_keys(unit, units[[unit]]))
