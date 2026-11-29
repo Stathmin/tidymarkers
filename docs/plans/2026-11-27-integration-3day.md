@@ -171,6 +171,11 @@ dPCR/RPA/SNaPshot и пара `primer_pairs`-примитивов), судят �
   154; `--check` при этом не сверял коммиченный отчёт со строками, из которых тот
   был снят. Закрыт ZV230, решение —
   [ADR 0169](../adr/0169-a-dated-report-counts-the-log-as-of-its-own-day.md).
+- Ночная смена 2026-11-29 (восьмая) перешла на сторону записи той же семьи,
+  что ZV186: `write_variants_vcf()` собирал записи одним `paste()`, а нулевая
+  колонка даёт пустой текст, поэтому VCF без вариантов нёс пустую запись и
+  собственный читатель отказывал файлу; закрыт ZV231, решение —
+  [ADR 0170](../adr/0170-a-writer-with-no-records-writes-no-record.md).
 - Решения: [ADR 0008](../adr/0008-user-scenarios-as-contract.md) (J1–J7),
   [ADR 0009](../adr/0009-panel-orchestrator-contract.md) (панель),
   [ADR 0010](../adr/0010-index-strategy-at-scale.md) (масштаб),

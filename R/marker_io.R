@@ -1007,14 +1007,21 @@ write_variants_vcf <- function(x, path = NULL) {
     )
   }
   dep <- as.integer(x$depth)
-  records <- paste(
-    as.character(x$chrom), pos, ".", toupper(x$ref),
-    toupper(x$alt), ".", ".",
-    vapply(dep, function(d) {
-      if (is.na(d)) "." else paste0("DP=", d)
-    }, character(1)),
-    sep = "\t"
-  )
+  # `paste()` recycles a zero-length column to one empty field, so a table with
+  # no rows would still write one blank record, which the readers refuse as
+  # "no chromosome name" (ADR 0170).
+  records <- if (nrow(x)) {
+    paste(
+      as.character(x$chrom), pos, ".", toupper(x$ref),
+      toupper(x$alt), ".", ".",
+      vapply(dep, function(d) {
+        if (is.na(d)) "." else paste0("DP=", d)
+      }, character(1)),
+      sep = "\t"
+    )
+  } else {
+    character(0)
+  }
   body <- c(
     "##fileformat=VCFv4.2",
     "##INFO=<ID=DP,Number=1,Type=Integer,Description=\"Total read depth\">",

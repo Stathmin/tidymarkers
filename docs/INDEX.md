@@ -820,3 +820,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a dated report counts the log as of its own day: `repair_stats(up_to = date)`
   stops at the report's date, and `--check` re-renders the committed report and
   refuses it byte for byte when its own JSONL no longer says the same
+- [ADR 0170](adr/0170-a-writer-with-no-records-writes-no-record.md) —
+  a writer with no records writes no record: `write_variants_vcf()` emits only
+  its three header lines for a zero-row table, because `paste()` over a
+  zero-length column otherwise wrote one blank record its own reader refused

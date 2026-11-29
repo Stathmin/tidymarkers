@@ -89,6 +89,23 @@ test_that("write_variants_vcf refuses a row its own readers drop or reinterpret"
   expect_error(write_variants_vcf(v(depth = "30.9")), "non-negative integer")
 })
 
+test_that("write_variants_vcf with no variants writes a header its readers read", {
+  skip_if_not_installed("vroom")
+  f <- withr::local_tempfile(fileext = ".vcf")
+  empty <- tibble::tibble(
+    chrom = character(), pos = integer(), ref = character(), alt = character()
+  )
+  expect_invisible(write_variants_vcf(empty, f))
+  expect_length(readLines(f), 3L)
+  expect_false(any(!nzchar(readLines(f))))
+  got <- read_variants_vcf(f)
+  expect_equal(nrow(got), 0L)
+  expect_named(got, c("chrom", "pos", "ref", "alt"))
+  # a depth column that was supplied as zero-length is not one blank record
+  expect_invisible(write_variants_vcf(tibble::add_column(empty, depth = double()), f))
+  expect_length(readLines(f), 3L)
+})
+
 test_that("write_variants_vcf writes one record per ALT, as it reads back", {
   skip_if_not_installed("vroom")
   f <- withr::local_tempfile(fileext = ".vcf")
