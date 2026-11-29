@@ -9394,3 +9394,55 @@ write_marker_results(assay, "AT4G05320", dir = dir)
     - блокер: нет.
     - следствие: символ, переданный вместо записи, останавливается на
       аргументе; отказ написан один раз на три публичных писателя.
+
+## ZV202. Значение, которое не является ассеем, отвергается по имени аргумента
+
+Найдено ночной сменой 2026-11-29 продолжением семьи ADR 0150 на стороне
+проверок: `marker_design_checks(assay, ...)` и `marker_risk(assay, limits)`
+объявлены с аргументом «собранный ассей» (или `marker_solved`/`marker_doomed`,
+которые тоже списки), но читают `assay$evaluation`, `assay$scheme` и
+`assay$limits` до того, как кто-то судит контейнер. Замер на `481fac2b`:
+
+```r
+marker_risk(42)
+#> Error in assay$evaluation: $ operator is invalid for atomic vectors
+marker_risk(data.frame(a = 1))
+#> # A tibble: 1 x 5   (risk NA, n_failed NA, ...)
+marker_design_checks("a")
+#> Error in assay$scheme: $ operator is invalid for atomic vectors
+```
+
+Атомарный случай падает в base R на `$`, не называя ни функцию, ни аргумент.
+Случай `data.frame` хуже: это список, поэтому проверки формы он проходит,
+`evaluation` в нём нет, и сводка выдаёт документированную строку «нечего
+оценивать» для значения, которое вовсе не ассей, — а `data.frame` печатается
+как таблица, поэтому ошибка переживает просмотр. `marker_design_checks(NULL)`
+доходил до vctrs с `` `x` must be a vector, not NULL``, где имя аргумента —
+vctrs, а не вызывающего. Пустой список — единственное значение, которое обязано
+работать: `marker_risk(list())` — документированный ответ «нечего оценивать»,
+и `tests/testthat/test-risk.R` его фиксирует.
+
+- [x] **ZV202. Один `check_assay_record()` судит контейнер до первого `$`.**
+    - правка: внутренняя `check_assay_record(assay, info = ...)` в
+      `R/marker_validate.R`: не-список и `data.frame` отвергаются по имени
+      аргумента (`` `assay` is not an assembled assay: it is <character>.``)
+      с подсказкой передать то, что вернул `design_*_marker()`; пустой список
+      по-прежнему означает «нечего оценивать». Вызвана в начале
+      `marker_design_checks()` и `marker_risk()`; `check_assay_gene()`
+      (ADR 0150) передаёт ей проверку `assay` со своей строкой-подсказкой,
+      поэтому правило определено один раз. Решение —
+      [ADR 0151](../docs/adr/0151-a-checks-input-that-is-not-an-assay-is-refused-by-its-argument-name.md).
+    - проверка: `tests/testthat/test-risk.R`, «marker_risk refuses a value that
+      is not an assay, by its argument name» — `42`, `"a"` и `data.frame(a = 1)`
+      отвергаются с именем аргумента и классом, `list()` по-прежнему даёт
+      строку `NA`; `tests/testthat/test-criteria.R`, «marker_design_checks
+      refuses a value that is not an assay…» — те же три значения;
+      `Rscript dev/test.R "risk|criteria"` — 335 pass, 0 fail, и
+      `Rscript dev/test.R "output|primer|artefact"` — 0 fail (делегирование
+      `check_assay_gene()` сообщение не изменило).
+    - блокер: нет.
+    - следствие: число, строка, `NULL` или `data.frame` на месте ассея
+      останавливаются на аргументе с его классом вместо ошибки base `$` или
+      правдоподобной строки `NA`; `data.frame` больше не получает вердикт
+      `risk`, которого у него нет; настоящий `marker_assay` / `marker_solved` /
+      `marker_doomed` — плоский список и проходит без изменений.

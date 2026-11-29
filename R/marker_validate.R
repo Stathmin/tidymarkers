@@ -364,6 +364,30 @@ check_proportion <- function(x, arg) {
   as.numeric(x)
 }
 
+#' Check an argument is an assembled assay record
+#'
+#' `marker_design_checks()` and `marker_risk()` read `assay$evaluation`,
+#' `assay$scheme` and `assay$limits`, so `$` on an atomic aborts in base R with
+#' "$ operator is invalid for atomic vectors", naming neither the function nor
+#' the argument (ADR 0151).  A data frame is a list but not a record: it was
+#' graded from no evaluation at all.  An empty list stays a record with nothing
+#' to grade.
+#' @param assay the candidate record.
+#' @param info the remedy line for the message.
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+check_assay_record <- function(assay,
+                               info = "Pass the object a `design_*_marker()` call returned.") {
+  if (!is.list(assay) || is.data.frame(assay)) {
+    abort_msg(
+      "`assay` is not an assembled assay: it is {.cls {class(assay)[1L]}}.",
+      i = info
+    )
+  }
+  invisible(NULL)
+}
+
 #' Check one coordinate before the read
 #'
 #' `as.integer()` truncates `2.9` to `2`, so a region read silently starts at a

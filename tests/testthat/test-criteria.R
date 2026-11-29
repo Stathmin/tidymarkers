@@ -403,3 +403,10 @@ test_that("a numeric bound is parsed, never executed", {
     "c(1, system('true'))"
   )
 })
+
+test_that("marker_design_checks refuses a value that is not an assay, by its argument name", {
+  # `$` on an atomic named neither the argument nor its class (ADR 0151)
+  expect_error(marker_design_checks(42), "not an assembled assay", fixed = TRUE)
+  expect_error(marker_design_checks("a"), "it is <character>", fixed = TRUE)
+  expect_error(marker_design_checks(data.frame(a = 1)), "it is <data.frame>", fixed = TRUE)
+})

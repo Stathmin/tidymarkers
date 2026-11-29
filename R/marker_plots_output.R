@@ -35,12 +35,7 @@ given_field <- function(x, what) {
 # caller has in hand, so the mistake is likely (ADR 0150).  Both readers of
 # `assay$snp`/`gene$symbol` judge the two arguments here, once.
 check_assay_gene <- function(assay, gene) {
-  if (!is.list(assay)) {
-    abort_msg(
-      "`assay` is not an assembled assay: it is {.cls {class(assay)[1L]}}.",
-      i = "Pass the object `assemble_primer_assay()` returned."
-    )
-  }
+  check_assay_record(assay, info = "Pass the object `assemble_primer_assay()` returned.")
   if (!is.list(gene)) {
     abort_msg(
       "`gene` is not a gene record: it is {.cls {class(gene)[1L]}}.",

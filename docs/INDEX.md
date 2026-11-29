@@ -736,3 +736,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   (`$ operator is invalid for atomic vectors`). One
   `check_assay_gene(assay, gene)` judges both arguments and names the one the
   caller must fix.
+- [ADR 0151](adr/0151-a-checks-input-that-is-not-an-assay-is-refused-by-its-argument-name.md) —
+  `marker_design_checks()` and `marker_risk()` read `assay$evaluation` and
+  `assay$scheme` before judging the container: a number failed at a base `$`
+  access, and a `data.frame` answered a plausible NA verdict. One
+  `check_assay_record()` refuses a non-list by argument name and class.
