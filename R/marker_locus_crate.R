@@ -22,6 +22,11 @@
 
 LOCUS_CRATE_SCHEMA <- "tidymarkers/locus-crate@1"
 LOCUS_DOSSIER_SCHEMA <- "gwas-locus-dossier-v1"
+# The proxy bar.  A linked target may stand in for a lead only when the two are
+# in strong LD; r2 >= 0.8 is the published tag-SNP substitution bar (Carlson et
+# al. 2004, Am J Hum Genet 74:106, <https://doi.org/10.1086/381000>), and the
+# soybean worked panel's own proxy sits at r2 = 0.989.
+LOCUS_LINKAGE_FLOOR <- 0.8
 
 #' Files behind a dossier argument
 #' @keywords internal
@@ -133,6 +138,33 @@ locus_window <- function(doc, path) {
   list(chrom = as.character(win$chrom), start = start, end = end)
 }
 
+#' A dossier position in both frames
+#'
+#' A window-extracted dossier states a position in one of two frames: an
+#' assembly address inside `provenance.window`, or a coordinate in the window
+#' itself.  The panel designs in the genome it is handed - the window - so an
+#' assembly address must be converted before any design, or the assay is built
+#' one offset away from the allele and in-silico PCR finds no product at all.
+#' @keywords internal
+#' @noRd
+locus_window_pos <- function(bp, win, path) {
+  if (is.null(win)) {
+    return(list(pos = bp, pos_assembly = bp))
+  }
+  span <- win$end - win$start + 1L
+  if (bp >= win$start && bp <= win$end) {
+    return(list(pos = bp - win$start + 1L, pos_assembly = bp))
+  }
+  if (bp > span) {
+    abort_msg(
+      "The dossier at {.path {path}} names a position outside its own window.",
+      x = "bp = {.val {bp}}, window = {.val {win$start}}-{.val {win$end}} ({.val {span}} bp).",
+      i = "A position is either an assembly address inside the window or a window coordinate."
+    )
+  }
+  list(pos = bp, pos_assembly = bp + win$start - 1L)
+}
+
 #' One row per dossier locus
 #' @keywords internal
 #' @noRd
@@ -173,32 +205,16 @@ locus_dossier_locus <- function(doc, path) {
       x = "locus.bp = {.val {bp}}, associations[[1]]$bp = {.val {abd}}."
     )
   }
-  # A window-extracted dossier states a position in one of two frames, and the
-  # panel designs in the genome it is handed - the window.  An assembly address
-  # fed to the window genome therefore designs one offset away from the allele,
-  # and in-silico PCR then finds no product at all.  The offset is applied here,
-  # before any design, and both frames are kept in the row.
   win <- locus_window(doc, path)
-  pos <- bp
-  if (!is.null(win)) {
-    if (!identical(chrom_key(win$chrom), chrom_key(locus$chrom))) {
-      abort_msg(
-        "The dossier at {.path {path}} has its window on a different chromosome.",
-        x = "locus.chrom = {.val {as.character(locus$chrom)}}, provenance.window.chrom = {.val {win$chrom}}."
-      )
-    }
-    span <- win$end - win$start + 1L
-    if (bp >= win$start && bp <= win$end) {
-      pos <- bp - win$start + 1L
-    } else if (bp > span) {
-      abort_msg(
-        "The dossier at {.path {path}} names a position outside its own window.",
-        x = "bp = {.val {bp}}, window = {.val {win$start}}-{.val {win$end}} ({.val {span}} bp).",
-        i = "A position is either an assembly address inside the window or a window coordinate."
-      )
-    }
+  if (!is.null(win) && !identical(chrom_key(win$chrom), chrom_key(locus$chrom))) {
+    abort_msg(
+      "The dossier at {.path {path}} has its window on a different chromosome.",
+      x = "locus.chrom = {.val {as.character(locus$chrom)}}, provenance.window.chrom = {.val {win$chrom}}."
+    )
   }
-  pos_assembly <- if (is.null(win)) pos else pos + win$start - 1L
+  where <- locus_window_pos(bp, win, path)
+  pos <- where$pos
+  pos_assembly <- where$pos_assembly
   tibble::tibble(
     label = as.character(locus$locus_id),
     trait = as.character(locus$trait),
@@ -216,6 +232,63 @@ locus_dossier_locus <- function(doc, path) {
     dossier = basename(path),
     dossier_sha256 = hash_file(path)
   )
+}
+
+#' The linked candidates a dossier offers for one locus
+#'
+#' A lead that cannot carry an assay can be replaced by a linked target, but
+#' only at a stated r2.  A candidate without an `r2` in `[0, 1]`, without both
+#' alleles, or on another chromosome is not a substitute: it is dropped from the
+#' plan rather than silently treated as unlinked.
+#' @keywords internal
+#' @noRd
+locus_dossier_candidates <- function(doc, path, locus) {
+  cand <- doc$candidates
+  if (is.null(cand) || !length(cand)) {
+    return(NULL)
+  }
+  win <- locus_window(doc, path)
+  rows <- lapply(seq_along(cand), function(k) {
+    one <- cand[[k]]
+    r2_raw <- one$r2
+    r2 <- suppressWarnings(as.numeric(r2_raw %||% NA_real_))
+    if (length(r2_raw) != 1L || is.na(r2) || r2 < 0 || r2 > 1) {
+      return(NULL)
+    }
+    for (field in c("ref", "alt")) {
+      if (length(one[[field]]) != 1L || is.na(one[[field]]) || !nzchar(as.character(one[[field]]))) {
+        return(NULL)
+      }
+    }
+    if (bad_position(one$bp)) {
+      return(NULL)
+    }
+    chrom <- as.character(one$chrom %||% locus$chrom)
+    if (!identical(ath_chrom(trimws(chrom)), ath_chrom(trimws(as.character(locus$chrom))))) {
+      return(NULL)
+    }
+    where <- tryCatch(
+      locus_window_pos(as.integer(one$bp), win, path),
+      error = function(e) NULL
+    )
+    if (is.null(where)) {
+      return(NULL)
+    }
+    # `tibble()` evaluates in a data mask, so a column named `locus` would hide
+    # the dossier argument named `locus`: take the values first
+    loc_id <- as.character(locus$locus_id)
+    loc_chrom <- as.character(locus$chrom)
+    target_id <- as.character(one$index_snp %||% one$candidate_id %||% paste0(loc_id, "#cand", k))
+    tibble::tibble(
+      locus = loc_id,
+      target = target_id,
+      chrom = loc_chrom, pos = where$pos, pos_assembly = where$pos_assembly,
+      ref = toupper(as.character(one$ref)), alt = toupper(as.character(one$alt)),
+      r2 = r2, source = as.character(one$source %||% NA_character_)
+    )
+  })
+  rows <- rows[!vapply(rows, is.null, logical(1))]
+  if (!length(rows)) NULL else do.call(rbind, rows)
 }
 
 #' Read the dossiers a crate is built from
@@ -243,6 +316,11 @@ marker_locus_dossier <- function(path) {
   paths <- locus_dossier_paths(path)
   docs <- lapply(paths, locus_dossier_read)
   loci <- do.call(rbind, lapply(seq_along(docs), function(i) locus_dossier_locus(docs[[i]], paths[[i]])))
+  cand <- lapply(seq_along(docs), function(i) {
+    locus_dossier_candidates(docs[[i]], paths[[i]], docs[[i]]$locus)
+  })
+  cand <- cand[!vapply(cand, is.null, logical(1))]
+  cand <- if (length(cand)) do.call(rbind, cand) else NULL
   builds <- unique(loci$build)
   if (length(builds) > 1L) {
     abort_msg(
@@ -264,7 +342,7 @@ marker_locus_dossier <- function(path) {
   }
   structure(
     list(
-      loci = loci, docs = docs, paths = paths,
+      loci = loci, docs = docs, paths = paths, candidates = cand,
       sha256 = vapply(paths, hash_file, character(1), USE.NAMES = FALSE),
       build = builds, species_taxid = taxa
     ),
@@ -500,6 +578,47 @@ locus_crate_metadata <- function(artefact, dir, files, dossiers) {
   invisible(dir)
 }
 
+#' The target plan: which row each locus designs, and why
+#'
+#' One row per dossier locus.  The lead is the default; a locus whose lead
+#' failed is replaced by its best linked candidate when that candidate clears
+#' [LOCUS_LINKAGE_FLOOR], and the row says so (`source`, `linked_to`,
+#' `linkage_r2`, `linkage_source`).  Without a candidate that clears the floor
+#' the locus keeps its lead: a weak link is not a substitute.
+#' @keywords internal
+#' @noRd
+locus_claim_plan <- function(doss, failed = NULL, floor = LOCUS_LINKAGE_FLOOR) {
+  loci <- doss$loci
+  cand <- doss$candidates
+  n <- nrow(loci)
+  if (is.null(failed)) failed <- rep(FALSE, n)
+  rows <- lapply(seq_len(n), function(i) {
+    lead <- tibble::tibble(
+      locus = loci$label[[i]], target = loci$label[[i]],
+      chrom = loci$chrom[[i]], pos = loci$pos[[i]], pos_assembly = loci$pos_assembly[[i]],
+      ref = loci$ref[[i]], alt = loci$alt[[i]],
+      source = "lead", linked_to = NA_character_, linkage_r2 = NA_real_,
+      linkage_source = NA_character_
+    )
+    if (!isTRUE(failed[[i]]) || is.null(cand)) {
+      return(lead)
+    }
+    mine <- cand[cand$locus == loci$label[[i]] & cand$r2 >= floor, , drop = FALSE]
+    if (!nrow(mine)) {
+      return(lead)
+    }
+    best <- mine[which.max(mine$r2), , drop = FALSE]
+    tibble::tibble(
+      locus = loci$label[[i]], target = best$target[[1L]],
+      chrom = best$chrom[[1L]], pos = best$pos[[1L]], pos_assembly = best$pos_assembly[[1L]],
+      ref = best$ref[[1L]], alt = best$alt[[1L]],
+      source = "linked", linked_to = loci$label[[i]],
+      linkage_r2 = best$r2[[1L]], linkage_source = best$source[[1L]]
+    )
+  })
+  do.call(rbind, rows)
+}
+
 #' Build a marker crate from GWAS locus dossiers
 #'
 #' The crate runs the whole chain on real loci: dossier -> allele check against
@@ -542,35 +661,57 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
   # the crate used to accept `scenario` and leave the panel's fixed "J3" in the
   # artefact, so a crate asked for J5 said J3 (ADR 0105)
   scenario <- check_scenario(scenario)
-  targets <- tibble::tibble(
-    label = doss$loci$label, chrom = doss$loci$chrom, pos = doss$loci$pos,
-    ref = doss$loci$ref, alt = doss$loci$alt
-  )
 
-  # the dossier's allele must be the genome's base: a mistyped ref/alt is the
-  # cheapest way to design a marker that amplifies nothing
-  observed <- vapply(seq_len(nrow(targets)), function(i) {
-    toupper(as.character(genome_seq(genome, targets$chrom[[i]], targets$pos[[i]], targets$pos[[i]])))
-  }, character(1))
-  wrong <- observed != targets$ref
-  if (any(wrong)) {
-    at <- paste0(targets$chrom[wrong], ":", targets$pos[wrong])
-    abort_msg(
-      paste0("The genome does not carry the dossier's REF allele at ", at[[1L]], "."),
-      x = "Dossier REF: {.val {targets$ref[wrong]}}; genome base: {.val {observed[wrong]}}.",
-      i = "Fix the dossier or use the matching build; the crate does not flip strands silently.",
-      class = "tidymarkers_locus_allele_error"
+  # a lead that cannot carry an assay is replaced by a linked target, but the
+  # substitution is decided after design: the panel is run once on the leads and
+  # once more only if some lead failed and a candidate clears the linkage floor
+  design_panel <- function(plan) {
+    targets <- tibble::tibble(
+      label = plan$target, chrom = plan$chrom, pos = plan$pos,
+      ref = plan$ref, alt = plan$alt
     )
+    # the dossier's allele must be the genome's base: a mistyped ref/alt is the
+    # cheapest way to design a marker that amplifies nothing
+    observed <- vapply(seq_len(nrow(targets)), function(i) {
+      toupper(as.character(genome_seq(genome, targets$chrom[[i]], targets$pos[[i]], targets$pos[[i]])))
+    }, character(1))
+    wrong <- observed != targets$ref
+    if (any(wrong)) {
+      at <- paste0(targets$chrom[wrong], ":", targets$pos[wrong])
+      abort_msg(
+        paste0("The genome does not carry the dossier's REF allele at ", at[[1L]], "."),
+        x = "Dossier REF: {.val {targets$ref[wrong]}}; genome base: {.val {observed[wrong]}}.",
+        i = "Fix the dossier or use the matching build; the crate does not flip strands silently.",
+        class = "tidymarkers_locus_allele_error"
+      )
+    }
+    marker_design_panel(
+      genome,
+      variants = variants, haplotypes = haplotypes, chemistries = chemistries,
+      targets = targets, ld = ld, costs = costs, flank = flank,
+      created = created, dir = tempfile("panel-artefact"),
+      scenario = scenario
+    )
+  }
+  lead_failed <- function(panel) {
+    vapply(seq_len(nrow(panel$targets)), function(i) {
+      marker <- panel$targets$assay[[i]]
+      band <- if (is.null(marker)) NA_character_ else locus_discrimination(marker)$band
+      !isTRUE(panel$targets$ok[[i]]) || (!is.na(band) && identical(band, "high"))
+    }, logical(1))
   }
 
   index <- genome_index(genome, strategy = strategy, dir = index_dir, build = doss$build)
-  panel <- marker_design_panel(
-    genome,
-    variants = variants, haplotypes = haplotypes, chemistries = chemistries,
-    targets = targets, ld = ld, costs = costs, flank = flank,
-    created = created, dir = tempfile("panel-artefact"),
-    scenario = scenario
-  )
+  plan <- locus_claim_plan(doss)
+  panel <- design_panel(plan)
+  failed <- lead_failed(panel)
+  if (any(failed)) {
+    substitute <- locus_claim_plan(doss, failed = failed)
+    if (!identical(substitute$target, plan$target)) {
+      plan <- substitute
+      panel <- design_panel(plan)
+    }
+  }
   if (!any(panel$targets$ok)) {
     abort_msg("No chemistry designed any locus in the dossier.")
   }
@@ -635,6 +776,8 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
           list(
             target = panel$targets$target[[i]], scheme = panel$targets$scheme[[i]],
             ok = panel$targets$ok[[i]],
+            locus = plan$locus[[i]], target_source = plan$source[[i]],
+            linked_to = plan$linked_to[[i]], linkage_r2 = plan$linkage_r2[[i]],
             discrimination = disc$value, discrimination_band = disc$band
           )
         })
@@ -670,7 +813,8 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
   structure(
     list(
       crate = crate, dossier = doss, panel = panel, specificity = specificity,
-      multiplex = panel$one_pot, provenance = provenance, artefact = panel$artefact
+      multiplex = panel$one_pot, provenance = provenance, artefact = panel$artefact,
+      plan = plan
     ),
     class = "marker_locus_crate"
   )

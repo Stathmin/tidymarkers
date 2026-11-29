@@ -272,6 +272,67 @@ test_that("the crate records the discrimination each target carries and its band
   expect_true(is.na(discrimination_band(NA_real_)))
 })
 
+test_that("a failed lead is replaced by its linked candidate, and only above the floor", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  # the worked panel's own proxy: r2 = 0.989 with the peak, 19.8 kb away
+  doc$candidates <- list(
+    list(
+      index_snp = "Gm06:13323400", chrom = "6", bp = 13323400, ref = "A", alt = "G",
+      r2 = 0.989, source = "soybean_worked_panel"
+    ),
+    list(
+      index_snp = "Gm06:13325000", chrom = "6", bp = 13325000, ref = "C", alt = "T",
+      r2 = 0.5, source = "soybean_worked_panel"
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  doss <- marker_locus_dossier(path)
+  expect_equal(nrow(doss$candidates), 2L)
+  expect_equal(doss$candidates$r2, c(0.989, 0.5))
+  # an assembly address in a candidate is converted like the lead's
+  expect_equal(doss$candidates$pos[1L], 13323400L - 13278311L + 1L)
+
+  # a healthy lead is not replaced, even when a candidate exists
+  keep <- locus_claim_plan(doss)
+  expect_equal(keep$source, "lead")
+  expect_true(all(is.na(keep$linkage_r2)))
+
+  # a failed lead takes the best candidate above the floor (0.989), not 0.5
+  plan <- locus_claim_plan(doss, failed = TRUE)
+  expect_equal(plan$source, "linked")
+  expect_equal(plan$target[[1L]], "Gm06:13323400")
+  expect_equal(plan$linkage_r2[[1L]], 0.989)
+  expect_equal(plan$linked_to[[1L]], "AGP10_branch_chr6_13.30Mb")
+  expect_equal(plan$pos[[1L]], 13323400L - 13278311L + 1L)
+})
+
+test_that("a candidate below the linkage floor is not a substitute", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$candidates <- list(
+    list(index_snp = "weak", chrom = "6", bp = 13323400, ref = "A", alt = "G", r2 = 0.5)
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  plan <- locus_claim_plan(marker_locus_dossier(path), failed = TRUE)
+  expect_equal(plan$source[[1L]], "lead")
+
+  # a candidate with no r2 is not read at all: an unstated link is not a link
+  doc$candidates[[1L]]$r2 <- NULL
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_null(marker_locus_dossier(path)$candidates)
+})
+
+test_that("the soybean fixture keeps its leads and says so", {
+  crate <- locus_crate_built()
+  expect_equal(crate$plan$source, c("lead", "lead"))
+  expect_equal(sort(crate$plan$locus), sort(crate$dossier$loci$label))
+  design <- crate$provenance$steps$design$targets
+  expect_true(all(vapply(design, `[[`, character(1), "target_source") == "lead"))
+})
+
 test_that("dossiers from two builds cannot share one crate", {
   doc <- jsonlite::fromJSON(
     readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),
