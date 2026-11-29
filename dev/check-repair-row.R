@@ -9,9 +9,12 @@
 #  and nothing asked whether the row exists.
 #
 #  The gate asks the newest commit of a shift for its row.  A shift commit is
-#  one whose subject starts `fix(` or `docs(roadmap` -- the two markers the
-#  roadmap names.  Its day is the committer date in UTC, and the row that names
-#  it must record that commit's UTC hour (`YYYY-MM-DDTHH:MMZ`): a bare hour has
+#  one whose subject begins with the verb `fix` or the scope `docs(roadmap`,
+#  with or without a scope and a breaking marker: `fix:`, `fix(io):`,
+#  `fix(io)!:` and `docs(roadmap,news):` are all the same shift, while
+#  `fixture(` and `fixup!` are not (ZV277).  Its day is the committer date in
+#  UTC, and the row that names it must record that commit's UTC hour
+#  (`YYYY-MM-DDTHH:MMZ`): a bare hour has
 #  no offset, and the measured history holds both local and UTC in that
 #  spelling (ADR 0184).  Only the newest shift is judged: older commits are
 #  history the log was not written for, so a gate that reddens them forever
@@ -41,8 +44,15 @@ setwd(root)
 # and `days` is the set this gate compares with (dev/metrics.R).
 source(file.path(root, "dev", "metrics.R"))
 
-# the two subjects the roadmap names as a shift
-is_shift <- function(subject) grepl("^(fix\\(|docs\\(roadmap)", subject)
+# The two subjects the roadmap names as a shift.  The scope is optional and so
+# is the breaking marker: 17 commits in this history spell a fix as `fix:` with
+# no scope, and 7 spell the roadmap commit as `docs(roadmap,news):`; a prefix
+# test on `fix(` saw neither (ZV277).  The verb still has to end there, so
+# `fixture(...)` and `fixup!` are not shifts.
+is_shift <- function(subject) {
+  grepl("^fix(\\([^)]*\\))?!?(:|[[:space:]]|$)", subject) |
+    grepl("^docs\\(roadmap[),+]", subject)
+}
 
 # Newest first, as `git log` prints.  The day is the UTC day of the committer
 # epoch, never `git`'s local-time rendering: the log's `YYYY-MM-DD HH:MM` (UTC)
@@ -173,9 +183,22 @@ selftest <- function() {
   if (length(unlogged_shift(plain, NULL, character(0))) != 1L) {
     stop("self-test: a non-shift commit hid the newest shift", call. = FALSE)
   }
-  # a subject that only looks like a shift is not one
-  if (length(unlogged_shift(commit("ggg7777", "2026-11-30", "fixture(gate) u"), NULL, character(0)))) {
-    stop("self-test: a non-shift subject was read as a shift", call. = FALSE)
+  # every spelling of the shift verb is a shift, and nothing else is (ZV277):
+  # the scope, the breaking marker and the colon are each optional, while a
+  # verb that only starts with the same letters (`fixture`, `fixup!`) is not one
+  for (subject in c(
+    "fix: a bare scope", "fix!: a breaking fix", "fix(io): scoped",
+    "fix(io)!: scoped breaking", "fix(io) no colon in the subject",
+    "docs(roadmap,news): close two"
+  )) {
+    if (length(unlogged_shift(commit("jjj0000", "2026-11-30", subject), NULL, character(0))) != 1L) {
+      stop("self-test: the shift `", subject, "` was not read as one", call. = FALSE)
+    }
+  }
+  for (subject in c("fixture(gate) u", "fixup! amend", "fixes a typo", "docs(adr): 0208")) {
+    if (length(unlogged_shift(commit("kkk0000", "2026-11-30", subject), NULL, character(0)))) {
+      stop("self-test: `", subject, "` was read as a shift", call. = FALSE)
+    }
   }
   # the row that names the newest shift must record that commit's UTC hour: a
   # row written from the local clock is three hours off and is named (ADR 0184)

@@ -307,6 +307,18 @@ log_time <- function(x) {
   out
 }
 
+# The commit cell names the commit the row is about.  Markdown writes a code
+# span in backticks, and 49 rows in the journal carry `` `abc1234` `` rather
+# than a bare SHA; a reader that compares the raw cell to a commit id sees no
+# commit at all and calls the shift unlogged (ZV278).  Ticks and angle brackets
+# are markdown around the name, not part of it, so they are stripped here, once,
+# beside the hour reader.
+log_commit <- function(x) {
+  out <- trimws(x)
+  out <- sub("^[`<]+", "", out)
+  sub("[`>]+$", "", out)
+}
+
 # `up_to` is the report's date: a report for 2026-11-28 counts the log as it
 # stood at the end of that day, not as it stands when the report is written.
 # A log that is only appended to then gives the same numbers on every rerun.
@@ -381,7 +393,7 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
     unknown_lines = sel[whole][unknown],
     no_date_lines = idx[!has_day],
     times = times,
-    commits = vapply(cells[whole], function(x) trimws(x[[7L]]), character(1)),
+    commits = log_commit(vapply(cells[whole], function(x) trimws(x[[7L]]), character(1))),
     time_na = sum(bad_time),
     time_lines = sel[whole][bad_time]
   )

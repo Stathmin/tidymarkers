@@ -289,3 +289,18 @@ test_that("a baseline stage without a p95 does not stop the report", {
   )$md
   expect_match(md, "| ingest | 3 |", fixed = TRUE)
 })
+
+test_that("a commit cell names the commit whatever markdown wraps it (ZV278)", {
+  w <- metrics_writer()
+  log <- tempfile("repair-log-", fileext = ".md")
+  writeLines(c(
+    "| time (UTC) | blocker | class | action | result | commit | attempt | status | next task |",
+    "| 2026-01-01T09:00Z | b | logic | a | fixed: x | `abc1234` | 1 | fixed | next |",
+    "| 2026-01-01T09:01Z | b | logic | a | fixed: x | <def5678> | 1 | fixed | next |",
+    "| 2026-01-01T09:02Z | b | logic | a | fixed: x | 0abc123 | 1 | fixed | next |"
+  ), log)
+  expect_equal(
+    w$repair_stats(log)$commits,
+    c("abc1234", "def5678", "0abc123")
+  )
+})

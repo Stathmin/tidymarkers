@@ -1086,3 +1086,18 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   table without `detail` also warned once per row. The view now resolves the
   status through `evaluation_row_status()` and declares `observed`, `limit` and
   `detail` as `NA` when absent (ZV276)
+
+- [ADR 0208](adr/0208-a-shift-is-named-by-its-verb-not-by-its-scope.md) — a
+  shift is named by its verb, not by its scope: `dev/check-repair-row.R` read a
+  shift subject as a prefix `fix(` or `docs(roadmap`, so 17 commits spelling a
+  fix as a bare `fix:` were never asked for a journal row and 7
+  `docs(roadmap,news):` commits passed by luck. The rule now accepts an optional
+  scope and breaking marker, and the gate's self-test names every spelling and
+  every non-shift (`fixup!`, `fixture(`) (ZV277)
+
+- [ADR 0209](adr/0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md)
+  — a journal cell names a commit, whatever markdown wraps it: the gate compared
+  the raw cell to a SHA, and 49 rows write the id as a code span (`` `abc1234` ``),
+  so their shift was reported unlogged; `log_commit()` in `dev/metrics.R` strips
+  backticks and angle brackets once for both the gate and the published metric
+  (ZV278)
