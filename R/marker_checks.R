@@ -99,8 +99,8 @@ marker_evaluation_table <- function(stage, criterion, observed, limit, pass,
 #' perfectly measured biallelic site unknown.
 #' @param marker a marker with `$haplotypes` and `$snp`.
 #' @return a tibble with `alt` (the allele) and `freq` (its frequency, `NA` when
-#'   none of its haplotypes carries one); empty when the target or its ALT allele
-#'   is not known.
+#'   any of its haplotypes carries no frequency); empty when the target or its
+#'   ALT allele is not known.
 #' @keywords internal
 #' @noRd
 marker_alt_alleles <- function(marker, pos = marker$snp$pos[1L], ref = marker$snp$ref[1L]) {
@@ -121,7 +121,9 @@ marker_alt_alleles <- function(marker, pos = marker$snp$pos[1L], ref = marker$sn
     alt = alt,
     freq = vapply(alt, function(b) {
       f <- h$freq[h$alt == b]
-      if (!length(f) || all(is.na(f))) NA_real_ else sum(f, na.rm = TRUE)
+      # a carrier without a share makes the allele's frequency unknown, not the
+      # measured part of it (ADR 0131)
+      if (!length(f)) NA_real_ else sum(f)
     }, numeric(1))
   )
 }
@@ -136,11 +138,10 @@ marker_alt_alleles <- function(marker, pos = marker$snp$pos[1L], ref = marker$sn
 #' is `unknown` - never a pass.
 #'
 #' A missing ALT frequency is the one fact the display rows cannot express:
-#' `marker_attach_haplotypes()` sums the per-haplotype frequencies with
-#' `na.rm = TRUE`, so a frequency that is not known arrives as `0` and reads as a
-#' monomorphic site.  Those display rows are therefore not trusted for the
-#' frequency: `pass` is `NA` unless every ALT haplotype carries a real frequency,
-#' so an absent frequency is `unknown` rather than a fail.
+#' `marker_attach_haplotypes()` stores `NA` when a carrier haplotype carries no
+#' share, and the display row spells that `"-"`.  The row is not trusted for the
+#' frequency either: `pass` is `NA` unless every ALT haplotype carries a real
+#' frequency, so an absent frequency is `unknown` rather than a fail.
 #' @param marker a marker with `$population` (see `marker_attach_haplotypes()`).
 #' @return a tibble with `name`, `observed`, `pass`, `value`; empty when the
 #'   marker carries no population.  The dosage axis (Z10.2) is a separate row
@@ -158,9 +159,9 @@ marker_population_gate <- function(marker) {
   unknown <- rows$value %in% c("-", "") | is.na(rows$value)
   pass[unknown] <- NA
   observed[unknown] <- NA_real_
-  # ALT frequency: `marker_attach_haplotypes()` sums the per-haplotype
-  # frequencies with `na.rm = TRUE`, so a frequency nobody supplied arrives as
-  # `0` and reads as a monomorphic site.  The target position decides:
+  # ALT frequency: a frequency nobody supplied is `NA` since ADR 0131 (it used
+  # to arrive as `0`, which read as a monomorphic site).  The target position
+  # decides:
   #   * no ALT allele at the target  -> the site really is monomorphic  -> fail
   #   * ALT allele(s), none weighted -> the frequency is not known       -> unknown
   #   * ALT allele(s) weighted       -> the display row already graded it

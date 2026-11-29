@@ -110,6 +110,40 @@ test_that("any marker can carry population haplotypes and report ALT frequency",
   expect_equal(ch$status[ch$name == "ALT freq"], "ok")
 })
 
+test_that("a partially measured ALT frequency is unknown, not the measured part", {
+  snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G")
+  h <- tibble::tibble(
+    haplotype = c("H1", "H2", "H0"),
+    freq = c(0.06, NA, 0.4),
+    chrom = "Chr1", pos = c(300L, 300L, 320L),
+    ref = c("A", "A", "G"), alt = c("G", "G", "A")
+  )
+  marker <- list(
+    snp = snp, haplotypes = tidymarkers:::normalise_haplotypes(h),
+    amplicon = tibble::tibble(start = 250L, end = 350L)
+  )
+  # one ALT carrier is measured (6 %), one is not: the sum is not a total
+  m <- marker_attach_haplotypes(marker, h, snp)
+  expect_true(is.na(m$population$alt_freq))
+  expect_true(is.na(m$population$ref_freq))
+  alt <- tidymarkers:::marker_alt_alleles(m)
+  expect_true(is.na(alt$freq[alt$alt == "G"]))
+  ch <- marker_population_checks(m)
+  expect_equal(ch$value[ch$name == "ALT freq"], "-")
+  expect_equal(ch$status[ch$name == "ALT freq"], "broken")
+  # the gate reads a "-" as unknown, never a pass and never a fail
+  g <- tidymarkers:::marker_population_gate(m)
+  expect_true(is.na(g$pass[g$name == "ALT freq"]))
+  # fully measured rows keep their number and their verdict
+  h$freq <- c(0.06, 0.54, 0.4)
+  m <- marker_attach_haplotypes(marker, h, snp)
+  expect_equal(m$population$alt_freq, 0.6)
+  expect_equal(
+    marker_population_checks(m)$value[marker_population_checks(m)$name == "ALT freq"],
+    "60%"
+  )
+})
+
 test_that("a frequency floor is a proportion (ADR 0086)", {
   snp <- tibble::tibble(chrom = "Chr1", pos = 305L, ref = "C", alt = "T")
   h <- tibble::tibble(

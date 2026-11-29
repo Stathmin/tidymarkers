@@ -430,7 +430,11 @@ marker_attach_haplotypes <- function(marker, haplotypes, snp = marker$snp,
   h <- normalise_haplotypes(haplotypes)
   alt <- unique(h$haplotype[h$pos == snp$pos & h$alt == snp$alt])
   freqs <- dplyr::distinct(h, .data$haplotype, .data$freq)
-  alt_freq <- sum(freqs$freq[freqs$haplotype %in% alt], na.rm = TRUE)
+  # No `na.rm`: a share one carrier haplotype does not carry is not zero, so a
+  # partially measured ALT frequency is unknown (`NA`), not the measured part
+  # presented as the whole (ADR 0131).  A target with no ALT haplotype still
+  # sums the empty vector to `0` - the site really is monomorphic.
+  alt_freq <- sum(freqs$freq[freqs$haplotype %in% alt])
   if (is.null(marker$haplotypes)) {
     marker$haplotypes <- h
   }
@@ -572,7 +576,9 @@ marker_population_checks <- function(marker, min_alt_freq = NULL) {
       "ok", "ok"
     ),
     value = c(
-      sprintf("%.0f%%", 100 * pop$alt_freq[1L]),
+      # an ALT frequency nobody fully measured is unknown: the display
+      # vocabulary spells that "-", and the gate grades it `unknown`
+      if (is.finite(pop$alt_freq[1L])) sprintf("%.0f%%", 100 * pop$alt_freq[1L]) else "-",
       as.character(pop$n_haplotypes[1L]),
       as.character(pop$n_alt_haplotypes[1L])
     )
