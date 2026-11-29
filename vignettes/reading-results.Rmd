@@ -89,7 +89,7 @@ choice of chemistry are a plan: targets (`marker_targets()`), context
 
 ```{r, eval = FALSE}
 plan <- marker_plan(genome) +
-  marker_targets(marker_example("snp")) +
+  marker_targets(marker_example("SNP")) +
   marker_context(variants = variants) +
   marker_tech(preset = "lab") # pick the lab preset
 

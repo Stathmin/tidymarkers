@@ -642,7 +642,8 @@ mask_positions <- function(seq, positions) {
 #' default: pair them with any genome whose sequence names match `chrom`.
 #'
 #' @param type optional `type` to keep (`"SNP"`, `"MNP"`, `"insertion"`,
-#'   `"deletion"`); `NULL` returns every example.
+#'   `"deletion"`); `NULL` returns every example.  A spelling that names no
+#'   bundled type is refused rather than answered with 0 rows (ADR 0185).
 #' @return tibble with `id`, `chrom`, `pos`, `ref`, `alt`, `alt2` (second ALT of a
 #'   multi-allelic site, `NA` otherwise), `type`, `consequence`, `transition`,
 #'   `gene` (the AGI locus the target sits in).
@@ -655,8 +656,17 @@ marker_example <- function(type = NULL) {
   f <- system.file("extdata", "example_targets.csv", package = "tidymarkers")
   if (!nzchar(f)) abort_msg("Bundled example data not found.")
   ex <- readr::read_csv(f, show_col_types = FALSE)
-  if (!is.null(type)) ex <- ex[ex$type %in% type, , drop = FALSE]
-  ex
+  if (is.null(type)) {
+    return(ex)
+  }
+  # an unknown name used to be answered with 0 rows, and the vignette taught
+  # the lower-case spelling that did it (ADR 0185)
+  known <- unique(ex$type)
+  if (!is.character(type) || !length(type) || anyNA(type) ||
+    any(is.na(match(type, known)))) {
+    abort_msg("`type` must name an example target type: {paste(known, collapse = \", \")}.")
+  }
+  ex[ex$type %in% type, , drop = FALSE]
 }
 
 abort_fasta_alphabet <- function(path) {

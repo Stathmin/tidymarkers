@@ -579,6 +579,15 @@ test_that("marker_example carries one of each target type", {
   expect_setequal(unique(ex$type), c("SNP", "MNP", "insertion", "deletion"))
   expect_true(any(!is.na(ex$alt2))) # the multi-allelic example
   expect_equal(nrow(marker_example("deletion")), 1L)
+  expect_equal(nrow(marker_example(c("SNP", "MNP"))), sum(ex$type %in% c("SNP", "MNP")))
+  # a name that is not in the bundled table is refused, not answered empty:
+  # the vignette used to spell "snp" and got 0 rows (ZV245, ADR 0185)
+  expect_error(marker_example("snp"), "must name an example target type")
+  expect_error(marker_example("SNPp"), "must name an example target type")
+  expect_error(marker_example(c("SNP", "bogus")), "must name an example target type")
+  expect_error(marker_example(NA_character_), "must name an example target type")
+  expect_error(marker_example(character(0)), "must name an example target type")
+  expect_error(marker_example(1), "must name an example target type")
   # each target names the gene it sits in (the panel fetches its model from this)
   expect_true("gene" %in% names(ex))
   expect_false(any(is.na(ex$gene)))

@@ -918,3 +918,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the commits the rows name), and nothing parsed the hour; the reader instants
   only `...Z`, `dev/repair.R` writes `...Z`, the header stops claiming UTC, and
   the row naming the newest shift is checked against that commit's `%ct`
+- [ADR 0185](adr/0185-a-name-filter-refuses-a-name-it-does-not-know.md) —
+  a name filter refuses a name it does not know: `marker_example(type)` filtered
+  with `%in%`, so `"snp"`, `"SNPp"`, `NA`, `character(0)` and `1` answered a
+  tibble 0x10 indistinguishable from a real empty answer, and the lower-case
+  spelling was the one `vignettes/reading-results.Rmd` taught; the guard reads
+  the table's own `type` column, refuses an unknown, `NA`, empty or non-character
+  name with the list of types, and the vignette spells `"SNP"`
