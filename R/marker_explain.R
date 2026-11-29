@@ -14,8 +14,15 @@
 #' between the marker and acceptance; passing rows follow.  The `headline`
 #' attribute summarises the counts in one line.
 #'
+#' A check table from an older tidymarkers carries only the logical `pass`
+#' column, where `NA` meant "not evaluated"; it is read through the same
+#' resolver as a current table, so its unevaluated rows are explained as
+#' unknown rather than dropped (`evaluation_row_status()`, ADR 0205, ADR 0207).
+#' A table without `observed`, `limit` or `detail` is still explained: the
+#' missing value shows as `NA`.
+#'
 #' @param x a designed marker, or a check table already returned by
-#'   [marker_design_checks()].
+#'   [marker_design_checks()] (a legacy `pass`-only table is accepted).
 #' @param scheme optional scheme id, used only when `x` is a marker and the
 #'   marker does not carry its own.
 #' @return a tibble with `target` (when the input has one), `criterion`,

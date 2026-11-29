@@ -8,7 +8,7 @@ marker_explain(x, scheme = NULL)
 }
 \arguments{
 \item{x}{a designed marker, or a check table already returned by
-\code{\link[=marker_design_checks]{marker_design_checks()}}.}
+\code{\link[=marker_design_checks]{marker_design_checks()}} (a legacy \code{pass}-only table is accepted).}
 
 \item{scheme}{optional scheme id, used only when \code{x} is a marker and the
 marker does not carry its own.}
@@ -23,6 +23,14 @@ A human-readable layer over \code{\link[=marker_design_checks]{marker_design_che
 rows come first, so the first line a reader sees is the thing that stands
 between the marker and acceptance; passing rows follow.  The \code{headline}
 attribute summarises the counts in one line.
+}
+\details{
+A check table from an older tidymarkers carries only the logical \code{pass}
+column, where \code{NA} meant "not evaluated"; it is read through the same
+resolver as a current table, so its unevaluated rows are explained as
+unknown rather than dropped (\code{evaluation_row_status()}, ADR 0205, ADR 0207).
+A table without \code{observed}, \code{limit} or \code{detail} is still explained: the
+missing value shows as \code{NA}.
 }
 \examples{
 genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
