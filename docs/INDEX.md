@@ -1038,3 +1038,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   example was fixed, renamed or removed stayed green and the closing count could
   not fall; a stale name now fails by name, and the test is a pure function with
   a self-test (ZV270)
+
+- [ADR 0202](adr/0202-an-unevaluated-check-is-not-a-failure.md) — a check that
+  was not evaluated is not a failure: `marker_risk()` read the stored `pass`
+  column, where the constructor writes `FALSE` for unknown, so a partial or
+  legacy evaluation named unevaluated criteria as failed and answered `high`
+  while `evaluation_verdict()` said `unknown`; it now reads the shared row
+  status, reports `unknown` separately, and answers `unknown` when nothing
+  failed but something was not tested (ZV271)
