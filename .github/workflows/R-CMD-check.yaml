@@ -197,8 +197,10 @@ jobs:
             - uses: r-lib/actions/check-r-package@v2
               # A cold demo cache makes the examples ~11 min and the suite ~21 min
               # on Windows, so the 40-minute step ceiling cut the vignette
-              # rebuild off mid-run; 50 leaves headroom for both.
-              timeout-minutes: 50
+              # rebuild off mid-run; 50 leaves headroom for both. The Windows
+              # suite now takes ~27 min and the examples ~14 min, so 75 keeps
+              # the vignette rebuild inside the step.
+              timeout-minutes: 75
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'

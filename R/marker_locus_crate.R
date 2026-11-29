@@ -423,7 +423,7 @@ locus_crate_metadata <- function(artefact, dir, files, dossiers) {
 #' @param scenario the artefact scenario, `"J3"` by default.
 #' @return a `marker_locus_crate`: `crate` (directory), `dossier`, `panel`,
 #'   `specificity`, `multiplex`, `provenance` and `artefact`.
-#' @examples
+#' @examplesIf has_oligoarrayaux()
 #' dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
 #' genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
 #' crate <- marker_locus_crate(dir, genome, dir = tempfile("locus-crate"))
