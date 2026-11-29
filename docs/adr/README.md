@@ -227,3 +227,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0161](0161-a-lower-case-pair-still-gets-its-near-pass.md) | A lower-case pair still gets its near pass, and the base predicates are a checked roster | accepted |
 | [0162](0162-a-base-set-is-a-set-whatever-it-is-called.md) | A base set is a set whatever it is called, and an allele is folded before it becomes a primer base | accepted |
 | [0163](0163-a-chunk-variant-is-judged-by-the-reference-it-names.md) | A chunk variant is judged by the reference it names | accepted |
+| [0164](0164-a-claim-about-the-build-is-measured.md) | A claim about the build is measured, not remembered | accepted |

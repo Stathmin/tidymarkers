@@ -796,3 +796,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   a chunk table is judged by the reference it names: an allele outside `ACGTN`,
   or a `ref` the reference does not spell at that position, is refused with the
   row number, and the MAF join key is folded like any other base
+- [ADR 0164](adr/0164-a-claim-about-the-build-is-measured.md) —
+  the base-R behaviour list in `AGENTS.md` is a roster: each quoted claim is
+  re-measured by `dev/check-idioms.R`, and five of the five members were wrong
+  as written when re-measured
