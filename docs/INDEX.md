@@ -1108,3 +1108,17 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   while `%h` grows to eight here, so a row that named its commit was refused
   with "no log row names it"; `names_commit()` accepts a prefix of at least
   seven characters and the self-test refuses a five-digit cell (ZV279)
+
+- [ADR 0211](adr/0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md) —
+  a character default names an argument only where an accessor reads it: the
+  MCP parity gate added every `is.character` default to the read set, so a
+  literal `kind = "primer"` would be demanded in the schema, and it read a
+  helper's body only, so an accessor in a default was invisible; the gate now
+  reads units through `dev/template-code.R` and keeps a default only when its
+  formal is an accessor key (ZV280)
+
+- [ADR 0212](adr/0212-the-hand-roll-ledger-reads-the-shared-unit-names.md) — the
+  hand-roll ledger reads the shared unit names: its private reader required a
+  bare symbol, so a quoted binding's hand-roll never reached the ledger and a
+  correct `justified` row on it was called absent; the reader is now
+  `r_definitions()` with the gate's top-level scope filter (ZV281)

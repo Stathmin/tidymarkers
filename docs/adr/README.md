@@ -274,3 +274,5 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0208](0208-a-shift-is-named-by-its-verb-not-by-its-scope.md) | A shift is named by its verb, not by its scope | accepted |
 | [0209](0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md) | A journal cell names a commit, whatever markdown wraps it | accepted |
 | [0210](0210-a-commit-is-named-by-an-abbreviation-of-its-id.md) | A commit is named by an abbreviation of its id | accepted |
+| [0211](0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md) | A character default names an argument only where an accessor reads it | accepted |
+| [0212](0212-the-hand-roll-ledger-reads-the-shared-unit-names.md) | The hand-roll ledger reads the shared unit names | accepted |
