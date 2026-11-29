@@ -62,6 +62,24 @@ test_that("rpa_anchor_score reads a primer's 3' anchor", {
   expect_false(s$nonterminal_ordered)
 })
 
+test_that("an unknown base in the anchor window is unknown, not a match", {
+  # until ZV184 the window dropped a non-ACGT base from the mismatch set, so an
+  # `N` template base scored as paired and the answer claimed `basis = "exact"`
+  s <- rpa_anchor_score("ACGTACGTAC", "ACGTACGTNN")
+  expect_true(is.na(s$penalty))
+  expect_true(is.na(s$mismatches))
+  expect_equal(s$positions, integer())
+  expect_equal(s$basis, "unknown base in the anchor window")
+  # an unknown primer base is the same answer
+  expect_true(is.na(rpa_anchor_score("ACGTACGTAN", "ACGTACGTAC")$penalty))
+  # outside the anchor window an `N` does not change the measured penalty
+  s <- rpa_anchor_score("ACGTNCGTAC", "ACGTACGTAC")
+  expect_equal(s$penalty, 0)
+  expect_equal(s$basis, "exact")
+  # the empty string names no base at all: unknown, not a free perfect anchor
+  expect_true(is.na(rpa_anchor_score("", "")$penalty))
+})
+
 test_that("the paper's own 279 cells do not order the non-terminal offsets", {
   # this is the decision's central finding: the design rule says 3 is worst, the
   # cells say 2 and 3 are indistinguishable.  If the cells ever DO order them,

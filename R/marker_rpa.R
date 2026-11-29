@@ -132,7 +132,9 @@ rpa_anchor_weights <- function() {
 #' back to the sum and says which was used.
 #' @param primer the primer, 5' to 3'.
 #' @param template the binding-site sequence on the strand the primer reads.
-#' @return a list (`penalty`, `mismatches`, `positions`, `basis`).
+#' @return a list (`penalty`, `mismatches`, `positions`, `basis`).  A base
+#'   outside A/C/G/T anywhere in the anchor window (e.g. `N`) is unknown, not a
+#'   match: `penalty` and `mismatches` are `NA` and `basis` says so.
 #' @keywords internal
 #' @noRd
 rpa_anchor_score <- function(primer, template) {
@@ -140,7 +142,16 @@ rpa_anchor_score <- function(primer, template) {
   t <- strsplit(toupper(as.character(template)), "")[[1L]]
   n <- min(length(p), length(t))
   idx <- seq.int(max(1L, n - RPA_ANCHOR_NT + 1L), n)
-  mm <- idx[p[idx] != t[idx] & t[idx] %in% c("A", "C", "G", "T")]
+  # an unknown base does not pair with anything, so it neither matches nor
+  # mismatches: excluding it from `mm` scored it as a match and reported
+  # `basis = "exact"` for an anchor the template does not name (ZV184)
+  if (anyNA(match(c(p[idx], t[idx]), c("A", "C", "G", "T")))) {
+    return(list(
+      penalty = NA_real_, mismatches = NA_integer_, positions = integer(),
+      basis = "unknown base in the anchor window", nonterminal_ordered = FALSE
+    ))
+  }
+  mm <- idx[p[idx] != t[idx]]
   if (!length(mm)) {
     return(list(
       penalty = 0, mismatches = 0L, positions = integer(),

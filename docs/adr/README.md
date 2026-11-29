@@ -198,3 +198,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0132](0132-an-unknown-frequency-is-answered-not-crashed.md) | An unknown frequency is answered, not crashed | accepted |
 | [0133](0133-a-tm-gap-needs-every-measurement.md) | A Tm gap needs every measurement | accepted |
 | [0134](0134-a-value-that-was-not-given-is-refused.md) | A value that was not given is refused, not written as `NA` | accepted |
+| [0135](0135-an-unknown-base-in-the-anchor-window-is-not-a-match.md) | An unknown base in the anchor window is not a match | accepted |
