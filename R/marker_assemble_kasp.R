@@ -671,9 +671,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # those are is per-scheme (C10) - a scheme that already gates one is not told
   # it is ungated.
   if (!is.null(out$evaluation)) {
-    ungated <- KASP_UNGATED_CHECKS(scheme)
-    hit <- !out$evaluation$pass & out$evaluation$criterion %in% ungated
-    bad <- out$evaluation$criterion[hit]
+    bad <- ungated_failures(out$evaluation, scheme)
     if (length(bad)) {
       cli::cli_warn(c(
         gettext(

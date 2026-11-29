@@ -50,6 +50,17 @@ KASP_UNGATED_CHECKS <- function(scheme = NULL) {
   all[!vapply(all, function(l) grepl(KASP_UNGATED_STEM[[l]], evidence, fixed = TRUE), logical(1))]
 }
 
+# The ungated criteria a *stored* evaluation really failed (ZV275, ADR 0206).
+#
+# The acceptance table is three-valued: `pass` is `FALSE` for a row nobody
+# evaluated as well as for a real failure, so `!pass` names an `unknown` row as
+# a failure (the ZV274 family, ADR 0205).  Resolve the status first; a row that
+# was never evaluated is not something to warn about.
+ungated_failures <- function(ev, scheme = NULL) {
+  status <- evaluation_row_status(ev)
+  ev$criterion[status == "fail" & ev$criterion %in% KASP_UNGATED_CHECKS(scheme)]
+}
+
 # The amplicon acceptance window a family is graded against.
 #
 # The `amplicon length (bp)` check is the marker-agnostic primer one, but a single
