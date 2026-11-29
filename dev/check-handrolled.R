@@ -39,6 +39,8 @@ root <- local({
 })
 setwd(root)
 
+source(file.path(root, "dev", "template-code.R"))
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
   message("skip (yaml not installed)")
   quit(status = 0L)
@@ -63,21 +65,17 @@ handrolled_registry <- function() {
   yaml::read_yaml("dev/handrolled.yml")$entries
 }
 
-# Top-level `name <- function(...)` definitions in R/.  Parsed, not grepped, so a
-# helper named in a comment or a string does not trigger the gate.
+# Top-level function definitions in R/.  The units come from the shared
+# registry, so a definition bound with a quoted name (`"+.method" <- function`)
+# is read like any other; a private `is.name()` walker skipped it and its
+# hand-roll never reached the ledger (ZV264, ADR 0200).  `deparse` keeps the
+# formals, because a default argument is code that runs (ADR 0194); nested
+# units keep the gate's original top-level scope.
 r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) {
-      if (!is.call(expr) || length(expr) < 3L) next
-      if (!is.name(expr[[2]]) || !is.call(expr[[3]])) next
-      if (!identical(expr[[3]][[1]], as.name("function"))) next
-      out[[as.character(expr[[2]])]] <- paste(deparse(expr[[3]]), collapse = "\n")
-    }
-  }
-  out
+  definitions <- r_definitions(files)
+  definitions <- definitions[!grepl("/", names(definitions), fixed = TRUE)]
+  definitions <- definitions[!startsWith(names(definitions), "<anonymous>")]
+  lapply(definitions, function(definition) paste(deparse(definition), collapse = "\n"))
 }
 
 scan_handrolled <- function(bodies) {
@@ -199,6 +197,20 @@ local({
 
   unregistered <- check_handrolled(list(), probe_hits, probe_bodies)
   stopifnot(any(grepl("unregistered hand-roll", unregistered)))
+
+  # A quoted binding is a binding: the reader must not depend on `is.name()`.
+  probe_file <- tempfile(fileext = ".R")
+  writeLines(
+    c(
+      "\"+.probe\" <- function(a, b) chartr(\"ACGT\", \"TGCA\", a)",
+      "plain <- function(a) a"
+    ),
+    probe_file
+  )
+  read <- r_functions(probe_file)
+  unlink(probe_file)
+  stopifnot(all(c("+.probe", "plain") %in% names(read)))
+  stopifnot("+.probe" %in% names(scan_handrolled(read)))
 })
 
 bodies <- r_functions()
