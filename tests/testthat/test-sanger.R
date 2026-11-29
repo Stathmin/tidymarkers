@@ -311,3 +311,24 @@ test_that("a malformed Sanger window is refused by name", {
     "`gc_range`.*fractions in \\[0, 1\\]"
   )
 })
+
+test_that("a template gap in the scan window is skipped, not fatal", {
+  withr::local_envvar(LANGUAGE = "en")
+  W <- bseq(1200L, 2L)
+  # one `N` inside the 500 bp flank: not a primer base, and not a reason to
+  # abort the whole design with a message about "Oligo 1" (ADR 0156)
+  W <- paste0(substr(W, 1L, 300L), "N", substr(W, 302L, nchar(W)))
+  genome <- Biostrings::DNAStringSet(c(Chr1 = W))
+  ref <- substr(W, 600L, 600L)
+  snp <- tibble::tibble(
+    chrom = "Chr1", pos = 600L, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
+  )
+  expect_warning(m <- design_sanger_marker(genome, snp, flank = 500L), "allele dropout")
+  expect_s3_class(m, "marker_sanger")
+  expect_false(grepl("[^ACGT]", paste0(m$primers$forward, m$primers$reverse)))
+  # the uncertain window is dropped by the shared screener, not just avoided here
+  cand <- tidymarkers:::primer_candidates(
+    "ACGTNNNNACGTACGTACGTAC", 1L, 20L, "+", c(0, 100), c(0, 1)
+  )
+  expect_equal(nrow(cand), 0L)
+})

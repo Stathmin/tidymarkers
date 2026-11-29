@@ -48,6 +48,16 @@ primer_candidates <- function(seq, starts, lengths, strand = c("+", "-"), tm_ran
     # engine raises on an empty sequence
     return(d)
   }
+  # ADR 0128 says the design path keeps an IUPAC letter away from the Tm
+  # boundary; it did so only for the allele it writes, not for the template it
+  # scans.  A reference gap (`N`) inside a 500 bp flank reached `primer_tm()`
+  # and aborted the whole design with "Oligo 1 has `N`" (ADR 0156).  A window
+  # the Tm boundary cannot read is not a candidate primer, so drop the row and
+  # keep scanning the other windows.
+  d <- dplyr::filter(d, grepl("^[ACGTIacgti]+$", .data$primer))
+  if (!nrow(d)) {
+    return(d)
+  }
   if (identical(strand, "-")) {
     d$primer <- as.character(Biostrings::reverseComplement(Biostrings::DNAStringSet(d$primer)))
   }
