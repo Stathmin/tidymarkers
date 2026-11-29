@@ -17,6 +17,7 @@
 #         (dev/check-missing.R)
 #   2b3e. every bare `tibble::tibble()` is registered with a reason
 #         (dev/check-empty-schema.R)
+#   2b3f. every base predicate folds case or is registered (dev/check-case.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2e. the MCP contract is consistent (dev/check-mcp-parity.R)
 #   2e. the exported surface is consistent (dev/check-user-api.R)
@@ -261,6 +262,17 @@ step("empty-schema ledger", function() {
     stop("dev/check-empty-schema.R failed (status ", status, ")")
   }
   ok("every bare 0x0 answer is justified")
+})
+
+# 2b3f. case roster ----------------------------------------------------------
+step("case ledger", function() {
+  # a base predicate written against the literal `ACGT` folds case in the same
+  # body, or is registered in dev/case.yml with a reason (ADR 0160, ZV216)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-case.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-case.R failed (status ", status, ")")
+  }
+  ok("every base predicate folds case, or is registered with a reason")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

@@ -1,0 +1,141 @@
+# Case ledger.
+#
+# ADR 0160 and ZV215 say: a reader folds case before it compares a base, so
+# `A` and `a` are the same base. `Rscript dev/check-case.R` fails on a function
+# in R/ that tests a base against an upper-case literal `ACGT` set without a
+# fold in the same body, unless it is registered here with a reason. A nested
+# closure is its own entry, named `outer/inner` (ADR 0036). A registered symbol
+# that no longer tests a base fails as stale.
+#
+# Register a function only when the upper case is guaranteed by the value it is
+# given - a caller that folded already, a contract that admits only upper case,
+# or a table keyed in upper case. Do not register a caller-supplied sequence:
+# that is a defect, not a justification (ADR 0161, ZV217).
+#
+# The scan is narrow on purpose (see the header of dev/check-case.R): a literal
+# `%in%`/`match()`/`setequal()` table, an upper-case regex class, a `chartr()`
+# map. A predicate written through a variable is outside it.
+
+entries:
+  - symbol: iupac_code
+    reason: >-
+      The contract is the upper-case IUPAC alphabet (`@param bases ... only A,
+      C, G, T`); a lower-case base has no code and answers `NA`, a refusal
+      rather than a match. Every caller passes the allele set after
+      `normalise_allele()`, which upper-cases it.
+
+  - symbol: assemble_kasp_assay
+    reason: >-
+      The ALT column comes from the variant table, whose readers run
+      `normalise_allele()` (`R/marker_io.R`), so a lower-case base cannot reach
+      the `^[ACGT]+$` filter; a REF-genome list column is indexed by the same
+      normalised ALT.
+
+  - symbol: internal_duplex_terms
+    reason: >-
+      Its only caller, `internal_duplex_dg_one()`, upper-cases both sequences
+      before the call (`R/marker_dg_internal.R:112`); the table keys are
+      upper-case because the SantaLucia table is.
+
+  - symbol: hairpin_candidates
+    reason: >-
+      Its only caller, `internal_hairpin_dg_one()`, upper-cases the sequence
+      before the call (`R/marker_dg_internal.R:305`).
+
+  - symbol: set_homeolog_axes
+    reason: >-
+      The anchor is one allele of the genotype row, upper-cased by
+      `normalise_allele()` at every variant reader; anything else is replaced
+      with `NA` (unknown), not compared as a base.
+
+  - symbol: check_target_loci/dna
+    reason: >-
+      This is a validation predicate: a lower-case allele is refused with a
+      message that names the row, so the case-sensitive answer is the
+      fail-closed direction, not a verdict about a base. Target tables enter
+      through the normalised variant readers.
+
+  - symbol: screen_one_chrom
+    reason: >-
+      The subject is the genome sequence as the caller stored it; the scan is a
+      byte match all the way down (`strsplit()`, `matchPattern(fixed = TRUE)`),
+      so folding this one predicate would not make the scan case-insensitive.
+      The fold belongs at the genome boundary (ADR 0161, ZV217), and a
+      lower-case genome is that follow-up's defect.
+
+  - symbol: screen_one_chrom/
+    reason: >-
+      An inner closure of `screen_one_chrom()`; it reads the same genome bytes
+      and the same normalised ALT column, so it has the outer entry's reason
+      (ADR 0161, ZV217).
+
+  - symbol: screen_one_chrom/#1291
+    reason: >-
+      An inner closure of `screen_one_chrom()`; it reads the same genome bytes,
+      so it has the outer entry's reason (ADR 0161, ZV217).
+
+  - symbol: screen_one_chrom/#1292
+    reason: >-
+      An inner closure of `screen_one_chrom()`; it reads the same genome bytes,
+      so it has the outer entry's reason (ADR 0161, ZV217).
+
+  - symbol: primer_hit_table
+    reason: >-
+      The pattern is the caller's primer and the lower-case case is the
+      registered defect of ADR 0161/ZV217: a lower-case primer is classified as
+      degenerate and answered by the exact path, a degraded answer rather than
+      a wrong match. The fold is planned at the oligo boundary, not here.
+
+  - symbol: primer_hit_table_from_hits
+    reason: >-
+      The same pattern and the same degenerate warning as `primer_hit_table()`;
+      it is the unsearched half of the same call (ADR 0161, ZV217).
+
+  - symbol: exact_hit_table/
+    reason: >-
+      An inner closure of `exact_hit_table()` that builds the dictionary for
+      plain-ACGT oligos; its input is the same caller-supplied sequence set
+      (ADR 0161, ZV217).
+
+  - symbol: near_products
+    reason: >-
+      The pair is the caller's primers; a lower-case primer is treated as
+      degenerate and the near pass returns `NULL` instead of a table - a
+      degraded answer, the same registered gap as the scan (ADR 0161, ZV217).
+
+  - symbol: warn_near_pool/
+    reason: >-
+      An inner closure of `warn_near_pool()`; it classifies the same
+      caller-supplied pair as plain or degenerate for the near-pass warning
+      (ADR 0161, ZV217).
+
+  - symbol: specificity_seed
+    reason: >-
+      The seed is sliced from the caller's primers and handed to the scan; a
+      lower-case seed follows the same registered gap as the pattern path
+      (ADR 0161, ZV217).
+
+  - symbol: pattern_hits_scan
+    reason: >-
+      The pattern is the caller's primer; the `[^ACGT]` test chooses the
+      `fixed = TRUE` fast path, so a lower-case pattern takes the block path
+      and finds no hit instead of scanning. The fold belongs at the oligo
+      boundary (ADR 0161, ZV217).
+
+  - symbol: batch_probe
+    reason: >-
+      The group is a set of caller-supplied patterns; the `[^ACGT]` test picks
+      `PDict()` for the exact pass, so a lower-case group is scanned the slow
+      way and finds no hit (ADR 0161, ZV217).
+
+  - symbol: has_palindrome/
+    reason: >-
+      An inner closure of `has_palindrome()`; the `[^ACGT]` test chooses the
+      fast arms scan, so a lower-case oligo takes the wildcard path. The
+      exported entry is the place to fold (ADR 0161, ZV217).
+
+  - symbol: palindromic_arms
+    reason: >-
+      Documented `@param s a plain-ACGT sequence`; its only production caller
+      is `has_palindrome()`, which must fold before the call (ADR 0161,
+      ZV217).
