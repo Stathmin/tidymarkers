@@ -672,3 +672,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   and answers a 0-column table, so a primer that hit nothing lost all eleven
   columns (`$penalty` was `NULL`). The schema is now restated whenever the
   bound result has no rows, matching `exact_hit_table()`.
+- [ADR 0141](adr/0141-a-pool-with-no-primer-still-has-its-columns.md) —
+  `primer_set_compatibility()` named the pool with
+  `paste0("p", seq_along(primers))`; for an empty pool `seq_along()` is
+  `integer(0)` while `paste0()` recycles to `"p"`, so every empty pool failed
+  with `'names' attribute [1] must be the same length as the vector [0]`.
+  An empty pool now answers the documented 0-row, 6-column table, like the
+  empty scan of ADR 0140 and the 0-record VCF of ADR 0136.

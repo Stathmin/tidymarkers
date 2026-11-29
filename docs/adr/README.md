@@ -204,3 +204,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0138](0138-a-build-that-wrote-no-files-is-not-a-built-index.md) | A build that wrote no files is not a built index | accepted |
 | [0139](0139-a-path-that-does-not-exist-is-not-the-directory-above-it.md) | A path that does not exist is not the directory above it | accepted |
 | [0140](0140-a-scan-with-no-hit-still-has-its-columns.md) | A scan with no hit still has its columns | accepted |
+| [0141](0141-a-pool-with-no-primer-still-has-its-columns.md) | A pool with no primer still has the columns of a pool | accepted |

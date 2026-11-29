@@ -45,6 +45,14 @@ primer_set_compatibility <- function(primers, min_cross_run = 6L, max_selfcomp =
   min_cross_run <- check_scan_radius(min_cross_run, "min_cross_run", min = 0L)
   max_selfcomp <- check_scan_radius(max_selfcomp, "max_selfcomp", min = 0L)
   primers <- unlist(primers, use.names = TRUE)
+  # an empty pool arrives as NULL (unnamed) or as a named character(0); naming it
+  # would fail, because paste0("p", integer(0)) recycles to "p" (ADR 0141)
+  if (!length(primers)) {
+    return(tibble::tibble(
+      a = character(), b = character(), kind = character(),
+      run = integer(), dg = numeric(), pass = logical()
+    ))
+  }
   if (is.null(names(primers)) || any(!nzchar(names(primers)))) {
     names(primers) <- paste0("p", seq_along(primers))
   }

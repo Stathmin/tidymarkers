@@ -9011,3 +9011,40 @@ ADR 0136 для VCF без записей.
     - блокер: нет.
     - следствие: таблицы попаданий нескольких праймеров связываются без
       расхождения схемы, а `$penalty` на пустом скане — `numeric(0)`.
+
+## ZV191. Пул без праймера всё равно имеет колонки пула
+
+Найдено ночной сменой 2026-11-29 обходом той же семьи, что ZV186 и ZV190
+(«набор без членов всё равно имеет колонки»), но на пуле праймеров.
+`primer_set_compatibility()` (`R/marker_pool.R`) — экспорт, который документирует
+ответ как tibble `a`, `b`, `kind`, `run`, `dg`, `pass`; пул сначала
+разворачивается `unlist()`, потому что вход — именованный вектор или список
+таких векторов. Пустой пул приходит в двух формах: `character(0)`/`list()` дают
+`NULL`, а `list(pool = character(0))` — именованный `character(0)`. В обеих
+`seq_along()` — `integer(0)`, но `paste0("p", integer(0))` не пустой вектор:
+`paste0()` добивает до самой длинной стороны и отвечает `"p"`. Назначение одного
+имени нулю элементов падает. Замер до правки: `primer_set_compatibility(character(0))`
+и `primer_set_compatibility(list(character(0)))` →
+`Error: 'names' attribute [1] must be the same length as the vector [0]`, без
+имени функции и аргумента; `tube_compatibility()` на тех же входах честно
+отвечает `NULL` (меньше двух олиго), поэтому внутренний путь защищён, а
+экспортированный вход — нет.
+
+- [x] **ZV191. Пустой пул отвечает объявленными колонками.**
+    - правка: после `unlist()` пустой пул (`!length(primers)`, обе формы)
+      возвращает `tibble::tibble(a = character(), b = character(),
+      kind = character(), run = integer(), dg = numeric(), pass = logical())`;
+      типы — те же, что у заполненного вызова (`purrr::map2_int()`, `NA_real_`,
+      `if_else()`). Решение — [ADR 0141](../docs/adr/0141-a-pool-with-no-primer-still-has-its-columns.md).
+    - проверка: `tests/testthat/test-pool.R`, «an empty pool answers its columns,
+      not an internal error (ZV191)» — 0 строк, шесть имён, типы
+      `character`/`integer`/`double`/`logical`; `character(0)`, `list()` и
+      `list(pool = character(0))` дают одну и ту же таблицу;
+      `Rscript dev/test.R pool` — 45 pass / 0 fail
+      (`dev/logs/test-filter-pool-20261129-051635.log` после правки — 45/0).
+    - блокер: нет.
+    - следствие: пустой пул больше не падает внутренним сообщением base R и
+      связывается с отчётом непустого пула без специального случая; заполненный
+      пул не меняет ни строк, ни вердиктов. Не-символьный или `NA`-праймер этой
+      правкой не судится и по-прежнему доходит до `complementary_run()` — это
+      следующий возможный член семьи, не закрытый здесь.

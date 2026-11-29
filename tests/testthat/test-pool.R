@@ -12,6 +12,19 @@ test_that("primer_set_compatibility reports one row per unordered pair", {
   expect_false(bad$pass[bad$kind == "cross"])
 })
 
+test_that("an empty pool answers its columns, not an internal error (ZV191)", {
+  empty <- primer_set_compatibility(character(0))
+  expect_equal(nrow(empty), 0L)
+  expect_named(empty, c("a", "b", "kind", "run", "dg", "pass"))
+  expect_type(empty$a, "character")
+  expect_type(empty$run, "integer")
+  expect_type(empty$dg, "double")
+  expect_type(empty$pass, "logical")
+  # the same absence arrives as an empty list or a list of empty vectors
+  expect_equal(primer_set_compatibility(list()), empty)
+  expect_equal(primer_set_compatibility(list(pool = character(0))), empty)
+})
+
 test_that("tube_compatibility pools oligos, drops duplicates and tolerates modified bases", {
   expect_null(tube_compatibility(character(0)))
   expect_null(tube_compatibility(c(only = "ACGTACGTACGT")))
