@@ -290,6 +290,9 @@ counts <- c(
   config = sum(ledger$use == "config"),
   blocked_none = blocked_none,
   blocked_real = sum(ledger$use == "blocked") - blocked_none,
+  test_links = sum(nzchar(trimws(ifelse(
+    is.na(ledger$test_file), "", ledger$test_file
+  )))),
   criteria = nrow(prov),
   named_source = sum(prov$reason_class == "named_source"),
   assumption = sum(prov$source == "package assumption"),
@@ -313,6 +316,13 @@ must_quote <- function(path, snippets) {
     ok(path, ": quotes ", length(snippets), " counts re-derived from inst/extdata/")
   }
 }
+
+must_quote("README.md", c(
+  paste0(counts[["sources"]], " registered literature sources"),
+  paste0(counts[["test_links"]], " ledger `test_file` links"),
+  paste0(counts[["ledger"]], " ledger rows"),
+  paste0(counts[["criteria"]], " criterion rows")
+))
 
 must_quote("VALIDATION.md", c(
   paste0(counts[["sources"]], " registered sources"),
