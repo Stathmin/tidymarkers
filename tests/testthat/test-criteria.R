@@ -410,3 +410,22 @@ test_that("marker_design_checks refuses a value that is not an assay, by its arg
   expect_error(marker_design_checks("a"), "it is <character>", fixed = TRUE)
   expect_error(marker_design_checks(data.frame(a = 1)), "it is <data.frame>", fixed = TRUE)
 })
+
+test_that("a lower-case primer set is measured, not filtered out (ZV212)", {
+  # ADR 0122: a lower-case primer is the same primer.  The generic checklist
+  # reads only `^[ACGT]+$`, so a hand-built or imported marker whose primers are
+  # lower-case answered every primer check with `NA`.
+  prim <- c(forward = "ACGTTGCAACGTTGCAACG", reverse = "TTGCAACGTTGCAACGTTGC")
+  mk <- function(p) {
+    structure(
+      list(scheme = "taqman", primers = list(forward = p[[1L]], reverse = p[[2L]])),
+      class = c("marker_taqman", "marker")
+    )
+  }
+  upper <- marker_design_checks(mk(prim), scheme = "primer")
+  ch <- marker_design_checks(mk(tolower(prim)), scheme = "primer")
+  measured <- c("longest homopolymer (bp)", "worst hairpin dG37", "worst homodimer dG37")
+  expect_true(all(is.finite(ch$observed[ch$criterion %in% measured])))
+  expect_equal(ch$observed, upper$observed)
+  expect_equal(ch$status, upper$status)
+})

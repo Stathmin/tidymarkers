@@ -12,7 +12,9 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
                                   engines = NULL) {
   primers <- tryCatch(marker_primers(marker), error = function(e) character(0))
   primers <- primers[!is.na(primers) & nzchar(primers)]
-  dna <- primers[grepl("^[ACGT]+$", primers)]
+  # ADR 0122: a lower-case primer is the same primer.  Every check below reads
+  # DNA, so the case is folded before the ACGT filter (ADR 0158, ZV212).
+  dna <- toupper(primers[grepl("^[ACGT]+$", toupper(primers))])
   crit <- marker_criteria(scheme = scheme, limits = limits)
   checks <- crit[crit$role == "check", , drop = FALSE]
   if (!nrow(checks)) {
