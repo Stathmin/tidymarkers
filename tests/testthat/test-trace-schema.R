@@ -338,6 +338,31 @@ test_that("an artefact reader refuses a path that does not exist (ZV189)", {
   )
 })
 
+test_that("an artefact reader refuses a manifest that holds no record (ZV195)", {
+  dir <- withr::local_tempdir("empty-manifest-")
+  path <- fs::path(dir, "artefact.json")
+  fs::file_create(path)
+
+  # jsonlite answers "premature EOF" without the file; the file is named here
+  err <- tryCatch(marker_artefact_read(dir), error = identity)
+  expect_s3_class(err, "error")
+  expect_match(conditionMessage(err), "artefact.json", fixed = TRUE)
+  expect_match(conditionMessage(err), "is empty", fixed = TRUE)
+  expect_match(conditionMessage(err), "names no record", fixed = TRUE)
+
+  # whitespace is an empty file too
+  writeLines("   ", path)
+  err <- tryCatch(marker_artefact_read(dir), error = identity)
+  expect_match(conditionMessage(err), "is empty", fixed = TRUE)
+
+  # garbage names the file and keeps jsonlite's reason as the parent
+  writeLines("{oops", path)
+  err <- tryCatch(marker_artefact_read(dir), error = identity)
+  expect_match(conditionMessage(err), "is not JSON this reader can parse", fixed = TRUE)
+  expect_match(conditionMessage(err), "artefact.json", fixed = TRUE)
+  expect_s3_class(err$parent, "error")
+})
+
 test_that("an artefact reader refuses a manifest edited after it was written", {
   art <- new_artefact()
   path <- fs::path(art$dir, "artefact.json")

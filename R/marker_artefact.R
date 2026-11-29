@@ -955,7 +955,21 @@ artefact_manifest <- function(dir) {
   if (!fs::file_exists(path)) {
     abort_msg("No artefact.json in {.path {dir}}; write one with marker_artefact().")
   }
-  manifest <- jsonlite::fromJSON(readr::read_file(path), simplifyVector = FALSE)
+  text <- readr::read_file(path)
+  # A manifest that holds no bytes names no record.  jsonlite answers
+  # "premature EOF" without the file, so an empty manifest is refused by its
+  # path here - the reader-side family of ADR 0137 (ADR 0145).
+  if (!nzchar(trimws(text))) {
+    abort_msg(
+      "{.path {path}} is empty; an artefact.json that names no record is not an artefact."
+    )
+  }
+  manifest <- tryCatch(
+    jsonlite::fromJSON(text, simplifyVector = FALSE),
+    error = function(e) {
+      abort_msg("{.path {path}} is not JSON this reader can parse.", parent = e)
+    }
+  )
   artefact_verify_id(manifest, path)
   manifest
 }
