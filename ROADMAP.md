@@ -9319,3 +9319,37 @@ FASTA, GenBank и VCF.
     - блокер: нет.
     - следствие: пакетный читатель GFF называет файл, который не читается, а
       объявленный пустой GFF3 больше не ломает цикл по хромосомам.
+
+## ZV200. Параллельный бэкенд, который им не является, отвергается по имени аргумента
+
+Найдено ночной сменой 2026-11-29 пробой экспортированных входов с вырожденными
+аргументами. Десять точек входа принимают `BPPARAM` (`in_silico_pcr()`,
+`marker_scan()`, `design_crispr_guides()`, `marker_batch()`, `dimer_thermo()`,
+`marker_specificity()` и их помощники) и передают всё, что не `NULL`, в
+`bp_lapply()`, а тот — в `BiocParallel::bplapply()`. Замер на `b3f14884`:
+`dimer_thermo(c(a = "ACGTACGTAC"), BPPARAM = "SerialParam")` даёт `Error:
+unable to find an inherited method for function 'bplapply' for signature
+'X = "list", BPPARAM = "character"'`. Это ошибка S4-диспетчеризации чужого
+пакета: она не называет ни функцию, которую вызвал пользователь, ни аргумент,
+который неверен, и одинаково выглядит для строки, пустого списка и data frame.
+
+- [x] **ZV200. `bp_lapply()` судит `BPPARAM` до вызова BiocParallel.**
+    - правка: одна внутренняя проверка `is_bpparam()` рядом с
+      `serial_backend()` (`R/marker_thermo.R`): принимается один
+      `BiocParallelParam` или непустой список их (вложенные бэкенды
+      BiocParallel), `NULL` сохраняет смысл «последовательно», остальное
+      отвергается сообщением «`BPPARAM` is not a `BiocParallel` backend: it is
+      <character>» с подсказкой про `SerialParam()`, зарегистрированный бэкенд
+      и `NULL`. Решение —
+      [ADR 0149](../docs/adr/0149-a-parallel-backend-that-is-not-one-is-refused-by-its-argument-name.md).
+    - проверка: `tests/testthat/test-dimer.R`, «a backend that is not one is
+      refused by its argument name (ZV200)» — строка отвергается и называет
+      `BPPARAM` и `character`; пустой список отвергается; список из одного
+      `SerialParam()` даёт тот же ответ, что последовательный вызов.
+      `Rscript dev/test.R "dimer|utils|insilico|scan-batch|specificity|batch"` —
+      651 pass, 0 fail, 2 warn, 4 skip (те же два предупреждения, что в базовой
+      линии; старый тест ZV141 теперь ждёт отказа по имени аргумента, а не по
+      `bplapply`).
+    - блокер: нет.
+    - следствие: опечатка в `BPPARAM` останавливается на аргументе, а не внутри
+      чужого пакета; проверка одна на все точки входа.

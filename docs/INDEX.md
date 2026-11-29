@@ -725,3 +725,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   that names neither a format nor a feature line is now refused by its path, and
   a declared `##gff-version 3` with no feature answers 0 rows, as ADR 0137 does
   for a GenBank record with no feature.
+- [ADR 0149](adr/0149-a-parallel-backend-that-is-not-one-is-refused-by-its-argument-name.md) —
+  a wrong `BPPARAM` reached `BiocParallel::bplapply()` and answered with an S4
+  dispatch error naming neither the function nor the argument. `bp_lapply()` now
+  refuses a value that is neither a `BiocParallelParam` nor a list of them,
+  naming `BPPARAM` and its class, for every entry point that takes a backend.

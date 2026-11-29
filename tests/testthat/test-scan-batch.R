@@ -63,12 +63,13 @@ test_that("a BiocParallel backend reaches the pooled virtual PCR (ZV141)", {
     BPPARAM = BiocParallel::SerialParam()
   ))
   expect_identical(par, serial)
-  # a backend the pool cannot use must fail at `bplapply`, not be dropped: an
-  # ignored BPPARAM is the silent serial path ADR 0106 refuses
+  # a backend the pool cannot use must fail in `bp_lapply()`, not be dropped: an
+  # ignored BPPARAM is the silent serial path ADR 0106 refuses, and ADR 0149 puts
+  # the refusal at the argument instead of inside `bplapply()`'s dispatch
   bad <- structure(list(), class = "not_a_bpparam")
   expect_error(
     suppressWarnings(in_silico_pcr_pool(pairs, f$genome, BPPARAM = bad)),
-    "bplapply"
+    "not a `BiocParallel` backend"
   )
 })
 

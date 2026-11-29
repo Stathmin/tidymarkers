@@ -183,3 +183,17 @@ test_that("dimer_thermo is invariant to the parallel backend", {
   on.exit(BiocParallel::bpstop(bp), add = TRUE)
   expect_equal(dimer_thermo(p, BPPARAM = bp), s)
 })
+
+test_that("a backend that is not one is refused by its argument name (ZV200)", {
+  p <- c(a = "ACGTACGTAC", b = "TTTTGGGGCC")
+  expect_error(dimer_thermo(p, BPPARAM = "SerialParam"), "not a `BiocParallel` backend")
+  expect_error(dimer_thermo(p, BPPARAM = "SerialParam"), "`BPPARAM`", fixed = TRUE)
+  expect_error(dimer_thermo(p, BPPARAM = "<character>"), "character", fixed = TRUE)
+  # an empty list is not a nested backend either; a list of one is
+  expect_error(dimer_thermo(p, BPPARAM = list()), "not a `BiocParallel` backend")
+  skip_if_not_installed("BiocParallel")
+  expect_equal(
+    dimer_thermo(p, BPPARAM = list(BiocParallel::SerialParam())),
+    dimer_thermo(p)
+  )
+})

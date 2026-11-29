@@ -177,6 +177,12 @@ bp_lapply <- function(X, FUN, BPPARAM, chunksize = NULL,
                       on_error = c("stop", "collect"),
                       RNGseed = NULL) { # nolint: object_name_linter.
   on_error <- match.arg(on_error)
+  if (!is.null(BPPARAM) && !is_bpparam(BPPARAM)) {
+    abort_msg(
+      "`BPPARAM` is not a `BiocParallel` backend: it is {.cls {class(BPPARAM)[1L]}}.",
+      i = "Pass `BiocParallel::SerialParam()`, a registered backend, or `NULL` for one process."
+    )
+  }
   if (length(X) == 0L) {
     return(list())
   }
@@ -229,6 +235,20 @@ bp_lapply <- function(X, FUN, BPPARAM, chunksize = NULL,
 #' @noRd
 serial_backend <- function(BPPARAM) {
   methods::is(BPPARAM, "SerialParam") || methods::is(BPPARAM, "MulticoreParam")
+}
+
+#' Is this a backend `bplapply()` accepts?
+#' @param BPPARAM a [BiocParallel::BiocParallelParam()] object, or a list of
+#'   them (BiocParallel's nested backends).
+#' @return `TRUE` for one backend or a non-empty list of backends.
+#' @keywords internal
+#' @noRd
+is_bpparam <- function(BPPARAM) {
+  if (methods::is(BPPARAM, "BiocParallelParam")) {
+    return(TRUE)
+  }
+  is.list(BPPARAM) && length(BPPARAM) > 0L &&
+    all(vapply(BPPARAM, methods::is, logical(1L), "BiocParallelParam"))
 }
 
 
