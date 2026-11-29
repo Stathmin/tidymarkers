@@ -988,3 +988,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `function(n = sample.int(10L, 1L))` draws in the caller's stream on every
   call; the gate now reads the whole definition, and the self-test names a
   default draw and a default wrapped in `with_seed()` (ZV257)
+- [ADR 0194](adr/0194-a-default-argument-is-code-the-gates-read.md) — a default
+  argument is code the gates read: `check-casts`, `check-missing` and
+  `check-case` read the body only, so a cast, an NA drop or a base predicate in
+  a default ran unread; a unit is now the whole definition, `unit_code()` reads
+  a default before the body, and a body guard cannot cover one (ZV258)

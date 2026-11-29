@@ -257,3 +257,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0191](0191-a-ledger-entry-must-still-be-about-something.md) | A ledger entry must still be about something | accepted |
 | [0192](0192-a-write-is-a-call-with-a-destination.md) | A write is a call with a destination | accepted |
 | [0193](0193-a-default-argument-is-a-draw-site.md) | A default argument is a draw site | accepted |
+| [0194](0194-a-default-argument-is-code-the-gates-read.md) | A default argument is code the gates read | accepted |
