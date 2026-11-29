@@ -800,3 +800,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the base-R behaviour list in `AGENTS.md` is a roster: each quoted claim is
   re-measured by `dev/check-idioms.R`, and five of the five members were wrong
   as written when re-measured
+- [ADR 0165](adr/0165-a-helper-no-body-names-is-removed-or-registered.md) —
+  a top-level helper no body names is removed or registered in `dev/dead.yml`
+  with a reason; the first scan found two copies of a rule (`two_pass()`,
+  `failure_columns()`) and three helpers a test or a reader keeps alive
