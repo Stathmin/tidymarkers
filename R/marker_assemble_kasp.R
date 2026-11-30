@@ -243,7 +243,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   as_cand <- marker_as_candidates(
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
-    conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths
+    conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
+    max_run = limits$max_run
   )
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)

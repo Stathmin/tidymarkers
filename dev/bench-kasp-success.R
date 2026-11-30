@@ -81,6 +81,12 @@ pick_one <- function() {
 
 snp_rows <- list()
 tries <- 0L
+cohort <- Sys.getenv("BENCH_SNPS")
+if (nzchar(cohort)) {
+  # fixed cohort: every setting is compared on the same SNPs
+  snps <- utils::read.csv(cohort)
+  snps$chrom <- as.character(snps$chrom)
+} else {
 while (length(snp_rows) < n && tries < n * 50L) {
   tries <- tries + 1L
   row <- pick_one()
@@ -95,7 +101,10 @@ if (length(snp_rows) < n) {
   stop("only sampled ", length(snp_rows), " of ", n, " SNPs", call. = FALSE)
 }
 snps <- dplyr::bind_rows(snp_rows)
+}
 message("sampled ", nrow(snps), " SNPs")
+# the cohort is written next to the result so a re-run measures the same SNPs
+utils::write.csv(snps, paste0(out_csv, ".snps.csv"), row.names = FALSE)
 
 index <- marker_genome_index("soybean", "Wm82.a2.v1", strategy = "bowtie", threads = 8L)
 built <- index_build(index)
@@ -139,6 +148,97 @@ settings <- list(
     tm_range = c(48, 68), as_tm_target = 58,
     com_gaps = 8:250, min_disc = 0.3,
     specificity_candidates = 5L, pair_screen = 5L
+  ),
+  # plant-biased chemistry windows: soybean is ~35% GC, so a 40-60% primer
+  # window rejects AT-rich loci before the specificity gate is ever asked.
+  # Specificity knobs (min_disc, genome screen) stay at the package defaults.
+  plant_a = list(
+    min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 68), as_tm_target = 58,
+    as_lengths = 18:30L
+  ),
+  plant_b = list(
+    flank = 500L, min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 68),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:150
+  ),
+  plant_c = list(
+    flank = 500L, min_gc = 0.25, max_gc = 0.75, tm_range = c(50, 70),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:150,
+    com_tm_range = c(56, 65)
+  ),
+  plant_d = list(
+    flank = 500L, min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 68),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:150,
+    com_tm_range = c(56, 65)
+  ),
+  # the same plant windows, but the acceptance table is moved with them: the
+  # checks read `limits`, so a design window wider than `limits` only produces
+  # assays that fail its own report.  Specificity rows (discrimination,
+  # off-target, 3' mismatch, in-silico PCR) are untouched.
+  plant_e = list(
+    flank = 500L, min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 68),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:150,
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.30, 0.70), as_tm = c(52, 68), com_tm = c(55, 66)
+    ))
+  ),
+  plant_f = list(
+    flank = 1000L, min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 68),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:200,
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.30, 0.70), as_tm = c(52, 68), com_tm = c(55, 66)
+    ))
+  ),
+  # GC-only widening: the AS Tm window is what keeps `COM Tm >= AS Tm`
+  # satisfiable (the pair gate), so it must not move up with the GC window.
+  plant_g = list(
+    flank = 500L, min_gc = 0.30, max_gc = 0.70, tm_range = c(55, 65),
+    as_tm_target = 58, as_lengths = 20:27L, com_gaps = 10:150,
+    limits = utils::modifyList(KASP_LIMITS, list(gc = c(0.30, 0.70)))
+  ),
+  plant_h = list(
+    flank = 500L, min_gc = 0.30, max_gc = 0.70, tm_range = c(55, 65),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:150,
+    limits = utils::modifyList(KASP_LIMITS, list(gc = c(0.30, 0.70)))
+  ),
+  plant_i = list(
+    flank = 500L, min_gc = 0.25, max_gc = 0.75, tm_range = c(55, 65),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:150,
+    limits = utils::modifyList(KASP_LIMITS, list(gc = c(0.25, 0.75)))
+  ),
+  # every chemistry window moved together (design window == acceptance
+  # window), plus the two levers that do not touch discrimination: longer AS
+  # primers and a longer flank for the common primer.  Specificity knobs stay
+  # at the package defaults.
+  plant_j = list(
+    flank = 800L, min_gc = 0.28, max_gc = 0.75, tm_range = c(54, 66),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:200,
+    com_tm_range = c(55, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.28, 0.75), as_tm = c(54, 66), com_tm = c(55, 66)
+    ))
+  ),
+  # plant_j plus Primer3's default poly-X limit (5 identical bases): soybean
+  # AT-rich flanks hit a 4-base run often, and the package already documents
+  # max_run as a limit, so the filter now reads it.
+  plant_k = list(
+    flank = 800L, min_gc = 0.28, max_gc = 0.75, tm_range = c(54, 66),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:200,
+    com_tm_range = c(55, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.28, 0.75), as_tm = c(54, 66), com_tm = c(55, 66), max_run = 5L
+    ))
+  ),
+  # AS Tm held below the COM window: the hard pair gate wants COM Tm >= AS Tm,
+  # so an AS primer picked at the top of a 54-66 window can never be paired
+  # (measured: AS 65.5 C vs COM max 64.6 C).  Chemistry only; specificity knobs
+  # unchanged.
+  plant_l = list(
+    flank = 800L, min_gc = 0.28, max_gc = 0.75, tm_range = c(52, 62),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:200,
+    com_tm_range = c(55, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.28, 0.75), as_tm = c(52, 62), com_tm = c(55, 66), max_run = 5L
+    ))
   )
 )
 
@@ -201,7 +301,9 @@ one_design <- function(snp, setting) {
   verdict <- evaluation_verdict(m)
   ev <- m$evaluation
   checked <- !is.null(ev) && nrow(ev) > 0L
-  all_ok <- checked && isTRUE(all(ev$pass %in% TRUE))
+  # ADR 0202: a check that could not be evaluated (`unknown`, e.g. the
+  # unpublished Kwok class) is not a failure.  Only a measured FALSE is.
+  all_ok <- checked && !any(ev$pass %in% FALSE)
   if (identical(verdict, "unknown") && all_ok) {
     verdict <- "usable"
   }
@@ -210,7 +312,7 @@ one_design <- function(snp, setting) {
     "fail"
   } else if (identical(verdict, "usable")) {
     if (identical(as.character(risk$disc_risk), "medium")) "medium" else "pass"
-  } else if (checked && any(!ev$pass %in% TRUE)) {
+  } else if (checked && any(ev$pass %in% FALSE)) {
     "fail"
   } else {
     "unknown"
@@ -222,11 +324,53 @@ one_design <- function(snp, setting) {
   } else if (band == "pass") {
     NA_character_
   } else {
-    failed <- if (checked) ev$criterion[!ev$pass %in% TRUE] else character()
+    failed <- if (checked) ev$criterion[ev$pass %in% FALSE] else character()
     if (length(failed)) failed[[1L]] else verdict
   }
-  tibble::tibble(
-    class = class(m)[1L], verdict = verdict, band = band, reason = reason
+  # the numbers a reader needs to judge the band: discrimination margin over
+  # the 0.5 floor, primer GC, amplicon length, both Tm values, and whether the
+  # specificity rows (off-target / in-silico PCR / 3' mismatch) all passed
+  spec_ok <- if (!checked) {
+    NA
+  } else {
+    spec <- grepl("off-target|in-silico|specificity|mismatch", ev$criterion,
+      ignore.case = TRUE
+    )
+    if (!any(spec)) NA else !any(ev$pass[spec] %in% FALSE)
+  }
+  num <- function(x) {
+    if (is.null(x) || !length(x)) NA_real_ else as.numeric(x[[1L]])
+  }
+  if (inherits(m, "marker_doomed")) {
+    metrics <- tibble::tibble(
+      disc = NA_real_, disc_margin = NA_real_, as_gc = NA_real_,
+      com_gc = NA_real_, amplicon = NA_real_, as_tm = NA_real_,
+      com_tm = NA_real_, spec_ok = spec_ok
+    )
+  } else {
+    a <- m$assay
+    metrics <- tibble::tibble(
+      disc = num(a$discrimination),
+      disc_margin = num(a$discrimination) - KASP_LIMITS$discrimination,
+      as_gc = num(a$as_gc),
+      com_gc = {
+        com <- a$com[[1L]]
+        if (is.null(com)) NA_real_ else {
+          b <- strsplit(com, "", fixed = TRUE)[[1L]]
+          mean(b %in% c("G", "C"))
+        }
+      },
+      amplicon = num(a$amplicon),
+      as_tm = num(a$as_tm),
+      com_tm = num(a$com_tm),
+      spec_ok = spec_ok
+    )
+  }
+  dplyr::bind_cols(
+    tibble::tibble(
+      class = class(m)[1L], verdict = verdict, band = band, reason = reason
+    ),
+    metrics
   )
 }
 

@@ -192,12 +192,14 @@ marker_dropout_batch <- function(tmpl, off, vpos, valt, vweight, use_eff, BPPARA
 #' @param strands which AS-primer orientations to search (see [design_as_primers()]).
 #' @param conditions reaction conditions passed to [design_as_primers()]
 #'   (`NULL` keeps the historical buffer).
+#' @param max_run longest homopolymer tolerated in a primer (see
+#'   `KASP_LIMITS$max_run`); a candidate is dropped at `max_run` identical bases.
 #' @keywords internal
 #' @noRd
 marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm_range,
                                  min_gc, max_gc, linked_off, ref_len, alt_len, BPPARAM,
                                  conditions = NULL, variant_offset = 0L,
-                                 as_lengths = KASP_AS_LENGTHS) {
+                                 as_lengths = KASP_AS_LENGTHS, max_run = 4L) {
   if (!is_indel) {
     # cheap pre-gate: when no length can clear the GC/Tm window the whole grid is
     # built and thrown away, so answer the doomed case before paying for it.  The
@@ -226,7 +228,7 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
     # discrimination gate.
     as_cand <- dplyr::filter(
       raw_as,
-      !has_run(.data$ref_primer),
+      !has_run(.data$ref_primer, max_run),
       !has_repeat(.data$ref_primer)
     ) |>
       dplyr::mutate(
@@ -256,7 +258,7 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
     if (nrow(ind) == 0L) {
       return(marker_doomed(gettext("No indel AS primer passed the GC/Tm filter."), "as", snp, tmpl))
     }
-    ind <- dplyr::filter(ind, !has_run(.data$primer), !has_repeat(.data$primer))
+    ind <- dplyr::filter(ind, !has_run(.data$primer, max_run), !has_repeat(.data$primer))
     if (nrow(ind) == 0L) {
       return(marker_doomed(gettext("No indel AS primer passed the homopolymer/SSR filter."), "as", snp, tmpl))
     }
