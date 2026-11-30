@@ -235,7 +235,7 @@ PATENT_MARKER_COLUMNS <- c(
 #'
 #' @param assay_or_solved a [marker_assay][assemble_kasp_assay] object, a
 #'   `marker_solved` from [marker_solve()], or a list of assays.
-#' @return a tibble with [PATENT_MARKER_COLUMNS]: one row per designed marker.
+#' @return a tibble with `PATENT_MARKER_COLUMNS`: one row per designed marker.
 #'   `linkage_r2`, `distance_bp`, `search_ring_bp` and `linked_reason` are `NA`
 #'   for a lead marker; `claim` is the sentence a claims draft can quote.
 #' @examples

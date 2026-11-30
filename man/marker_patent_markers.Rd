@@ -11,7 +11,7 @@ marker_patent_markers(assay_or_solved)
 \code{marker_solved} from \code{\link[=marker_solve]{marker_solve()}}, or a list of assays.}
 }
 \value{
-a tibble with \link{PATENT_MARKER_COLUMNS}: one row per designed marker.
+a tibble with \code{PATENT_MARKER_COLUMNS}: one row per designed marker.
 \code{linkage_r2}, \code{distance_bp}, \code{search_ring_bp} and \code{linked_reason} are \code{NA}
 for a lead marker; \code{claim} is the sentence a claims draft can quote.
 }
