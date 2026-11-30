@@ -1,6 +1,6 @@
 # ADR 0128 — A character outside the Tm alphabet is refused, not dropped
 
-- Status: accepted
+- Status: accepted (amended)
 - Date: 2026-11-30
 - Builds on: ADR 0124 (a lower-case oligo melts at the same temperature),
   ADR 0125 (a value outside the allowed set is refused, not mapped to one of it)
@@ -72,3 +72,13 @@ the argument nor the offending oligo.
 - A caller who wants a Tm for a degenerate primer must expand it to its concrete
   members first; the package never averaged over IUPAC codes before, it only
   silently ignored them.
+
+## Amendment (2026-11-30): IUPAC codes are read, not refused
+
+The refusal list this ADR set is correct for a character that is not a molecule:
+a digit, `U`, punctuation, `NA`. It was wrong for IUPAC degeneracy: a degenerate
+primer is a physical mixture, and its Tm is a property of that mixture. ADR 0174
+expands the codes through `Biostrings::IUPAC_CODE_MAP` and averages the members'
+Tm; `I` stays a base. Everything else in this ADR stands: an unreadable
+character is refused by name, an empty oligo keeps its `NA`, and no concrete
+DNA oligo changes its Tm.

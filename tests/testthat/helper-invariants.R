@@ -125,28 +125,6 @@ makhoul_primers <- function() {
   )
 }
 
-#' Tm of a primer that may carry one IUPAC code, as the mean over its expansions
-#'
-#' `primer_tm()` refuses a degeneracy instead of scoring a shorter molecule
-#' (ADR 0128), and three Makhoul common primers carry one (`Y`, `W`, `R`).  The
-#' design path never hands a degeneracy to that boundary; this fixture only
-#' needs a neutral Tm for the evaluator, so the mean over the concrete molecules
-#' the code stands for is the stand-in.
-primer_tm_iupac <- function(seq) {
-  spread <- lapply(strsplit(seq, "")[[1L]], function(b) {
-    if (b %in% c("A", "C", "G", "T", "I")) {
-      b
-    } else {
-      strsplit(Biostrings::IUPAC_CODE_MAP[[b]], "")[[1L]]
-    }
-  })
-  concrete <- apply(
-    expand.grid(spread, stringsAsFactors = FALSE), 1L, paste0,
-    collapse = ""
-  )
-  mean(primer_tm(concrete))
-}
-
 #' A `marker_assay` whose primers are REAL, so `marker_design_checks()` can run
 #'
 #' Every field the KASP evaluator reads is derived here from the primer strings
@@ -154,7 +132,7 @@ primer_tm_iupac <- function(seq) {
 #' this object claims a wet-lab result.
 make_assay <- function(as_ref, as_alt, com, ref = "T", alt = "C", amplicon = 49L,
                        pos = 100L, hairpin = -1, cross = -2, disc = 0.9) {
-  tm <- primer_tm_iupac(c(as_ref, as_alt, com))
+  tm <- primer_tm(c(as_ref, as_alt, com))
   structure(
     list(
       scheme = "snp",

@@ -514,9 +514,11 @@ wildcard_arms <- function(s, k, L) {
 #' (TmCalculator ships several: SantaLucia 2004 is the package default, and
 #' Breslauer / Allawi / Sugimoto / Ghosh are available for an independent
 #' thermodynamic cross-check, see [thermo_crosscheck()]).
-#' @param seq oligo(s) 5'->3'.  Only `A`, `C`, `G`, `T` and `I` are acceptable:
-#'   TmCalculator silently drops every other character, so an RNA base, an
-#'   IUPAC degeneracy or a typo would score a shorter molecule (ADR 0128).
+#' @param seq oligo(s) 5'->3'.  `A`, `C`, `G`, `T` and `I` are bases; every
+#'   other IUPAC code (`R`, `Y`, `S`, `W`, `K`, `M`, `B`, `D`, `H`, `V`, `N`) is
+#'   a degeneracy, and the oligo's Tm is the mean over the concrete molecules it
+#'   stands for (ADR 0174).  Anything else is refused: TmCalculator silently
+#'   drops it and would score a shorter molecule (ADR 0128).
 #' @param DMSO DMSO concentration (%); it lowers Tm.  `NULL` (the default) uses
 #'   `conditions$DMSO`, which is 0 for every scheme here: no design path in this
 #'   package adds DMSO, including KASP.
@@ -558,6 +560,7 @@ wildcard_arms <- function(s, k, L) {
 #' primer_tm(c("ACGTACGTACGTACGTACGT", "TTTTGGCGCGCCGATATATAT"))
 #' primer_tm("GAAGGTGACCAAGTTCATGCT", conditions = reaction_conditions(Na = 100))
 #' primer_tm("GAAGGTGACCAAGTTCATGCT", dnac = 500)
+#' primer_tm("ACGTYACGTAC") # a degenerate base: the mean over C and T
 #' @family thermodynamics
 #' @export
 primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
@@ -580,24 +583,27 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
     return(numeric(0))
   }
   # TmCalculator keeps only A/C/G/T/I and drops every other character, so a
-  # typo, an RNA base or an IUPAC degeneracy scored a shorter molecule:
-  # `primer_tm("ACGT1ACGTAC")` answered 22.06, the Tm of `ACGTACGTAC`
-  # (ADR 0128).  The design and plot paths already keep an IUPAC letter away
-  # from this boundary; the boundary now says so instead of scoring another
-  # molecule.  `NA` reached IRanges as "start or end cannot contain NAs".
-  bad <- is.na(seq) | grepl("[^ACGTI]", seq)
+  # typo or an RNA base scored a shorter molecule: `primer_tm("ACGT1ACGTAC")`
+  # answered 22.06, the Tm of `ACGTACGTAC` (ADR 0128).  The boundary now says so
+  # instead of scoring another molecule; a degeneracy is read instead, as the
+  # mixture it is (ADR 0174).  `NA` reached IRanges as "start or end cannot
+  # contain NAs".
+  bad <- is.na(seq) | grepl("[^ACGTIMRWSYKVHDBN]", seq)
   if (any(bad)) {
     i <- which(bad)[[1L]]
     what <- if (is.na(seq[[i]])) {
       "is NA"
     } else {
-      gettextf("has `%s`", regmatches(seq[[i]], regexpr("[^ACGTI]", seq[[i]])))
+      gettextf("has `%s`", regmatches(seq[[i]], regexpr("[^ACGTIMRWSYKVHDBN]", seq[[i]])))
     }
     abort_msg(gettextf(
-      "Oligo %d %s; the Tm alphabet is A, C, G, T, I.", i, what
+      "Oligo %d %s; the Tm alphabet is A, C, G, T, I and the IUPAC codes.",
+      i, what
     ))
   }
-  gr <- TmCalculator::to_genomic_ranges(seq)
+  variants <- lapply(seq, tm_variants)
+  sizes <- lengths(variants)
+  gr <- TmCalculator::to_genomic_ranges(unlist(variants, use.names = FALSE))
   dnac <- dnac %||% formals(TmCalculator::tm_nn)$dnac_high
   res <- TmCalculator::tm_calculate(gr,
     method = "tm_nn", nn_table = nn_table,
@@ -605,7 +611,48 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
     dnac_high = dnac, dnac_low = dnac,
     salt_method = salt_method %||% TM_SALT_METHOD
   )
-  as.numeric(S4Vectors::mcols(res$gr)$Tm)
+  tm <- as.numeric(S4Vectors::mcols(res$gr)$Tm)
+  # One value per input oligo, in input order; a concrete oligo has one variant
+  # and keeps its own Tm bit for bit.
+  starts <- cumsum(c(1L, sizes))[seq_along(sizes)]
+  vapply(
+    seq_along(seq),
+    function(i) mean(tm[seq.int(starts[[i]], length.out = sizes[[i]])]),
+    numeric(1)
+  )
+}
+
+# At most this many concrete molecules for one oligo: a degenerate base doubles
+# the count, and a primer of four `N`s is already 256 molecules.  Beyond the cap
+# the mixture is refused rather than silently truncated.
+TM_MAX_VARIANTS <- 4096L
+
+#' Concrete molecules a possibly degenerate oligo stands for
+#'
+#' `I` is a base in the dependency's alphabet, not an ambiguity code, so it stays
+#' as it is.  Every other IUPAC letter expands through
+#' `Biostrings::IUPAC_CODE_MAP`; the product is the number of molecules in the
+#' physical primer mixture, whose Tm [primer_tm()] averages (ADR 0174).
+#' @param seq one upper-case oligo, already checked against the alphabet.
+#' @return a character vector of concrete oligos.
+#' @keywords internal
+#' @noRd
+tm_variants <- function(seq) {
+  choices <- lapply(strsplit(seq, "", fixed = TRUE)[[1L]], function(base) {
+    if (identical(base, "I")) {
+      base
+    } else {
+      strsplit(Biostrings::IUPAC_CODE_MAP[[base]], "", fixed = TRUE)[[1L]]
+    }
+  })
+  out <- expand.grid(choices, stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
+  if (nrow(out) > TM_MAX_VARIANTS) {
+    abort_msg(gettextf(
+      "Oligo `%s` has %d IUPAC variants; the Tm is averaged over at most %d.",
+      seq, nrow(out), TM_MAX_VARIANTS
+    ))
+  }
+  do.call(paste0, out)
 }
 
 #' Is OligoArrayAux (`hybrid-min`) available?

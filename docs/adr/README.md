@@ -191,7 +191,7 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0125](0125-a-value-outside-the-allowed-set-is-refused.md) | A value outside the allowed set is refused, not mapped to one of it | accepted |
 | [0126](0126-a-target-strand-outside-the-set-is-refused.md) | A target strand outside the set is refused before the orientation is chosen | accepted |
 | [0127](0127-a-registered-scheme-is-resolved-in-the-registry.md) | A registered scheme is resolved in the registry, not a static table | accepted |
-| [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted |
+| [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted (amended) |
 | [0129](0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) | A haplotype frequency is a proportion in its own spelling | accepted |
 | [0130](0130-a-coverage-ratio-needs-every-weight.md) | A coverage ratio needs every weight | accepted |
 | [0131](0131-a-partial-sum-is-not-a-total.md) | A partial sum is not a total | accepted |
@@ -237,3 +237,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0171](0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md) | A gate that matches a spelling matches its whitespace | accepted |
 | [0172](0172-a-comment-is-not-a-call-site.md) | A comment is not a call site | accepted |
 | [0173](0173-an-identical-body-is-a-declared-pair.md) | An identical body is a declared pair, not a rule written twice | accepted |
+| [0174](0174-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |

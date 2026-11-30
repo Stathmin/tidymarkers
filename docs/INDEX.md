@@ -840,3 +840,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   now fails on a group `dev/deps-duplicates.yml` does not declare and on a stale
   declaration, and step 2b3i runs it, so the four measured dispatch/registry
   pairs are stated with their reason
+- [ADR 0174](adr/0174-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
+  a degenerate oligo melts at the mean of its members: `primer_tm()` reads the
+  IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete
+  molecules a physical primer mixture contains, so a multi-allelic ALT primer
+  has a Tm; ADR 0128 keeps refusing digits, RNA and `NA`
