@@ -237,4 +237,50 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0171](0171-a-gate-that-matches-a-spelling-matches-its-whitespace.md) | A gate that matches a spelling matches its whitespace | accepted |
 | [0172](0172-a-comment-is-not-a-call-site.md) | A comment is not a call site | accepted |
 | [0173](0173-an-identical-body-is-a-declared-pair.md) | An identical body is a declared pair, not a rule written twice | accepted |
-| [0174](0174-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |
+| [0174](0174-a-check-script-is-run-by-the-gate.md) | A file named `check-` is run by the gate, or it is not a check | accepted |
+| [0175](0175-an-unspecified-base-has-no-dg.md) | An unspecified base has no dG | accepted |
+| [0176](0176-a-crate-states-the-target-it-designed.md) | A crate states the target it designed, and converts a window before it designs | accepted |
+| [0177](0177-a-base-set-predicate-is-read-as-a-call.md) | A base-set predicate is read as a call, not as one spelling of it | accepted |
+| [0178](0178-a-position-is-whole-before-every-cast.md) | A position is whole before every cast, not only the one spelled `as.integer()` | accepted |
+| [0179](0179-a-writer-that-grows-a-reports-data-rerenders-the-report.md) | A writer that grows a report's data rerenders the report | accepted |
+| [0180](0180-a-flag-is-read-as-a-value-not-as-the-text-true.md) | A flag is read as a value, not as the text `TRUE` | accepted |
+| [0181](0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md) | A bind of nothing is the other spelling of a 0x0 answer | accepted |
+| [0182](0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md) | A gate that counts the day's blockers asks for the day's row | accepted |
+| [0183](0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md) | A gate that cites a test reads every spelling of the name | accepted |
+| [0184](0184-a-journal-hour-names-its-offset-or-it-is-not-an-instant.md) | A journal hour names its offset, or it is not an instant | accepted |
+| [0185](0185-a-name-filter-refuses-a-name-it-does-not-know.md) | A name filter refuses a name it does not know | accepted |
+| [0186](0186-a-legend-colour-that-means-failure-is-the-failure-colour.md) | A legend colour that means failure is the failure colour | accepted |
+| [0187](0187-a-style-palette-owns-every-colour-the-figure-prints.md) | A style palette owns every colour the figure prints | accepted |
+| [0188](0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md) | An unknown scheme id is a typo, not a design failure | accepted |
+| [0189](0189-an-unknown-exclusion-is-a-typo-too.md) | An unknown exclusion is a typo too | accepted |
+| [0190](0190-a-template-carries-code-the-gates-cannot-see.md) | A template carries code the gates cannot see | accepted |
+| [0191](0191-a-ledger-entry-must-still-be-about-something.md) | A ledger entry must still be about something | accepted |
+| [0192](0192-a-write-is-a-call-with-a-destination.md) | A write is a call with a destination | accepted |
+| [0193](0193-a-default-argument-is-a-draw-site.md) | A default argument is a draw site | accepted |
+| [0194](0194-a-default-argument-is-code-the-gates-read.md) | A default argument is code the gates read | accepted |
+| [0195](0195-a-bare-tibble-is-a-call-not-the-text-of-a-comment.md) | A bare tibble is a call, not the text of a comment | accepted |
+| [0196](0196-an-engine-the-path-still-finds-is-not-hidden.md) | An engine the PATH still finds is not hidden | accepted |
+| [0197](0197-a-gate-that-reads-a-registry-parses-its-directives.md) | A gate that reads a registry parses its directives, not their spelling | accepted |
+| [0198](0198-a-journal-day-is-the-utc-day-of-its-instant.md) | A journal day is the UTC day of the instant it names | accepted |
+| [0199](0199-a-green-gate-names-the-artifact-it-read.md) | A green gate names the artifact it read, not the day it looked at | accepted |
+| [0200](0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) | A gate that judges a unit uses the shared registry, not its own copy | accepted |
+| [0201](0201-a-tolerated-exception-is-a-roster.md) | A tolerated exception is a roster and is checked in both directions | accepted |
+| [0202](0202-an-unevaluated-check-is-not-a-failure.md) | A check that was not evaluated is not a failure | accepted |
+| [0203](0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) | A pattern is looked up in the case it was written in | accepted |
+| [0204](0204-a-gate-that-read-none-of-its-subject-is-not-green.md) | A gate that read none of its subject is not green | accepted |
+| [0205](0205-a-summary-of-an-evaluation-reads-the-row-status.md) | A summary of an evaluation reads the row status, not the pass column | accepted |
+| [0206](0206-a-warning-names-a-failure-not-an-unevaluated-check.md) | A warning names a failure, not an unevaluated check | accepted |
+| [0207](0207-an-explanation-reads-the-row-status.md) | An explanation reads the row status, and names a column it did not get | accepted |
+| [0208](0208-a-shift-is-named-by-its-verb-not-by-its-scope.md) | A shift is named by its verb, not by its scope | accepted |
+| [0209](0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md) | A journal cell names a commit, whatever markdown wraps it | accepted |
+| [0210](0210-a-commit-is-named-by-an-abbreviation-of-its-id.md) | A commit is named by an abbreviation of its id | accepted |
+| [0211](0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md) | A character default names an argument only where an accessor reads it | accepted |
+| [0212](0212-the-hand-roll-ledger-reads-the-shared-unit-names.md) | The hand-roll ledger reads the shared unit names | accepted |
+| [0213](0213-a-constant-set-is-named-by-the-name-the-assignment-binds.md) | A constant set is named by the name the assignment binds | accepted |
+| [0214](0214-a-gate-that-judges-a-unit-reads-the-shared-registry.md) | A gate that judges a unit reads the shared registry | accepted |
+| [0215](0215-a-dead-code-ledger-reads-definitions-from-the-registry.md) | A dead-code ledger reads definitions from the registry, callers from text | accepted |
+| [0216](0216-a-declared-roster-of-reductions-is-judged-in-both-directions.md) | A declared roster of reductions is judged in both directions | accepted |
+| [0217](0217-a-gate-that-cannot-read-its-subject-fails.md) | A gate that cannot read its subject fails; it does not skip | accepted |
+| [0218](0218-a-negative-control-runs-on-a-copy.md) | A negative control runs on a copy, and the fix is read back from HEAD | accepted |
+| [0219](0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md) | A writer roster names the whole family, and a writer outside it is a finding | accepted |
+| [0220](0220-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |

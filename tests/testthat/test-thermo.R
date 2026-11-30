@@ -33,7 +33,7 @@ test_that("a character outside the Tm alphabet is refused, not dropped", {
 test_that("a degenerate oligo melts at the mean of the molecules it stands for", {
   # A physical primer carrying an IUPAC code is a mixture; TmCalculator drops
   # the code and would score a shorter molecule (ADR 0128), so the boundary
-  # averages the Tm of every concrete molecule instead (ADR 0174).
+  # averages the Tm of every concrete molecule instead (ADR 0220).
   expect_equal(
     primer_tm("ACGTYACGTAC"),
     mean(primer_tm(c("ACGTCACGTAC", "ACGTTACGTAC")))

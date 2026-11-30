@@ -125,6 +125,16 @@ test_that("an unknown scheme is rejected by name", {
   expect_error(marker_scheme("nope"), "Unknown marker scheme")
 })
 
+test_that("a scheme id that is not one name is refused, not crashed on", {
+  # ADR 0188: a vector used to die in `if (is.na(i))` with "the condition has
+  # length > 1", a zero-length id with "argument is of length zero"
+  expect_error(marker_scheme(c("snp", "hrm")), "must be one scheme id")
+  expect_error(marker_scheme(character(0)), "must be one scheme id")
+  expect_error(marker_scheme(NA_character_), "must be one scheme id")
+  expect_error(marker_scheme(1), "must be one scheme id")
+  expect_identical(marker_scheme("hrm")$scheme, "hrm")
+})
+
 test_that("the graph is a tidygraph and can be drawn", {
   g <- marker_decision_graph()
   expect_s3_class(g, "tbl_graph")
@@ -556,4 +566,37 @@ test_that("decision_render() refuses to write through a link", {
     "which is a link"
   )
   expect_identical(readLines(outside), "keep")
+})
+
+# the legend is read by eye, so a colour that means failure must be the failure
+# colour; "fail" and "relax" were one hex digit apart (ZV246, ADR 0186)
+test_that("a failing edge carries the failure colour, and every swatch is a colour", {
+  pal <- decision_palette()
+  cols <- unlist(lapply(pal[c("kind", "status", "edge", "band", "text", "band_text")], unname))
+  expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", cols)))
+  expect_identical(pal$edge[["fail"]], pal$status[["violated"]])
+  # two legend entries that mean different things are not the same colour
+  legend <- c(pal$edge[c("pass", "fail", "relax", "doomed")])
+  expect_equal(anyDuplicated(legend), 0L)
+})
+
+# the palette is the whole ink (ZV247, ADR 0187): render with a sentinel palette
+# and no default colour may survive in the drawing
+test_that("a style palette owns every colour the figure prints", {
+  pal <- decision_palette()
+  sentinel <- lapply(pal, function(x) {
+    x[] <- "#FF00FF"
+    x
+  })
+  style <- decision_style(
+    palette = sentinel, title = "T", subtitle = "S", caption = "C"
+  )
+  out <- withr::local_tempfile(fileext = ".svg")
+  suppressMessages(decision_render(marker_decision_graph(scheme = "snp"), style = style, out = out))
+  svg <- paste(readLines(out), collapse = "\n")
+  expect_true(grepl("#FF00FF", svg, fixed = TRUE))
+  leaked <- unique(unlist(lapply(pal, function(x) unname(x[!is.na(x)]))))
+  leaked <- leaked[grepl("^#[0-9A-Fa-f]{6}$", leaked)]
+  present <- vapply(leaked, function(v) grepl(v, svg, fixed = TRUE), logical(1))
+  expect_equal(leaked[present], character(0))
 })

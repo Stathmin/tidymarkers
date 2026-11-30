@@ -208,6 +208,186 @@ test_that("a dossier allele the genome does not carry is refused", {
   )
 })
 
+test_that("a dossier in assembly coordinates is designed in the window (offset)", {
+  # The fixture window starts at assembly 13278311: window base 1 is that base,
+  # so the locus at assembly 13303311 is window base 25001.  Before this was
+  # applied the panel designed one offset away from the allele and the pair
+  # scan returned no product at all.
+  genes <- marker_locus_dossier(locus_crate_dir())
+  chr6 <- genes$loci[genes$loci$label == "AGP10_branch_chr6_13.30Mb", ]
+  expect_equal(chr6$pos, 25001L)
+  expect_equal(chr6$pos_assembly, 13303311L)
+  expect_equal(chr6$pos_assembly - chr6$pos + 1L, chr6$window_start)
+
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 13303311
+  doc$associations[[1L]]$bp <- 13303311
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+
+  assembled <- marker_locus_dossier(path)
+  expect_equal(assembled$loci$pos, 25001L)
+  expect_equal(assembled$loci$pos_assembly, 13303311L)
+
+  crate <- marker_locus_crate(path, locus_crate_genome(), dir = withr::local_tempdir())
+  expect_true(crate$panel$targets$ok)
+  expect_gt(nrow(crate$specificity$scan), 0L)
+  expect_true(crate$specificity$verdict$verdict[[1L]] %in% c("pass", "fail"))
+  prov <- jsonlite::fromJSON(file.path(crate$crate, "provenance.json"), simplifyVector = FALSE)
+  expect_equal(prov$dossiers[[1L]]$pos_assembly, 13303311L)
+})
+
+test_that("a dossier position outside its own window is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$locus$bp <- 99000001
+  doc$associations[[1L]]$bp <- 99000001
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "outside its own window")
+})
+
+test_that("the crate records the discrimination each target carries and its band", {
+  crate <- locus_crate_built()
+  design <- crate$provenance$steps$design$targets
+  expect_length(design, 2L)
+  for (target in design) {
+    expect_true(is.numeric(target$discrimination))
+    expect_true(target$discrimination_band %in% c("low", "medium", "high"))
+  }
+  # the band is the package's own policy, not a second threshold written here
+  observed <- vapply(design, `[[`, numeric(1), "discrimination")
+  expect_equal(
+    vapply(design, `[[`, character(1), "discrimination_band"),
+    as.character(discrimination_band(observed))
+  )
+  # a beat below the floor is `medium`, well below it is `high`
+  expect_equal(discrimination_band(KASP_LIMITS$discrimination), "low")
+  expect_equal(
+    discrimination_band(KASP_LIMITS$discrimination - KASP_LIMITS$discrimination_margin / 2),
+    "medium"
+  )
+  expect_equal(discrimination_band(0.1), "high")
+  expect_true(is.na(discrimination_band(NA_real_)))
+})
+
+test_that("a failed lead is replaced by its linked candidate, and only above the floor", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  # the worked panel's own proxy: r2 = 0.989 with the peak, 19.8 kb away
+  doc$candidates <- list(
+    list(
+      index_snp = "Gm06:13323400", chrom = "6", bp = 13323400, ref = "A", alt = "G",
+      r2 = 0.989, source = "soybean_worked_panel"
+    ),
+    list(
+      index_snp = "Gm06:13325000", chrom = "6", bp = 13325000, ref = "C", alt = "T",
+      r2 = 0.5, source = "soybean_worked_panel"
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  doss <- marker_locus_dossier(path)
+  expect_equal(nrow(doss$candidates), 2L)
+  expect_equal(doss$candidates$r2, c(0.989, 0.5))
+  # an assembly address in a candidate is converted like the lead's
+  expect_equal(doss$candidates$pos[1L], 13323400L - 13278311L + 1L)
+
+  # a healthy lead is not replaced, even when a candidate exists
+  keep <- locus_claim_plan(doss)
+  expect_equal(keep$source, "lead")
+  expect_true(all(is.na(keep$linkage_r2)))
+
+  # a failed lead takes the best candidate above the floor (0.989), not 0.5
+  plan <- locus_claim_plan(doss, failed = TRUE)
+  expect_equal(plan$source, "linked")
+  expect_equal(plan$target[[1L]], "Gm06:13323400")
+  expect_equal(plan$linkage_r2[[1L]], 0.989)
+  expect_equal(plan$linked_to[[1L]], "AGP10_branch_chr6_13.30Mb")
+  expect_equal(plan$pos[[1L]], 13323400L - 13278311L + 1L)
+})
+
+test_that("a candidate below the linkage floor is not a substitute", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$candidates <- list(
+    list(index_snp = "weak", chrom = "6", bp = 13323400, ref = "A", alt = "G", r2 = 0.5)
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  plan <- locus_claim_plan(marker_locus_dossier(path), failed = TRUE)
+  expect_equal(plan$source[[1L]], "lead")
+
+  # a candidate with no r2 is not read at all: an unstated link is not a link
+  doc$candidates[[1L]]$r2 <- NULL
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_null(marker_locus_dossier(path)$candidates)
+})
+
+test_that("the soybean fixture keeps its leads and says so", {
+  crate <- locus_crate_built()
+  expect_equal(crate$plan$source, c("lead", "lead"))
+  expect_equal(sort(crate$plan$locus), sort(crate$dossier$loci$label))
+  design <- crate$provenance$steps$design$targets
+  expect_true(all(vapply(design, `[[`, character(1), "target_source") == "lead"))
+})
+
+test_that("the crate writes claims.tsv, one row per locus, with its linkage columns", {
+  crate <- locus_crate_built()
+  expect_true("claims.tsv" %in% list.files(crate$crate))
+  claims <- readr::read_tsv(file.path(crate$crate, "claims.tsv"), show_col_types = FALSE)
+  expect_equal(nrow(claims), nrow(crate$dossier$loci))
+  expect_true(all(c(
+    "locus", "requested_target", "target", "target_source", "linked_to",
+    "linkage_r2", "linkage_source", "discrimination", "discrimination_band",
+    "specificity_verdict", "status"
+  ) %in% names(claims)))
+  expect_setequal(claims$locus, crate$dossier$loci$label)
+  expect_true(all(claims$target_source == "lead"))
+  expect_true(all(is.na(claims$linked_to)))
+  expect_true(all(is.na(claims$linkage_r2)))
+  expect_true(all(claims$status == "designed"))
+  # the claim is the artefact's own grade, not a second opinion
+  expect_equal(claims$pos_assembly, crate$dossier$loci$pos_assembly)
+  expect_equal(claims$discrimination, vapply(
+    crate$provenance$steps$design$targets, `[[`, numeric(1), "discrimination"
+  ))
+  # and it is a member of the crate, hashed like every other
+  meta <- jsonlite::fromJSON(file.path(crate$crate, "ro-crate-metadata.json"), simplifyVector = FALSE)
+  ids <- vapply(meta[["@graph"]], function(e) as.character(e[["@id"]]), character(1))
+  expect_true("claims.tsv" %in% ids)
+})
+
+test_that("a claim table that does not hold together is refused", {
+  doss <- marker_locus_dossier(locus_crate_dir())
+  plan <- locus_claim_plan(doss)
+  panel <- locus_crate_built()$panel
+  spec <- locus_crate_built()$specificity
+  good <- locus_claims(plan, panel, spec)
+  expect_silent(locus_claims_validate(good, doss))
+
+  # a substituted claim with no r2 is not a claim
+  broken <- good
+  broken$target_source[[1L]] <- "linked"
+  broken$linked_to[[1L]] <- broken$locus[[1L]]
+  expect_error(locus_claims_validate(broken, doss), "no r2", class = "tidymarkers_claims_error")
+
+  # a lead that carries a linkage is a contradiction
+  broken <- good
+  broken$linkage_r2[[1L]] <- 0.989
+  expect_error(locus_claims_validate(broken, doss), "carries a linkage", class = "tidymarkers_claims_error")
+
+  # a band that disagrees with the margin beside it is not a grade
+  broken <- good
+  broken$discrimination_band[[1L]] <- "high"
+  expect_error(locus_claims_validate(broken, doss), "policy's grade", class = "tidymarkers_claims_error")
+
+  # one locus, one claim
+  expect_error(locus_claims_validate(rbind(good, good), doss), "twice", class = "tidymarkers_claims_error")
+  expect_error(locus_claims_validate(good[0, ], doss), "empty", class = "tidymarkers_claims_error")
+})
+
 test_that("dossiers from two builds cannot share one crate", {
   doc <- jsonlite::fromJSON(
     readr::read_file(file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")),

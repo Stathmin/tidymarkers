@@ -44,6 +44,49 @@ test_that("design_kasp_markers returns a tidy per-locus verdict without aborting
   expect_false(any(is.na(res$amplicon[built])))
 })
 
+test_that("a batch row counts failed checks, not checks nobody ran (ADR 0205)", {
+  skip_if_no_oligoarrayaux()
+  W <- Biostrings::DNAString(bseq(500, 4))
+  genome <- Biostrings::DNAStringSet(c(Chr1 = W))
+  cand <- seq(160L, 340L, by = 1L)
+  clean <- cand[vapply(cand, function(p) {
+    !has_run(as.character(Biostrings::subseq(W, p - 35L, p + 35L)))
+  }, logical(1))]
+  pos <- clean[1L]
+  ref <- as.character(Biostrings::subseq(W, pos, pos))
+  loci <- tibble::tibble(
+    chrom = "Chr1", pos = pos, ref = ref,
+    alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
+  )
+  # `variants = NULL` leaves the footprint rows unevaluated on purpose
+  res <- suppressWarnings(design_kasp_markers(genome, loci, variants = NULL, flank = 150L))
+  assay <- suppressWarnings(assemble_kasp_assay(
+    genome, tidymarkers:::locus_row(loci),
+    variants = NULL, flank = 150L
+  ))
+  status <- evaluation_row_status(marker_design_checks(assay))
+  expect_gt(sum(status == "unknown"), 0L)
+  expect_equal(res$n_fail, sum(status == "fail"))
+  expect_equal(res$n_unknown, sum(status == "unknown"))
+  expect_equal(
+    res$verdict,
+    if (any(status == "fail")) {
+      "warn"
+    } else if (any(status == "unknown")) {
+      "unknown"
+    } else {
+      "pass"
+    }
+  )
+  # an unevaluated criterion is named as such, never as a failed one
+  note <- strsplit(res$note, "; ", fixed = TRUE)[[1L]]
+  failed <- marker_design_checks(assay)$criterion[status == "fail"]
+  unknown <- marker_design_checks(assay)$criterion[status == "unknown"]
+  expect_true(all(failed %in% note))
+  expect_false(any(unknown %in% note))
+  expect_true(all(paste0("not evaluated: ", unknown) %in% note))
+})
+
 test_that("a BiocParallel backend gives the same batch verdicts", {
   skip_if_no_oligoarrayaux()
   skip_if_not_installed("BiocParallel")
@@ -227,7 +270,7 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
     names(res),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "verdict", "note"
+      "discrimination", "n_fail", "n_unknown", "verdict", "note"
     )
   )
   expect_equal(nrow(res), 1L)
@@ -235,8 +278,11 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
   expect_equal(res$pos, fx$snp$pos)
   expect_equal(res$type, "SNP")
   expect_equal(res$strand, "+")
-  expect_equal(res$verdict, "warn")
-  expect_equal(res$n_fail, 1L)
+  # the fixture's one failing column is a check nobody could run, which is
+  # `unknown`, not a failure, and not a warning (ADR 0205)
+  expect_equal(res$verdict, "unknown")
+  expect_equal(res$n_fail, 0L)
+  expect_equal(res$n_unknown, 1L)
 })
 
 test_that("bp_lapply preserves order, groups chunks and can collect errors", {
@@ -294,4 +340,16 @@ test_that("a locus row refuses a position that is not whole", {
   expect_error(locus_row(fractional), "positive whole")
   negative <- tibble::tibble(chrom = "Chr1", pos = -5, ref = "A", alt = "G")
   expect_error(locus_row(negative), "positive whole")
+})
+
+test_that("a misspelt chemistry is refused, not reported as undesignable", {
+  # ADR 0188: `design_markers(scheme = "bogus")` answered a row per locus with
+  # `scheme = "bogus"` and `ok = FALSE`, i.e. a typo read as a design failure;
+  # the answer is refused before the loop, and the summary drops messages
+  expect_error(design_markers(NULL, NULL, scheme = "bogus"), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = "HRM"), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = ""), "Unknown marker scheme")
+  expect_error(design_markers(NULL, NULL, scheme = NA_character_), "must be one scheme id")
+  expect_error(design_markers(NULL, NULL, scheme = c("hrm", "caps")), "must be one scheme id")
+  expect_error(design_marker_batch(NULL, NULL, design = 1), "must be one scheme id")
 })

@@ -34,7 +34,10 @@
 #' `linkage_risk` in `[0, 1]` defaults to 0.  For a solved object the cost comes
 #' from its `report`; `quality` defaults to a graded [marker_risk()] verdict
 #' (`low` / `medium` / `high` mapped to 1 / 0.5 / 0) and is multiplied by
-#' `pic / 0.375` when `genotypes` or `haplotypes` is supplied.
+#' `pic / 0.375` when `genotypes` or `haplotypes` is supplied.  A verdict of
+#' `unknown` (unevaluated checks) is not ranked: the candidate gets `NA`
+#' quality and stays off the front, because an axis nobody measured cannot
+#' order anything.
 #'
 #' **Linkage risk is a rule of thumb.** With an `anchor` (or, for a solved
 #' region, the region midpoint) the distance in bp is converted to Morgans with
@@ -154,7 +157,9 @@ pareto_override_length <- function(v, n, nm) {
 #' A graded quality from a solved marker's risk verdict (internal)
 #'
 #' `low` / `medium` / `high` map to 1 / 0.5 / 0.  This is an ordering, not a
-#' probability; it exists so a front can use the existing verdict.
+#' probability; it exists so a front can use the existing verdict.  An
+#' `unknown` verdict maps to `NA` on purpose: it is not a bad marker, it is a
+#' marker nobody measured, and a front must not rank it.
 #' @keywords internal
 #' @noRd
 pareto_risk_quality <- function(marker) {
@@ -242,22 +247,27 @@ pareto_validate <- function(d) {
 pareto_front <- function(d) {
   n <- nrow(d)
   dominated <- logical(n)
+  # an axis the caller does not know (an `unknown` risk verdict) cannot rank:
+  # the point stays off the front and neither dominates nor is dominated
+  known <- !is.na(d$cost) & !is.na(d$quality) & !is.na(d$linkage_risk)
   if (n > 1L) {
     for (i in seq_len(n)) {
+      if (!known[i]) next
       for (j in seq_len(n)) {
-        if (i != j && pareto_dominates(d[j, ], d[i, ])) {
+        if (i != j && known[j] && pareto_dominates(d[j, ], d[i, ])) {
           dominated[i] <- TRUE
           break
         }
       }
     }
   }
-  d$on_front <- !dominated
+  d$on_front <- !dominated & known
   d$recommended <- FALSE
   if (any(d$on_front)) {
-    score <- pareto_score(d)
+    front <- d[d$on_front, , drop = FALSE]
+    score <- pareto_score(front)
     idx <- which(d$on_front)
-    d$recommended[idx[which.min(score[idx])]] <- TRUE
+    d$recommended[idx[which.min(score)]] <- TRUE
   }
   d
 }

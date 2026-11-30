@@ -141,9 +141,10 @@ svg_path <- function(points, stroke = "#57534E", sw = 0.7, dash = NULL,
 #' Each `item` is a list with `label`, and either `fill`+`stroke` (a swatch) or
 #' `stroke`+`dash` (a line sample).  Returns markup; `attr(, "height")` is the
 #' space it took.
+#' @param ink colour of an item's label.
 #' @keywords internal
 #' @noRd
-svg_legend <- function(items, x, y, width, size = 6.5, step = 4) {
+svg_legend <- function(items, x, y, width, size = 6.5, step = 4, ink = "#44403C") {
   out <- character(0)
   cx <- x
   row <- 0
@@ -167,7 +168,7 @@ svg_legend <- function(items, x, y, width, size = 6.5, step = 4) {
     }
     out <- c(out, svg_text(cx + 13, yy, it$label,
       size = size, line_height = size * 1.2,
-      anchor = "start", fill = "#44403C"
+      anchor = "start", fill = ink
     ))
     cx <- cx + w_lab + step
   }

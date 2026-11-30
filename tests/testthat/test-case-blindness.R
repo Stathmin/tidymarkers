@@ -44,3 +44,18 @@ test_that("a screen over a soft-masked sequence finds the same targets", {
   seq <- "ACGTTGCAACACACACACGTTGCA"
   expect_identical(has_repeat(seq), has_repeat(tolower(seq)))
 })
+
+test_that("a lower-case primer gets the same mismatch profile", {
+  # exact_hit_table() is the exported scan boundary; its profiler keyed the
+  # pattern against the upper-case IUPAC table, so every lower-case code was
+  # `NA` and read as "no mismatch" -- a near hit came back perfect (ADR 0203).
+  genome <- Biostrings::DNAStringSet(c(chr1 = "TTTTACGTAAAATTTTACGAATTTT"))
+  upper <- exact_hit_table("ACGT", genome, max_mismatch = 1L)
+  lower <- exact_hit_table("acgt", genome, max_mismatch = 1L)
+  expect_equal(nrow(upper), nrow(lower))
+  expect_equal(sort(upper$n_mismatch), sort(lower$n_mismatch))
+  expect_equal(sort(upper$penalty), sort(lower$penalty))
+  near <- lower[lower$start == 17L & lower$strand == "+", ]
+  expect_equal(near$n_mismatch, 1L)
+  expect_gt(near$penalty, 0)
+})

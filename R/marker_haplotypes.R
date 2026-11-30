@@ -121,7 +121,12 @@ haplotype_variants <- function(haplotypes, snp) {
       }
       tibble::tibble(target = snp$pos, haplotype = hp, linked = own)
     }))
-    if (!is.null(linked)) {
+    # a bind of nothing answers a 0x0 table, never `NULL`; the documented
+    # "no linked table" is `NULL`, and the 0x0 one has no `target`/`linked`
+    # columns at all (ADR 0181)
+    if (!nrow(linked)) {
+      linked <- NULL
+    } else {
       carrier_sets <- lapply(alt_hap, function(hp) v$pos[v$haplotype == hp])
       linked$shared <- vapply(linked$linked, function(pos) {
         all(vapply(carrier_sets, function(cs) pos %in% cs, logical(1)))

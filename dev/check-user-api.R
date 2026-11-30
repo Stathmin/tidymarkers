@@ -29,6 +29,8 @@ setwd(root)
 
 failures <- character()
 source(file.path(root, "dev", "check-reporter.R"))
+source(file.path(root, "dev", "template-code.R"))
+source(file.path(root, "dev", "namespace-read.R"))
 
 csv_path <- file.path(root, "docs", "user-api-surface.csv")
 md_path <- file.path(root, "docs", "user-api-surface.md")
@@ -46,53 +48,66 @@ TERMINAL <- c(
 )
 
 read_exports <- function(path) {
-  lines <- readLines(path, warn = FALSE)
-  ex <- grep("^export\\(", lines, value = TRUE)
-  ex <- sub("^export\\((.*)\\)$", "\\1", ex)
-  unique(unlist(strsplit(ex, "[[:space:]]+")))
+  namespace_file(path)$exports
 }
 
 read_s3 <- function(path) {
-  lines <- readLines(path, warn = FALSE)
-  sm <- grep("^S3method\\(", lines, value = TRUE)
-  inner <- sub("^S3method\\((.*)\\)$", "\\1", sm)
-  parts <- strsplit(inner, ",", fixed = TRUE)
-  vapply(parts, function(p) {
-    generic <- gsub('"', "", trimws(p[[1L]]))
-    cls <- gsub('"', "", trimws(p[[2L]]))
-    paste0(generic, ".", cls)
-  }, character(1))
+  namespace_file(path)$s3
 }
 
-# Top-level `name <- function(...)` definitions, so the CSV can be compared
-# with the code without loading the package (this gate runs before `load_all`).
+# Top-level definitions come from the shared unit registry, so the CSV is
+# compared with the roster every other gate reads, and a spelling R accepts is
+# a defect in `collect_units()` only (ADR 0197, ZV263, ZV264).  The package is
+# not loaded: the registry parses `R/` alone.
 read_formals <- function(dir) {
-  call_name <- function(cl) {
-    if (!is.call(cl)) {
-      return(NA_character_)
-    }
-    h <- cl[[1L]]
-    if (is.name(h)) as.character(h) else NA_character_
-  }
+  defs <- r_definitions(list.files(dir, "\\.R$", full.names = TRUE))
   out <- list()
-  for (path in list.files(dir, "\\.R$", full.names = TRUE)) {
-    exprs <- tryCatch(parse(path, keep.source = FALSE), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (e in as.list(exprs)) {
-      if (!is.call(e) || length(e) != 3L || !is.name(e[[2L]])) next
-      if (!call_name(e) %in% c("<-", "=") || !identical(call_name(e[[3L]]), "function")) next
-      fs <- e[[3L]][[2L]]
-      is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
-      nm <- names(fs)
-      out[[as.character(e[[2L]])]] <- list(
-        required = as.character(setdiff(nm[is_req], "...")),
-        optional = as.character(setdiff(nm[!is_req], "...")),
-        only_dots = identical(as.character(nm), "...")
-      )
-    }
+  for (unit in names(defs)) {
+    if (grepl("/", unit, fixed = TRUE) || identical(unit, "<anonymous>")) next
+    fs <- defs[[unit]][[2L]]
+    is_req <- vapply(as.list(fs), function(d) identical(d, quote(expr = )), logical(1))
+    nm <- names(fs)
+    out[[sub("#[0-9]+$", "", unit)]] <- list(
+      required = as.character(setdiff(nm[is_req], "...")),
+      optional = as.character(setdiff(nm[!is_req], "...")),
+      only_dots = identical(as.character(nm), "...")
+    )
   }
   out
 }
+
+# The reader is the gate's whole claim, so it is probed on every run: every
+# spelling R accepts must name the same directive (ADR 0197).
+local({
+  probe <- namespace_directives(c(
+    "export(foo)", "export (bar)", "export(", "  baz", ")", "export(\"quoted\")",
+    "S3method(print, foo)", "S3method (print, \"baz\")",
+    "importFrom(stats, median)"
+  ))
+  if (setequal(probe$exports, c("foo", "bar", "baz", "quoted")) &&
+    setequal(probe$s3, c("print.foo", "print.baz")) &&
+    identical(probe$import_from, "median")) {
+    ok("NAMESPACE reader sees every spelling of a directive")
+  } else {
+    note("NAMESPACE reader missed a spelling: ", paste(probe$exports, collapse = ", "))
+  }
+})
+
+# The formals reader has the same claim, so it is probed on a quoted binding:
+# `"+.marker_plan" <- function` is a definition, not an anonymous unit (ZV264).
+local({
+  dir <- tempfile("user-api-probe")
+  dir.create(dir)
+  writeLines('"quoted_name" <- function(a, b = 1) a', file.path(dir, "probe.R"))
+  probe <- read_formals(dir)
+  unlink(dir, recursive = TRUE)
+  seen <- probe[["quoted_name"]]
+  if (identical(seen$required, "a") && identical(seen$optional, "b")) {
+    ok("formals reader sees a quoted definition")
+  } else {
+    note("formals reader missed a quoted definition")
+  }
+})
 
 if (!file.exists(csv_path)) {
   note("missing ", csv_path)
@@ -174,7 +189,12 @@ for (i in seq_len(nrow(api))) {
 if (length(arg_bad)) {
   note("CSV args disagree with the code: ", paste(arg_bad, collapse = "; "))
 } else {
-  ok("every CSV row's args are the function's formals")
+  # only kind = "export" rows carry args: the MD's S3 table documents a method's
+  # generic and purpose, not its formals, so 54 rows are blank by design (ZV265)
+  ok(
+    "args agree for ", sum(api$kind == "export"), " export row(s); ",
+    sum(api$kind != "export"), " S3method row(s) document no args"
+  )
 }
 
 # 2. field contracts ---------------------------------------------------------

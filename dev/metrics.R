@@ -288,6 +288,37 @@ REPAIR_STATUSES <- c("open", "fixed", "bypassed", "quarantined", "watchdog")
 # attempt, status, next task.
 REPAIR_LOG_CELLS <- 9L
 
+# The first cell names an hour: `2026-11-29T12:33Z` is UTC.  Older rows were
+# written as a bare `2026-11-29 15:55` with no offset, and the file holds both
+# the operator's local clock and UTC in that spelling, so a bare hour is not an
+# instant and is not guessed at (ADR 0184).  Anything that is neither spelling
+# is `NA` and named by the gate.
+LOG_LEGACY_TIME <- "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$"
+LOG_UTC_TIME <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z$"
+
+log_time <- function(x) {
+  out <- rep(as.POSIXct(NA, tz = "UTC"), length(x))
+  utc <- grepl(LOG_UTC_TIME, x)
+  if (any(utc)) {
+    out[utc] <- as.POSIXct(sub("Z$", "", x[utc]),
+      format = "%Y-%m-%dT%H:%M", tz = "UTC"
+    )
+  }
+  out
+}
+
+# The commit cell names the commit the row is about.  Markdown writes a code
+# span in backticks, and 49 rows in the journal carry `` `abc1234` `` rather
+# than a bare SHA; a reader that compares the raw cell to a commit id sees no
+# commit at all and calls the shift unlogged (ZV278).  Ticks and angle brackets
+# are markdown around the name, not part of it, so they are stripped here, once,
+# beside the hour reader.
+log_commit <- function(x) {
+  out <- trimws(x)
+  out <- sub("^[`<]+", "", out)
+  sub("[`>]+$", "", out)
+}
+
 # `up_to` is the report's date: a report for 2026-11-28 counts the log as it
 # stood at the end of that day, not as it stands when the report is written.
 # A log that is only appended to then gives the same numbers on every rerun.
@@ -295,8 +326,11 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
                          up_to = NULL) {
   empty <- list(
     rows = 0L, fixed = 0L, bypassed = 0L, quarantined = 0L, open = 0L,
-    malformed = 0L, unknown = 0L, no_date = 0L, malformed_lines = integer(0),
-    malformed_cells = integer(0), unknown_lines = integer(0), no_date_lines = integer(0)
+    malformed = 0L, unknown = 0L, no_date = 0L, days = character(0),
+    malformed_lines = integer(0),
+    malformed_cells = integer(0), unknown_lines = integer(0), no_date_lines = integer(0),
+    times = as.POSIXct(character(0), tz = "UTC"), commits = character(0),
+    time_na = 0L, time_lines = integer(0)
   )
   if (!file.exists(log_path)) {
     return(empty)
@@ -330,6 +364,18 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
   whole <- lengths(cells) == REPAIR_LOG_CELLS + 1L
   status <- vapply(cells[whole], function(x) trimws(x[[9]]), character(1))
   unknown <- !status %in% REPAIR_STATUSES
+  # the hour is the only handle on when a shift ran, so it is parsed exactly
+  # once here.  A bare legacy time has no instant by declaration; a cell that is
+  # neither spelling has no hour and is named by the gate beside a row that
+  # names no date (the two failures are the same refused row, so a dateless row
+  # is named once, by its date).
+  time_cell <- vapply(cells[whole], function(x) trimws(x[[2L]]), character(1))
+  times <- log_time(time_cell)
+  # a bare spelling still has to be a real hour (25:99 is not), even though it
+  # carries no offset and therefore no instant
+  bare_ok <- grepl(LOG_LEGACY_TIME, time_cell) &
+    !is.na(as.POSIXct(time_cell, tz = "UTC", format = "%Y-%m-%d %H:%M"))
+  bad_time <- is.na(times) & !bare_ok & has_day[keep][whole]
   list(
     rows = sum(keep),
     fixed = sum(status == "fixed"),
@@ -339,10 +385,17 @@ repair_stats <- function(log_path = file.path(root_dir(), "docs", "plans", "self
     malformed = sum(!whole),
     unknown = sum(unknown),
     no_date = sum(!has_day),
+    # the days a row can be placed in: `dev/check-repair-row.R` asks whether the
+    # newest shift has one, so the set comes from this reader, not a copy of it
+    days = day[keep & has_day],
     malformed_lines = sel[!whole],
     malformed_cells = lengths(cells)[!whole] - 1L,
     unknown_lines = sel[whole][unknown],
-    no_date_lines = idx[!has_day]
+    no_date_lines = idx[!has_day],
+    times = times,
+    commits = log_commit(vapply(cells[whole], function(x) trimws(x[[7L]]), character(1))),
+    time_na = sum(bad_time),
+    time_lines = sel[whole][bad_time]
   )
 }
 
@@ -368,6 +421,15 @@ check_repair_log <- function(log_path = file.path(root_dir(), "docs", "plans", "
     problems <- c(problems, sprintf(
       "self-repair log line %d names no start time: the first cell is YYYY-MM-DD HH:MM",
       s$no_date_lines[[i]]
+    ))
+  }
+  for (i in seq_along(s$time_lines)) {
+    problems <- c(problems, sprintf(
+      paste0(
+        "self-repair log line %d names an hour the reader cannot parse: write ",
+        "YYYY-MM-DDTHH:MMZ (UTC); a bare YYYY-MM-DD HH:MM is a legacy row with no offset"
+      ),
+      s$time_lines[[i]]
     ))
   }
   problems
@@ -409,6 +471,24 @@ selftest_repair <- function() {
   }
   if (!any(grepl("names no start time", check_repair_log(path), fixed = TRUE))) {
     stop("self-test: the repair-log gate did not name a row with no start time", call. = FALSE)
+  }
+  # the hour names its offset: `...Z` is an instant, a bare legacy time is not,
+  # and a cell that is neither is named rather than dated by guess.
+  writeLines(c(
+    "| time | blocker | class | action | result | commit | attempt | status | next |",
+    "| 2026-01-01 00:00 | bare | logic | fix | fix | abc1234 | 1 | fixed | next |",
+    "| 2026-01-01T00:10Z | utc | logic | fix | fix | abc1234 | 1 | fixed | next |",
+    "| 2026-01-01 25:99 | not a time | logic | fix | fix | abc1234 | 1 | fixed | next |"
+  ), path)
+  t <- repair_stats(path)
+  hours <- format(t$times, "%Y-%m-%dT%H:%M", tz = "UTC")
+  if (length(hours) != 3L || !is.na(hours[[1L]]) ||
+    hours[[2L]] != "2026-01-01T00:10" || !is.na(hours[[3L]])) {
+    stop("self-test: the log's hour was not read as written", call. = FALSE)
+  }
+  if (t$time_na != 1L || length(t$time_lines) != 1L ||
+    !grepl("cannot parse", paste(check_repair_log(path), collapse = " "), fixed = TRUE)) {
+    stop("self-test: the repair-log gate did not name an unreadable hour", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -615,10 +695,16 @@ report_md <- function(date, dir = metrics_dir(), baseline = NULL,
 
 # --- CLI --------------------------------------------------------------------
 
+# A day in this file is a UTC day: the journal cells it counts are UTC (ADR
+# 0184), so the day is read from the same clock, not from the operator's
+# calendar.  A host ahead of UTC at 22:00Z would otherwise check, report and
+# re-baseline tomorrow (ADR 0198).
+utc_day <- function() format(Sys.time(), "%Y-%m-%d", tz = "UTC")
+
 main <- function() {
   args <- commandArgs(trailingOnly = TRUE)
   dir <- arg_value(args, "--dir", metrics_dir())
-  date <- arg_value(args, "--date", format(Sys.Date()))
+  date <- arg_value(args, "--date", utc_day())
 
   if ("--emit" %in% args || "--append" %in% args) {
     run <- arg_value(args, "--run", "run")
@@ -650,8 +736,8 @@ main <- function() {
   }
 
   if ("--check" %in% args) {
-    d <- arg_value(args, "--check", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--check", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     selftest_repair()
     chk <- check_date(d, dir)
     # the self-repair log is the day's evidence, not a note: a row the reader
@@ -684,8 +770,8 @@ main <- function() {
   }
 
   if ("--report" %in% args) {
-    d <- arg_value(args, "--report", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--report", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     res <- report_md(d, dir, arg_value(args, "--baseline"))
     path <- file.path(dir, paste0("metrics-", d, ".md"))
     writeLines(res$md, path)
@@ -698,8 +784,8 @@ main <- function() {
   }
 
   if ("--baseline" %in% args) {
-    d <- arg_value(args, "--baseline", format(Sys.Date()))
-    if (identical(d, TRUE)) d <- format(Sys.Date())
+    d <- arg_value(args, "--baseline", utc_day())
+    if (identical(d, TRUE)) d <- utc_day()
     chk <- check_date(d, dir)
     if (length(chk$problems)) stop(paste(chk$problems, collapse = "\n"), call. = FALSE)
     rows <- unlist(lapply(chk$files, function(f) lapply(read_rows(f), `[[`, "row")), recursive = FALSE)

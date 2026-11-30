@@ -8,7 +8,8 @@ marker_example(type = NULL)
 }
 \arguments{
 \item{type}{optional \code{type} to keep (\code{"SNP"}, \code{"MNP"}, \code{"insertion"},
-\code{"deletion"}); \code{NULL} returns every example.}
+\code{"deletion"}); \code{NULL} returns every example.  A spelling that names no
+bundled type is refused rather than answered with 0 rows (ADR 0185).}
 }
 \value{
 tibble with \code{id}, \code{chrom}, \code{pos}, \code{ref}, \code{alt}, \code{alt2} (second ALT of a

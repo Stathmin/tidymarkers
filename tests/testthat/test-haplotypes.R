@@ -35,6 +35,20 @@ test_that("haplotypes give per-position frequencies and co-segregation", {
   expect_equal(hv$ref, "H1")
 })
 
+test_that("an ALT haplotype with no co-segregating position answers no linked table", {
+  # a bind of nothing is a 0x0 table, never NULL: the old fallback let it
+  # through and the caller saw a one-column table with no `target`/`linked`
+  # (ADR 0181)
+  m <- hap_fixture()
+  haps <- m$haps[m$haps$pos == 250L, , drop = FALSE]
+  extra <- tibble::tibble(
+    haplotype = "H1", freq = 0.5, chrom = "Chr1",
+    pos = 240L, ref = m$haps$ref[m$haps$pos == 240L][1L], alt = "A"
+  )
+  hv <- haplotype_variants(dplyr::bind_rows(haps, extra), m$snp)
+  expect_null(hv$linked)
+})
+
 test_that("only the ALT haplotypes' shared variants are baked", {
   m <- hap_fixture()
   b210 <- substring(m$genome[["Chr1"]], 210L, 210L)

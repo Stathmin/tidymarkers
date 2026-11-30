@@ -27,16 +27,19 @@ tidy tibble, one row per locus.
 Runs \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} independently over every row of \code{loci}, so one
 hard locus cannot abort the batch: an error is captured as
 \code{verdict = "error"} (a design that ran and failed is \code{"fail"}), warnings or
-failing acceptance checks give \code{verdict = "warn"}, and a fully passing assay
-gives \code{verdict = "pass"}.  \code{loci} needs columns
+failing acceptance checks give \code{verdict = "warn"}, a fully passing assay
+gives \code{verdict = "pass"}, and an assay whose checks ran only partly (some
+criteria \code{unknown}) gives \code{verdict = "unknown"} - an unevaluated check is
+not a failure, so it is counted in \code{n_unknown} and named \verb{not evaluated:}
+in \code{note} instead of in \code{n_fail}.  \code{loci} needs columns
 \code{chrom}, \code{pos}, \code{ref}, \code{alt} (as in \code{\link[=read_variants_vcf]{read_variants_vcf()}}).
 }
 \details{
 This is the KASP batch: it runs the full KASP assembly and acceptance checks,
 so it returns the per-locus verdict columns (\code{type}, \code{strand}, \code{amplicon},
-\code{discrimination}, \code{n_fail}, \code{verdict}, \code{note}).  For "which chemistry fits this
-locus", use \code{\link[=design_auto_marker]{design_auto_marker()}}; for a thin one-row-per-locus summary across
-any chemistry, use \code{\link[=design_markers]{design_markers()}}.
+\code{discrimination}, \code{n_fail}, \code{n_unknown}, \code{verdict}, \code{note}).  For "which
+chemistry fits this locus", use \code{\link[=design_auto_marker]{design_auto_marker()}}; for a thin
+one-row-per-locus summary across any chemistry, use \code{\link[=design_markers]{design_markers()}}.
 }
 \examples{
 \dontrun{

@@ -42,6 +42,46 @@ test_that("fixed primers without the PCR engine report discrimination unknown, n
   expect_false(identical(evaluation_verdict(out), "usable"))
 })
 
+test_that("an unevaluated ungated check is not warned as a failure (ZV275)", {
+  # the table is three-valued but `pass` is FALSE for `unknown` too, so `!pass`
+  # named a check nobody ran as a failed specificity screen (ADR 0205 family)
+  ev <- tibble::tibble(
+    criterion = c(
+      "in-silico PCR (REF 1 / ALT 0)", "off-target exact primer hits (n)"
+    ),
+    observed = c(NA_real_, NA_real_),
+    pass = c(FALSE, FALSE),
+    status = c("unknown", "unknown")
+  )
+  expect_length(ungated_failures(ev, "snp"), 0L)
+  ev$status[2] <- "fail"
+  expect_identical(ungated_failures(ev, "snp"), "off-target exact primer hits (n)")
+  ev$status[1] <- "not_applicable"
+  ev$status[2] <- "unknown"
+  expect_length(ungated_failures(ev, "snp"), 0L)
+  # a scheme whose own gate covers the screen does not report it as ungated
+  ev$status[2] <- "fail"
+  expect_length(ungated_failures(ev, "indel_size"), 0L)
+})
+
+test_that("a failed in-silico PCR is not reported as a failed specificity screen", {
+  f <- snp_fixture()
+  local_mocked_bindings(
+    assay_pcr_products = function(...) stop("engine down"),
+    .package = "tidymarkers"
+  )
+  msgs <- character()
+  withCallingHandlers(
+    assemble_kasp_assay(f$genome, f$snp, variants = NULL, flank = 150L),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl("in-silico PCR failed", msgs)))
+  expect_false(any(grepl("fails structural/specificity checks", msgs)))
+})
+
 test_that("both assembly entry points name a bad cores count before any engine", {
   f <- snp_fixture()
   primers <- c(AS_ref = "ACGT", AS_alt = "ACGT", COM = "ACGT")

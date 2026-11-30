@@ -240,7 +240,8 @@ artefact_overrides <- function(knobs, schemes) {
     out[is.na(out$overridden) | out$overridden, , drop = FALSE]
   }) |>
     purrr::list_rbind()
-  if (is.null(rows)) empty else rows
+  # a bind of nothing answers a 0x0 table, never `NULL` (ADR 0181)
+  if (!nrow(rows)) empty else rows
 }
 
 # --- the decision log --------------------------------------------------------
@@ -394,7 +395,7 @@ artefact_checks <- function(solved) {
   if (!length(keep)) {
     return(NULL)
   }
-  purrr::map(keep, function(i) {
+  out <- purrr::map(keep, function(i) {
     ev <- r$marker[[i]]$evaluation
     if (is.null(ev)) {
       ev <- tryCatch(
@@ -410,8 +411,10 @@ artefact_checks <- function(solved) {
     ev$scheme <- as.character(r$scheme[[i]])
     ev[, c("target", "scheme", setdiff(names(ev), c("target", "scheme"))), drop = FALSE]
   }) |>
-    purrr::list_rbind() |>
-    tibble::as_tibble()
+    purrr::list_rbind()
+  # a bind of nothing answers a 0x0 table, never `NULL`, so the caller's
+  # `is.null(checks)` would name a headerless `checks.csv` in the manifest
+  if (!nrow(out)) NULL else tibble::as_tibble(out)
 }
 
 # --- the artefact ------------------------------------------------------------

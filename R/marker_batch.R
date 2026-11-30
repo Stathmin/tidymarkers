@@ -58,6 +58,12 @@
 design_marker_batch <- function(genome, loci, design = NULL, BPPARAM = NULL,
                                 ..., keep = c("result", "summary")) {
   keep <- match.arg(keep)
+  if (!is.null(design) && !is.function(design)) {
+    # one registered chemistry, judged before the loop: a per-locus tryCatch
+    # reports a typo (or a vector, or a number) as "not designable for this
+    # scheme", and the summary table drops the message (ADR 0188)
+    marker_scheme(design)
+  }
   if (is.null(design) || is.character(design)) {
     need_cols(loci, c("chrom", "pos", "ref", "alt"), arg = "loci")
   }

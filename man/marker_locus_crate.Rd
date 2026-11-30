@@ -52,6 +52,7 @@ one-pot multiplex) -> specificity through a \code{genome_index} -> RO-Crate with
 the dossier named in its provenance.
 }
 \examples{
+\dontshow{if (has_oligoarrayaux()) withAutoprint(\{ # examplesIf}
 dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
 genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
 \dontrun{
@@ -60,6 +61,7 @@ genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
 crate <- marker_locus_crate(dir, genome, dir = tempfile("locus-crate"))
 list.files(crate$crate)
 }
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plan:

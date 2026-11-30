@@ -581,7 +581,11 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   window, no informational-Tm flag and no "crowding" term while the registry
   said `rpa`, and its own policy could not be fetched by its own id. Both
   fallbacks now read the registry family; built-in ids and the documented
-  PCR-style fallback for an unknown id are unchanged.
+  PCR-style fallback for an unknown id are unchanged. Amended 2026-11-29: that
+  fallback answered `"lampp"` with the 60 C PCR window, so a LAMP typo ran every
+  dG and dimer screen 5 C below its chemistry; an id in no table and no
+  registry is now refused by name, while the registered family `kasp` keeps the
+  PCR window it needs (ZV254)
 
 - [ADR 0128](adr/0128-a-character-outside-the-tm-alphabet-is-refused.md) —
   `TmCalculator` keeps only `A`/`C`/`G`/`T`/`I` and silently drops the rest, so
@@ -840,7 +844,334 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   now fails on a group `dev/deps-duplicates.yml` does not declare and on a stale
   declaration, and step 2b3i runs it, so the four measured dispatch/registry
   pairs are stated with their reason
-- [ADR 0174](adr/0174-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
+- [ADR 0174](adr/0174-a-check-script-is-run-by-the-gate.md) —
+  a file named `check-` is run by the gate, or it is not a check: all 18
+  `dev/check-*.R` scripts were reached and nothing enforced it, so step 2b3j
+  reads `dev/check.R` itself and fails on a check script named only in a
+  comment or not at all; the twelve unreferenced `dev/` benches and
+  measurements are out of scope by name. The step also compares the two maps of
+  its own steps the file carries — the head and the banners — after the head was
+  found listing `2e` twice and never naming `2b2`, `2c` or `2d`
+- [ADR 0175](adr/0175-an-unspecified-base-has-no-dg.md) —
+  an unspecified base has no dG: `oligo_dg()` accepted `N` and UNAFold printed
+  a number for it, ~0 for all-`N` — the best fold any sequence can have — so a
+  degenerate primer passed every dimer/hairpin gate, while `primer_tm()`
+  refused the alphabet and the internal dG engine already answered `NA`; the
+  adapter now answers `NA` too (one session warning), with the measured
+  per-base table in the ADR
+- [ADR 0176](adr/0176-a-crate-states-the-target-it-designed.md) —
+  a crate states the target it designed: the soybean window fixture recorded
+  its first base one past its true assembly coordinate and the crate never
+  applied the offset, so an assembly-coordinate dossier designed one base away
+  from the allele and the pair scan found no product; the offset is recorded
+  and applied in both directions, discrimination travels with the policy's own
+  band, a failed lead is replaced by a dossier candidate at `r2 >= 0.8`, and
+  the crate writes and validates `claims.tsv` (requested vs designed target,
+  `target_source`, linkage)
+- [ADR 0177](adr/0177-a-base-set-predicate-is-read-as-a-call.md) —
+  a base-set predicate is read as a call, not as one spelling of it: the case
+  gate required the substring `ACGT` in a regex class, exactly two arguments in
+  `match()`, and the set on the right of `%in%`, so `[ATGC]`,
+  `match(x, BASES, nomatch = 0L)` and `c("A","C","G","T") %in% x` were
+  invisible, while `ignore.case = TRUE` and `fixed = T` were read as the
+  opposite of what they say; four axes fixed, the self-test names both
+  spellings, and the live scan stays at 18 functions / 19 predicates
+- [ADR 0178](adr/0178-a-position-is-whole-before-every-cast.md) —
+  a position is whole before every cast, not only the one spelled
+  `as.integer()`: the cast gate named `as.integer()` alone, so `trunc(x$pos)`,
+  `floor(x$start)`, `ceiling(x$end)` and `round(x$pos)` slipped through
+  unguarded; the gate now treats all five heads as a cast when the argument is
+  a position value (a mention inside arithmetic is still not a cast, so
+  `round(bp / 1e6 * n)` stays quiet), and the self-test names each spelling
+- [ADR 0179](adr/0179-a-writer-that-grows-a-reports-data-rerenders-the-report.md) —
+  a writer that grows a report's data rerenders the report: `dev/repair.R`
+  appended the journal row and the timed metric row but left
+  `data/metrics/metrics-<date>.md` at the previous shift's numbers, so
+  `metrics.R --check` (which compares the committed report with a render of the
+  data) went red on a repair that was logged correctly; the same run now
+  rerenders the report after the append and fails if a comparable cell is above
+  its baseline
+- [ADR 0180](adr/0180-a-flag-is-read-as-a-value-not-as-the-text-true.md) —
+  a flag is read as a value, not as the text `TRUE`: the missing-value gate
+  compared the deparsed `na.rm` argument with `"TRUE"`, so `sum(x, na.rm = T)`
+  and `mean(x, na.rm = 1)` dropped a missing value unseen; `flag_true()` reads
+  the three spellings R reads as true and rejects the string `"TRUE"`, and the
+  self-test names each one
+- [ADR 0181](adr/0181-a-bind-of-nothing-is-the-other-spelling-of-a-0x0-answer.md) —
+  a bind of nothing is the other spelling of a 0x0 answer: `list_rbind()` of an
+  empty or all-`NULL` list is a table, not `NULL`, so `artefact_checks()` wrote
+  a headerless `checks.csv` the manifest named, `pcr_products_from_hits()` lost
+  its 14 product columns, and `haplotype_variants()` answered a linked table
+  with no `target` column; the empty-schema gate reads the bind spelling and
+  `nrow()`, not `is.null()`, is the fallback
+- [ADR 0182](adr/0182-a-gate-that-counts-the-days-blockers-asks-for-the-days-row.md) —
+  a gate that counts the day's blockers asks for the day's row: a fix committed
+  by hand skips `dev/repair.R`, so `blockers/hour` and MTTR counted a log
+  without that blocker; step `2b3k` requires a journal row dated the newest
+  `fix(`/`docs(roadmap` commit's own UTC day, and the dated set comes from
+  `repair_stats()$days`
+- [ADR 0183](adr/0183-a-gate-that-cites-a-test-reads-every-spelling-of-the-name.md) —
+  a gate that cites a test reads every spelling of the name: `zw1_citation_exists()`
+  matched only `test_that("name"`, so a header with a space after the parenthesis,
+  a `testthat::` qualifier, single quotes, a wrapped line or an escaped quote
+  answered "does not exist"; `zw1_test_names()` reads the whole file in every
+  spelling and the suite asserts the six names
+- [ADR 0184](adr/0184-a-journal-hour-names-its-offset-or-it-is-not-an-instant.md) —
+  a journal hour names its offset, or it is not an instant: every row was a bare
+  `YYYY-MM-DD HH:MM` while the file held two clocks (+180 to -0.8 minutes from
+  the commits the rows name), and nothing parsed the hour; the reader instants
+  only `...Z`, `dev/repair.R` writes `...Z`, the header stops claiming UTC, and
+  the row naming the newest shift is checked against that commit's `%ct`
+- [ADR 0185](adr/0185-a-name-filter-refuses-a-name-it-does-not-know.md) —
+  a name filter refuses a name it does not know: `marker_example(type)` filtered
+  with `%in%`, so `"snp"`, `"SNPp"`, `NA`, `character(0)` and `1` answered a
+  tibble 0x10 indistinguishable from a real empty answer, and the lower-case
+  spelling was the one `vignettes/reading-results.Rmd` taught; the guard reads
+  the table's own `type` column, refuses an unknown, `NA`, empty or non-character
+  name with the list of types, and the vignette spells `"SNP"`
+- [ADR 0186](adr/0186-a-legend-colour-that-means-failure-is-the-failure-colour.md) —
+  a legend colour that means failure is the failure colour: `decision_palette()`
+  drew the failing edge in `#B45409` and the relaxed edge in `#B45309` (RGB
+  distance 1 of 765), so the legend's two opposite entries looked the same and
+  only the dash told them apart, while the `violated` border was red; the failing
+  edge is now `#B91C1C`, the failure colour, and three assertions read the
+  palette (hex form, fail equals violated, no two edge swatches share a value)
+- [ADR 0187](adr/0187-a-style-palette-owns-every-colour-the-figure-prints.md) —
+  a style palette owns every colour the figure prints: `decision_style(palette =)`
+  printed seven literals no palette key owned (band border, unknown-kind fill,
+  subtitle, caption, legend swatch stroke, "hard gate" stroke, `pal_colour()`
+  fallback) and `svg_legend()` printed the legend's label ink, so a sentinel
+  palette still left `#78716C`, `#1C1917` and `#44403C` in the drawing; keys
+  `muted` and `rule` were added, every other site reads an existing key with the
+  same value, and a sentinel render asserts no default colour survives
+- [ADR 0188](adr/0188-an-unknown-scheme-id-is-a-typo-not-a-design-failure.md) —
+  an unknown scheme id is a typo, not a design failure: `marker_design_at()` read
+  `scheme_designer()`'s `NULL` as "this chemistry has no locus designer", so
+  `design_markers(scheme = "bogus"/"HRM"/""/NA/vector)` answered `ok = FALSE` for
+  every locus (a verdict about the locus) and the summary drops the message;
+  the `NULL` branch now asks `marker_scheme()`, `check_scheme_id()` holds the
+  one-scalar shape rule for both the validator and the seam, and the batch judges
+  `design` before the loop, while `"primer"` keeps its documented `NULL`
+- [ADR 0189](adr/0189-an-unknown-exclusion-is-a-typo-too.md) — an unknown
+  exclusion is a typo too: `marker_tech(exclude = "hrh")` dropped nothing and
+  said nothing, because `plan_schemes()` judges only what survives the
+  `setdiff()`, while `costs` and `priors` in the same call already name unknown
+  ids; `marker_tech()` now judges `schemes` and `exclude` against
+  `marker_schemes()$scheme` before the layer is built
+- [ADR 0190](adr/0190-a-template-carries-code-the-gates-cannot-see.md) — a
+  template carries code the gates cannot see: `glue`/`cli` evaluate the R inside
+  `{...}`, and to the syntax tree every gate reads, that R is a string constant,
+  so a planted `as.integer(x$pos)`, `na.rm = TRUE` and base-set predicate inside
+  templates left `check-casts`, `check-missing` and `check-case` all answering
+  `ok`; `dev/template-code.R` parses the braced spans of a template head's
+  string arguments, `check-casts` judges them with the code beside them, and the
+  24 `codetools` "assigned but may not be used" findings are the same blindness,
+  and `dev/check-unused.R` (ZV252) turns that tool into a gate: it subtracts the
+  names a body reads in its templates and requires a `dev/unused.yml` row for
+  anything left
+
+- [ADR 0191](adr/0191-a-ledger-entry-must-still-be-about-something.md) — a
+  ledger entry must still be about something: `check-handrolled.R` judged only
+  the hit side, so a `justified` row naming a deleted function, or one that no
+  longer matched any heuristic, left the gate answering `ok` — and the
+  `supersedes` edge it feeds claimed a replacement that replaced nothing;
+  `justified`/`todo` rows must name a function in `R/`, a `justified` row must
+  still match a heuristic, a `replaced` row must name its replacement, and the
+  scanner runs a synthetic self-test (ZV253)
+- [ADR 0192](adr/0192-a-write-is-a-call-with-a-destination.md) — a write is a
+  call with a destination: `check-writers.R` named writers by verb only, so a
+  docx draft written through `print(doc, target = path)` had no ledger entry; a
+  call is now a writer when its head is a roster primitive or when it carries
+  the destination argument that head is written with (ZV255)
+- [ADR 0193](adr/0193-a-default-argument-is-a-draw-site.md) — a default argument
+  is a draw site: `check-rng.R` scanned the body only, while
+  `function(n = sample.int(10L, 1L))` draws in the caller's stream on every
+  call; the gate now reads the whole definition, and the self-test names a
+  default draw and a default wrapped in `with_seed()` (ZV257)
+- [ADR 0194](adr/0194-a-default-argument-is-code-the-gates-read.md) — a default
+  argument is code the gates read: `check-casts`, `check-missing` and
+  `check-case` read the body only, so a cast, an NA drop or a base predicate in
+  a default ran unread; a unit is now the whole definition, `unit_code()` reads
+  a default before the body, and a body guard cannot cover one; the writer gate
+  reads the same code (ZV258, ZV259)
+- [ADR 0195](adr/0195-a-bare-tibble-is-a-call-not-the-text-of-a-comment.md) — a
+  bare tibble is a call, not the text of a comment: `check-empty-schema.R`
+  grepped block text for `tibble::tibble()`, so a body comment and a message
+  naming the 0x0 answer demanded a ledger row while a default argument with the
+  same answer was unread; the gate now parses the block and walks the tree
+  (ZV260)
+- [ADR 0196](adr/0196-an-engine-the-path-still-finds-is-not-hidden.md) — an
+  engine the `PATH` still finds is not hidden: the no-engine example gate hid
+  `oligoarrayaux_paths()` while the dG helper falls back to `Sys.which()`, so
+  with `.tools/bin` on `PATH` a probe example reached the engine and passed;
+  the gate now takes that directory off `PATH`, fails on the
+  `OligoArrayAux` warning and clears the once-per-session hint per example
+  (ZV261, ZV262)
+- [ADR 0197](adr/0197-a-gate-that-reads-a-registry-parses-its-directives.md) — a
+  gate that reads a registry parses its directives, not their spelling: seven
+  dev gates matched `NAMESPACE` lines with their own regexes, so `export (bar)`
+  was missed and a wrapped directive became `export(`; one
+  `dev/namespace-read.R` now parses the file for all of them, and
+  `check-user-api.R` self-tests every spelling (ZV263)
+- [ADR 0198](adr/0198-a-journal-day-is-the-utc-day-of-its-instant.md) — a
+  journal day is the UTC day of the instant it names: the shift gate read the
+  commit day with `--date=format-local`, and `repair.R` filed its metric under
+  `Sys.Date()`, so on a host east of UTC a correct journal reddened and a 22:40Z
+  repair landed in tomorrow's file; all three readers now derive the day from
+  the UTC instant, and the gate measures that under UTC+14 (ZV266)
+- [ADR 0199](adr/0199-a-green-gate-names-the-artifact-it-read.md) — a green gate
+  names the artifact it read, not the day it looked at: the shift gate read the
+  newest sixty commits and printed `ok newest shift NA` when the newest shift
+  was older than that, and accepted any row dated the commit's day rather than a
+  row naming the commit; it now reads the whole history and needs the row that
+  names the shift (ZV267, ZV268)
+- [ADR 0200](adr/0200-a-gate-that-judges-a-unit-uses-the-shared-registry.md) — a
+  gate that judges a unit uses the shared registry, not its own copy: the
+  formals gate kept a private `collect_units()` that filed
+  `"+.marker_plan" <- function` as `<anonymous>` after the shared reader had
+  learned the quoted spelling, so a future unread formal there would be a key
+  no ledger entry could name; the gate now sources `dev/template-code.R` and
+  keeps its top-level scope by filtering the shared `parent/child` names (ZV269)
+- [ADR 0201](adr/0201-a-tolerated-exception-is-a-roster.md) — a tolerated
+  exception is a roster and is checked in both directions: the example gate read
+  its `tolerated` names only when an example reached the engine, so a name whose
+  example was fixed, renamed or removed stayed green and the closing count could
+  not fall; a stale name now fails by name, and the test is a pure function with
+  a self-test (ZV270)
+
+- [ADR 0202](adr/0202-an-unevaluated-check-is-not-a-failure.md) — a check that
+  was not evaluated is not a failure: `marker_risk()` read the stored `pass`
+  column, where the constructor writes `FALSE` for unknown, so a partial or
+  legacy evaluation named unevaluated criteria as failed and answered `high`
+  while `evaluation_verdict()` said `unknown`; it now reads the shared row
+  status, reports `unknown` separately, and answers `unknown` when nothing
+  failed but something was not tested (ZV271)
+
+- [ADR 0203](adr/0203-a-lower-case-pattern-is-looked-up-in-its-own-case.md) — a
+  pattern is looked up in the case it was written in: `mismatch_profile()` keyed
+  the pattern against the upper-case IUPAC table, so a lower-case pattern became
+  all-`NA` and every near hit scored as a perfect one on the plus strand while
+  the minus strand folded it; the lookup now folds case, the caller's spelling is
+  unchanged (ZV272)
+
+- [ADR 0204](adr/0204-a-gate-that-read-none-of-its-subject-is-not-green.md) — a
+  gate that read none of its subject is not green: every rule in
+  `zw1_ledger_violations()` is a statement about the registered ids, so an empty
+  registry satisfied all of them and `dev/check-criteria.R` exited 0 with "0
+  registered"; an empty registry is now named, and the gate self-tests its three
+  rules against synthetic ledgers (ZV273)
+
+- [ADR 0205](adr/0205-a-summary-of-an-evaluation-reads-the-row-status.md) — a
+  summary of an evaluation reads the row status, not the `pass` column: the
+  constructor stores an unevaluated row as `pass = FALSE`, so
+  `design_kasp_markers()` counted it as a failure and `plot_checks()` drew a
+  legacy `NA` row red, while `marker_print_duplex()` printed `ok` for an
+  unevaluated gate; all three now resolve rows through
+  `evaluation_row_status()`, and the batch row gains `n_unknown` and the verdict
+  value `unknown` (ZV274)
+
+- [ADR 0206](adr/0206-a-warning-names-a-failure-not-an-unevaluated-check.md) — a
+  warning names a failure, not an unevaluated check: the constructor stores an
+  `unknown` row as `pass = FALSE`, so `assemble_kasp_assay()` warned that the
+  chosen assay fails the in-silico PCR and off-target screens when neither was
+  measured, and `design_search_frames()` listed the row under `failing:` or
+  said `ready to order` despite it; both now resolve the row status, warn/name
+  only real failures and report `not evaluated:` separately (ZV275)
+
+- [ADR 0207](adr/0207-an-explanation-reads-the-row-status.md) — an explanation
+  reads the row status, and names a column it did not get: `marker_explain()` is
+  exported and accepts a check table, but read `chk$status` directly, so a legacy
+  `pass`-only table gave `character(0)` and the row subscript threw
+  `Can't subset rows with keep`, after warning about an uninitialised column; a
+  table without `detail` also warned once per row. The view now resolves the
+  status through `evaluation_row_status()` and declares `observed`, `limit` and
+  `detail` as `NA` when absent (ZV276)
+
+- [ADR 0208](adr/0208-a-shift-is-named-by-its-verb-not-by-its-scope.md) — a
+  shift is named by its verb, not by its scope: `dev/check-repair-row.R` read a
+  shift subject as a prefix `fix(` or `docs(roadmap`, so 17 commits spelling a
+  fix as a bare `fix:` were never asked for a journal row and 7
+  `docs(roadmap,news):` commits passed by luck. The rule now accepts an optional
+  scope and breaking marker, and the gate's self-test names every spelling and
+  every non-shift (`fixup!`, `fixture(`) (ZV277)
+
+- [ADR 0209](adr/0209-a-journal-cell-names-a-commit-whatever-markdown-wraps-it.md)
+  — a journal cell names a commit, whatever markdown wraps it: the gate compared
+  the raw cell to a SHA, and 49 rows write the id as a code span (`` `abc1234` ``),
+  so their shift was reported unlogged; `log_commit()` in `dev/metrics.R` strips
+  backticks and angle brackets once for both the gate and the published metric
+  (ZV278)
+
+- [ADR 0210](adr/0210-a-commit-is-named-by-an-abbreviation-of-its-id.md) — a
+  commit is named by an abbreviation of its id: the gate compared the journal
+  cell with `git log %h` exactly, but 129 of 199 rows write seven hex digits
+  while `%h` grows to eight here, so a row that named its commit was refused
+  with "no log row names it"; `names_commit()` accepts a prefix of at least
+  seven characters and the self-test refuses a five-digit cell (ZV279)
+
+- [ADR 0211](adr/0211-a-character-default-names-an-argument-only-where-an-accessor-reads-it.md) —
+  a character default names an argument only where an accessor reads it: the
+  MCP parity gate added every `is.character` default to the read set, so a
+  literal `kind = "primer"` would be demanded in the schema, and it read a
+  helper's body only, so an accessor in a default was invisible; the gate now
+  reads units through `dev/template-code.R` and keeps a default only when its
+  formal is an accessor key (ZV280)
+
+- [ADR 0212](adr/0212-the-hand-roll-ledger-reads-the-shared-unit-names.md) — the
+  hand-roll ledger reads the shared unit names: its private reader required a
+  bare symbol, so a quoted binding's hand-roll never reached the ledger and a
+  correct `justified` row on it was called absent; the reader is now
+  `r_definitions()` with the gate's top-level scope filter (ZV281)
+
+- [ADR 0213](adr/0213-a-constant-set-is-named-by-the-name-the-assignment-binds.md) —
+  a constant set is named by the name the assignment binds: both readers in
+  `dev/check-case.R` required a bare symbol, so `"BASES" <- c("A","C","G","T")`
+  never entered the map and `x %in% BASES` went unjudged; `bound_name()` reads
+  a quoted and a bare binding alike (ZV282)
+
+- [ADR 0214](adr/0214-a-gate-that-judges-a-unit-reads-the-shared-registry.md) —
+  a gate that judges a unit reads the shared registry: `dev/check-empty-schema.R`
+  found its subject with a private line regex, so `"quoted" <- function`, a
+  definition split after `<-` and `name = function` were invisible and could
+  answer a 0x0 table with the gate green; the gate now judges
+  `r_definitions()` from `dev/template-code.R` and the self-test plants each
+  spelling (ZV283)
+
+- [ADR 0215](adr/0215-a-dead-code-ledger-reads-definitions-from-the-registry.md) —
+  a dead-code ledger reads definitions from the registry, callers from text:
+  `dev/check-dead.R` found its definitions with the same private line regex, so
+  a quoted, split or `=` binding never became a unit and the gate under-reported
+  dead helpers; the roster now comes from `r_definitions()`, while callers stay
+  a textual count, and `mentions()` escapes the whole name a quoted operator
+  binding may carry (ZV284)
+
+- [ADR 0216](adr/0216-a-declared-roster-of-reductions-is-judged-in-both-directions.md) —
+  a declared roster of reductions is judged in both directions:
+  `dev/check-missing.R` judged only the call heads in `reduce_primitive`, so a
+  `range(x, na.rm = TRUE)` in `R/` dropped a missing value invisibly; the walk
+  now reports a head outside the roster as a finding of its own, `rlang::exec()`
+  stays the one written exemption, and the pass line states the outside count
+  (ZV285)
+
+- [ADR 0217](adr/0217-a-gate-that-cannot-read-its-subject-fails.md) —
+  a gate that cannot read its subject fails; it does not skip: ten ledger gates
+  exited 0 when `yaml` was missing, so the gate was green while judging no
+  ledger; each now stops with the reason, and the gate-script ledger refuses a
+  script that still carries a skip message (ZV286)
+
+- [ADR 0218](adr/0218-a-negative-control-runs-on-a-copy.md) —
+  a negative control runs on a copy, and the fix is read back from `HEAD`: the
+  probe that proved the ZV286 skip guard was reverted with
+  `git checkout dev/check-rng.R`, which also reverted that file's own repair, so
+  the commit named nine gates and the tenth still skipped; the new ledger step
+  caught it on the next run (ZV287)
+- [ADR 0219](adr/0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md) —
+  a writer roster names the whole family, and a writer outside it is a finding:
+  `write_primitive` named three of the eight readr writers, so the live
+  `readr::write_tsv()` in `R/marker_locus_crate.R` was invisible; the gate now
+  also reports a writer-shaped head that is neither on the roster nor defined in
+  `R/` (ZV288)
+- [ADR 0220](adr/0220-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
   a degenerate oligo melts at the mean of its members: `primer_tm()` reads the
   IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete
   molecules a physical primer mixture contains, so a multi-allelic ALT primer

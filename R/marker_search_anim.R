@@ -153,7 +153,9 @@ design_search_frames <- function(assay, variants, snp) {
 
   # ---- final frame: the accepted assay + the acceptance-check tally ----------
   checks <- marker_design_checks(assay)
-  failed <- checks$criterion[!checks$pass]
+  status <- evaluation_row_status(checks)
+  failed <- checks$criterion[status == "fail"]
+  unevaluated <- checks$criterion[status == "unknown"]
   final_step <- max(com$step) + 1L
   final_pr <- tibble::tibble(
     step = final_step,
@@ -165,11 +167,27 @@ design_search_frames <- function(assay, variants, snp) {
     win3p_end = c(aa$win3p_end, NA_integer_, NA_integer_),
     status = "chosen"
   )
+  # the tally is three-valued: an unknown row is not a failed check, so the
+  # headline names how many rows nobody evaluated instead of leaving them to be
+  # read as failures (ZV275, ADR 0206)
+  n_unknown <- length(unevaluated)
   final_note <- tibble::tibble(
     step = final_step, phase = "Accepted assay", key = TRUE,
-    headline = sprintf("accepted: %d / %d acceptance checks pass", sum(checks$pass), nrow(checks)),
+    headline = if (n_unknown) {
+      sprintf(
+        "accepted: %d / %d acceptance checks pass, %d not evaluated",
+        sum(checks$pass), nrow(checks), n_unknown
+      )
+    } else {
+      sprintf("accepted: %d / %d acceptance checks pass", sum(checks$pass), nrow(checks))
+    },
     detail = if (length(failed)) {
-      paste("failing:", paste(failed, collapse = "; "))
+      paste(c(
+        paste("failing:", paste(failed, collapse = "; ")),
+        if (length(unevaluated)) paste("not evaluated:", paste(unevaluated, collapse = "; "))
+      ), collapse = " | ")
+    } else if (length(unevaluated)) {
+      paste("not evaluated:", paste(unevaluated, collapse = "; "))
     } else {
       "all criteria met - ready to order"
     }

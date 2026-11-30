@@ -33,7 +33,7 @@ pak::local_install_dev_deps(".", dependencies = deps)
 # pull the Bioconductor annotation stack.
 tools <- c(
   "testthat", "pkgload", "roxygen2", "styler", "lintr", "svglite",
-  "targets", "bench", "lobstr", "spelling"
+  "targets", "bench", "lobstr", "spelling", "yaml"
 )
 missing <- tools[!vapply(tools, function(p) nzchar(system.file(package = p)), logical(1))]
 if (length(missing)) {

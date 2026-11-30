@@ -62,11 +62,14 @@ seqs <- lapply(seq_len(nrow(loci)), function(i) {
 })
 names(seqs) <- loci$chrom
 
-# the fixture FASTA: window-relative coordinates, name = chromosome number
+# the fixture FASTA: window-relative coordinates, name = chromosome number.
+# `start` is the assembly coordinate of the first base written: the header and
+# `provenance.window.assembly_start` name that base, not the one after it, so a
+# window coordinate converts back with `assembly = pos + start - 1`.
 lines <- unlist(lapply(seq_along(seqs), function(i) {
   s <- seqs[[i]]
   c(
-    paste0(">", names(seqs)[[i]], " window ", loci$pos[[i]] - flank + 1L, "-", loci$pos[[i]] + flank),
+    paste0(">", names(seqs)[[i]], " window ", loci$pos[[i]] - flank, "-", loci$pos[[i]] + flank),
     vapply(seq(1L, nchar(s), by = 60L), function(j) substr(s, j, min(j + 59L, nchar(s))), character(1L))
   )
 }))
@@ -115,7 +118,7 @@ dossier <- function(i) {
       source_sha256 = hash_file(fasta),
       window = list(
         chrom = loci$chrom[[i]],
-        assembly_start = start + 1L,
+        assembly_start = start,
         assembly_end = loci$pos[[i]] + flank,
         source = basename(fasta)
       ),

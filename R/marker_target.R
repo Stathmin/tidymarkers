@@ -674,8 +674,15 @@ marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = 
   # one resolver for the built-in and discovered designers (see
   # scheme_designer()); the shared context is passed only to a designer that
   # declares it, so an existing scheme's designer never sees an extra argument
+  # one id, by shape too: switch() would answer a vector with a base error
+  check_scheme_id(scheme)
   f <- scheme_designer(scheme)
   if (is.null(f)) {
+    # `primer` is a known id with no locus-level designer (C13).  An id the
+    # registry does not know is a typo, and answering it with NULL made
+    # `design_markers(scheme = "bogus")` report "not designable for this
+    # scheme" for every locus (ADR 0188).
+    marker_scheme(scheme)
     return(NULL)
   }
   fm <- names(formals(f))

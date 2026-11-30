@@ -26,6 +26,7 @@ root <- if (length(script)) {
   getwd()
 }
 setwd(root)
+source(file.path(root, "dev", "namespace-read.R"))
 
 GRAPH <- "graphify-out/graph.json"
 LABELS <- "graphify-out/.graphify_labels.json"
@@ -293,21 +294,13 @@ r_size <- order(-r_lines)[seq_len(min(9L, length(r_files)))]
 # graphify's R extractor emits one node per exported function and per S3 method,
 # but no `generic -> method` edge and no exported/internal flag, so the graph
 # answers "who calls what" but not "what implements this generic".
-ns <- if (file.exists("NAMESPACE")) readLines("NAMESPACE", warn = FALSE) else character()
-ns_arg <- function(line) {
-  sub("^[^(]+\\((.*)\\)$", "\\1", line)
-}
-exp_names <- unlist(lapply(ns_arg(grep("^export\\(", ns, value = TRUE)), function(s) {
-  trimws(strsplit(s, ",", fixed = TRUE)[[1L]])
-}))
-s3_parts <- lapply(ns_arg(grep("^S3method\\(", ns, value = TRUE)), function(s) {
-  p <- trimws(gsub('"', "", strsplit(s, ",", fixed = TRUE)[[1L]]))
+ns <- namespace_file("NAMESPACE")
+exp_names <- ns$exports
+s3_parts <- lapply(seq_along(ns$s3_generic), function(i) {
   # S3method(vctrs::vec_cast, ...) registers a method on a foreign generic;
   # graphify's node label omits the `pkg::` prefix, so strip it here.
-  p <- sub("^[^:]+::", "", p)
-  if (length(p) == 2L) p else NULL
+  c(sub("^[^:]+::", "", ns$s3_generic[[i]]), ns$s3_class[[i]])
 })
-s3_parts <- Filter(Negate(is.null), s3_parts)
 fn_bare <- sub("\\(\\)$", "", labels[grepl("\\(\\)$", labels)])
 s3_labels <- vapply(s3_parts, function(p) paste0(p[[1L]], ".", p[[2L]], "()"), character(1))
 generics <- unique(vapply(s3_parts, function(p) paste0(p[[1L]], "()"), character(1)))

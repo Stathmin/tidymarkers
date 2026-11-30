@@ -24,8 +24,9 @@ decision_style(
 )
 }
 \arguments{
-\item{palette}{a list with \code{kind}, \code{status}, \code{edge}, \code{edge_lty} and \code{band}
-(see \code{\link[=decision_palette]{decision_palette()}}).}
+\item{palette}{a list with \code{kind}, \code{status}, \code{edge}, \code{edge_lty}, \code{band},
+\code{text}, \code{band_text}, \code{muted} and \code{rule} (see \code{\link[=decision_palette]{decision_palette()}}).  The
+renderer prints no colour outside this list.}
 
 \item{font_size}{label size in points.}
 

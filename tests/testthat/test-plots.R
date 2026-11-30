@@ -180,6 +180,23 @@ test_that("the tumbler draws NA for neutral rows and codes for categorical ones"
   expect_true(all(nchar(pc$data$value) <= 4L))
 })
 
+test_that("a legacy unevaluated row is drawn neutral, not broken (ADR 0205)", {
+  # before statuses existed the table had only `pass`, and `NA` meant unknown
+  fake <- list(
+    population = NULL,
+    evaluation = tibble::tibble(
+      level = c("site", "feature"),
+      criterion = c("target site class", "AS GC"),
+      observed = c(NA_real_, 0.5),
+      limit = c(NA_real_, 0.5),
+      pass = c(NA, TRUE),
+      detail = c("biallelic", NA_character_)
+    )
+  )
+  pc <- plot_checks(fake)
+  expect_equal(as.character(pc$data$status), c("neutral", "ok"))
+})
+
 # A tiny real assay on a random genome (skips without OligoArrayAux).  The
 # assembly is deterministic and costs seconds, so build each fixture once and let
 # the tests share it.

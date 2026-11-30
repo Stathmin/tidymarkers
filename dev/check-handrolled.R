@@ -18,8 +18,17 @@
 #    - a heuristic hit has no registry entry              (unregistered hand-roll)
 #    - a `todo` symbol still exists in R/                 (unfinished replacement)
 #    - a `replaced` symbol still exists in R/             (stale registry claim)
+#    - a `replaced` entry names no `replacement`          (claim with no content)
+#    - a `justified`/`todo` symbol is not in R/           (entry names nothing)
+#    - a `justified` entry no longer matches a heuristic  (stale justification)
 #    - an entry has an unknown status or no reason
 #    - a `package::function` in `replacement` does not exist
+#
+#  Both directions are checked, like the other rosters in dev/: an entry that
+#  stopped describing a hand-roll is a reason nobody reads, and the graphify
+#  `supersedes` edge it emits would claim a replacement that replaced nothing
+#  (ADR 0191, ZV253).  A synthetic self-test runs on every call, so a scanner
+#  that stopped matching fails the gate instead of answering "all registered".
 #
 #  Run:  Rscript dev/check-handrolled.R      (exit 1 on a problem)
 # =============================================================================
@@ -30,9 +39,10 @@ root <- local({
 })
 setwd(root)
 
+source(file.path(root, "dev", "template-code.R"))
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 # The heuristic is deliberately narrow: these are the sequence primitives the
@@ -54,21 +64,17 @@ handrolled_registry <- function() {
   yaml::read_yaml("dev/handrolled.yml")$entries
 }
 
-# Top-level `name <- function(...)` definitions in R/.  Parsed, not grepped, so a
-# helper named in a comment or a string does not trigger the gate.
+# Top-level function definitions in R/.  The units come from the shared
+# registry, so a definition bound with a quoted name (`"+.method" <- function`)
+# is read like any other; a private `is.name()` walker skipped it and its
+# hand-roll never reached the ledger (ZV264, ADR 0200).  `deparse` keeps the
+# formals, because a default argument is code that runs (ADR 0194); nested
+# units keep the gate's original top-level scope.
 r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) {
-      if (!is.call(expr) || length(expr) < 3L) next
-      if (!is.name(expr[[2]]) || !is.call(expr[[3]])) next
-      if (!identical(expr[[3]][[1]], as.name("function"))) next
-      out[[as.character(expr[[2]])]] <- paste(deparse(expr[[3]]), collapse = "\n")
-    }
-  }
-  out
+  definitions <- r_definitions(files)
+  definitions <- definitions[!grepl("/", names(definitions), fixed = TRUE)]
+  definitions <- definitions[!startsWith(names(definitions), "<anonymous>")]
+  lapply(definitions, function(definition) paste(deparse(definition), collapse = "\n"))
 }
 
 scan_handrolled <- function(bodies) {
@@ -95,6 +101,8 @@ replacement_exists <- function(replacement) {
     exists(parts[[2L]], envir = asNamespace(parts[[1L]]), inherits = FALSE)
 }
 
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
 check_handrolled <- function(registry, hits, bodies) {
   problems <- character()
   symbols <- vapply(registry, `[[`, character(1), "symbol")
@@ -119,6 +127,26 @@ check_handrolled <- function(registry, hits, bodies) {
   if (length(stale)) {
     problems <- c(problems, paste0("registry says replaced but symbol exists: ", stale))
   }
+  empty_claim <- gone[!nzchar(replacement[status == "replaced"])]
+  if (length(empty_claim)) {
+    problems <- c(
+      problems,
+      paste0("replaced entry names no replacement: ", empty_claim)
+    )
+  }
+  # A row must still be about something.  `replaced` is the one status whose
+  # symbol is supposed to be absent, so only the two keeping statuses are asked.
+  absent <- setdiff(symbols[status %in% c("justified", "todo")], names(bodies))
+  if (length(absent)) {
+    problems <- c(problems, paste0("hand-roll entry names no function: ", absent))
+  }
+  unmatched <- setdiff(symbols[status == "justified"], names(hits))
+  if (length(unmatched)) {
+    problems <- c(
+      problems,
+      paste0("justified entry no longer covers a hand-roll: ", unmatched)
+    )
+  }
   unregistered <- setdiff(names(hits), symbols)
   if (length(unregistered)) {
     problems <- c(
@@ -134,7 +162,55 @@ check_handrolled <- function(registry, hits, bodies) {
   problems
 }
 
-`%||%` <- function(x, y) if (is.null(x)) y else x
+# The gate's own scanner, on synthetic input, so a pattern list or a status
+# comparison that stopped matching fails here rather than answering "all
+# registered" over a tree nobody can plant in (ADR 0191).
+local({
+  probe_bodies <- list(top = "chartr(\"ACGT\", x)", other = "x + 1L")
+  probe_hits <- list(top = "manual_complement")
+  entry <- function(symbol, status, replacement = "") {
+    list(symbol = symbol, status = status, replacement = replacement, reason = "probe")
+  }
+  reports <- function(...) check_handrolled(list(...), probe_hits, probe_bodies)
+
+  clean <- reports(entry("top", "justified"))
+  stopifnot(length(clean) == 0L)
+
+  absent <- reports(entry("top", "justified"), entry("gone", "justified"))
+  stopifnot(any(grepl("names no function: gone", absent)))
+
+  unmatched <- reports(entry("top", "justified"), entry("other", "justified"))
+  stopifnot(
+    any(grepl("no longer covers a hand-roll: other", unmatched)),
+    !any(grepl("names no function", unmatched))
+  )
+
+  replaced <- reports(entry("top", "replaced", "Biostrings::complement"))
+  stopifnot(any(grepl("says replaced but symbol exists: top", replaced)))
+
+  empty <- reports(entry("top", "replaced"))
+  stopifnot(any(grepl("names no replacement: top", empty)))
+
+  todo <- reports(entry("top", "todo"))
+  stopifnot(any(grepl("still present \\(todo\\): top", todo)))
+
+  unregistered <- check_handrolled(list(), probe_hits, probe_bodies)
+  stopifnot(any(grepl("unregistered hand-roll", unregistered)))
+
+  # A quoted binding is a binding: the reader must not depend on `is.name()`.
+  probe_file <- tempfile(fileext = ".R")
+  writeLines(
+    c(
+      "\"+.probe\" <- function(a, b) chartr(\"ACGT\", \"TGCA\", a)",
+      "plain <- function(a) a"
+    ),
+    probe_file
+  )
+  read <- r_functions(probe_file)
+  unlink(probe_file)
+  stopifnot(all(c("+.probe", "plain") %in% names(read)))
+  stopifnot("+.probe" %in% names(scan_handrolled(read)))
+})
 
 bodies <- r_functions()
 hits <- scan_handrolled(bodies)

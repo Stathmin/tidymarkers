@@ -579,6 +579,15 @@ test_that("marker_example carries one of each target type", {
   expect_setequal(unique(ex$type), c("SNP", "MNP", "insertion", "deletion"))
   expect_true(any(!is.na(ex$alt2))) # the multi-allelic example
   expect_equal(nrow(marker_example("deletion")), 1L)
+  expect_equal(nrow(marker_example(c("SNP", "MNP"))), sum(ex$type %in% c("SNP", "MNP")))
+  # a name that is not in the bundled table is refused, not answered empty:
+  # the vignette used to spell "snp" and got 0 rows (ZV245, ADR 0185)
+  expect_error(marker_example("snp"), "must name an example target type")
+  expect_error(marker_example("SNPp"), "must name an example target type")
+  expect_error(marker_example(c("SNP", "bogus")), "must name an example target type")
+  expect_error(marker_example(NA_character_), "must name an example target type")
+  expect_error(marker_example(character(0)), "must name an example target type")
+  expect_error(marker_example(1), "must name an example target type")
   # each target names the gene it sits in (the panel fetches its model from this)
   expect_true("gene" %in% names(ex))
   expect_false(any(is.na(ex$gene)))
@@ -946,13 +955,16 @@ test_that("a VCF POS outside integer range is refused by every reader", {
   expect_error(read_variant_depth(path), "positive integer range")
 
   # a fractional POS is malformed too: as.integer() used to make it 2801
-  # (ADR 0068); the same spelling rule answers on the raw column
+  # (ADR 0068); the same spelling rule answers on the raw column.
+  # A fresh path: vroom keeps the first file mapped, and Windows refuses the
+  # rewrite while that handle is open.
+  path2 <- withr::local_tempfile(fileext = ".vcf")
   writeLines(c(
     "##fileformat=VCFv4.2",
     "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
     "Chr1\t2801.5\t.\tA\tC\t.\t.\t.\tGT\t0/1"
-  ), path)
-  expect_error(read_variant_genotypes(path), "positive integer range")
+  ), path2)
+  expect_error(read_variant_genotypes(path2), "positive integer range")
 })
 
 test_that("a VCF record with no chromosome is refused", {

@@ -14,6 +14,14 @@
 #  create a file are listed, and `dev/writers.yml` records those whose name is
 #  declared by their caller (a helper that cannot know the directory).
 #
+#  A write is a call with a destination, whatever its head is called: a
+#  document prints into `target`, base text goes to `file`, an aligner writes
+#  `output_file`.  Those pairs are named in `file_argument`, because a call
+#  without the argument (`print(doc)`, `cat("x")`) writes nothing (ZV255,
+#  ADR 0192).  The head alone is never enough: before that row the gate saw
+#  `print(doc, target = path)` as a console print and `patent_docx_write()`
+#  passed as a function that writes no file at all.
+#
 #  Fails when:
 #    - an unguarded write has no ledger entry        (new undeclared writer)
 #    - a ledger entry no longer has a write          (stale justification)
@@ -32,9 +40,12 @@ root <- local({
 setwd(root)
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
+
+# The unit walker is shared: check-casts/check-missing/check-case/check-unused
+# read the same roster, and a private copy drifted once already (ZV222).
+source("dev/template-code.R")
 
 # The primitives that create a file.  The call form is not part of the rule: a
 # package that imports `write_csv()` may call it bare, so the namespace prefix
@@ -44,51 +55,48 @@ write_primitive <- c(
   "write_csv", "write_lines", "write_file", "writeLines", "saveRDS", "save",
   "ggsave", "write_xml", "download.file", "file_copy", "file_move", "file.copy",
   "file.rename", "writeBin", "write.csv", "write.table", "writeXStringSet",
-  "untar", "unzip", "tar", "zip"
+  "untar", "unzip", "tar", "zip",
+  # the rest of the readr writer family: the roster named three of eight, so a
+  # `write_tsv()` body was invisible while its `write_csv()` sibling was not
+  "write_tsv", "write_delim", "write_csv2", "write_excel_csv",
+  "write_excel_csv2", "write_rds",
+  # bare `write(x)` defaults to the file `data`; there is no console spelling
+  "write"
+)
+# A write is a call with a destination, whatever its head is called: an
+# officer/rmarkdown document prints into `target`/`output_file`, and base text
+# goes to `file`.  The pairs are named here because `print(x)` and `cat("x")`
+# write nothing; the argument is what makes the call a writer (ZV255, ADR 0192).
+file_argument <- c(
+  print = "target", cat = "file", sink = "file", align = "output_file"
 )
 # A guard refuses a name; it does not merely report one. `cache_present()` is a
 # hit test (ZV44), so a body that asks it and then writes is still undeclared
 # (ADR 0035).
 guard_primitive <- c("refuse_links", "declared_path", "declared_index")
 
-# The called name without a namespace prefix, or NA for a computed head.
-call_name <- function(call) {
-  if (!is.call(call)) {
+# A writer-shaped head that is not on the roster is a hole, not a pass: the
+# roster was judged one way only until ZV288 (ADR 0219).  A function defined in
+# R/ is judged by its own body, so only an imported head can land here; a head
+# that merely reads like a writer is exempted below with a reason.
+not_a_writer <- c()
+
+# The write token a call is, or NA: the head itself for a roster primitive, or
+# `head(argument=)` for a destination spelled as an argument.  A call without
+# that argument writes nothing, so `print(doc)` stays a console print.
+write_token <- function(e) {
+  name <- node_name(e)
+  if (!nzchar(name)) {
     return(NA_character_)
   }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
+  if (name %in% write_primitive) {
+    return(name)
   }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
+  argument <- file_argument[name]
+  if (!is.na(argument) && argument %in% names(e)) {
+    return(paste0(name, "(", argument, "=)"))
   }
   NA_character_
-}
-
-# Every function definition in a parsed file, named by its assignment path:
-# `outer` for a top-level one, `outer/inner` for a closure inside it (ADR 0036).
-# A closure passed as an argument is `<anonymous>` under its enclosing unit.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
 }
 
 # Write and guard calls in one unit, in body order, not descending into a
@@ -99,8 +107,11 @@ calls_in <- function(expr) {
     if (!is.call(e)) {
       return(invisible(NULL))
     }
-    name <- call_name(e)
-    if (!is.na(name) && name %in% c(write_primitive, guard_primitive)) {
+    name <- node_name(e)
+    write <- write_token(e)
+    if (!is.na(write)) {
+      found <<- c(found, write)
+    } else if (nzchar(name) && name %in% guard_primitive) {
       found <<- c(found, name)
     }
     if (identical(name, "function")) {
@@ -113,31 +124,28 @@ calls_in <- function(expr) {
   found
 }
 
-# Function units in R/, from the parse tree so a call in a comment or a string
-# does not count.
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
+# The write tokens in one call list: a roster primitive by name, a destination
+# spelled as an argument by its `head(argument=)` token.
+write_tokens <- function(calls) {
+  calls[calls %in% write_primitive | grepl("\\([a-z_]+=\\)$", calls)]
 }
 
 # Every write call in a unit, and whether a guard call comes before the first
 # one.  Position is body order, not execution order: a guard in an untaken
 # branch still counts, which is why this stays a heuristic (ADR 0037).
-scan_writers <- function(bodies) {
+scan_writers <- function(units) {
   out <- list()
-  for (symbol in names(bodies)) {
-    calls <- calls_in(bodies[[symbol]])
-    writes <- intersect(calls, write_primitive)
+  for (symbol in names(units)) {
+    calls <- character()
+    # a default argument runs before the body, so a guard in the body cannot
+    # cover a write written in a formal (ADR 0194)
+    for (code in unit_code(units[[symbol]])) calls <- c(calls, calls_in(code))
+    writes <- write_tokens(calls)
     if (!length(writes)) next
     guards <- which(calls %in% guard_primitive)
     out[[symbol]] <- list(
       writes = sort(unique(writes)),
-      guarded = length(guards) > 0L && min(guards) < min(which(calls %in% write_primitive))
+      guarded = length(guards) > 0L && min(guards) < min(which(calls %in% writes))
     )
   }
   out
@@ -147,7 +155,37 @@ writer_registry <- function() {
   yaml::read_yaml("dev/writers.yml")$entries
 }
 
-check_writers <- function(registry, hits) {
+# Heads that read like a writer but cannot be one on the roster's terms: a
+# foreign name is reported so the roster is extended or the call explained.
+writer_shape <- function(name) grepl("^(write|save|export)", name)
+
+foreign_writers <- function(units) {
+  # a nested unit is called by its own name, so the leaf is what a call matches
+  local <- sub(".*/", "", names(units))
+  out <- character()
+  for (symbol in names(units)) {
+    found <- character()
+    walk <- function(e) {
+      if (!is.call(e)) {
+        return(invisible(NULL))
+      }
+      name <- node_name(e)
+      if (
+        nzchar(name) && writer_shape(name) &&
+          !name %in% c(write_primitive, not_a_writer, local)
+      ) {
+        found <<- c(found, name)
+      }
+      for (i in seq_along(e)) walk(e[[i]])
+      invisible(NULL)
+    }
+    for (code in unit_code(units[[symbol]])) walk(code)
+    if (length(found)) out[symbol] <- paste(sort(unique(found)), collapse = ", ")
+  }
+  out
+}
+
+check_writers <- function(registry, hits, outside = character()) {
   problems <- character()
   symbols <- vapply(registry, `[[`, character(1), "symbol")
   reason <- vapply(registry, function(e) e$reason %||% "", character(1))
@@ -170,6 +208,15 @@ check_writers <- function(registry, hits) {
       paste0("dev/writers.yml is stale (the symbol no longer writes unguarded): ", stale)
     )
   }
+  if (length(outside)) {
+    problems <- c(
+      problems,
+      paste0(
+        "writer outside the roster (add it to write_primitive, or to not_a_writer): ",
+        names(outside), " (", outside, ")"
+      )
+    )
+  }
   problems
 }
 
@@ -185,7 +232,22 @@ self_test <- function() {
     sequences = "function(p) Biostrings::writeXStringSet(x, p)",
     archive = "function(d, a) utils::untar(a, exdir = d)",
     zipped = "function(d, a) utils::unzip(a, exdir = d)",
-    late = "function(p) { writeLines(\"x\", p); refuse_links(p, \"a.csv\") }"
+    late = "function(p) { writeLines(\"x\", p); refuse_links(p, \"a.csv\") }",
+    print_target = "function(doc, p) print(doc, target = p)",
+    print_console = "function(doc) print(doc)",
+    cat_file = "function(p) cat(\"x\", file = p)",
+    bare_write = "function(x) write(x)",
+    cat_console = "function() cat(\"x\")",
+    aligned = "function(p) Rsubread::align(index = i, readfile1 = r, output_file = p)",
+    # the roster named three readr writers out of eight: the sibling is a
+    # writer, so `write_tsv` must be one too (ZV288)
+    tsv_writer = "function(p) readr::write_tsv(x, p)",
+    # a writer-shaped foreign head the roster does not name (ZV288)
+    save_json_call = "function(p) save_json(x, p)",
+    # a default argument runs on every call, before the body (ADR 0194)
+    default_write = "function(con = writeLines(\"x\", p)) con",
+    default_guarded = "function(chk = declared_path(p), con = writeLines(\"x\", p)) con",
+    default_after_guard = "function(con = writeLines(\"x\", p)) { declared_path(p); con }"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -193,17 +255,31 @@ self_test <- function() {
   )
   units <- list()
   for (expr in exprs) units <- collect_units(expr, "", units)
+  # a unit is a unit even when its body is `NULL`: `out[[unit]] <- NULL`
+  # deletes the entry, which is how one helper left every roster (ZV256)
+  null_unit <- parse(text = "null_body <- function(p) NULL")[[1L]]
+  if (!identical(names(collect_units(null_unit, "", list())), "null_body")) {
+    stop("self-test: a unit with a NULL body was dropped from the roster")
+  }
   hits <- scan_writers(units)
   empty <- check_writers(list(), hits)
   expected <- paste0(
     "undeclared writer (guard it, or add to dev/writers.yml): ",
-    c("archive", "cached", "imported", "late", "laundered/f", "sequences", "undeclared", "zipped")
+    c(
+      "archive", "cached", "cat_file", "imported", "late", "laundered/f",
+      "aligned", "bare_write", "print_target", "sequences", "undeclared", "zipped",
+      "default_write", "default_after_guard", "tsv_writer"
+    )
   )
   if (!identical(sort(empty), sort(expected))) {
     stop("self-test: an unguarded writer was not caught")
   }
-  if ("strings" %in% names(hits)) {
-    stop("self-test: a call built as text was reported as a writer")
+  outside <- foreign_writers(units)
+  if (!identical(unname(outside), "save_json")) {
+    stop("self-test: a writer outside the roster was not named")
+  }
+  if (any(c("strings", "print_console", "cat_console") %in% names(hits))) {
+    stop("self-test: a call with no destination was reported as a writer")
   }
   ok <- check_writers(
     list(
@@ -214,12 +290,22 @@ self_test <- function() {
       list(symbol = "sequences", reason = "self-test"),
       list(symbol = "archive", reason = "self-test"),
       list(symbol = "zipped", reason = "self-test"),
-      list(symbol = "late", reason = "self-test")
+      list(symbol = "late", reason = "self-test"),
+      list(symbol = "print_target", reason = "self-test"),
+      list(symbol = "cat_file", reason = "self-test"),
+      list(symbol = "aligned", reason = "self-test"),
+      list(symbol = "bare_write", reason = "self-test"),
+      list(symbol = "default_write", reason = "self-test"),
+      list(symbol = "default_after_guard", reason = "self-test"),
+      list(symbol = "tsv_writer", reason = "self-test")
     ),
     hits
   )
   if (length(ok)) {
     stop("self-test: a guarded body or a registered writer was flagged")
+  }
+  if (length(check_writers(list(), hits, outside)) != length(empty) + 1L) {
+    stop("self-test: the out-of-roster writer was not a finding on its own")
   }
   invisible(TRUE)
 }
@@ -227,10 +313,11 @@ self_test <- function() {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 self_test()
-bodies <- r_functions()
-hits <- scan_writers(bodies)
+units <- r_definitions()
+hits <- scan_writers(units)
+outside <- foreign_writers(units)
 registry <- writer_registry()
-problems <- check_writers(registry, hits)
+problems <- check_writers(registry, hits, outside)
 
 if (length(problems)) {
   cat("writer gate failed:\n")
@@ -240,6 +327,7 @@ if (length(problems)) {
 cat(
   "  ok   ", length(hits), " writer(s), ",
   sum(vapply(hits, `[[`, logical(1), "guarded")), " guard in place, ",
-  length(registry), " registered with a reason; self-test passed\n",
+  length(registry), " registered with a reason; 0 writer(s) outside the roster; ",
+  "self-test passed\n",
   sep = ""
 )

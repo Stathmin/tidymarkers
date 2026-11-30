@@ -35,6 +35,7 @@ setwd(root)
 
 failures <- character()
 source(file.path(root, "dev", "check-reporter.R"))
+source(file.path(root, "dev", "template-code.R"))
 
 tools_path <- file.path(root, "inst", "mcp", "tools.R")
 schema_path <- file.path(root, "inst", "mcp", "schema.json")
@@ -98,17 +99,63 @@ for (nm in missing_handler) note("tool has no handler: ", nm)
 # from the handler body and follow the helpers transitively.
 
 ACCESSORS <- c("mcp_arg", "mcp_int", "mcp_chr", "mcp_named_chr", "mcp_num")
-exprs <- parse(tools_path)
-helpers <- list()
-for (e in exprs) {
-  if (is.call(e) && identical(e[[1L]], as.name("<-")) &&
-    is.symbol(e[[2L]]) && is.call(e[[3L]]) &&
-    identical(e[[3L]][[1L]], as.name("function"))) {
-    helpers[[as.character(e[[2L]])]] <- e[[3L]]
+
+# A helper may pass its key as a formal and hand the *symbol* to an accessor
+# (`mcp_primers(args, name = "primers")` -> `mcp_named_chr(args, name)`).  Only
+# such a default names an argument; a constant default used for anything else
+# (`kind = "primer"`) does not, and counting every character default reported a
+# literal as an undeclared argument.
+accessor_key_symbols <- function(node) {
+  out <- character()
+  if (is.call(node)) {
+    if (is.symbol(node[[1L]]) && as.character(node[[1L]]) %in% ACCESSORS &&
+      length(node) >= 3L && is.symbol(node[[3L]])) {
+      out <- c(out, as.character(node[[3L]]))
+    }
+    for (i in seq_along(node)) out <- c(out, accessor_key_symbols(node[[i]]))
+  } else if (is.list(node) || is.pairlist(node)) {
+    for (i in seq_along(node)) out <- c(out, accessor_key_symbols(node[[i]]))
   }
+  unique(out)
 }
 
-collect_calls <- function(node, args, funcs, seen) {
+helper_key_defaults <- function(definition) {
+  keys <- accessor_key_symbols(unit_code(definition))
+  formals <- as.list(definition[[2L]])
+  defaults <- lapply(seq_along(formals), function(i) {
+    # a formal with no default reads as the empty symbol; binding it to a name
+    # would make that name missing, so test in place and short-circuit
+    if (is.symbol(formals[[i]]) || !is.character(formals[[i]]) ||
+      !names(formals)[i] %in% keys) {
+      return(character())
+    }
+    formals[[i]]
+  })
+  unlist(defaults, use.names = FALSE)
+}
+
+# The shared unit registry names a definition however it is bound, quoted names
+# included, and `unit_code()` reads a default before the body.  A private
+# `<-`/`function` walker here named a unit only by a bare symbol and read only
+# `[[3L]]`, so a quoted helper was invisible and a default accessor unread
+# (adr 0194, adr 0200).
+# A handler is a closure; the registry speaks in definition calls.
+handler_definition <- function(handler) {
+  if (!is.function(handler)) {
+    return(handler)
+  }
+  as.call(list(as.name("function"), formals(handler), body(handler)))
+}
+
+handler_helpers <- function(exprs) {
+  out <- list()
+  for (e in exprs) out <- collect_units(e, "", out)
+  out
+}
+
+helpers <- handler_helpers(parse(tools_path))
+
+collect_calls <- function(node, args, funcs, seen, helpers) {
   if (is.call(node)) {
     fn <- node[[1L]]
     if (is.symbol(fn)) {
@@ -116,17 +163,15 @@ collect_calls <- function(node, args, funcs, seen) {
       if (nm %in% ACCESSORS && length(node) >= 3L && is.character(node[[3L]])) {
         args <- c(args, node[[3L]])
       } else if (nm %in% names(helpers) && !nm %in% seen) {
-        formals <- as.list(helpers[[nm]][[2L]])
-        defaults <- unlist(formals[vapply(formals, is.character, logical(1))], use.names = FALSE)
-        got <- collect_calls(helpers[[nm]][[3L]], character(), character(), c(seen, nm))
-        args <- c(args, defaults, got$args)
+        got <- collect_calls(unit_code(helpers[[nm]]), character(), character(), c(seen, nm), helpers)
+        args <- c(args, helper_key_defaults(helpers[[nm]]), got$args)
         funcs <- c(funcs, got$funcs)
       } else {
         funcs <- c(funcs, nm)
       }
     }
     for (i in seq_along(node)[-1L]) {
-      got <- collect_calls(node[[i]], character(), character(), seen)
+      got <- collect_calls(node[[i]], character(), character(), seen, helpers)
       args <- c(args, got$args)
       funcs <- c(funcs, got$funcs)
     }
@@ -134,13 +179,31 @@ collect_calls <- function(node, args, funcs, seen) {
     funcs <- c(funcs, as.character(node))
   } else if (is.pairlist(node) || is.list(node)) {
     for (i in seq_along(node)) {
-      got <- collect_calls(node[[i]], character(), character(), seen)
+      got <- collect_calls(node[[i]], character(), character(), seen, helpers)
       args <- c(args, got$args)
       funcs <- c(funcs, got$funcs)
     }
   }
   list(args = unique(args), funcs = unique(funcs))
 }
+
+# One probe per reading this gate does: a default argument is code (so its
+# accessor is read), a string constant default is not an argument name, and a
+# helper bound with a quoted name is still a helper.
+local({
+  fake <- handler_helpers(parse(text = paste(
+    'kinded <- function(args, key = mcp_chr(args, "from_default"), kind = "primer") list()',
+    '"quoted_helper" <- function(args, key = mcp_chr(args, "quoted_arg")) list()',
+    'named <- function(args, key = "primers") mcp_chr(args, key)',
+    "handler <- function(args) list(kinded(args), quoted_helper(args), mcp_arg(args, \"body_arg\"), named(args))",
+    sep = "\n"
+  )))
+  read <- collect_calls(unit_code(fake$handler), character(), character(), character(), fake)$args
+  stopifnot(
+    all(c("from_default", "quoted_arg", "body_arg", "primers") %in% read),
+    !"primer" %in% read
+  )
+})
 
 # -- 2. declared vs read arguments -----------------------------------------
 
@@ -215,7 +278,7 @@ for (nm in tool_names) {
   schema_in <- spec$inputSchema
   declared <- names(schema_in$properties)
   required <- unlist(schema_in$required, use.names = FALSE)
-  got <- collect_calls(body(spec$handler), character(), character(), character())
+  got <- collect_calls(unit_code(handler_definition(spec$handler)), character(), character(), character(), helpers)
   read <- got$args
   for (a in setdiff(required, read)) {
     note(nm, ": required argument never read by the handler: ", a)
@@ -256,7 +319,7 @@ documented <- api[["function"]]
 internals <- setdiff(ls(ns, all.names = TRUE), exports)
 
 for (nm in tool_names) {
-  funcs <- collect_calls(body(specs[[nm]]$handler), character(), character(), character())$funcs
+  funcs <- collect_calls(unit_code(handler_definition(specs[[nm]]$handler)), character(), character(), character(), helpers)$funcs
   funcs <- intersect(funcs, c(documented, internals))
   if (!length(funcs)) {
     note(nm, ": handler calls no documented package function")

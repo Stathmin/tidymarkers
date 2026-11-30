@@ -1,4 +1,4 @@
-# ADR 0174 — A degenerate oligo melts at the mean of its members
+# ADR 0220 — A degenerate oligo melts at the mean of its members
 
 - Status: accepted
 - Date: 2026-11-30

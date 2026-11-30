@@ -14,6 +14,10 @@
 #  with a reason.  `set.seed()` and `RNGkind()` alone are not wrappers: they
 #  reset the caller's stream just as surely as a bare draw advances it.
 #
+#  A default argument is a draw site: `function(n = sample.int(10L, 1L))` draws
+#  on every call, in the caller's stream, exactly like a draw in the body.  The
+#  scan therefore reads the whole definition, not only `[[3L]]` (ZV257).
+#
 #  The roster names every random-variate function `stats` exports (the `r*`
 #  families), base's `sample`/`sample.int` and the stream setters `set.seed()`,
 #  `RNGkind()` and `RNGversion()`, plus `r2dtable()`, `rWishart()` and the
@@ -39,8 +43,7 @@ root <- local({
 setwd(root)
 
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
@@ -88,7 +91,11 @@ bare_draws <- function(body) {
         }
       }
     } else if (is.pairlist(x) || is.list(x)) {
-      for (i in seq_along(x)) walk(x[[i]], wrapped)
+      for (i in seq_along(x)) {
+        # a formal without a default is the empty symbol; forcing it errors
+        if (identical(x[[i]], quote(expr = ))) next
+        walk(x[[i]], wrapped)
+      }
     }
     invisible(NULL)
   }
@@ -112,7 +119,8 @@ units_in <- function(paths) {
 scan_keys <- function(units) {
   keys <- character()
   for (unit in names(units)) {
-    draws <- bare_draws(units[[unit]][[3L]])
+    # the whole definition: a default argument draws as surely as the body
+    draws <- bare_draws(units[[unit]])
     if (length(draws)) {
       keys <- c(keys, paste0(unit, "|", draws))
     }
@@ -180,7 +188,9 @@ self_test <- function() {
     seeded = "function() withr::with_seed(1L, sample(1:10, 1L))",
     preserved = "function() withr::with_preserve_seed({set.seed(NULL); runif(1L)})",
     wrapped_seed = "function() withr::with_preserve_seed(set.seed(1L))",
-    reset = "function() {set.seed(1L); rnorm(1L)}"
+    reset = "function() {set.seed(1L); rnorm(1L)}",
+    default_draw = "function(n = runif(1L)) n",
+    default_seeded = "function(n = withr::with_seed(1L, runif(1L))) n"
   )
   units <- list()
   for (name in names(texts)) {
@@ -189,7 +199,8 @@ self_test <- function() {
   keys <- scan_keys(units)
   expected <- sort(c(
     "bare|sample", "namespaced_bare|runif", "namespaced_gamma|rgamma",
-    "bare_set_seed|set.seed", "reset|rnorm", "reset|set.seed"
+    "bare_set_seed|set.seed", "reset|rnorm", "reset|set.seed",
+    "default_draw|runif"
   ))
   if (!identical(keys, expected)) {
     stop("self-test: the scanner did not report the bare draws")

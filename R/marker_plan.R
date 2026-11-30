@@ -409,6 +409,16 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
                         priors = NULL) {
   schemes <- as_scheme_ids(schemes)
   exclude <- if (is.null(exclude)) NULL else as_scheme_ids(exclude)
+  # `costs` and `priors` below name their unknown ids; `exclude` did not, and
+  # `plan_schemes()` judges only what survives the drop, so a misspelt
+  # exclusion read as "that scheme was never allowed".
+  unknown <- setdiff(c(schemes, exclude), marker_schemes()$scheme)
+  if (length(unknown)) {
+    abort_msg(gettextf(
+      "Unknown scheme(s): %s. See marker_schemes().",
+      paste(unknown, collapse = ", ")
+    ))
+  }
   if (!is.null(priors)) {
     if (!is.data.frame(priors) || !all(c("scheme", "works", "fails") %in% names(priors))) {
       abort_msg("`priors` must be a table from marker_priors(outcomes = ).")

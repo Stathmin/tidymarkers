@@ -9,7 +9,8 @@
 #  spelling before the cast.
 #
 #  This gate makes the roster checked, not remembered: a top-level function in
-#  R/ that casts a position-like expression with `as.integer()` must call a
+#  R/ that casts a position-like expression with `as.integer()`, `trunc()`,
+#  `floor()`, `ceiling()` or `round()` must call a
 #  guard *for that expression* first, or be registered in `dev/casts.yml` with
 #  a reason.  A guard for `pos` does not bless a later `as.integer(start)`:
 #  the unit-wide test it replaced let one checked argument hide an unchecked
@@ -42,9 +43,10 @@ root <- local({
 })
 setwd(root)
 
+source("dev/template-code.R")
+
 if (!requireNamespace("yaml", quietly = TRUE)) {
-  message("skip (yaml not installed)")
-  quit(status = 0L)
+  stop("yaml is not installed: the ledger gate would judge nothing")
 }
 
 # The names a position can be spelled with.  `start`/`end` are included: an
@@ -73,43 +75,15 @@ guard_primitive <- c(
   "check_base_pairs", "check_worker_count"
 )
 
-# The called name without a namespace prefix, or NA for a computed head.
-call_name <- function(call) {
-  if (!is.call(call)) {
-    return(NA_character_)
-  }
-  head <- tryCatch(call[[1L]], error = function(e) NULL)
-  if (is.name(head)) {
-    return(as.character(head))
-  }
-  if (is.call(head)) {
-    op <- tryCatch(as.character(head[[1L]]), error = function(e) "")
-    if (op %in% c("::", ":::")) {
-      return(as.character(tryCatch(head[[3L]], error = function(e) "")))
-    }
-  }
-  NA_character_
-}
+# The heads that round or truncate a position value itself.  `trunc()` is
+# `as.integer()` under another name, and `floor()`/`ceiling()`/`round()` change
+# a fractional position as silently: a guard is owed to all of them (ZV238).
+# They are matched on the position *value*, not on an arithmetic expression
+# that mentions one: `round(bp / 1e6 * n)` is an estimate in seconds, not a
+# position, and no spelling tells the two apart.
+rounding_primitive <- c("trunc", "floor", "ceiling", "round")
 
-# Every function definition in a parsed file, named by its assignment path.
-collect_units <- function(expr, prefix, out) {
-  if (!is.call(expr)) {
-    return(out)
-  }
-  head <- call_name(expr)
-  if (identical(head, "function")) {
-    unit <- if (nzchar(prefix)) prefix else "<anonymous>"
-    while (!is.null(out[[unit]])) unit <- paste0(unit, "#", length(out) + 1L)
-    out[[unit]] <- expr[[3L]]
-    return(collect_units(expr[[3L]], paste0(unit, "/"), out))
-  }
-  if (head %in% c("<-", "=") && length(expr) == 3L && identical(call_name(expr[[3L]]), "function")) {
-    name <- if (is.name(expr[[2L]])) as.character(expr[[2L]]) else "<anonymous>"
-    return(collect_units(expr[[3L]], paste0(prefix, name), out))
-  }
-  for (i in seq_along(expr)) out <- collect_units(expr[[i]], prefix, out)
-  out
-}
+# The called name without a namespace prefix, or NA for a computed head.
 
 # TRUE when the expression names a position, directly or through `$`/`[[`.
 mentions_position <- function(e) {
@@ -135,6 +109,26 @@ mentions_position <- function(e) {
     }
   }
   FALSE
+}
+
+# TRUE when the expression *is* a position (a name, or a `$`/`[[` of one),
+# rather than an arithmetic expression that merely mentions one.
+position_value <- function(e) {
+  if (is.name(e)) {
+    return(as.character(e) %in% position_name)
+  }
+  if (!is.call(e)) {
+    return(FALSE)
+  }
+  head <- call_name(e)
+  if (!head %in% c("$", "[[") || length(e) < 3L) {
+    return(FALSE)
+  }
+  tag <- tryCatch(e[[3L]], error = function(err) NULL)
+  if (is.name(tag)) {
+    return(nzchar(as.character(tag)) && as.character(tag) %in% position_name)
+  }
+  is.character(tag) && any(tag %in% position_name)
 }
 
 # TRUE when the expression *is* a threshold name (or a `$`/`[[` of one).
@@ -170,8 +164,10 @@ scan_calls <- function(expr, found = list()) {
   if (!is.na(name) && name %in% guard_primitive) {
     found <- c(found, list(guard_call(expr, name)))
   }
-  position_cast <- identical(name, "as.integer") && length(expr) == 2L &&
-    mentions_position(expr[[2L]])
+  position_cast <- (identical(name, "as.integer") && length(expr) >= 2L &&
+    mentions_position(expr[[2L]])) ||
+    (name %in% rounding_primitive && length(expr) >= 2L &&
+      position_value(expr[[2L]]))
   threshold_cast <- name %in% c("as.integer", "as.numeric", "as.double") &&
     length(expr) == 2L && directly_names_threshold(expr[[2L]])
   if (position_cast || threshold_cast) {
@@ -180,6 +176,10 @@ scan_calls <- function(expr, found = list()) {
   if (identical(name, "function")) {
     return(found)
   }
+  # A template's braced spans are code the evaluator runs, invisible to the
+  # tree above (ADR 0188).
+  template <- template_code(expr)
+  for (code in template) found <- scan_calls(code, found)
   for (i in seq_along(expr)) found <- scan_calls(expr[[i]], found)
   found
 }
@@ -216,10 +216,11 @@ guard_covers <- function(guard, cast_arg) {
     any(startsWith(cast_arg, paste0(guard$args, "[")))
 }
 
-scan_casts <- function(bodies) {
+scan_casts <- function(units) {
   out <- list()
-  for (symbol in names(bodies)) {
-    calls <- scan_calls(bodies[[symbol]])
+  for (symbol in names(units)) {
+    calls <- list()
+    for (code in unit_code(units[[symbol]])) calls <- c(calls, scan_calls(code))
     kinds <- vapply(calls, `[[`, character(1), "kind")
     if (!"cast" %in% kinds) next
     cast_at <- which(kinds == "cast")
@@ -283,7 +284,24 @@ self_test <- function() {
     late = "function(x) { as.integer(x$pos); check_target_pos(x$pos) }",
     integer_internal = "function(x) as.integer(x$n)",
     labelled = "function(x) as.integer(x$count)",
-    strings = "function(x) paste0(\"as.integer(x$pos)\")"
+    strings = "function(x) paste0(\"as.integer(x$pos)\")",
+    truncated = "function(x) trunc(x$pos)",
+    floored = "function(x) floor(x$start)",
+    ceilinged = "function(x) ceiling(x$end)",
+    rounded = "function(x) round(x$pos)",
+    rounded_fraction = "function(x) round(x$pos, 0L)",
+    rounded_guarded = "function(x) { bad_position(x$pos); round(x$pos) }",
+    rounded_tm = "function(x) round(x$tm, 2L)",
+    rounded_derived = "function(x) round(x$bp / 1e6 * 2)",
+    templated = "function(x) glue::glue(\"pos is {as.integer(x$pos)}\")",
+    templated_guarded = "function(x) { bad_position(x$pos); glue::glue(\"pos is {as.integer(x$pos)}\") }",
+    template_literal = "function(x) glue::glue(\"literal as.integer(x$pos)\")",
+    template_doubled = "function(x) glue::glue(\"{{as.integer(x$pos)}}\")",
+    template_other_head = "function(x) paste0(\"{as.integer(x$pos)}\")",
+    # a default argument runs on every call, before the body (ZV258)
+    default_cast = "function(pos = as.integer(x$pos)) pos",
+    default_after_guard = "function(pos = as.integer(x$pos)) { bad_position(x$pos); pos }",
+    default_guarded = "function(chk = bad_position(x$pos), pos = as.integer(x$pos)) pos"
   )
   exprs <- Map(
     function(name, text) parse(text = paste0(name, " <- ", text))[[1L]],
@@ -297,7 +315,9 @@ self_test <- function() {
     "unguarded position/threshold cast (guard it, or add to dev/casts.yml): ",
     c(
       "cross_guard", "fractional", "late", "threshold", "unguarded",
-      "unguarded_interval", "unguarded_bp", "unguarded_bp_raw"
+      "unguarded_interval", "unguarded_bp", "unguarded_bp_raw",
+      "truncated", "floored", "ceilinged", "rounded", "rounded_fraction",
+      "templated", "default_cast", "default_after_guard"
     )
   )
   if (!identical(sort(empty), sort(expected))) {
@@ -306,14 +326,26 @@ self_test <- function() {
       paste(sort(empty), collapse = ", ")
     ))
   }
-  if (any(c("integer_internal", "labelled", "strings", "thermophilic") %in% names(hits))) {
+  if (any(c("integer_internal", "labelled", "strings", "thermophilic", "rounded_tm", "rounded_derived") %in% names(hits))) {
     stop("self-test: a non-position/non-threshold cast was reported")
+  }
+  if (any(c("template_literal", "template_doubled", "template_other_head") %in% names(hits))) {
+    stop("self-test: text outside a template span was read as code")
+  }
+  if (!isTRUE(hits[["templated_guarded"]]$guarded)) {
+    stop("self-test: a guard did not cover a cast inside a template")
   }
   if (!isTRUE(hits[["guarded_index"]]$guarded)) {
     stop("self-test: a guard on the indexed vector did not cover its cast")
   }
+  if (!isTRUE(hits[["rounded_guarded"]]$guarded)) {
+    stop("self-test: a guard did not cover a rounded position")
+  }
   if (!isTRUE(hits[["threshold_guarded"]]$guarded)) {
     stop("self-test: a guarded threshold cast was reported as unguarded")
+  }
+  if (!isTRUE(hits[["default_guarded"]]$guarded)) {
+    stop("self-test: an earlier default's guard did not cover a later default's cast")
   }
   ok <- check_casts(
     list(
@@ -324,7 +356,15 @@ self_test <- function() {
       list(symbol = "unguarded_bp_raw", reason = "self-test"),
       list(symbol = "fractional", reason = "self-test"),
       list(symbol = "late", reason = "self-test"),
-      list(symbol = "threshold", reason = "self-test")
+      list(symbol = "threshold", reason = "self-test"),
+      list(symbol = "truncated", reason = "self-test"),
+      list(symbol = "floored", reason = "self-test"),
+      list(symbol = "ceilinged", reason = "self-test"),
+      list(symbol = "rounded", reason = "self-test"),
+      list(symbol = "rounded_fraction", reason = "self-test"),
+      list(symbol = "templated", reason = "self-test"),
+      list(symbol = "default_cast", reason = "self-test"),
+      list(symbol = "default_after_guard", reason = "self-test")
     ),
     hits
   )
@@ -336,18 +376,8 @@ self_test <- function() {
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
-r_functions <- function(files = list.files("R", "\\.R$", full.names = TRUE)) {
-  out <- list()
-  for (file in files) {
-    exprs <- tryCatch(parse(file), error = function(e) NULL)
-    if (is.null(exprs)) next
-    for (expr in as.list(exprs)) out <- collect_units(expr, "", out)
-  }
-  out
-}
-
 self_test()
-hits <- scan_casts(r_functions())
+hits <- scan_casts(r_definitions())
 registry <- cast_registry()
 problems <- check_casts(registry, hits)
 

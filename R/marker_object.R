@@ -134,15 +134,18 @@ variant_type <- function(ref, alt) {
 #' Runs [assemble_kasp_assay()] independently over every row of `loci`, so one
 #' hard locus cannot abort the batch: an error is captured as
 #' `verdict = "error"` (a design that ran and failed is `"fail"`), warnings or
-#' failing acceptance checks give `verdict = "warn"`, and a fully passing assay
-#' gives `verdict = "pass"`.  `loci` needs columns
+#' failing acceptance checks give `verdict = "warn"`, a fully passing assay
+#' gives `verdict = "pass"`, and an assay whose checks ran only partly (some
+#' criteria `unknown`) gives `verdict = "unknown"` - an unevaluated check is
+#' not a failure, so it is counted in `n_unknown` and named `not evaluated:`
+#' in `note` instead of in `n_fail`.  `loci` needs columns
 #' `chrom`, `pos`, `ref`, `alt` (as in [read_variants_vcf()]).
 #'
 #' This is the KASP batch: it runs the full KASP assembly and acceptance checks,
 #' so it returns the per-locus verdict columns (`type`, `strand`, `amplicon`,
-#' `discrimination`, `n_fail`, `verdict`, `note`).  For "which chemistry fits this
-#' locus", use [design_auto_marker()]; for a thin one-row-per-locus summary across
-#' any chemistry, use [design_markers()].
+#' `discrimination`, `n_fail`, `n_unknown`, `verdict`, `note`).  For "which
+#' chemistry fits this locus", use [design_auto_marker()]; for a thin
+#' one-row-per-locus summary across any chemistry, use [design_markers()].
 #'
 #' @param genome DNAStringSet.
 #' @param loci tibble of loci (`chrom`, `pos`, `ref`, `alt`).
@@ -169,7 +172,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
     snp <- NULL
     # one schema for every verdict, so the doomed/ok/error rows cannot drift
     row <- function(strand = NA_character_, amplicon = NA_integer_, discrimination = NA_real_,
-                    n_fail = NA_integer_, verdict = "fail", note = NA_character_) {
+                    n_fail = NA_integer_, n_unknown = NA_integer_,
+                    verdict = "fail", note = NA_character_) {
       chrom_v <- if (is.null(snp)) as.character(ch) else snp$chrom
       pos_v <- if (is.null(snp)) NA_integer_ else snp$pos
       ref_v <- if (is.null(snp)) as.character(ref) else snp$ref
@@ -178,7 +182,7 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
         chrom = chrom_v, pos = pos_v, ref = ref_v, alt = alt_v,
         type = variant_type(ref_v, alt_v),
         strand = strand, amplicon = amplicon, discrimination = discrimination,
-        n_fail = n_fail, verdict = verdict, note = note
+        n_fail = n_fail, n_unknown = n_unknown, verdict = verdict, note = note
       )
     }
     cap <- new.env(parent = emptyenv())
@@ -194,13 +198,29 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
             list(row = row(note = a$reason), marker = NULL)
           } else {
             chk <- marker_design_checks(a)
+            # the table is three-valued: an `unknown` row is a check nobody ran,
+            # so it is counted and named apart from a failure (ZV271, ADR 0205)
+            status <- evaluation_row_status(chk)
+            failed <- status == "fail"
+            unevaluated <- status == "unknown"
+            notes <- c(
+              chk$criterion[failed],
+              if (any(unevaluated)) paste0("not evaluated: ", chk$criterion[unevaluated])
+            )
             list(
               row = row(
                 strand = a$strand, amplicon = a$assay$amplicon[1],
                 discrimination = a$efficiency$discrimination[1],
-                n_fail = sum(!chk$pass),
-                verdict = if (all(chk$pass)) "pass" else "warn",
-                note = paste(chk$criterion[!chk$pass], collapse = "; ")
+                n_fail = sum(failed),
+                n_unknown = sum(unevaluated),
+                verdict = if (any(failed)) {
+                  "warn"
+                } else if (any(unevaluated)) {
+                  "unknown"
+                } else {
+                  "pass"
+                },
+                note = if (length(notes)) paste(notes, collapse = "; ") else NA_character_
               ),
               marker = a
             )
@@ -219,9 +239,9 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
       }
     )
     # surface any assembly warnings on an otherwise built assay
-    if (res$row$verdict %in% c("pass", "warn") && length(cap$warns)) {
+    if (length(cap$warns) && res$row$verdict %in% c("pass", "warn", "unknown")) {
       res$row$verdict <- if (res$row$verdict == "pass") "warn" else res$row$verdict
-      res$row$note <- paste(c(res$row$note, cap$warns), collapse = "; ")
+      res$row$note <- paste(c(res$row$note[!is.na(res$row$note)], cap$warns), collapse = "; ")
     }
     res
   }

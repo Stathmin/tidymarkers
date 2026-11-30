@@ -30,6 +30,13 @@ entries:
           Writes the docx body into `output` after `marker_patent_export()` has
           declared that exact name (ST.26 and docx share one name, ZV33).
 
+    - symbol: patent_docx_write
+      reason: >-
+          Writes the docx draft into `output` through `print(target = )` after
+          `marker_patent_export()` refused a link at that exact name (ZV255,
+          ADR 0192).  The head is `print`, so the roster sees it as a writer
+          only through its destination argument.
+
     - symbol: marker_reprex
       reason: >-
           Writes the script after `reprex_path()` declares the name: the helper

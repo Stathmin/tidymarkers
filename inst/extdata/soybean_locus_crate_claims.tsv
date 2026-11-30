@@ -1,0 +1,3 @@
+locus	requested_target	target	target_source	linked_to	linkage_r2	linkage_source	chrom	pos_assembly	scheme	discrimination	discrimination_band	specificity_verdict	specificity_tier	n_tolerated	status
+AGP10_branch_chr6_13.30Mb	AGP10_branch_chr6_13.30Mb	AGP10_branch_chr6_13.30Mb	lead				6	13303311	snp	0.6056463752092476	low	fail	pair	0	designed
+AGP9_habit_chr19_44.43Mb	AGP9_habit_chr19_44.43Mb	AGP9_habit_chr19_44.43Mb	lead				19	44432455	snp	0.9392484954365039	low	pass	pair	1	designed

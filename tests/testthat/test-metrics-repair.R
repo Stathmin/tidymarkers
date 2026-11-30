@@ -165,6 +165,31 @@ test_that("a body row whose time cell is not a date is named, not invisible", {
   )
 })
 
+test_that("a log hour is an instant only when it names its offset", {
+  w <- metrics_writer()
+  log <- tempfile("repair-log-", fileext = ".md")
+  writeLines(c(
+    "| time (UTC) | blocker | class | action | result | commit | attempt | status | next task |",
+    "| 2026-01-01 00:00 | bare | logic | a | fixed: x | abc | 1 | fixed | next |",
+    "| 2026-01-01T00:10Z | utc | logic | a | fixed: x | abc | 1 | fixed | next |",
+    "| 2026-01-01 25:99 | not a time | logic | a | fixed: x | abc | 1 | fixed | next |"
+  ), log)
+
+  st <- w$repair_stats(log)
+  # a bare time and a refused hour carry no instant; only `Z` does
+  expect_equal(
+    as.numeric(st$times),
+    c(NA, as.numeric(as.POSIXct("2026-01-01 00:10:00", tz = "UTC")), NA)
+  )
+  # a bare row is legacy, not refused; an impossible bare hour is refused
+  expect_equal(st$time_na, 1L)
+  expect_match(
+    paste(w$check_repair_log(log), collapse = " "),
+    "line 4 names an hour the reader cannot parse",
+    fixed = TRUE
+  )
+})
+
 test_that("--check refuses a committed report its data no longer renders", {
   w <- metrics_writer()
   dir <- tempfile("metrics-")
@@ -263,4 +288,19 @@ test_that("a baseline stage without a p95 does not stop the report", {
     baseline = file.path(dir, "baseline.json"), repair_log = repair_log
   )$md
   expect_match(md, "| ingest | 3 |", fixed = TRUE)
+})
+
+test_that("a commit cell names the commit whatever markdown wraps it (ZV278)", {
+  w <- metrics_writer()
+  log <- tempfile("repair-log-", fileext = ".md")
+  writeLines(c(
+    "| time (UTC) | blocker | class | action | result | commit | attempt | status | next task |",
+    "| 2026-01-01T09:00Z | b | logic | a | fixed: x | `abc1234` | 1 | fixed | next |",
+    "| 2026-01-01T09:01Z | b | logic | a | fixed: x | <def5678> | 1 | fixed | next |",
+    "| 2026-01-01T09:02Z | b | logic | a | fixed: x | 0abc123 | 1 | fixed | next |"
+  ), log)
+  expect_equal(
+    w$repair_stats(log)$commits,
+    c("abc1234", "def5678", "0abc123")
+  )
 })

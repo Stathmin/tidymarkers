@@ -55,6 +55,24 @@ test_that("the animation's winner is the algorithm's winner (minimal 3' window)"
   expect_match(fr$notes$headline[nrow(fr$notes)], "^accepted")
 })
 
+test_that("the final frame does not call an unevaluated check a failure (ZV275)", {
+  skip_if_no_oligoarrayaux()
+  m <- make_search_assay()
+  # the stored footprint columns are what marker_design_checks() reads: a row
+  # with no observed value is `unknown`, never a failure
+  a <- m$assay$assay[1L, ]
+  a$as_n_3p <- NA_integer_
+  a$as_dropout <- NA_real_
+  m$assay$assay[1L, ] <- a
+  fr <- design_search_frames(m$assay, m$variants, m$snp)
+  last <- fr$notes$detail[nrow(fr$notes)]
+  expect_match(last, "not evaluated: AS 3' window variants \\(n\\)")
+  expect_false(grepl("failing:", last))
+  # the headline must not leave the unknown rows to be read as failures
+  headline <- fr$notes$headline[nrow(fr$notes)]
+  expect_match(headline, "^accepted: [0-9]+ / [0-9]+ acceptance checks pass, [1-9][0-9]* not evaluated$")
+})
+
 test_that("plot_design_search_step draws a panel for the first and last step", {
   skip_if_no_oligoarrayaux()
   m <- make_search_assay(seed = 11L, n = 400L, pos = 200L)

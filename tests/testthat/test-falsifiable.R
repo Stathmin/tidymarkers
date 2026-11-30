@@ -309,6 +309,25 @@ test_that("every cited fail fixture names a real test in this repo", {
   expect_true(all(grepl("^tests/testthat/test-.+[.]R::.+$", citations)))
 })
 
+test_that("a cited test is found in every spelling a test_that() header takes (ZV243)", {
+  file <- file.path(withr::local_tempdir(), "test-spelling.R")
+  writeLines(c(
+    'test_that("bare", {})',
+    'test_that( "spaced", {})',
+    'testthat::test_that("qualified", {})',
+    "test_that('single', {})",
+    "test_that(",
+    "  \"wrapped\",",
+    "  {}",
+    ")",
+    'test_that("escaped \\"quotes\\"", {})'
+  ), file)
+  expect_setequal(
+    zw1_test_names(file),
+    c("bare", "spaced", "qualified", "single", "wrapped", 'escaped "quotes"')
+  )
+})
+
 test_that("a new criterion id without a fixture fails the gate, not just the test", {
   # the pull-request gate applies the same rule to the same table
   expect_length(zw1_ledger_violations(), 0L)
@@ -372,6 +391,19 @@ test_that("coverage is derived from the ledger, so a removed row is a violation"
   problems <- zw1_ledger_violations(exempted)
   expect_length(problems, 1L)
   expect_match(problems, paste0("criterion ", target, " ("), fixed = TRUE)
+})
+
+test_that("a registry that named no id is a problem, not a clean ledger (ADR 0204)", {
+  # every rule is a statement about the registered ids, so an empty registry
+  # satisfied all of them and printed the closing line of a complete run
+  empty <- list(
+    registered = character(0),
+    fixtures = zw1_fail_fixtures()[0, , drop = FALSE],
+    exempt = character(0)
+  )
+  problems <- zw1_ledger_violations(empty)
+  expect_length(problems, 1L)
+  expect_match(problems, "read none of its subject", fixed = TRUE)
 })
 
 test_that("each site / assay criterion really fails when its driver is applied", {

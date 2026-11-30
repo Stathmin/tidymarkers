@@ -35,6 +35,28 @@ test_that("a self-complementary oligo folds into a hairpin; poly-A cannot", {
   expect_identical(oligo_dg("A", "A"), 0)
 })
 
+test_that("an unspecified base has no dG; both engines answer NA", {
+  # `N` is "any base". UNAFold's DNA engine still folds it and prints a number,
+  # and that number is the best fold a sequence can have (0 for all-N), so an
+  # unknown oligo passed every dimer/hairpin gate. primer_tm() refuses the
+  # alphabet and the internal dG engine has no parameter for N and answers NA;
+  # the UNAFold adapter now answers the same (ADR 0175).
+  skip_if_no_oligoarrayaux()
+  expect_warning(oligo_dg("NNNNNNNNNNN"), "has no dG")
+  expect_true(is.na(suppressWarnings(oligo_dg("NNNNNNNNNNN"))))
+  expect_true(is.na(suppressWarnings(oligo_dg("ACGTNCGTACGTACGTACGT"))))
+  expect_true(is.na(suppressWarnings(
+    oligo_dg("ACGTACGTACGTACGTACGT", "ACGTNCGTACGTACGTACGT")
+  )))
+  # a measured oligo still answers
+  expect_true(is.finite(oligo_dg("ACGTACGTACGTACGTACGT")))
+  # the sibling engine already agreed before the adapter did
+  expect_true(is.na(tidymarkers:::internal_duplex_dg(
+    "ACGTNCGTACGTACGTACGT", "ACGTACGTACGTACGTACGT"
+  )))
+})
+
+
 test_that("the UNAFold data directory is passed as an environment variable", {
   # system2(env=) turns a "UNAFOLDDAT=..." string into an argv element on
   # Windows, where the program reads it as a sequence; with_envvar() needs the
@@ -230,12 +252,13 @@ test_that("scheme_conditions() encodes the documented reaction temperatures", {
 })
 
 test_that("scheme_conditions() keeps the historical buffer for every scheme", {
-  for (scheme in c("pcr", "snp", "lamp", "rpa", "ambient", "not_a_scheme")) {
+  for (scheme in c("pcr", "snp", "lamp", "rpa", "ambient")) {
     cond <- scheme_conditions(scheme)
     expect_equal(cond[c("Na", "Mg", "dNTPs", "DMSO")], reaction_conditions()[c("Na", "Mg", "dNTPs", "DMSO")])
   }
-  # an unregistered id is a PCR-style chemistry, not an error
-  expect_equal(scheme_conditions("not_a_scheme")$temperature, 60)
+  # an id in no table and no registry names no chemistry, so it is refused
+  # rather than answered with the 60 C PCR window (ADR 0192)
+  expect_error(scheme_conditions("not_a_scheme"), "Unknown marker scheme")
   expect_error(scheme_conditions(c("lamp", "rpa")), "single scheme id")
   expect_error(scheme_conditions(NA_character_), "single scheme id")
 })
@@ -253,7 +276,7 @@ test_that("scheme_conditions() names the additives no engine models", {
   expect_equal(attr(scheme_conditions("rpa"), "unmodelled"), "crowding")
   expect_equal(attr(scheme_conditions("crispr"), "unmodelled"), "crowding")
   expect_length(attr(scheme_conditions("snp"), "unmodelled"), 0L)
-  expect_length(attr(scheme_conditions("not_a_scheme"), "unmodelled"), 0L)
+  expect_error(scheme_conditions("not_a_scheme"), "Unknown marker scheme")
 })
 
 test_that("RPA is not gated on a PCR-style Tm", {
