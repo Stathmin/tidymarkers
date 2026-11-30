@@ -148,6 +148,9 @@ test_that("the crate runs the chain on the soybean fixture", {
   expect_true(all(crate$specificity$scan$build == "GCF_000004515.6#window"))
   expect_equal(nrow(crate$specificity$verdict), 2L)
   expect_true(all(crate$specificity$verdict$verdict %in% c("pass", "fail", "unknown")))
+  # a designed pair must be found at its own locus; the reverse-complement bug
+  # in locus_pair_products() turned every verdict into "fail" with 0 tolerated.
+  expect_true(any(crate$specificity$verdict$verdict == "pass"))
   # the one-pot grouping is the panel's, carried into the crate
   expect_equal(nrow(readr::read_csv(file.path(crate$crate, "multiplex.csv"), show_col_types = FALSE)), 2L)
   # provenance names the dossiers the run came from
@@ -306,6 +309,25 @@ test_that("a failed lead is replaced by its linked candidate, and only above the
   expect_equal(plan$linkage_r2[[1L]], 0.989)
   expect_equal(plan$linked_to[[1L]], "AGP10_branch_chr6_13.30Mb")
   expect_equal(plan$pos[[1L]], 13323400L - 13278311L + 1L)
+})
+
+test_that("a dossier states its alleles in index_snp when the association omits them", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  bp <- as.integer(doc$locus$bp)
+  doc$associations[[1L]]$index_snp <- paste0("NC_016089.4_", bp, "_A_G")
+  doc$associations[[1L]]$ref <- NULL
+  doc$associations[[1L]]$alt <- NULL
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  doss <- marker_locus_dossier(path)
+  expect_equal(doss$loci$ref, "A")
+  expect_equal(doss$loci$alt, "G")
+
+  # a stated allele that disagrees is refused, not silently replaced
+  doc$associations[[1L]]$ref <- "C"
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  expect_error(marker_locus_dossier(path), "disagrees with its index_snp")
 })
 
 test_that("a candidate below the linkage floor is not a substitute", {

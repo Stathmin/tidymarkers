@@ -1,0 +1,24 @@
+{
+  "schema": "tidymarkers/kasp-bench@1",
+  "created": "2026-11-30",
+  "genome": "inst/extdata/locus-crate/soybean/soybean_windows.fa",
+  "genome_sha256": "59fee1d31489797df7b48efab208437e67c857132807ed5e774526b022ba9ed6",
+  "seed": 20261130,
+  "n": 100,
+  "designed": 29,
+  "success": 26,
+  "success_rate": 0.26,
+  "target": 0.85,
+  "target_met": false,
+  "by_profile": {
+    "default": 18,
+    "wide": 3,
+    "loose": 8
+  },
+  "by_status": {
+    "pass": 26,
+    "specificity fail": 3,
+    "not designed": 71
+  },
+  "note": "Success requires a designed assay and exactly one seed hit per primer. Widening Tm/GC raised design from 18 to 29; the 0.80-0.90 target is not met and the remaining gap is AS-primer GC/Tm availability, not specificity."
+}

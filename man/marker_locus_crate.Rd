@@ -17,7 +17,8 @@ marker_locus_crate(
   created = NULL,
   strategy = c("memory", "bowtie", "blast", "fm"),
   index_dir = tempdir(),
-  scenario = "J3"
+  scenario = "J3",
+  ...
 )
 }
 \arguments{
@@ -40,6 +41,9 @@ byte-identical crate.}
 \item{index_dir}{where a disk-backed index may be built.}
 
 \item{scenario}{the artefact scenario, \code{"J3"} by default.}
+
+\item{...}{passed to \code{\link[=marker_design_panel]{marker_design_panel()}} (design knobs such as
+\code{tm_range}, \code{as_tm_target}, \code{min_disc} and \code{com_gaps}).}
 }
 \value{
 a \code{marker_locus_crate}: \code{crate} (directory), \code{dossier}, \code{panel},
