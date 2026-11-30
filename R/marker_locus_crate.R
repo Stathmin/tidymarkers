@@ -88,15 +88,66 @@ locus_dossier_read <- function(path) {
     )
   }
   first <- assoc[[1L]]
-  for (field in c("ref", "alt")) {
-    if (!length(first[[field]]) || is.na(first[[field]]) || !nzchar(as.character(first[[field]]))) {
+  blank <- vapply(c("ref", "alt"), function(field) {
+    !length(first[[field]]) || is.na(first[[field]]) || !nzchar(as.character(first[[field]]))
+  }, logical(1))
+  if (any(blank)) {
+    # Merovingen's GWAS writer states the allele only inside `index_snp`
+    # (`<accession>_<bp>_<REF>_<ALT>`).  That is a statement, not a guess, but
+    # it is read only when the position agrees and both bases are one DNA
+    # letter; anything else still aborts below.
+    encoded <- locus_index_alleles(
+      first$index_snp %||% locus$index_snp,
+      first$bp %||% locus$bp
+    )
+    if (is.null(encoded)) {
+      field <- names(blank)[blank][[1L]]
       abort_msg(
         "The association in {.path {path}} has no {.field {field}} allele.",
-        i = "Add the allele to the dossier; the crate refuses to invent one."
+        i = "Add the allele to the dossier, or name it in `index_snp`; the crate refuses to invent one."
       )
     }
+    for (field in c("ref", "alt")) {
+      if (!blank[[field]] && !identical(toupper(as.character(first[[field]])), encoded[[field]])) {
+        abort_msg(
+          "The association in {.path {path}} disagrees with its {.field index_snp} about the {.field {field}} allele.",
+          x = "{.field {field}} = {.val {first[[field]]}}, index_snp = {.val {first$index_snp}}."
+        )
+      }
+      first[[field]] <- encoded[[field]]
+    }
+    doc$associations[[1L]] <- first
   }
   doc
+}
+
+#' The two alleles an `index_snp` states
+#'
+#' Accepts the marker id Merovingen writes for a GWAS lead,
+#' `<accession>_<bp>_<REF>_<ALT>`, and returns the alleles only when the stated
+#' position is the dossier's position and each allele is one DNA letter.  A
+#' malformed or disagreeing id returns `NULL`, so the caller keeps its refusal.
+#' @keywords internal
+#' @noRd
+locus_index_alleles <- function(index_snp, bp) {
+  if (is.null(index_snp) || length(index_snp) != 1L || is.na(index_snp) || !nzchar(as.character(index_snp))) {
+    return(NULL)
+  }
+  parts <- strsplit(as.character(index_snp), "_", fixed = TRUE)[[1L]]
+  if (length(parts) < 4L) {
+    return(NULL)
+  }
+  n <- length(parts)
+  pos <- suppressWarnings(as.integer(parts[[n - 2L]]))
+  ref <- toupper(parts[[n - 1L]])
+  alt <- toupper(parts[[n]])
+  if (is.na(pos) || bad_position(bp) || pos != as.integer(bp)) {
+    return(NULL)
+  }
+  if (!grepl("^[ACGTN]$", ref) || !grepl("^[ACGTN]$", alt) || identical(ref, alt)) {
+    return(NULL)
+  }
+  list(ref = ref, alt = alt)
 }
 
 #' The assembly window a dossier's coordinates are stated in
@@ -407,12 +458,11 @@ locus_pair_products <- function(marker, genome, policy) {
     return(NULL)
   }
   row <- marker$assay[which.min(marker$assay$rank), , drop = FALSE]
-  rc <- function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))
   common <- sub(paste0("^", KASP_TAIL_FAM), "", marker$tails[["COM"]])
   specific <- sub(paste0("^", KASP_TAIL_FAM), "", marker$tails[["AS_ref"]])
   if (row$as_start < row$com_start) {
-    forward <- rc(specific)
-    reverse <- rc(common)
+    forward <- specific
+    reverse <- common
   } else {
     forward <- common
     reverse <- specific
@@ -442,7 +492,7 @@ locus_specificity_scheme <- function(scheme) {
     ssr = "ssr",
     scheme
   )
-  tryCatch(specificity_policy(alias)$name, error = function(e) "pcr")
+  tryCatch(specificity_policy(alias)$scheme, error = function(e) "pcr")
 }
 
 #' The discrimination a designed target carries, and its policy band
@@ -741,6 +791,8 @@ locus_claims_validate <- function(claims, doss) {
 #' @param strategy the `genome_index` strategy used for the specificity scan.
 #' @param index_dir where a disk-backed index may be built.
 #' @param scenario the artefact scenario, `"J3"` by default.
+#' @param ... passed to [marker_design_panel()] (design knobs such as
+#'   `tm_range`, `as_tm_target`, `min_disc` and `com_gaps`).
 #' @return a `marker_locus_crate`: `crate` (directory), `dossier`, `panel`,
 #'   `specificity`, `multiplex`, `provenance` and `artefact`.
 #' @examplesIf has_oligoarrayaux()
@@ -758,7 +810,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
                                chemistries = "snp", ld = NULL, costs = NULL,
                                flank = 150L, dir = tempfile("locus-crate"),
                                created = NULL, strategy = c("memory", "bowtie", "blast", "fm"),
-                               index_dir = tempdir(), scenario = "J3") {
+                               index_dir = tempdir(), scenario = "J3", ...) {
   doss <- marker_locus_dossier(dossier)
   strategy <- match.arg(strategy)
   # the crate used to accept `scenario` and leave the panel's fixed "J3" in the
@@ -793,7 +845,7 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
       variants = variants, haplotypes = haplotypes, chemistries = chemistries,
       targets = targets, ld = ld, costs = costs, flank = flank,
       created = created, dir = tempfile("panel-artefact"),
-      scenario = scenario
+      scenario = scenario, ...
     )
   }
   lead_failed <- function(panel) {
