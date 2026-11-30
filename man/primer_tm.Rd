@@ -17,7 +17,7 @@ primer_tm(
 \item{seq}{oligo(s) 5'->3'.  \code{A}, \code{C}, \code{G}, \code{T} and \code{I} are bases; every
 other IUPAC code (\code{R}, \code{Y}, \code{S}, \code{W}, \code{K}, \code{M}, \code{B}, \code{D}, \code{H}, \code{V}, \code{N}) is
 a degeneracy, and the oligo's Tm is the mean over the concrete molecules it
-stands for (ADR 0174).  Anything else is refused: TmCalculator silently
+stands for (ADR 0220).  Anything else is refused: TmCalculator silently
 drops it and would score a shorter molecule (ADR 0128).}
 
 \item{DMSO}{DMSO concentration (\%); it lowers Tm.  \code{NULL} (the default) uses
