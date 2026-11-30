@@ -14,6 +14,20 @@
 # =============================================================================
 
 entries:
+    - symbol: assemble_kasp_assay
+      formals: [genome, snp, variants, flank, strands, min_gc, max_gc, tm_range,
+                clean_3p, max_footprint_variants, min_disc, specificity_candidates,
+                pair_screen, linked, haplotypes, run_blast, scheme, on_offtarget,
+                cores, BPPARAM, diagnostic_positions, limits, variant_offset,
+                as_tm_target, com_tm_target, com_tm_range, com_gaps, as_lengths,
+                engines]
+      reason: >-
+          The exported entry point forwards its whole signature through
+          `match.call()` to `assemble_kasp_assay_impl()`, then retries without
+          the palindrome filter when the clean-only attempt is doomed. It reads
+          no argument by name, but every name must stay so the forwarded call
+          (and the documented interface) is unchanged.
+
     - pattern: "^marker_map_[a-z0-9_]+$"
       formals: [scheme]
       reason: >-

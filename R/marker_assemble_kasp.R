@@ -150,6 +150,40 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 com_tm_target = COM_TM_TARGET,
                                 com_tm_range = NULL, com_gaps = 18:80,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL) {
+  # A clean AS primer is preferred, but a locus whose only usable oligos carry
+  # an inverted repeat must still be designable; retry without that filter
+  # before reporting the clean-only attempt as doomed.
+  call <- match.call()
+  call[[1L]] <- assemble_kasp_assay_impl
+  call$palindrome_filter <- TRUE
+  strict <- eval(call, parent.frame())
+  if (!is_kasp_doomed(strict)) {
+    return(strict)
+  }
+  call$palindrome_filter <- FALSE
+  relaxed <- eval(call, parent.frame())
+  if (!is_kasp_doomed(relaxed)) relaxed else strict
+}
+
+#' @keywords internal
+#' @noRd
+assemble_kasp_assay_impl <- function(genome, snp, variants = NULL, flank = 150L,
+                                     strands = c("+", "-"),
+                                     min_gc = 0.35, max_gc = 0.70,
+                                     tm_range = KASP_LIMITS$as_tm, clean_3p = 5L,
+                                     max_footprint_variants = Inf,
+                                     min_disc = 0.5, specificity_candidates = 10L,
+                                     pair_screen = 3L,
+                                     linked = NULL, haplotypes = NULL, run_blast = FALSE,
+                                     scheme = "snp", on_offtarget = NULL,
+                                     cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
+                                     diagnostic_positions = NULL,
+                                     limits = KASP_LIMITS, variant_offset = 0L,
+                                     as_tm_target = AS_TM_TARGET,
+                                     com_tm_target = COM_TM_TARGET,
+                                     com_tm_range = NULL, com_gaps = 18:80,
+                                     as_lengths = KASP_AS_LENGTHS, engines = NULL,
+                                     palindrome_filter = TRUE) {
   if (!is_whole_number(pair_screen, min = 0L)) {
     abort_msg("`pair_screen` must be one non-negative whole number.")
   }
@@ -237,7 +271,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   as_cand <- marker_as_candidates(
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
-    conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths
+    conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
+    palindrome_filter = palindrome_filter
   )
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)

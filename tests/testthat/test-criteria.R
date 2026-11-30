@@ -218,7 +218,13 @@ test_that("marker_design_checks returns exactly the registry's checks, in order"
     checks <- crit[crit$role == "check", ]
     ch <- marker_design_checks(crit_mock(sc), scheme = sc)
     expect_equal(ch$criterion, checks$label, info = sc)
-    expect_equal(ch$limit, checks$limit, info = sc)
+    # the discrimination row renders the applied bar with its advisory band,
+    # not the registry's ideal bar (see marker_checks and test-crate-fixes)
+    disc <- checks$label == "discrimination"
+    expect_equal(ch$limit[!disc], checks$limit[!disc], info = sc)
+    if (any(disc)) {
+      expect_match(ch$limit[disc], "medium-risk band", fixed = TRUE, info = sc)
+    }
     # a KASP mock cannot supply CAPS/LAMP/RPA/... fields; those checks are
     # unknown/not_applicable and must never be reported as a failure.  Every
     # check that is actually evaluable must pass, and `pass` is exactly the

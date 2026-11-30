@@ -197,7 +197,7 @@ marker_dropout_batch <- function(tmpl, off, vpos, valt, vweight, use_eff, BPPARA
 marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm_range,
                                  min_gc, max_gc, linked_off, ref_len, alt_len, BPPARAM,
                                  conditions = NULL, variant_offset = 0L,
-                                 as_lengths = KASP_AS_LENGTHS) {
+                                 as_lengths = KASP_AS_LENGTHS, palindrome_filter = TRUE) {
   if (!is_indel) {
     # cheap pre-gate: when no length can clear the GC/Tm window the whole grid is
     # built and thrown away, so answer the doomed case before paying for it.  The
@@ -219,15 +219,23 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
       return(marker_doomed(gettext("No AS primer passed the GC/Tm filter."), "as", snp, tmpl))
     }
     # the GC/Tm window is already applied inside design_as_primers(); only the
-    # sequence-motif filters are left for here
+    # sequence-motif filters are left for here.  An inverted repeat makes the
+    # pairing fail the acceptance check, so it is filtered when `palindrome_filter`
+    # is on; the caller retries with the filter off rather than dooming a locus
+    # whose only usable oligos carry one.
     as_cand <- raw_as |>
       dplyr::filter(
         !has_run(.data$ref_primer),
-        !has_repeat(.data$ref_primer),
-        # an inverted repeat would make every pairing fail the acceptance check,
-        # so it is a candidate filter here, not a post-design warning
-        !has_palindrome(.data$ref_primer)
-      ) |>
+        !has_repeat(.data$ref_primer)
+      )
+    if (palindrome_filter) {
+      as_cand <- as_cand |>
+        dplyr::filter(!has_palindrome(.data$ref_primer))
+    }
+    if (nrow(as_cand) == 0L) {
+      return(marker_doomed(gettext("No AS primer passed the homopolymer/SSR filter."), "as", snp, tmpl))
+    }
+    as_cand <- as_cand |>
       dplyr::mutate(
         as_start = .data$tmpl_start + off - 1L,
         as_end = .data$tmpl_end + off - 1L,
@@ -239,9 +247,6 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
         # with REF, the ALT primer discriminates poorly there.
         wobble = any(wobble_mismatch(snp$ref, alt_pass))
       )
-    if (nrow(as_cand) == 0L) {
-      return(marker_doomed(gettext("No AS primer passed the homopolymer/SSR filter."), "as", snp, tmpl))
-    }
     as_cand <- marker_degenerate_alt_gate(as_cand, alt_pass, snp, tmpl)
     if (is_kasp_doomed(as_cand)) {
       return(as_cand)

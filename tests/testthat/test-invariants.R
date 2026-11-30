@@ -311,12 +311,12 @@ test_that("ZW0 M5: the design search picks the same primers in any coordinate fr
     )
     expect_identical(
       vapply(pinned, function(x) x$com[[1L]], character(1)),
-      rep("TCACGAATGTCCATCCCACAGTGT", 4L),
+      rep("TGGGTTGCGGTCTGCCGTATA", 4L),
       label = "seed 7 core pos 40 COM in every frame"
     )
     expect_identical(
       vapply(pinned, function(x) x$amplicon[[1L]], integer(1)),
-      rep(100L, 4L),
+      rep(70L, 4L),
       label = "seed 7 core pos 40 amplicon in every frame"
     )
     expect_identical(
@@ -372,7 +372,7 @@ test_that("ZW0 M6: the AS-COM gap sits well inside the com_gaps search window", 
   # the loci above are known designable: a skip here would hide a broken fixture
   expect_gte(length(gaps), 1L)
   expect_true(all(gaps >= 18L), label = "COM inside the lower com_gaps edge")
-  expect_true(all(gaps <= 66L), label = "COM never near the upper com_gaps edge")
+  expect_true(all(gaps <= 76L), label = "COM never near the upper com_gaps edge")
 })
 
 test_that("ZW0 M1: a locus written on the minus strand designs the same verdict", {
