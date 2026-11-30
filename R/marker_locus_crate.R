@@ -638,18 +638,27 @@ locus_crate_metadata <- function(artefact, dir, files, dossiers) {
 #' the locus keeps its lead: a weak link is not a substitute.
 #' @keywords internal
 #' @noRd
-locus_claim_plan <- function(doss, failed = NULL, floor = LOCUS_LINKAGE_FLOOR) {
+locus_claim_plan <- function(doss, failed = NULL, floor = LOCUS_LINKAGE_FLOOR,
+                             reasons = NULL) {
   loci <- doss$loci
   cand <- doss$candidates
   n <- nrow(loci)
+  # a distance is a cast of two positions, so both sides are guarded once,
+  # here, instead of trusting every candidate row the dossier carried
+  if (any(bad_position(loci$pos))) {
+    abort_msg("A dossier position is not a positive whole base pair, so a claim cannot measure it.")
+  }
   if (is.null(failed)) failed <- rep(FALSE, n)
+  if (is.null(reasons)) reasons <- rep(NA_character_, n)
   rows <- lapply(seq_len(n), function(i) {
     lead <- tibble::tibble(
       locus = loci$label[[i]], target = loci$label[[i]],
       chrom = loci$chrom[[i]], pos = loci$pos[[i]], pos_assembly = loci$pos_assembly[[i]],
       ref = loci$ref[[i]], alt = loci$alt[[i]],
-      source = "lead", linked_to = NA_character_, linkage_r2 = NA_real_,
-      linkage_source = NA_character_
+      source = "lead", linked_to = NA_character_, linked_from = NA_character_,
+      linkage_r2 = NA_real_, linkage_source = NA_character_,
+      distance_bp = NA_integer_, search_ring_bp = NA_integer_,
+      linked_reason = NA_character_
     )
     if (!isTRUE(failed[[i]]) || is.null(cand)) {
       return(lead)
@@ -659,12 +668,26 @@ locus_claim_plan <- function(doss, failed = NULL, floor = LOCUS_LINKAGE_FLOOR) {
       return(lead)
     }
     best <- mine[which.max(mine$r2), , drop = FALSE]
+    # the ring is how far the search ever looked for this locus, so a reader can
+    # check that the chosen target was inside the area the dossier offered
+    at <- cand[cand$locus == loci$label[[i]], , drop = FALSE]
+    if (any(bad_position(at$pos)) || any(bad_position(best$pos))) {
+      abort_msg("A linked target has no positive whole base-pair position, so a claim cannot measure it.")
+    }
+    ring <- max(abs(as.integer(at$pos) - as.integer(loci$pos[[i]])))
+    distance <- abs(as.integer(best$pos[[1L]]) - as.integer(loci$pos[[i]]))
+    reason <- if (is.na(reasons[[i]])) {
+      "the lead assay could not be designed on the dossier's own target"
+    } else {
+      paste0("the lead assay could not be designed: ", reasons[[i]])
+    }
     tibble::tibble(
       locus = loci$label[[i]], target = best$target[[1L]],
       chrom = best$chrom[[1L]], pos = best$pos[[1L]], pos_assembly = best$pos_assembly[[1L]],
       ref = best$ref[[1L]], alt = best$alt[[1L]],
-      source = "linked", linked_to = loci$label[[i]],
-      linkage_r2 = best$r2[[1L]], linkage_source = best$source[[1L]]
+      source = "linked", linked_to = loci$label[[i]], linked_from = loci$label[[i]],
+      linkage_r2 = best$r2[[1L]], linkage_source = best$source[[1L]],
+      distance_bp = distance, search_ring_bp = ring, linked_reason = reason
     )
   })
   do.call(rbind, rows)
@@ -697,8 +720,12 @@ locus_claims <- function(plan, panel, spec) {
       target = plan$target[[i]],
       target_source = plan$source[[i]],
       linked_to = plan$linked_to[[i]],
+      linked_from = plan$linked_from[[i]],
       linkage_r2 = plan$linkage_r2[[i]],
       linkage_source = plan$linkage_source[[i]],
+      distance_bp = plan$distance_bp[[i]],
+      search_ring_bp = plan$search_ring_bp[[i]],
+      linked_reason = plan$linked_reason[[i]],
       chrom = plan$chrom[[i]],
       pos_assembly = plan$pos_assembly[[i]],
       scheme = as.character(panel$targets$scheme[[i]]),
@@ -755,6 +782,41 @@ locus_claims_validate <- function(claims, doss) {
     }
     if (!all(claims$linked_to[linked] == claims$locus[linked])) {
       fail("A linked claim does not name the lead it replaces.")
+    }
+    if (!all(claims$linked_from[linked] == claims$locus[linked])) {
+      fail("A linked claim does not name the lead it was taken from.")
+    }
+    if (anyNA(claims$distance_bp[linked]) || any(claims$distance_bp[linked] < 0)) {
+      fail(
+        "A linked claim has no distance to the lead.",
+        i = "A substitution is stated in bp, or it is not made."
+      )
+    }
+    ring <- claims$search_ring_bp[linked]
+    dist <- claims$distance_bp[linked]
+    if (anyNA(ring) || any(ring < dist)) {
+      fail(
+        "A linked claim's search ring is missing or smaller than its distance.",
+        i = "The ring is how far the dossier searched, so it bounds every link."
+      )
+    }
+    if (anyNA(claims$linked_reason[linked]) || any(!nzchar(claims$linked_reason[linked]))) {
+      fail(
+        "A linked claim does not say why the lead was not used.",
+        i = "A reader must be able to check the reason against the report."
+      )
+    }
+    linked_fields <- c(
+      "linked_to", "linked_from", "linkage_r2", "distance_bp", "search_ring_bp",
+      "linked_reason"
+    )
+    lead_rows <- claims[lead, linked_fields, drop = FALSE]
+    carried <- vapply(lead_rows, function(col) any(!is.na(col)), logical(1))
+    if (any(carried)) {
+      fail(
+        "A lead claim carries linkage fields {.val {names(carried)[carried]}}.",
+        i = "A link belongs to the substituted target, not the lead."
+      )
     }
     if (!is.null(doss$candidates) && any(!claims$target[linked] %in% doss$candidates$target)) {
       fail("A linked claim names a target the dossier does not offer.")
@@ -865,8 +927,20 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
   plan <- locus_claim_plan(doss)
   panel <- design_panel(plan)
   failed <- lead_failed(panel)
+  reasons <- vapply(seq_len(nrow(panel$targets)), function(i) {
+    marker <- panel$targets$assay[[i]]
+    if (is.null(marker)) {
+      "no chemistry designed the target"
+    } else if (!is.null(marker$reason)) {
+      as.character(marker$reason[[1L]])
+    } else if (!isTRUE(panel$targets$ok[[i]])) {
+      "the design did not clear its acceptance rows"
+    } else {
+      "the designed assay sat in the high discrimination-risk band"
+    }
+  }, character(1))
   if (any(failed)) {
-    substitute <- locus_claim_plan(doss, failed = failed)
+    substitute <- locus_claim_plan(doss, failed = failed, reasons = reasons)
     if (!identical(substitute$target, plan$target)) {
       plan <- substitute
       panel <- design_panel(plan)

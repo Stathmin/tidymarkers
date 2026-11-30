@@ -67,5 +67,7 @@ entries:
     reason: "`snp$pos` is the lead row of a crate table whose `pos` is judged by `bad_position()` in `crate_gwas()` before the row exists (ADR 0081)."
   - symbol: patent_row_snp
     reason: "`row` is a selected or lead row of the crate table `crate_gwas()` judged with `bad_position()`; the cast only renders the label."
+  - symbol: locus_claim_plan/
+    reason: "`pos` values come from the dossier table, which `marker_locus_dossier()` validates; the casts only take the bp distance, and the plan aborts when `bad_position()` refuses a lead or candidate row."
   - symbol: patent_selection_links/
     reason: "`distance_bp`/`search_ring_bp` are written by the linkage join from the same validated crate rows; one row is derived, one cast each."

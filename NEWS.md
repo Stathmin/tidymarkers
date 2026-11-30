@@ -6,6 +6,17 @@
 
 ## 0.4.1 (в работе)
 
+### claims называют provenance связанной цели полностью (2026-11-30)
+
+- **Класс изменения: содержимое артефакта.** `claims.tsv` локус-крейта несёт
+  `linked_from`, `distance_bp`, `search_ring_bp` и `linked_reason` рядом с
+  `target_source`/`linkage_r2`: раньше claim на связанную цель нельзя было
+  проверить по самому файлу. `locus_claims_validate()` отказывает ссылке без
+  расстояния, кольца поиска или причины и лид-строке с любым из этих полей.
+  Замер — `docs/metrics/claims-provenance-2026-11-30.md`.
+- `patent-markers.csv` уже нёс ту же шестёрку; regression теперь проверяет
+  forced linked fallback на обоих путях.
+
 ### Гомополимерный фильтр AS читает `max_run` из limits (2026-11-30)
 
 - **Класс изменения: поведение дизайна.** `marker_as_candidates()` больше не

@@ -423,3 +423,103 @@ test_that("dossiers from two builds cannot share one crate", {
   writeLines(jsonlite::toJSON(other, auto_unbox = TRUE), file.path(dir, "b.json"))
   expect_error(marker_locus_dossier(dir), "span builds")
 })
+
+test_that("a forced linked fallback carries its full provenance into claims.tsv", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$candidates <- list(
+    list(
+      index_snp = "Gm06:13323400", chrom = "6", bp = 13323400, ref = "A", alt = "G",
+      r2 = 0.989, source = "soybean_worked_panel"
+    ),
+    list(
+      index_snp = "Gm06:13325000", chrom = "6", bp = 13325000, ref = "C", alt = "T",
+      r2 = 0.5, source = "soybean_worked_panel"
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  doss <- marker_locus_dossier(path)
+
+  # the lead is healthy: every linkage field is empty, not invented
+  lead <- locus_claim_plan(doss)
+  expect_true(all(is.na(lead$linked_from)))
+  expect_true(all(is.na(lead$distance_bp)))
+  expect_true(all(is.na(lead$search_ring_bp)))
+  expect_true(all(is.na(lead$linked_reason)))
+
+  # force the fallback the way a failed design does
+  plan <- locus_claim_plan(doss, failed = TRUE, reasons = "no AS primer survived")
+  expect_equal(plan$source[[1L]], "linked")
+  expect_equal(plan$linked_from[[1L]], plan$locus[[1L]])
+  expect_equal(plan$distance_bp[[1L]], abs(plan$pos[[1L]] - doss$loci$pos[[1L]]))
+  expect_gte(plan$search_ring_bp[[1L]], plan$distance_bp[[1L]])
+  expect_match(plan$linked_reason[[1L]], "no AS primer survived")
+
+  # the claims row and the written TSV keep all six provenance columns
+  panel <- list(targets = tibble::tibble(
+    label = plan$target, scheme = rep("snp", nrow(plan)),
+    ok = rep(TRUE, nrow(plan)), assay = rep(list(NULL), nrow(plan))
+  ))
+  spec <- list(verdict = tibble::tibble(
+    target = character(), verdict = character(), tier = character(),
+    n_tolerated = integer()
+  ))
+  claims <- locus_claims(plan, panel, spec)
+  expect_silent(locus_claims_validate(claims, doss))
+  provenance <- c(
+    "target_source", "linked_from", "linkage_r2", "distance_bp", "search_ring_bp",
+    "linked_reason"
+  )
+  expect_true(all(provenance %in% names(claims)))
+  linked <- claims[claims$target_source == "linked", , drop = FALSE]
+  expect_equal(linked$distance_bp, plan$distance_bp[[1L]])
+  expect_equal(linked$search_ring_bp, plan$search_ring_bp[[1L]])
+  expect_equal(linked$linked_reason, plan$linked_reason[[1L]])
+  tsv <- withr::local_tempfile(fileext = ".tsv")
+  readr::write_tsv(claims, tsv, na = "")
+  back <- readr::read_tsv(tsv, show_col_types = FALSE)
+  expect_true(all(provenance %in% names(back)))
+  expect_equal(back$distance_bp[back$target_source == "linked"], linked$distance_bp)
+  expect_equal(back$linked_reason[back$target_source == "linked"], linked$linked_reason)
+})
+
+test_that("a link without distance, ring or reason is refused", {
+  src <- file.path(locus_crate_dir(), "AGP10_branch_chr6_13.30Mb.json")
+  doc <- jsonlite::fromJSON(readr::read_file(src), simplifyVector = FALSE)
+  doc$candidates <- list(
+    list(
+      index_snp = "Gm06:13323400", chrom = "6", bp = 13323400, ref = "A", alt = "G",
+      r2 = 0.989, source = "soybean_worked_panel"
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(jsonlite::toJSON(doc, auto_unbox = TRUE), path)
+  doss <- marker_locus_dossier(path)
+  plan <- locus_claim_plan(doss, failed = TRUE, reasons = "no AS primer survived")
+  panel <- list(targets = tibble::tibble(
+    label = plan$target, scheme = rep("snp", nrow(plan)),
+    ok = rep(TRUE, nrow(plan)), assay = rep(list(NULL), nrow(plan))
+  ))
+  spec <- list(verdict = tibble::tibble(
+    target = character(), verdict = character(), tier = character(),
+    n_tolerated = integer()
+  ))
+  good <- locus_claims(plan, panel, spec)
+
+  broken <- good
+  broken$distance_bp[[1L]] <- NA_integer_
+  expect_error(locus_claims_validate(broken, doss), "no distance", class = "tidymarkers_claims_error")
+
+  broken <- good
+  broken$search_ring_bp[[1L]] <- broken$distance_bp[[1L]] - 1L
+  expect_error(locus_claims_validate(broken, doss), "search ring", class = "tidymarkers_claims_error")
+
+  broken <- good
+  broken$linked_reason[[1L]] <- NA_character_
+  expect_error(locus_claims_validate(broken, doss), "why the lead", class = "tidymarkers_claims_error")
+
+  broken <- good
+  broken$linked_from[[1L]] <- "somewhere else"
+  expect_error(locus_claims_validate(broken, doss), "taken from", class = "tidymarkers_claims_error")
+})

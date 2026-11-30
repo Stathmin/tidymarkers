@@ -53,6 +53,9 @@ Other vignettes:
   scale gate: runs, counts and the two open items.
 - [docs/plans/self-repair-log](plans/self-repair-log.md) — the append-only
   blocker and repair log for the programme.
+- [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
+  — the T2 provenance check: which SNP a claim actually reads, the six linkage
+  fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
 - [data/metrics/metrics-2026-11-27](../data/metrics/metrics-2026-11-27.md) —
   the generated run report: stage latencies, J1–J7 cost, failure share and the
   delta to the baseline.

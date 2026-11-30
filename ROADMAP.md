@@ -757,6 +757,23 @@ PASS 151`; все семь клеток дизайнятся во всех че�
       одного AS-размещения и AT-богатые фланги; каждая требует правки
       дизайнера с отдельными тестами, поэтому T1 открыт.
 
+- [x] **T2. Provenance связанных целей в claims.tsv и
+      patent-markers.csv.** `claims.tsv` (локус-крейт) и `patent-markers.csv`
+      (GWAS-крейт) называют, какой SNP реально читает анализ, включая
+      linked-fallback: `target_source`, `linked_from`, `linkage_r2`,
+      `distance_bp`, `search_ring_bp`, `linked_reason`.
+    - правка: `locus_claim_plan()`/`locus_claims()`/`locus_claims_validate()`
+      несут эти шесть полей; `locus_claims_validate()` отказывает ссылке без
+      расстояния, кольца поиска или причины, и лид-строке с любым из полей.
+    - проверка: `tests/testthat/test-locus-crate.R` — forced linked fallback
+      пишет полный набор в `claims.tsv` (и читается обратно из TSV);
+      `test-patent.R`/`test-crate-fixes.R` — та же шестёрка в
+      `patent-markers.csv`. Замер: `docs/metrics/claims-provenance-2026-11-30.md`.
+    - блокер: нет; проверено на фикстуре AGP10 (r² 0.989) и на синтетической
+      selection-записи Gm09 (r² 0.966, 3575 bp).
+    - следствие: claim больше не может уехать на связанную цель без
+      проверяемого следа; завершено 2026-11-30.
+
 ## Известные дефекты
 
 Найдены при сверке кода с §ZX (2026-11-12). Каждый либо меняет вердикт при том
