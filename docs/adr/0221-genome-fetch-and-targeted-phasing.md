@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 - Supersedes: none
 - Builds on: [ADR 0010](0010-index-strategy-at-scale.md) (indexed
-  specificity), [ADR 0019](0019-marker-crate-contract.md) (the marker crate)
+  specificity), [ADR 0220](0220-marker-crate-contract.md) (the marker crate)
 
 ## Context
 
