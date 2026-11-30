@@ -487,7 +487,10 @@ read_variants_vcf_vroom <- function(path) {
   )
   raw <- vroom::vroom(path,
     comment = "#", col_names = nms, col_types = ct,
-    col_select = c("CHROM", "POS", "REF", "ALT"), progress = FALSE
+    col_select = c("CHROM", "POS", "REF", "ALT"), progress = FALSE,
+    # altrep keeps the VCF mapped and open after this call returns, and Windows
+    # then refuses to rewrite it; every column here is read eagerly anyway.
+    altrep = FALSE
   )
   bad <- is.na(raw$CHROM) | !nzchar(raw$CHROM)
   if (any(bad)) {

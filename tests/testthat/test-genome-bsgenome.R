@@ -92,7 +92,7 @@ test_that("a link at the materialised FASTA is not a cache hit", {
     paste0("genome-", tidymarkers:::bsgenome_fasta_key(bs), ".fa")
   )
   # the earlier tests may have materialised this genome already
-  if (fs::file_exists(path) && !nzchar(Sys.readlink(path))) {
+  if (fs::file_exists(path) && !fs::is_link(path)) {
     fs::file_delete(path)
   }
   outside <- fs::path(withr::local_tempdir(), "outside.fa")
