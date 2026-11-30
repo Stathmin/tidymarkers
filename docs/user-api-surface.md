@@ -428,12 +428,18 @@ S3-методы не входят в граф как отдельные узлы
 
 `ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `read_genome_fasta()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
 
+Кэш и фазирование входят сюда же: `marker_beagle_jar()`,
+`marker_genome_cache_dir()`, `marker_genome_fetch()`, `marker_genome_source()`,
+`marker_phase_locus()`.
+
 Часть из них — повторный вход в готовый артефакт: `marker_artefact_read()`,
 `marker_import_rocrate()`, `marker_trace_read()`, `marker_outcome_corpus()`.
 
 ### 4.2 Служебные точки входа (34)
 
 `as_3p_interval()`, `as_anchor()`, `asq_limits()`, `capabilities()`, `decision_palette()`, `decision_style()`, `fasta_index()`, `has_blast()`, `has_bowtie()`, `has_oligoarrayaux()`, `is_marker_assay()`, `marker_cache_dir()`, `marker_costs()`, `marker_engine_stamp()`, `marker_engine_versions()`, `marker_engines()`, `marker_evaluation_stamp()`, `marker_failure_registry()`, `marker_filter_blocks()`, `marker_ingest_literature()`, `marker_ingest_registry()`, `marker_install_tools()`, `marker_patent_validate()`, `marker_priors()`, `marker_site_class()`, `marker_technologies()`, `marker_trace_schema()`, `normalise_allele()`, `one_pot_matrix()`, `primer_interval()`, `reaction_conditions()`, `restriction_enzymes()`, `scheme_conditions()`, `wobble_mismatch()`.
+
+Сюда же: `marker_genome_index()` и `marker_patent_markers()`.
 
 Это предикаты движков, пути кэша, стили и пороги; они не начинают
 пользовательский сценарий.

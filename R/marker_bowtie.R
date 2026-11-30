@@ -22,6 +22,9 @@
 #  `specificity_bowtie()` sums the hits over the set.  The wheat build-and-query
 #  measurement is still owed: no 16 Gb fixpured reference on this host.
 # =============================================================================
+#  A primer with more than this many alignments is already far past every
+#  specificity threshold; capping keeps the SAM parse finite on a 950 Mb genome.
+BOWTIE_HIT_CAP <- 1000L
 
 #' Is the bowtie1 scan available (`Rbowtie`)?
 #'
@@ -174,11 +177,12 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 
 #' Count genome hits of whole primers with a bowtie1 index (`Rbowtie`)
 #'
-#' Maps each primer to the index with `Rbowtie::bowtie()` (`a = TRUE`, so every
-#' location is reported) and counts its alignments.  This is the index-based
-#' counterpart of [specificity_seed()]: a *whole-primer* scan of both strands,
-#' not the 3'-seed scan.  Unaligned reads (`FLAG 4`) are dropped, so an absent
-#' primer reports `0`; the count includes the reverse-complement strand.
+#' Maps each primer to the index with `Rbowtie::bowtie()` (`a = TRUE` when the
+#' count is uncapped; `k = max_hits` otherwise) and counts its alignments.  This
+#' is the index-based counterpart of [specificity_seed()]: a *whole-primer* scan
+#' of both strands, not the 3'-seed scan.  Unaligned reads (`FLAG 4`) are
+#' dropped, so an absent primer reports `0`; the count includes the
+#' reverse-complement strand.
 #'
 #' @param primers named character vector of oligos (5'->3').
 #' @param index index basename from [marker_bowtie_index()], or the
@@ -188,6 +192,9 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 #' @param max_mismatches mismatches tolerated over the whole primer (bowtie1
 #'   allows at most 3).
 #' @param nthreads threads for `Rbowtie::bowtie()`.
+#' @param max_hits cap on alignments read per primer (default 1000).  A cap
+#'   hit is already far above any specificity threshold; set `Inf` to read
+#'   every alignment at the cost of a long SAM parse on a large genome.
 #' @return tibble `primer`, `seed` (the primer itself) and `hits` (both-strand
 #'   genome-wide alignment count; more than one = a potential off-target), plus
 #'   `engine` (`"Rbowtie"`) and an `engine_stamp` attribute.  Hits are summed
@@ -200,7 +207,8 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 #' }
 #' @family specificity
 #' @export
-specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4L) {
+specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4L,
+                               max_hits = BOWTIE_HIT_CAP) {
   nthreads <- check_worker_count(nthreads, "nthreads")
   rlang::check_installed("Rbowtie", reason = gettext("for the bowtie genome scan"))
   max_mismatches <- check_scan_radius(max_mismatches, "max_mismatches")
@@ -212,11 +220,11 @@ specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4
   index <- as.character(index)
   hits <- if (length(index) > 1L) {
     rows <- lapply(unname(index), function(one) {
-      bowtie_primer_hits(primers, one, max_mismatches, nthreads)
+      bowtie_primer_hits(primers, one, max_mismatches, nthreads, max_hits)
     })
     Reduce(`+`, rows)
   } else {
-    bowtie_primer_hits(primers, index, max_mismatches, nthreads)
+    bowtie_primer_hits(primers, index, max_mismatches, nthreads, max_hits)
   }
   marker_with_engine(
     tibble::tibble(primer = names(primers), seed = as.character(primers), hits = hits),
@@ -224,8 +232,12 @@ specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4
   )
 }
 
-# one index queried, as integer hits in `primers` order
-bowtie_primer_hits <- function(primers, index, max_mismatches, nthreads) {
+# one index queried, as integer hits in `primers` order.  `-k` caps the SAM
+# lines per primer: a count above the cap is already far past any specificity
+# threshold, and reading every alignment of a low-complexity primer is what
+# made the 950 Mb soybean scan CPU-bound in R.
+bowtie_primer_hits <- function(primers, index, max_mismatches, nthreads,
+                               max_hits = BOWTIE_HIT_CAP) {
   td <- as.character(withr::local_tempdir())
   reads <- file.path(td, "reads.fa")
   sam <- file.path(td, "hits.sam")
@@ -234,10 +246,17 @@ bowtie_primer_hits <- function(primers, index, max_mismatches, nthreads) {
   )
   # bowtie prints its summary to stdout with no quiet switch
   invisible(utils::capture.output(
-    Rbowtie::bowtie(
-      reads, index,
-      f = TRUE, v = max_mismatches, a = TRUE, y = TRUE, S = TRUE, p = nthreads,
-      type = "single", outfile = sam, force = TRUE
+    do.call(
+      Rbowtie::bowtie,
+      c(
+        list(
+          sequences = reads, index = index,
+          f = TRUE, v = max_mismatches, a = !is.finite(max_hits),
+          y = TRUE, S = TRUE,
+          p = nthreads, type = "single", outfile = sam, force = TRUE
+        ),
+        if (is.finite(max_hits)) list(k = as.integer(max_hits))
+      )
     )
   ))
   lines <- readLines(sam, warn = FALSE)

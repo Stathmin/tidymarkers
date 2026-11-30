@@ -450,7 +450,10 @@ select_with_ladder <- function(data, gates, relax_order, tiers, ties,
                                gate_margin = NULL, gate_floor = NULL,
                                skip_on_failure = FALSE, bncc = NULL) {
   if (!nrow(data)) {
-    return(list(best = NULL, relaxed = character(0), violated = character(0)))
+    return(list(
+      best = NULL, relaxed = character(0), violated = character(0),
+      bars = NULL, survivors = NULL
+    ))
   }
   floors <- rlang::set_names(rep(0, length(gates)), gates)
   floors[names(gate_floor)] <- gate_floor
@@ -476,18 +479,29 @@ select_with_ladder <- function(data, gates, relax_order, tiers, ties,
   ok <- passes()
   lowered <- names(bars)[bars < 0]
   if (!any(ok) && !skip_on_failure) {
-    return(list(best = NULL, relaxed = lowered, violated = lowered))
+    return(list(
+      best = NULL, relaxed = lowered, violated = lowered,
+      bars = bars, survivors = NULL
+    ))
   }
   if (!any(ok)) {
     # nothing clears the gates: the least-bad candidate by the same ranking, so
     # the caller's second pass (not this ranking) decides
     best <- order_by_margins(data, tiers, intersect(ties, names(data)))[1L, , drop = FALSE]
     attr(best, "no_winner") <- TRUE
-    return(list(best = best, relaxed = lowered, violated = gates))
+    return(list(
+      best = best, relaxed = lowered, violated = gates,
+      bars = bars, survivors = NULL
+    ))
   }
   surv <- data[ok, , drop = FALSE]
+  surv_ranked <- if (is.null(bncc)) {
+    order_by_margins(surv, tiers, intersect(ties, names(surv)))
+  } else {
+    NULL
+  }
   best <- if (is.null(bncc)) {
-    order_by_margins(surv, tiers, intersect(ties, names(surv)))[1L, , drop = FALSE]
+    surv_ranked[1L, , drop = FALSE]
   } else {
     args <- utils::modifyList(list(data = surv, tiers = tiers), bncc)
     if (is.null(args$ties)) args$ties <- intersect(ties, names(surv))
@@ -498,7 +512,13 @@ select_with_ladder <- function(data, gates, relax_order, tiers, ties,
     m <- best[[gate_margin[[g]]]]
     !is.na(m) && m < 0
   }, logical(1))]
-  list(best = best, relaxed = lowered, violated = unique(violated))
+  # `survivors` keeps the gate-passing rows in the same ranking order.  A later
+  # genome screen must choose among these only: replacing the winner with a row
+  # below its gate bars would trade a genome-clean pairing for a failed gate.
+  list(
+    best = best, relaxed = lowered, violated = unique(violated),
+    bars = bars, survivors = surv_ranked
+  )
 }
 
 #' Warn (once) about the gates the chosen assay had to relax

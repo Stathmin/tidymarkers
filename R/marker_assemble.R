@@ -221,7 +221,13 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
     # the GC/Tm window is already applied inside design_as_primers(); only the
     # sequence-motif filters are left for here
     as_cand <- raw_as |>
-      dplyr::filter(!has_run(.data$ref_primer), !has_repeat(.data$ref_primer)) |>
+      dplyr::filter(
+        !has_run(.data$ref_primer),
+        !has_repeat(.data$ref_primer),
+        # an inverted repeat would make every pairing fail the acceptance check,
+        # so it is a candidate filter here, not a post-design warning
+        !has_palindrome(.data$ref_primer)
+      ) |>
       dplyr::mutate(
         as_start = .data$tmpl_start + off - 1L,
         as_end = .data$tmpl_end + off - 1L,
