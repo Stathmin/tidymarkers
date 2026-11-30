@@ -1171,7 +1171,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `readr::write_tsv()` in `R/marker_locus_crate.R` was invisible; the gate now
   also reports a writer-shaped head that is neither on the roster nor defined in
   `R/` (ZV288)
-- [ADR 0220](adr/0220-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
+- [ADR 0222](adr/0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
   a degenerate oligo melts at the mean of its members: `primer_tm()` reads the
   IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete
   molecules a physical primer mixture contains, so a multi-allelic ALT primer

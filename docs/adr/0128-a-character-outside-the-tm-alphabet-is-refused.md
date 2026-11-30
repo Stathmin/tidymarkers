@@ -77,7 +77,7 @@ the argument nor the offending oligo.
 
 The refusal list this ADR set is correct for a character that is not a molecule:
 a digit, `U`, punctuation, `NA`. It was wrong for IUPAC degeneracy: a degenerate
-primer is a physical mixture, and its Tm is a property of that mixture. ADR 0220
+primer is a physical mixture, and its Tm is a property of that mixture. ADR 0222
 expands the codes through `Biostrings::IUPAC_CODE_MAP` and averages the members'
 Tm; `I` stays a base. Everything else in this ADR stands: an unreadable
 character is refused by name, an empty oligo keeps its `NA`, and no concrete

@@ -517,7 +517,7 @@ wildcard_arms <- function(s, k, L) {
 #' @param seq oligo(s) 5'->3'.  `A`, `C`, `G`, `T` and `I` are bases; every
 #'   other IUPAC code (`R`, `Y`, `S`, `W`, `K`, `M`, `B`, `D`, `H`, `V`, `N`) is
 #'   a degeneracy, and the oligo's Tm is the mean over the concrete molecules it
-#'   stands for (ADR 0220).  Anything else is refused: TmCalculator silently
+#'   stands for (ADR 0222).  Anything else is refused: TmCalculator silently
 #'   drops it and would score a shorter molecule (ADR 0128).
 #' @param DMSO DMSO concentration (%); it lowers Tm.  `NULL` (the default) uses
 #'   `conditions$DMSO`, which is 0 for every scheme here: no design path in this
@@ -586,7 +586,7 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
   # typo or an RNA base scored a shorter molecule: `primer_tm("ACGT1ACGTAC")`
   # answered 22.06, the Tm of `ACGTACGTAC` (ADR 0128).  The boundary now says so
   # instead of scoring another molecule; a degeneracy is read instead, as the
-  # mixture it is (ADR 0220).  `NA` reached IRanges as "start or end cannot
+  # mixture it is (ADR 0222).  `NA` reached IRanges as "start or end cannot
   # contain NAs".
   bad <- is.na(seq) | grepl("[^ACGTIMRWSYKVHDBN]", seq)
   if (any(bad)) {
@@ -632,7 +632,7 @@ TM_MAX_VARIANTS <- 4096L
 #' `I` is a base in the dependency's alphabet, not an ambiguity code, so it stays
 #' as it is.  Every other IUPAC letter expands through
 #' `Biostrings::IUPAC_CODE_MAP`; the product is the number of molecules in the
-#' physical primer mixture, whose Tm [primer_tm()] averages (ADR 0220).
+#' physical primer mixture, whose Tm [primer_tm()] averages (ADR 0222).
 #' @param seq one upper-case oligo, already checked against the alphabet.
 #' @return a character vector of concrete oligos.
 #' @keywords internal
