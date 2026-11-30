@@ -63,3 +63,9 @@ entries:
     reason: "`id`, `chrom` and `pos` are judged before the filter (the chromosome as one name, ADR 0113), and the matched row's raw `pos` is judged again before the cast; a fractional row can only ever reach that abort, never a returned position (ADR 0018, 0082)."
   - symbol: caps_site_label
     reason: "`site$cut` is a row of a table `caps_enzyme_table()` judged before the marker is built (ADR 0120); the cast only renders the recognition site's `^`."
+  - symbol: patent_snp_label
+    reason: "`snp$pos` is the lead row of a crate table whose `pos` is judged by `bad_position()` in `crate_gwas()` before the row exists (ADR 0081)."
+  - symbol: patent_row_snp
+    reason: "`row` is a selected or lead row of the crate table `crate_gwas()` judged with `bad_position()`; the cast only renders the label."
+  - symbol: patent_selection_links/
+    reason: "`distance_bp`/`search_ring_bp` are written by the linkage join from the same validated crate rows; one row is derived, one cast each."

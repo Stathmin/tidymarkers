@@ -138,6 +138,11 @@ phase_locus <- function(locus) {
   if (!is.list(locus) || is.null(locus$chrom) || is.null(locus$pos)) {
     abort_msg("`locus` needs `chrom`, `pos`, `ref` and `alt`.")
   }
+  if (any(bad_position(locus$pos))) {
+    abort_msg(gettextf(
+      "`locus$pos` must be a positive whole base pair, not %s.", locus$pos[[1L]]
+    ))
+  }
   out <- list(
     chrom = as.character(locus$chrom),
     pos = as.integer(locus$pos),
@@ -178,6 +183,11 @@ phase_contig <- function(vcf, chrom, bcftools = "bcftools") {
 phase_slice_vcf <- function(vcf, chrom, start, end, dir, bcftools = "bcftools") {
   if (!fs::file_exists(vcf)) {
     abort_msg("VCF not found: {.path {vcf}}")
+  }
+  # `start` may be clamped to 1, but a fraction is a refused spelling, not a
+  # window to widen.
+  if (any(bad_position(start, min = 0L)) || any(bad_position(end))) {
+    abort_msg(gettextf("The slice window %s-%s is not stated in whole base pairs.", start, end))
   }
   start <- max(1L, as.integer(start))
   indexed <- any(fs::file_exists(paste0(vcf, c(".tbi", ".csi"))))
@@ -253,6 +263,13 @@ phase_read_vcf <- function(path) {
   )
   if (nrow(dat) == 0L) {
     abort_msg("The phased VCF has no variants in the slice.")
+  }
+  bad <- bad_position(dat$pos)
+  if (any(bad)) {
+    abort_msg(gettextf(
+      "The phased VCF states POS %s, which is not a positive whole base pair.",
+      dat$pos[[which(bad)[[1L]]]]
+    ))
   }
   format <- strsplit(dat$format[[1L]], ":", fixed = TRUE)[[1L]]
   if (!"GT" %in% format) {

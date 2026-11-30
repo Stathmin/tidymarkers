@@ -244,6 +244,11 @@ bowtie_primer_hits <- function(primers, index, max_mismatches, nthreads,
   Biostrings::writeXStringSet(
     Biostrings::DNAStringSet(rlang::set_names(as.character(primers), names(primers))), reads
   )
+  # `Inf` means every hit; a finite cap is a whole count, never a fraction
+  # Rbowtie would truncate.
+  if (is.finite(max_hits) && !is_whole_number(max_hits, min = 1L)) {
+    abort_msg(gettextf("`max_hits` must be a whole positive count or Inf, not %s.", max_hits))
+  }
   # bowtie prints its summary to stdout with no quiet switch
   invisible(utils::capture.output(
     do.call(

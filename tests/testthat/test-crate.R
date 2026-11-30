@@ -12,7 +12,7 @@ test_that("a soybean locus crate is deterministic and carries full provenance", 
   haplotypes <- scenario_file("j8_soy_haplotypes.csv")
 
   build <- function(dir) {
-    marker_locus_crate(
+    marker_crate(
       gwas, dossier, genome,
       variants = variants,
       haplotypes = haplotypes,
@@ -118,7 +118,7 @@ test_that("a crate refuses inputs its contract cannot type", {
     retrieved_at = "2026-11-28", confidence = 0.8
   )
   crate <- function(gwas_tbl = gwas, dossier_tbl = dossier, ...) {
-    marker_locus_crate(
+    marker_crate(
       gwas_tbl, dossier_tbl, genome,
       dir = withr::local_tempdir(),
       created = "2026-01-01T00:00:00Z",

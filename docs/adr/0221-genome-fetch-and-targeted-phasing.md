@@ -1,4 +1,4 @@
-# 0020 — Cached genome fetch and targeted local phasing
+# 0221 — Cached genome fetch and targeted local phasing
 
 - Status: accepted
 - Date: 2026-11-29

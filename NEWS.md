@@ -2312,7 +2312,7 @@
   зоне праймеров; параметры (`phaser`, `version`, `flank`, `n_samples`, `maf`,
   `r2`) едут в артефакт. Без Beagle — честный LD-tag фолбэк, гаплотипы не
   выдумываются.
-- `marker_locus_crate()` принимает `phasing` и `specificity_report`, пишет
+- `marker_crate()` принимает `phasing` и `specificity_report`, пишет
   `specificity-report.json` и помечает `specificity_scope`; при наличии
   `coordinates` фазированные гаплотипы сдвигаются вместе с вариантами.
 - `allow_linked_targets = TRUE` переключает локус на следующий по рангу
@@ -2332,8 +2332,8 @@
   GmHapMap (MAF ≥ 0.05, 10 kb срез): дефолты дают 11.7%, лучшие настройки
   20%; 80–90% не достигаются без ослабления GC/Tm-фильтра, поэтому порог не
   ослаблен. Таблица «настройка → success rate → причины» — в ADR 0020.
-### `marker_locus_crate()` собирает крейт из GWAS-локусов и dossier (2026-11-28)
-- `marker_locus_crate()` принимает таблицу GWAS-локусов и dossier от Merovingen
+### `marker_crate()` собирает крейт из GWAS-локусов и dossier (2026-11-28)
+- `marker_crate()` принимает таблицу GWAS-локусов и dossier от Merovingen
   (гены, источники, confidence), выбирает по одному кандидату на локус с учётом
   LD r², гаплотипов, MAF и популяции, проектирует ассеи через
   `marker_design_panel()`, проверяет специфичность через `genome_index()` и

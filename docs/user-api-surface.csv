@@ -96,6 +96,7 @@ marker_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,кэш поль
 marker_chunk,export,service,FALSE,x,...,haplotypes,marker_chunk,chunk,FALSE,FALSE,локальный чанк
 marker_context,export,design,TRUE,,variants;haplotypes;depth;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
 marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема стоимости
+marker_crate,export,design,TRUE,gwas;dossier;genome,variants;coordinates;haplotypes;phasing;chemistries;index;maf_min;ld_min;dir;created;specificity_scope;specificity_report;allow_linked_targets,gwas;dossier;genome;variants;haplotypes,character,files,FALSE,TRUE,GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions
 marker_criteria,export,criteria,TRUE,,limits;scheme,none,marker_criteria,criteria,TRUE,TRUE,реестр критериев
 marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decision,FALSE,TRUE,tidygraph решения
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
@@ -112,7 +113,7 @@ marker_example,export,ingest,TRUE,,type,character,variants,variants,TRUE,FALSE,�
 marker_explain,export,criteria,TRUE,x,scheme,marker;checks,explain,explain,FALSE,TRUE,почему маркер
 marker_export,export,export,TRUE,solved,dir;artefact,solved,files,files,FALSE,TRUE,markers/attempts/primers/solved.rds
 marker_export_outcomes,export,export,TRUE,corpus;dir,trustee,corpus,files,files,FALSE,TRUE,экспорт исходов
-marker_export_rocrate,export,export,TRUE,artefact,dir,artefact,files,files,FALSE,TRUE,RO-Crate
+marker_export_rocrate,export,export,TRUE,artefact,dir;extra,artefact,files,files,FALSE,TRUE,RO-Crate
 marker_failure_registry,export,artefact,FALSE,,dir;recursive,path,registry,registry,TRUE,TRUE,реестр отказов
 marker_failure_summary,export,artefact,FALSE,registry,,registry,tibble,tibble,FALSE,TRUE,сводка отказов
 marker_features,export,ingest,TRUE,path,chrom;feature;chrom_map,path,features,features,TRUE,FALSE,аннотация для трека
@@ -127,7 +128,7 @@ marker_ingest_literature,export,ingest,FALSE,path,min_evidence;min_confidence;pr
 marker_ingest_registry,export,ingest,FALSE,,registry,none,registry,registry,TRUE,TRUE,реестр литературы
 marker_install_tools,export,service,FALSE,,dest;version;ask;force,none,path,path,TRUE,TRUE,сборка OligoArrayAux
 marker_locus_dossier,export,ingest,TRUE,path,,path,locus_dossiers,dossier,TRUE,TRUE,чтение gwas-locus-dossier-v1
-marker_locus_crate,export,design,TRUE,gwas;dossier;genome,variants;coordinates;haplotypes;chemistries;index;maf_min;ld_min;dir;created;...,gwas;dossier;genome;variants;haplotypes;character,crate directory,files,FALSE,TRUE,GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions
+marker_locus_crate,export,design,TRUE,dossier;genome,haplotypes;variants;chemistries;ld;costs;flank;dir;created;strategy;index_dir;scenario,dossier;genome,marker_locus_crate,crate,FALSE,TRUE,досье GWAS-локуса -> панель -> индекс -> RO-Crate с provenance
 marker_one_pot,export,assembly,TRUE,assays,matrix;max_markers,marker;matrix,marker_one_pot,one_pot,FALSE,TRUE,группировка в мультиплекс
 marker_outcome_corpus,export,artefact,TRUE,dir,,path,corpus,corpus,TRUE,FALSE,исходы по каталогу
 marker_outcomes,export,artefact,TRUE,artefact,,artefact,tibble,outcomes,FALSE,TRUE,исходы артефакта
@@ -200,7 +201,7 @@ scheme_conditions,export,criteria,FALSE,,scheme,character,conditions,conditions,
 screen_snp_targets,export,design,TRUE,variants;genome,lengths;strands;clean_3p;hotzone;linked;limits,variants;genome,screen,screen,FALSE,FALSE,дешёвый экран целей
 snp_template,export,ingest,FALSE,genome;chrom;pos,flank,genome;region,sequence,sequence,FALSE,FALSE,окно вокруг SNP
 specificity_blast,export,specificity,FALSE,primers;db_path,k;BPPARAM,primers;index,hits,hits,FALSE,FALSE,BLAST-путь
-specificity_bowtie,export,specificity,FALSE,primers;index,max_mismatches;nthreads,primers;index,hits,hits,FALSE,FALSE,bowtie-путь
+specificity_bowtie,export,specificity,FALSE,primers;index,max_mismatches;nthreads;max_hits,primers;index,hits,hits,FALSE,FALSE,bowtie-путь
 specificity_fm,export,specificity,FALSE,primers;index,max_mismatches;nthreads,primers;index,hits,hits,FALSE,FALSE,FM-путь
 specificity_of,export,specificity,TRUE,primers;genome,k;max_mismatch;BPPARAM,primers;genome,hits,hits,FALSE,FALSE,авто-выбор пути
 specificity_policy,export,criteria,TRUE,,scheme;length;spacer_len,character,specificity_policy,policy,TRUE,TRUE,допуски мисматчей

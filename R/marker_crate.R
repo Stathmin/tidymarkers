@@ -12,7 +12,7 @@
 
 #' Build one reproducible marker crate from GWAS loci and a locus dossier
 #'
-#' `marker_locus_crate()` joins a GWAS locus table to its locus dossier, selects
+#' `marker_crate()` joins a GWAS locus table to its locus dossier, selects
 #' one candidate variant per locus from LD, haplotype and MAF context, and hands
 #' the selection to [marker_design_panel()].  The panel designs the assays,
 #' groups the multiplex and writes its artefact; the crate adds the GWAS run,
@@ -63,7 +63,7 @@
 #'   is the panel's design record.
 #' @examples
 #' \dontrun{
-#' crate <- marker_locus_crate(
+#' crate <- marker_crate(
 #'   "gwas-loci.tsv", "locus-dossier.tsv",
 #'   genome = marker_genome("soybean.fa", build = "Wm82.a4.v1"),
 #'   variants = "candidate-variants.tsv",
@@ -73,15 +73,15 @@
 #' }
 #' @family plan
 #' @export
-marker_locus_crate <- function(gwas, dossier, genome, variants = NULL,
-                               coordinates = NULL, haplotypes = NULL,
-                               phasing = NULL,
-                               chemistries = "kasp", index = NULL,
-                               maf_min = NULL, ld_min = NULL,
-                               dir = tempfile("marker-crate"), created = NULL,
-                               specificity_scope = NULL,
-                               specificity_report = NULL,
-                               allow_linked_targets = FALSE, ...) {
+marker_crate <- function(gwas, dossier, genome, variants = NULL,
+                         coordinates = NULL, haplotypes = NULL,
+                         phasing = NULL,
+                         chemistries = "kasp", index = NULL,
+                         maf_min = NULL, ld_min = NULL,
+                         dir = tempfile("marker-crate"), created = NULL,
+                         specificity_scope = NULL,
+                         specificity_report = NULL,
+                         allow_linked_targets = FALSE, ...) {
   if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
     abort_msg(
       "`genome` must be a DNAStringSet or a marker_genome (see marker_genome())."
@@ -288,6 +288,10 @@ crate_gwas <- function(gwas) {
   if (!nrow(gwas)) {
     abort_msg("`gwas` has no rows; a crate needs at least one locus.")
   }
+  bad <- bad_position(gwas$pos)
+  if (any(bad)) {
+    abort_msg(gettextf("GWAS row %d needs a positive whole `pos`.", which(bad)[[1L]]))
+  }
   out <- tibble::tibble(
     locus = as.character(gwas$locus),
     chrom = as.character(gwas$chrom),
@@ -353,7 +357,7 @@ crate_check_locus_rows <- function(x) {
       "GWAS row %d needs a chromosome and a positive integer `pos`.", which(bad)[[1L]]
     ))
   }
-  dna <- function(v) !is.na(v) & nzchar(v) & grepl("^[ACGTN]+$", v)
+  dna <- function(v) !is.na(v) & nzchar(v) & grepl("^[ACGTN]+$", toupper(v))
   bad <- !dna(x$ref) | !dna(x$alt)
   if (any(bad)) {
     abort_msg(gettextf(
@@ -451,6 +455,10 @@ crate_candidates_input <- function(variants, gwas) {
   }
   v <- variants$data
   need_cols(v, c("locus", "chrom", "pos", "ref", "alt"), arg = "variants")
+  bad <- bad_position(v$pos)
+  if (any(bad)) {
+    abort_msg(gettextf("Candidate row %d needs a positive whole `pos`.", which(bad)[[1L]]))
+  }
   out <- tibble::tibble(
     locus = as.character(v$locus),
     chrom = as.character(v$chrom),
@@ -498,7 +506,7 @@ crate_check_variant_rows <- function(x) {
       "Candidate row %d needs a chromosome and a positive integer `pos`.", which(bad)[[1L]]
     ))
   }
-  dna <- function(v) !is.na(v) & nzchar(v) & grepl("^[ACGTN]+$", v)
+  dna <- function(v) !is.na(v) & nzchar(v) & grepl("^[ACGTN]+$", toupper(v))
   bad <- !dna(x$ref) | !dna(x$alt)
   if (any(bad)) {
     abort_msg(gettextf(

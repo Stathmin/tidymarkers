@@ -1,4 +1,4 @@
-# 0019 — The marker crate: GWAS loci and a dossier become one reproducible crate
+# 0220 — The marker crate: GWAS loci and a dossier become one reproducible crate
 
 - Status: accepted
 - Date: 2026-11-28
@@ -24,10 +24,10 @@ orchestrator over them, not a second panel pipeline.
 
 ## Decision
 
-### 1. `marker_locus_crate()` is the only crate entry point
+### 1. `marker_crate()` is the only crate entry point
 
 ```r
-marker_locus_crate(gwas, dossier, genome, variants = NULL, coordinates = NULL,
+marker_crate(gwas, dossier, genome, variants = NULL, coordinates = NULL,
                    haplotypes = NULL, chemistries = "kasp", index = NULL,
                    maf_min = NULL, ld_min = NULL, dir = tempfile("marker-crate"),
                    created = NULL, ...)
@@ -221,3 +221,10 @@ panel id, one-pot groups and specificity table.
   provenance and RO-Crate root id are asserted.
 - Error tests cover a missing column, a repeated locus, a dossier locus absent
   from the GWAS table, a bound on an unmeasured value and an empty selection.
+
+## Amendment (2026-11-30)
+
+The merge with `program/3day-20261127` found the name `marker_locus_crate()`
+already shipped for the dossier → panel → crate entry point (ADR 0176). This
+contract's GWAS-first orchestrator is therefore named `marker_crate()`; the
+crate directory, the record and every rule above are unchanged.

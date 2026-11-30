@@ -2,11 +2,11 @@
 
 - Date: 2026-11-28
 - Status: accepted
-- Closes: the "real soybean locus crate" blocker for `marker_locus_crate()`
+- Closes: the "real soybean locus crate" blocker for `marker_crate()`
 
 ## Context
 
-`marker_locus_crate()` v1 proved the contract on a synthetic seven-base
+`marker_crate()` v1 proved the contract on a synthetic seven-base
 haplotype. The next step needs real loci, real candidate genes, real population
 allele frequencies and real LD, without publishing breeder material.
 

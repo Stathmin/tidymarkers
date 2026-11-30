@@ -16,7 +16,7 @@ test_that("a real soybean locus crate is deterministic and fully provenanced", {
   )
 
   build <- function(dir) {
-    marker_locus_crate(
+    marker_crate(
       gwas, dossier, genome,
       variants = variants,
       coordinates = coordinates,
@@ -201,7 +201,7 @@ test_that("a phased slice and its phasing record enter the crate", {
   )
 
   dir <- withr::local_tempdir("phased-crate-")
-  marker_locus_crate(
+  marker_crate(
     scenario_file("j8_soy_real_gwas-loci.tsv"),
     scenario_file("j8_soy_real_dossier.tsv"),
     genome,

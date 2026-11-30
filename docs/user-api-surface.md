@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (216 узлов, 947 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (224 узлов, 1043 ребро): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,15 +23,15 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **215** |
+| Экспортов в `NAMESPACE` | **223** |
 | S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **269** |
-| Пользовательских (`user_facing = TRUE`) | **147** |
-| Служебных (`user_facing = FALSE`) | **122** |
-| Типизированных рёбер в графе | **947** |
-| Точек входа (нет типизированных входов) | **64** |
-| Листьев (нет типизированных потребителей) | **122** |
-| Изолятов (ни входа, ни выхода по классам) | **27** |
+| Всего записей в CSV | **277** |
+| Пользовательских (`user_facing = TRUE`) | **153** |
+| Служебных (`user_facing = FALSE`) | **124** |
+| Типизированных рёбер в графе | **1043** |
+| Точек входа (нет типизированных входов) | **69** |
+| Листьев (нет типизированных потребителей) | **126** |
+| Изолятов (ни входа, ни выхода по классам) | **31** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -117,6 +117,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `haplotype_groups()` | да | haplotypes, snp | window | `haplotypes + variant` → `groups` | Group haplotypes by the alleles within a window around the target |
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
+| `marker_crate()` | да | gwas, dossier, genome | variants, coordinates, haplotypes, phasing, chemistries, index, maf_min, ld_min, dir, created, specificity_scope, specificity_report, allow_linked_targets | `gwas + dossier + genome` → `crate directory` | GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions |
 | `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
 | `marker_locus_crate()` | да | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |

@@ -102,6 +102,10 @@ marker_genome_fetch <- function(crop, build, cache_dir = NULL, verify = TRUE) {
   fs::dir_create(dest_dir)
   dest <- fs::path(dest_dir, fs::path_file(src$url))
   manifest <- fs::path(dest_dir, "manifest.json")
+  # the cache file and its `.part` are this package's own names: a link at
+  # either is refused before the download or the move can write through it.
+  declared_path(dest)
+  declared_path(paste0(dest, ".part"))
 
   if (fs::file_exists(dest)) {
     if (!verify || identical(hash_file(dest), src$sha256)) {
@@ -210,7 +214,7 @@ genome_manifest_write <- function(path, src, file) {
     verified = identical(hash_file(file), src$sha256),
     fetched_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
-  tmp <- paste0(path, ".tmp")
+  tmp <- declared_path(paste0(path, ".tmp"))
   writeLines(
     jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE, null = "null"),
     tmp
@@ -222,6 +226,7 @@ genome_manifest_write <- function(path, src, file) {
 # fs::file_move() refuses an existing destination, and the manifest and the
 # `.part` file are both rewritten on a retry.
 genome_move <- function(from, to) {
+  declared_path(to)
   if (fs::file_exists(to)) {
     fs::file_delete(to)
   }

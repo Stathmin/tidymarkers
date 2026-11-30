@@ -793,7 +793,11 @@ marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NU
       variants = variants, haplotypes = haplotypes, chemistries = chemistries,
       targets = targets, ld = ld, costs = costs, flank = flank,
       created = created, dir = tempfile("panel-artefact"),
-      scenario = scenario
+      scenario = scenario,
+      # the shipped dossier crate was validated with the AS window reused for
+      # COM (ADR 0176); pin it so the newer separate KASP COM window (58-63)
+      # does not silently retire a locus the crate's contract covers.
+      com_tm_range = KASP_LIMITS$as_tm
     )
   }
   lead_failed <- function(panel) {
