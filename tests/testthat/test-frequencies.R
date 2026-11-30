@@ -74,6 +74,7 @@ test_that("an unknown weight counts the variant once, not as an NA load", {
 })
 
 test_that("an unknown weight still costs the dropout it would with weight 1", {
+  skip_if_no_oligoarrayaux()
   seq <- "ACGTACGTACGTACGTTTGGCCAAACCCGGGTTTAAACCCGGGTTTAAACCCGGGTTTAAACCCGGG"
   tmpl <- list(seq = Biostrings::DNAString(seq))
   p <- substr(seq, 1L, 20L)

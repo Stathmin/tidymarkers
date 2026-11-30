@@ -221,8 +221,10 @@ jobs:
               # rebuild off mid-run. macOS with OligoArrayAux runs ~210 more
               # thermodynamics assertions and its test phase measured 40 min
               # (53 min job) once and past 50 another time, so 70 is the first
-              # ceiling with margin on both.
-              timeout-minutes: 70
+              # ceiling with margin on both. The Windows suite now takes ~27 min
+              # and the examples ~14 min, so 75 keeps the vignette rebuild
+              # inside the step.
+              timeout-minutes: 75
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'

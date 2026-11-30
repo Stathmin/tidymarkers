@@ -955,13 +955,16 @@ test_that("a VCF POS outside integer range is refused by every reader", {
   expect_error(read_variant_depth(path), "positive integer range")
 
   # a fractional POS is malformed too: as.integer() used to make it 2801
-  # (ADR 0068); the same spelling rule answers on the raw column
+  # (ADR 0068); the same spelling rule answers on the raw column.
+  # A fresh path: vroom keeps the first file mapped, and Windows refuses the
+  # rewrite while that handle is open.
+  path2 <- withr::local_tempfile(fileext = ".vcf")
   writeLines(c(
     "##fileformat=VCFv4.2",
     "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1",
     "Chr1\t2801.5\t.\tA\tC\t.\t.\t.\tGT\t0/1"
-  ), path)
-  expect_error(read_variant_genotypes(path), "positive integer range")
+  ), path2)
+  expect_error(read_variant_genotypes(path2), "positive integer range")
 })
 
 test_that("a VCF record with no chromosome is refused", {

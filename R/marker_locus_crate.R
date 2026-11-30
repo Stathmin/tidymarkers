@@ -743,7 +743,7 @@ locus_claims_validate <- function(claims, doss) {
 #' @param scenario the artefact scenario, `"J3"` by default.
 #' @return a `marker_locus_crate`: `crate` (directory), `dossier`, `panel`,
 #'   `specificity`, `multiplex`, `provenance` and `artefact`.
-#' @examples
+#' @examplesIf has_oligoarrayaux()
 #' dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
 #' genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
 #' \dontrun{
