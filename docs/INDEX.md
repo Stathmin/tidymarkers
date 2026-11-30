@@ -56,6 +56,9 @@ Other vignettes:
 - [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
   — the T2 provenance check: which SNP a claim actually reads, the six linkage
   fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
+- [docs/presentation-claims-2026-11-30](presentation-claims-2026-11-30.md) —
+  the T4 number audit: each presentation claim, the artefact behind it, the
+  value measured today and the four claims that no longer match.
 - [data/metrics/metrics-2026-11-27](../data/metrics/metrics-2026-11-27.md) —
   the generated run report: stage latencies, J1–J7 cost, failure share and the
   delta to the baseline.
