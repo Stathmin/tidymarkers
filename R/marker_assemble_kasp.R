@@ -132,6 +132,11 @@
 #' @param engines optional `marker_engines` adapter list (see `engine_has()`);
 #'   `NULL` reads the session default.  It gates the degenerate-primer efficiency
 #'   screen (and the fixed-primer `assemble_primer_assay()` it delegates to).
+#' @param allow_palindromic_as internal retry flag: `FALSE` (the default) prefers
+#'   AS placements whose primers hold no inverted repeat and retries once with the
+#'   palindromic ones when no clean pairing clears the gates, so the acceptance
+#'   check reports the repeat instead of the locus dooming.  Callers should leave
+#'   it alone.
 #' @family design
 #' @export
 assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
@@ -149,7 +154,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 as_tm_target = AS_TM_TARGET,
                                 com_tm_target = COM_TM_TARGET,
                                 com_tm_range = NULL, com_gaps = 18:80,
-                                as_lengths = KASP_AS_LENGTHS, engines = NULL) {
+                                as_lengths = KASP_AS_LENGTHS, engines = NULL,
+                                allow_palindromic_as = FALSE) {
   if (!is_whole_number(pair_screen, min = 0L)) {
     abort_msg("`pair_screen` must be one non-negative whole number.")
   }
@@ -256,13 +262,18 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # lexicographically on the margins (the genome 3'-seed screen is a tie-break)
   as_pick <- marker_pick_as(
     as_cand, genome, min_disc, specificity_candidates, BPPARAM, snp, tmpl,
-    limits = limits, tm_target = as_tm_target
+    limits = limits, tm_target = as_tm_target,
+    prefer_clean = !allow_palindromic_as
   )
   if (is_kasp_doomed(as_pick)) {
     return(as_pick)
   }
   best_as <- as_pick$best_as
   pick_as <- as_pick$pick_as
+  # TRUE when the AS pick came from the palindrome-free subset: the pair stage
+  # below can then retry once against the palindromic placements if every clean
+  # pairing misses a hard gate (the checks would report the repeat, not the locus)
+  as_clean_pick <- isTRUE(as_pick$used_clean)
   # the ranked candidate table for inspection, minus the grader's helper columns
   as_cand <- as_pick$as_cand
 
@@ -337,8 +348,32 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     )
 
   # choose among the pairings: gate the grave sins, then rank lexicographically
-  # on tier margins, relaxing gates one at a time only when nothing clears them
-  graded <- grade_assay_pairs(assays, limits, as_tm_mean, com_tm_target = com_tm_target)
+  # on tier margins, relaxing gates one at a time only when nothing clears them.
+  # An inverted repeat is an acceptance row, so a palindrome-free pairing is
+  # preferred outright; when every clean pairing misses a hard gate, the full
+  # pool is used and the checks report the failure instead of the locus dooming.
+  assays$.row <- seq_len(nrow(assays))
+  assays$palindrome <- purrr::pmap_lgl(
+    list(assays$as_ref, assays$as_alt, assays$com),
+    function(r, a, c) any(has_palindrome(c(r, a, c)))
+  )
+  grade_and_pick <- function(d) {
+    graded <- grade_assay_pairs(d, limits, as_tm_mean, com_tm_target = com_tm_target)
+    list(
+      graded = graded,
+      pick = select_with_ladder(
+        graded$data, graded$gates, KASP_RELAX_PAIR, graded$tiers, graded$ties,
+        graded$gate_margin, graded$gate_floor
+      )
+    )
+  }
+  clean_pool <- if (any(!assays$palindrome)) dplyr::filter(assays, !.data$palindrome) else NULL
+  sel <- if (is.null(clean_pool)) grade_and_pick(assays) else grade_and_pick(clean_pool)
+  if (is.null(sel$pick$best) && !is.null(clean_pool)) {
+    sel <- grade_and_pick(assays)
+  }
+  graded <- sel$graded
+  pick <- sel$pick
   # name the gate(s) that could not be evaluated at all (all margins NA), so a
   # missing engine is reported as unknown rather than as a plain gate failure
   unknown <- names(graded$gate_margin)[vapply(graded$gate_margin, function(col) {
@@ -351,11 +386,17 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       i = gettext("A gate whose margin is NA is unknown, not a pass; OligoArrayAux supplies the structure dG.")
     ))
   }
-  pick <- select_with_ladder(
-    graded$data, graded$gates, KASP_RELAX_PAIR, graded$tiers, graded$ties,
-    graded$gate_margin, graded$gate_floor
-  )
   if (is.null(pick$best)) {
+    # An AS placement chosen from the palindrome-free subset may simply not pair
+    # inside the gates (its Tm can sit at the window edge where no COM clears the
+    # floor).  Before dooming, retry once with the palindromic placements allowed:
+    # that is the behaviour the checks can report on (inverted repeat), and it
+    # keeps a locus with a designable placement from dooming at the pair stage.
+    if (as_clean_pick && !allow_palindromic_as) {
+      args <- mget(names(formals(sys.function())), environment(), inherits = FALSE)
+      args$allow_palindromic_as <- TRUE
+      return(do.call(assemble_kasp_assay, args))
+    }
     # the doom must carry the reason: an unevaluable gate is not a plain failure
     reason <- if (length(unknown)) {
       glue::glue(gettext("No candidate assay could be graded: {paste(unknown, collapse = ', ')} has no value."))
@@ -463,16 +504,20 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
         }) |>
           purrr::list_rbind()
       }
+      # a screen verdict, not a bare pass/fail: an inverted repeat is an
+      # acceptance row, so a pairing that fails only that screen is still worth
+      # returning (the report then names the failed criterion); an off-target hit
+      # or a second product is not.
       screen_pair <- function(i) {
         row <- screened[i, ]
         as_hits <- hit_count(as_primers)
         as_bad <- !is.null(as_hits) && nrow(as_hits) && max(table(as_hits$primer)) > 1L
-        if (as_bad || any(has_palindrome(c(as_primers, row$com)))) {
-          return(FALSE)
+        if (as_bad) {
+          return("offtarget")
         }
         com_hits <- hit_count(c(COM = row$com))
         if (!is.null(com_hits) && nrow(com_hits) && max(table(com_hits$primer)) > 1L) {
-          return(FALSE)
+          return("offtarget")
         }
         # the pool names each pair's products by its pool position; rename the slice
         # back to the AS primers `assay_amplicon_counts()` reports
@@ -484,30 +529,41 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
             c("AS_ref", "AS_alt")
           )
         }
-        if (is.null(prod) || any(vapply(prod, is.null, logical(1)))) {
-          return(TRUE) # unknown -> do not block
+        if (!is.null(prod) && !any(vapply(prod, is.null, logical(1)))) {
+          cnt <- assay_amplicon_counts(prod)
+          ref <- cnt$n_products[cnt$primer == "AS_ref"]
+          alt <- cnt$n_products[cnt$primer == "AS_alt"]
+          if (!(length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L)) {
+            return("offtarget")
+          }
         }
-        cnt <- assay_amplicon_counts(prod)
-        ref <- cnt$n_products[cnt$primer == "AS_ref"]
-        alt <- cnt$n_products[cnt$primer == "AS_alt"]
-        length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L
+        if (any(has_palindrome(c(as_primers, row$com)))) {
+          return("inverted")
+        }
+        "clean"
       }
-      purrr::map_lgl(seq_len(n), screen_pair)
+      purrr::map_chr(seq_len(n), screen_pair)
     }
     first <- seq_len(n_screen)
-    clean <- run_screen(first)
-    win <- which(clean)[1L]
+    screen <- run_screen(first)
+    win <- which(screen == "clean")[1L]
     if (is.na(win) && length(screen_rows) > length(first)) {
       # The leading batch can be all off-target/inverted.  Keep looking through
       # the gate-passing survivors instead of returning a pairing the checks doom:
       # one extra pooled pass is cheaper than a doomed marker.
-      clean <- run_screen(seq_along(screen_rows))
-      win <- which(clean)[1L]
-      n_screen <- length(clean)
+      screen <- run_screen(seq_along(screen_rows))
+      win <- which(screen == "clean")[1L]
+      n_screen <- length(screen)
+    }
+    if (is.na(win)) {
+      # nothing genome-clean: keep the best pairing whose only screen failure is
+      # an inverted repeat, so the checks report it instead of the assembly
+      # dooming a locus that produced a placement.
+      win <- which(screen == "inverted")[1L]
     }
     if (is.na(win) && identical(on_offtarget, "doom")) {
       return(marker_doomed(
-        gettext("No screened pairing is genome-specific (an off-target hit, a second product or an inverted repeat)."),
+        gettext("No screened pairing is genome-specific (an off-target hit or a second product)."),
         "pair", snp, tmpl, as_cand
       ))
     }
@@ -524,6 +580,9 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       assays$rank <- seq_len(nrow(assays))
     }
   }
+  # the bookkeeping columns are internal to this selection, not part of an assay
+  assays$.row <- NULL
+  assays$palindrome <- NULL
   best <- assays[1L, ]
   primers <- c(AS_ref = best$as_ref, AS_alt = best$as_alt, COM = best$com)
 

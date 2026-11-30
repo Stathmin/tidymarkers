@@ -33,7 +33,8 @@ assemble_kasp_assay(
   com_tm_range = NULL,
   com_gaps = 18:80,
   as_lengths = KASP_AS_LENGTHS,
-  engines = NULL
+  engines = NULL,
+  allow_palindromic_as = FALSE
 )
 }
 \arguments{
@@ -144,6 +145,12 @@ that the search tries; passed to \code{\link[=design_common_primers]{design_comm
 \item{engines}{optional \code{marker_engines} adapter list (see \code{engine_has()});
 \code{NULL} reads the session default.  It gates the degenerate-primer efficiency
 screen (and the fixed-primer \code{assemble_primer_assay()} it delegates to).}
+
+\item{allow_palindromic_as}{internal retry flag: \code{FALSE} (the default) prefers
+AS placements whose primers hold no inverted repeat and retries once with the
+palindromic ones when no clean pairing clears the gates, so the acceptance
+check reports the repeat instead of the locus dooming.  Callers should leave
+it alone.}
 }
 \value{
 a \code{marker_assay} object: a list holding the \code{snp}, the template, the

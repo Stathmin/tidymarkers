@@ -579,10 +579,6 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # the coercion is expected and stays silent (see marker_evaluation_table())
   observed <- vapply(rows, function(r) suppressWarnings(as.numeric(r$observed)), numeric(1))
   limit <- crit$limit
-  disc_row <- match("discrimination", crit$label)
-  if (!is.na(disc_row)) {
-    limit[disc_row] <- glue::glue(">= {disc_floor} (medium-risk band; min_disc {disc_bar})")
-  }
   pass <- vapply(rows, function(r) {
     p <- r$pass
     if (!length(p) || is.na(p[1L])) NA else isTRUE(p[1L])

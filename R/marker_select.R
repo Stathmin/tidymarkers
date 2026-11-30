@@ -265,7 +265,7 @@ grade_assay_pairs <- function(assays, limits, as_tm_mean, com_tm_target = COM_TM
   }
   d <- assays |>
     dplyr::mutate(
-      .row = dplyr::row_number(),
+      .row = if (".row" %in% names(assays)) .data$.row else dplyr::row_number(),
       m_disc = .data$discrimination - limits$discrimination,
       m_structure = pmin(
         .data$com_homodimer - limits$homodimer_dg,

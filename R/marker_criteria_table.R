@@ -27,7 +27,13 @@ marker_check_bounds <- function(limits) {
     as_dropout = c(NA, tol),
     as_foot_dropout = c(NA, tol),
     com_dropout = c(NA, tol),
-    discrimination = c(limits$discrimination, NA),
+    # a band, not a single bar: the published threshold plus the advisory margin
+    # the evaluator passes at (see marker_risk()); the `margin` attribute lets the
+    # one bound formatter render both numbers from this object
+    discrimination = structure(
+      c(limits$discrimination, NA_real_),
+      margin = limits$discrimination_margin %||% 0.1
+    ),
     # a categorical check: the allowed levels ARE the bound (Z0.4)
     as_mismatch_type = c("strong", "medium", "weak"),
     offtarget_hits = c(NA, 1),
@@ -249,13 +255,14 @@ marker_check_spec <- function(ways, classes, limits) {
   scope <- unname(c(primer = "family", site = "family", as = "kasp")[
     classes$class[match(ways$id, classes$id)]
   ])
-  criterion_tbl(
+  out <- criterion_tbl(
     id = ways$id, scope = scope, stage = stage, role = "check",
     label = ways$label, level = ways$level, kind = ways$kind, bounds = b,
     units = ways$units, source = ways$source,
     calibrated = FALSE,
     evaluator = ways$evaluator
   )
+  out
 }
 
 #' Construct a criterion table

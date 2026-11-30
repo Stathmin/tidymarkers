@@ -219,15 +219,16 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
       return(marker_doomed(gettext("No AS primer passed the GC/Tm filter."), "as", snp, tmpl))
     }
     # the GC/Tm window is already applied inside design_as_primers(); only the
-    # sequence-motif filters are left for here
-    as_cand <- raw_as |>
-      dplyr::filter(
-        !has_run(.data$ref_primer),
-        !has_repeat(.data$ref_primer),
-        # an inverted repeat would make every pairing fail the acceptance check,
-        # so it is a candidate filter here, not a post-design warning
-        !has_palindrome(.data$ref_primer)
-      ) |>
+    # sequence-motif filters are left for here.  An inverted repeat is NOT
+    # filtered here: it is graded where the acceptance check reads it, on the
+    # assembled triple (see grade_assay_pairs()), because dropping it at the
+    # candidate stage can empty the pool of every placement that clears the hard
+    # discrimination gate.
+    as_cand <- dplyr::filter(
+      raw_as,
+      !has_run(.data$ref_primer),
+      !has_repeat(.data$ref_primer)
+    ) |>
       dplyr::mutate(
         as_start = .data$tmpl_start + off - 1L,
         as_end = .data$tmpl_end + off - 1L,
@@ -416,29 +417,57 @@ marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
 #' @keywords internal
 #' @noRd
 marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BPPARAM, snp, tmpl,
-                           limits = KASP_LIMITS, tm_target = AS_TM_TARGET) {
-  graded_as <- grade_as_candidates(as_cand, limits, min_disc, tm_target = tm_target)
-  graded_as$data$seed_hits <- NA_integer_
-  if (specificity_candidates > 0L) {
-    # Only the leading placements are seed-screened, so as_candidates carries a
-    # PARTIAL column: NA means "not screened", never "not specific".  The ladder
-    # sorts NA last, so an unscreened row can never outrank a screened one.
-    short <- rank_candidates(graded_as$data, graded_as$tiers, setdiff(graded_as$ties, "seed_hits")) |>
-      dplyr::slice_head(n = specificity_candidates)
-    seeds <- rlang::set_names(
-      substr(short$ref_primer, nchar(short$ref_primer) - SEED_K + 1L, nchar(short$ref_primer)),
-      short$as_row
+                           limits = KASP_LIMITS, tm_target = AS_TM_TARGET,
+                           prefer_clean = FALSE) {
+  # An inverted repeat is an acceptance row on the assembled triple, so an AS
+  # placement whose own primers form one can still clear the AS ladder.  When the
+  # caller asks for it, grade the palindrome-free placements first: a palindromic
+  # winner would force every pairing built from it to fail that row.  If the clean
+  # pool cannot clear the ladder, fall back to the full pool so the lattice still
+  # produces a (reported) design instead of dooming at the AS stage.
+  clean <- rep(TRUE, nrow(as_cand))
+  if (prefer_clean && all(c("ref_primer", "alt_primer") %in% names(as_cand))) {
+    clean <- !purrr::pmap_lgl(
+      list(as_cand$ref_primer, as_cand$alt_primer),
+      function(r, a) any(has_palindrome(c(r, a)))
     )
-    hits <- specificity_seed(seeds, genome,
-      k = SEED_K, max_mismatch = SEED_MISMATCH,
-      BPPARAM = BPPARAM
-    )$hits
-    graded_as$data$seed_hits[short$as_row] <- hits
   }
-  pick_as <- select_with_ladder(
-    graded_as$data, graded_as$gates, KASP_RELAX_AS,
-    graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
-  )
+  grade <- function(cand) {
+    graded_as <- grade_as_candidates(cand, limits, min_disc, tm_target = tm_target)
+    graded_as$data$seed_hits <- NA_integer_
+    if (specificity_candidates > 0L) {
+      # Only the leading placements are seed-screened, so as_candidates carries a
+      # PARTIAL column: NA means "not screened", never "not specific".  The ladder
+      # sorts NA last, so an unscreened row can never outrank a screened one.
+      short <- rank_candidates(graded_as$data, graded_as$tiers, setdiff(graded_as$ties, "seed_hits")) |>
+        dplyr::slice_head(n = specificity_candidates)
+      seeds <- rlang::set_names(
+        substr(short$ref_primer, nchar(short$ref_primer) - SEED_K + 1L, nchar(short$ref_primer)),
+        short$as_row
+      )
+      hits <- specificity_seed(seeds, genome,
+        k = SEED_K, max_mismatch = SEED_MISMATCH,
+        BPPARAM = BPPARAM
+      )$hits
+      graded_as$data$seed_hits[short$as_row] <- hits
+    }
+    list(
+      graded = graded_as,
+      pick = select_with_ladder(
+        graded_as$data, graded_as$gates, KASP_RELAX_AS,
+        graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
+      )
+    )
+  }
+  has_clean <- any(clean)
+  sel <- if (prefer_clean && has_clean) grade(as_cand[clean, , drop = FALSE]) else grade(as_cand)
+  used_clean <- prefer_clean && has_clean && any(!clean)
+  if (is.null(sel$pick$best) && used_clean) {
+    sel <- grade(as_cand)
+    used_clean <- FALSE
+  }
+  graded_as <- sel$graded
+  pick_as <- sel$pick
   if (is.null(pick_as$best)) {
     return(marker_doomed(
       gettext("No AS primer survived even the relaxed constraints."), "as",
@@ -446,7 +475,7 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
     ))
   }
   list(
-    best_as = pick_as$best, pick_as = pick_as,
+    best_as = pick_as$best, pick_as = pick_as, used_clean = used_clean,
     as_cand = tidy_as_candidates(rank_candidates(graded_as$data, graded_as$tiers, graded_as$ties))
   )
 }

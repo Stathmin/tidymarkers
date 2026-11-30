@@ -216,6 +216,17 @@ criterion_num <- function(x) {
 # becomes prose, so `limit` and every label derived from it agree (Z2: the
 # check totals below are pinned by tests to the old prose exactly).
 criterion_bound_text <- function(bounds) {
+  # A band: the first number is the published bar, its `margin` attribute the
+  # advisory floor the evaluator actually passes at (see marker_risk()).  Both
+  # numbers are rendered from this object, so no consumer can show one without
+  # the other.
+  margin <- attr(bounds, "margin", exact = TRUE)
+  if (!is.null(margin) && length(bounds) >= 2L && !is.na(bounds[[1L]])) {
+    bar <- bounds[[1L]]
+    return(glue::glue(
+      ">= {criterion_num(bar - margin)} (medium-risk band; min_disc {criterion_num(bar)})"
+    ))
+  }
   if (length(bounds) < 2L) {
     return(paste0("= ", criterion_num(bounds[[1L]])))
   }
