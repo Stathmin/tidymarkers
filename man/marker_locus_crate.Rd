@@ -60,8 +60,8 @@ genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
 # OligoArrayAux, which the macOS CI leg does not install
 crate <- marker_locus_crate(dir, genome, dir = tempfile("locus-crate"))
 list.files(crate$crate)
-\dontshow{\}) # examplesIf}
 }
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plan:
