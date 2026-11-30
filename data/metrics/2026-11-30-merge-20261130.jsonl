@@ -1,0 +1,2 @@
+{"run_id":"merge-20261130","stage":"gate","object_id":"check-quick-no-render","duration_ms":147425,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
+{"run_id":"merge-20261130","stage":"checks","object_id":"test-lean","duration_ms":21800,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
