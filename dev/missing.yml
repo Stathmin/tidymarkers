@@ -21,3 +21,5 @@ entries:
     reason: "the spread is normalised over measured candidates only; each candidate's own `NA` is restored before return (`r[is.na(x)] <- NA`)."
   - symbol: .row_max/
     reason: "row-wise max: an all-`NA` row is answered `NA`, so a row with no measurement is not folded into a number."
+  - symbol: phase_haplotypes
+    reason: "`rowMeans(na.rm = TRUE)` is the allele frequency of a haplotype over its called variants; an uncalled haplotype cannot contribute, and the lead row is kept whatever its MAF (`| vw$pos == lead$pos`), so dropping the unknown never removes the locus itself."

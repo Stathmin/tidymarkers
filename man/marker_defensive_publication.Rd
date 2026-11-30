@@ -35,6 +35,7 @@ cat(marker_defensive_publication(design_asq_marker(genome, loci[1, ])))
 \seealso{
 Other patent:
 \code{\link[=marker_patent_export]{marker_patent_export()}},
+\code{\link[=marker_patent_markers]{marker_patent_markers()}},
 \code{\link[=marker_patent_validate]{marker_patent_validate()}}
 }
 \concept{patent}

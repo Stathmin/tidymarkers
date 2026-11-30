@@ -324,6 +324,9 @@ Other vignettes:
   on per-chromosome shards (measured peak RSS), not a 21.5 GB RAM job.
 - [Decision 0002](decisions/0002-ci-strict-gate.md) — CI fails when a linter, a
   test runner or the test files are absent; the release leg runs the local gate.
+- [Decision 0003](decisions/0003-real-soybean-locus-crate.md) — the crate
+  fixture uses four public soybean loci (PMC13610494, GmHapMap LD/MAF) instead
+  of the private GWAS tables, and stays in Wm82.a2.v1 coordinates.
 
 ## Docs and artifacts layer
 
@@ -1171,6 +1174,13 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `readr::write_tsv()` in `R/marker_locus_crate.R` was invisible; the gate now
   also reports a writer-shaped head that is neither on the roster nor defined in
   `R/` (ZV288)
+- [ADR 0220](adr/0220-marker-crate-contract.md) — the marker crate: a GWAS
+  locus table and a dossier become one reproducible RO-Crate; `marker_crate()`
+  selects one candidate per locus, designs the panel and records the run,
+  selection and specificity scan.
+- [ADR 0221](adr/0221-genome-fetch-and-targeted-phasing.md) — a genome is
+  fetched by registry entry with a sha256 check, and phasing runs on a targeted
+  local slice instead of the whole genome.
 - [ADR 0222](adr/0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
   a degenerate oligo melts at the mean of its members: `primer_tm()` reads the
   IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete

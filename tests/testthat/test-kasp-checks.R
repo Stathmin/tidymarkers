@@ -83,6 +83,41 @@ test_that("the evaluation constructor owns the status policy", {
   expect_equal(out$pass, c(FALSE, TRUE, FALSE))
 })
 
+test_that("a discrimination near-miss is advisory, not a failure", {
+  a <- good_assay()
+  a$efficiency$discrimination <- 0.45
+  ch <- marker_design_checks(a)
+  i <- ch$criterion == "discrimination"
+  expect_true(ch$pass[i])
+  expect_equal(as.character(ch$status[i]), "pass")
+  expect_match(ch$detail[i], "medium risk")
+  expect_equal(evaluation_verdict(ch), "usable")
+  expect_equal(as.character(marker_risk(a)$risk), "medium")
+  expect_equal(as.character(marker_risk(a)$disc_risk), "medium")
+  # below the published margin it is still a failure
+  a$efficiency$discrimination <- 0.39
+  ch <- marker_design_checks(a)
+  expect_false(ch$pass[ch$criterion == "discrimination"])
+  expect_equal(evaluation_verdict(ch), "doomed")
+})
+
+test_that("min_disc travels into the acceptance check", {
+  a <- good_assay()
+  a$limits <- KASP_LIMITS
+  a$limits$discrimination <- 0.3
+  a$efficiency$discrimination <- 0.25
+  ch <- marker_design_checks(a)
+  i <- ch$criterion == "discrimination"
+  expect_true(ch$pass[i])
+  expect_match(ch$limit[i], "min_disc 0.3", fixed = TRUE)
+  expect_equal(evaluation_verdict(ch), "usable")
+  # the same observation fails the default 0.5 bar
+  b <- good_assay()
+  b$efficiency$discrimination <- 0.25
+  ch <- marker_design_checks(b)
+  expect_false(ch$pass[ch$criterion == "discrimination"])
+})
+
 test_that("evaluation_verdict dooms on a fail and ignores not_applicable", {
   # a failed criterion dooms
   a <- good_assay()

@@ -124,14 +124,21 @@ marker_patent_export <- function(assay_or_solved, format = c("st26", "docx"), ou
   invisible(output)
 }
 
-#' Validate a WIPO ST.26 sequence listing against the XSD
+#' Validate a WIPO ST.26 listing or a patent-marker claims table
 #'
-#' Reads the schema from the per-user cache directory by default (the XSD does
-#' not ship with the package) and validates the listing with [xml2::xml_validate()].
+#' A character `path` is read as a WIPO ST.26 sequence listing and validated
+#' against the XSD; the schema is read from the per-user cache directory (the
+#' XSD does not ship with the package) and validation uses
+#' [xml2::xml_validate()].  A data frame is validated as the claims table from
+#' [marker_patent_markers()]: the linkage columns are required, a lead row must
+#' leave them empty, a linked row must fill them and the claim sentence must
+#' name the linked marker.
+#'
 #' A missing listing or a missing schema aborts with the path that was looked
 #' for, so the operator knows which half is absent.
 #'
-#' @param path a sequence listing written by [marker_patent_export()].
+#' @param path a sequence listing written by [marker_patent_export()], or a
+#'   patent-marker table as returned by [marker_patent_markers()].
 #' @param schema path to `ST26SequenceListing_V1_3.xsd`; defaults to
 #'   `tools::R_user_dir("tidymarkers", "cache")/ST26SequenceListing_V1_3.xsd`.
 #' @return `TRUE`, invisibly; a listing that does not validate aborts with the
@@ -144,6 +151,9 @@ marker_patent_export <- function(assay_or_solved, format = c("st26", "docx"), ou
 #' @family patent
 #' @export
 marker_patent_validate <- function(path, schema = patent_schema_path()) {
+  if (is.data.frame(path)) {
+    return(patent_marker_validate_table(path))
+  }
   if (!fs::file_exists(path)) {
     abort_msg("No sequence listing at {.file {path}}.")
   }
@@ -201,6 +211,247 @@ marker_defensive_publication <- function(assay_or_solved) {
 #  Internal helpers
 # =============================================================================
 
+# The marker-level claims table.  One row per designed marker, with the
+# linkage provenance a claim needs when the assay sits on a linked target.
+PATENT_MARKER_COLUMNS <- c(
+  "marker", "locus", "original_index_snp", "assayed_snp", "target_source",
+  "linked_from", "linkage_r2", "distance_bp", "search_ring_bp",
+  "linked_reason", "claim"
+)
+
+#' One row per designed marker, with linked-target provenance for the claims
+#'
+#' A patent claim must say which SNP the assay actually reads.  When the lead
+#' SNP could not be assayed and design moved to a linked target, the claim has to
+#' carry that move: the original index SNP, the assayed SNP, the LD r2, the
+#' distance, the search ring and the reason the lead was not used.  Markers
+#' designed directly on the lead carry `target_source = "lead"` and empty
+#' linkage fields.
+#'
+#' [marker_locus_crate()] attaches the selection's linkage record to each
+#' designed marker and writes this table as `patent-markers.csv`.  A marker
+#' without that record is treated as a lead marker: nothing is inferred from
+#' proximity.
+#'
+#' @param assay_or_solved a [marker_assay][assemble_kasp_assay] object, a
+#'   `marker_solved` from [marker_solve()], or a list of assays.
+#' @return a tibble with [PATENT_MARKER_COLUMNS]: one row per designed marker.
+#'   `linkage_r2`, `distance_bp`, `search_ring_bp` and `linked_reason` are `NA`
+#'   for a lead marker; `claim` is the sentence a claims draft can quote.
+#' @examples
+#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' loci <- utils::read.csv(
+#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
+#'   colClasses = "character"
+#' )[, c("chrom", "pos", "ref", "alt")]
+#' loci$pos <- as.integer(loci$pos)
+#' \dontrun{
+#' marker_patent_markers(design_asq_marker(genome, loci[1, ]))
+#' }
+#' @family patent
+#' @export
+marker_patent_markers <- function(assay_or_solved) {
+  markers <- patent_markers(assay_or_solved)
+  rows <- lapply(seq_along(markers), function(i) patent_marker_row(markers[[i]], i))
+  out <- purrr::list_rbind(rows)
+  out[, PATENT_MARKER_COLUMNS]
+}
+
+# One marker's claim row.  `$linked` is the selection record attached by the
+# crate; without it the assay is a lead-target claim and no linkage is invented.
+patent_marker_row <- function(marker, i) {
+  snp <- marker$snp
+  if (is.null(snp) || is.null(snp$pos) || is.na(snp$pos[[1L]])) {
+    abort_msg(gettextf("Marker %d has no SNP, so a claim cannot name its target.", i))
+  }
+  locus <- patent_snp_label(snp)
+  linked <- marker$linked
+  assayed <- if (!is.null(linked) && nrow(linked)) linked$assayed_snp[[1L]] else NA_character_
+  if (!is.na(assayed) && nzchar(as.character(assayed))) {
+    # the crate's selection record carries real (source) coordinates, while a
+    # sliced genome leaves the marker at design-local coordinates
+    locus <- as.character(assayed)
+  }
+  is_linked <- FALSE
+  if (!is.null(linked) && nrow(linked)) {
+    is_linked <- identical(as.character(linked$target_source[[1L]]), "linked")
+  }
+  if (!is_linked) {
+    return(tibble::tibble(
+      marker = i, locus = locus, original_index_snp = locus,
+      assayed_snp = locus, target_source = "lead", linked_from = NA_character_,
+      linkage_r2 = NA_real_, distance_bp = NA_integer_, search_ring_bp = NA_integer_,
+      linked_reason = NA_character_,
+      claim = paste0("assay targets lead marker ", locus)
+    ))
+  }
+  linked <- linked[1L, , drop = FALSE]
+  tibble::tibble(
+    marker = i, locus = locus,
+    original_index_snp = as.character(linked$original_index_snp),
+    assayed_snp = as.character(linked$assayed_snp),
+    target_source = as.character(linked$target_source),
+    linked_from = as.character(linked$linked_from),
+    linkage_r2 = as.numeric(linked$linkage_r2),
+    distance_bp = as.integer(linked$distance_bp),
+    search_ring_bp = as.integer(linked$search_ring_bp),
+    linked_reason = as.character(linked$linked_reason),
+    claim = patent_linked_claim(linked)
+  )
+}
+
+patent_snp_label <- function(snp) {
+  base <- paste0(snp$chrom[[1L]], ":", as.integer(snp$pos[[1L]]))
+  if (is.null(snp$ref) || is.null(snp$alt)) {
+    return(base)
+  }
+  paste0(base, " ", toupper(snp$ref[[1L]]), ">", toupper(snp$alt[[1L]]))
+}
+
+patent_linked_claim <- function(linked) {
+  sprintf(
+    "assay targets linked marker %s (r\u00b2=%.3f, distance=%d bp) in place of lead %s because %s",
+    linked$assayed_snp[[1L]], as.numeric(linked$linkage_r2[[1L]]),
+    as.integer(linked$distance_bp[[1L]]), linked$original_index_snp[[1L]],
+    linked$linked_reason[[1L]]
+  )
+}
+
+# Derive one linkage record per locus from the crate's candidate table.  The
+# selected row may be the lead or a linked target; a linked row must carry a
+# finite r2 and a distance, otherwise the claim would be unverifiable.
+patent_selection_links <- function(selection, candidates = NULL, maf_min = NULL,
+                                   reasons = NULL) {
+  rows <- lapply(unique(selection$locus), function(locus) {
+    at <- selection[selection$locus == locus, , drop = FALSE]
+    lead <- at[at$is_lead, , drop = FALSE][1L, , drop = FALSE]
+    chosen <- at[at$status == "selected", , drop = FALSE]
+    if (!nrow(chosen)) {
+      return(NULL)
+    }
+    chosen <- chosen[1L, , drop = FALSE]
+    lead_snp <- patent_row_snp(lead)
+    chosen_snp <- patent_row_snp(chosen)
+    if (isTRUE(chosen$is_lead)) {
+      return(tibble::tibble(
+        locus = locus, original_index_snp = lead_snp, assayed_snp = lead_snp,
+        target_source = "lead", linked_from = NA_character_,
+        linkage_r2 = NA_real_, distance_bp = NA_integer_, search_ring_bp = NA_integer_,
+        linked_reason = NA_character_
+      ))
+    }
+    if (!identical(chosen$chrom, lead$chrom)) {
+      abort_msg(gettextf(
+        "Linked target %s for locus %s is on another chromosome; that is not a linkage claim.",
+        chosen_snp, locus
+      ))
+    }
+    distance <- abs(as.integer(chosen$pos) - as.integer(lead$pos))
+    ring <- max(abs(as.integer(at$pos) - as.integer(lead$pos)))
+    r2 <- suppressWarnings(as.numeric(chosen$ld_r2))
+    if (is.na(r2) || !is.finite(r2) || r2 < 0 || r2 > 1) {
+      abort_msg(gettextf(
+        "Linked target %s for locus %s has no finite LD r2; a linked claim needs one.",
+        chosen_snp, locus
+      ))
+    }
+    reason <- patent_linked_reason(chosen, candidates, maf_min, lead, locus, reasons)
+    tibble::tibble(
+      locus = locus, original_index_snp = lead_snp, assayed_snp = chosen_snp,
+      target_source = "linked", linked_from = lead_snp,
+      linkage_r2 = r2, distance_bp = as.integer(distance),
+      search_ring_bp = as.integer(ring), linked_reason = reason
+    )
+  })
+  purrr::list_rbind(rows)
+}
+
+patent_row_snp <- function(row) {
+  chrom <- row$chrom[[1L]]
+  if ("source_chrom" %in% names(row)) {
+    src <- as.character(row$source_chrom[[1L]])
+    if (!is.na(src) && nzchar(src)) {
+      chrom <- src
+    }
+  }
+  paste0(
+    chrom, ":", as.integer(row$pos[[1L]]), " ",
+    toupper(row$ref[[1L]]), ">", toupper(row$alt[[1L]])
+  )
+}
+
+# The candidate table may name the reason the lead failed (primer, specificity,
+# maf); otherwise the only measured cause the crate knows is the selection rank.
+patent_linked_reason <- function(chosen, candidates, maf_min, lead = NULL,
+                                 locus = NULL, reasons = NULL) {
+  if (!is.null(reasons) && !is.null(locus)) {
+    if (locus %in% names(reasons) && nzchar(reasons[[locus]])) {
+      return(as.character(reasons[[locus]]))
+    }
+  }
+  if (!is.null(candidates) && "linked_reason" %in% names(candidates)) {
+    hit <- candidates$linked_reason[
+      match(
+        paste(chosen$locus, chosen$chrom, chosen$pos, chosen$ref, chosen$alt),
+        paste(candidates$locus, candidates$chrom, candidates$pos, candidates$ref, candidates$alt)
+      )
+    ]
+    if (length(hit) && !is.na(hit) && nzchar(hit)) {
+      return(as.character(hit))
+    }
+  }
+  if (!is.null(maf_min) && !is.null(lead)) {
+    if (is.na(lead$maf) || lead$maf < maf_min) {
+      return("the lead MAF is below maf_min")
+    }
+  }
+  "the linked target outranked the lead on LD and MAF"
+}
+
+# The table schema a claims draft relies on: lead rows carry no linkage, linked
+# rows carry all of it, and the claim sentence must agree with target_source.
+patent_marker_validate_table <- function(x) {
+  need_cols(x, PATENT_MARKER_COLUMNS, arg = "patent markers")
+  bad <- is.na(x$target_source) | !x$target_source %in% c("lead", "linked")
+  if (any(bad)) {
+    abort_msg(gettextf(
+      "Patent marker row %d has `target_source` %s; expected lead or linked.",
+      which(bad)[[1L]], x$target_source[[which(bad)[[1L]]]]
+    ))
+  }
+  is_linked <- x$target_source == "linked"
+  empty <- is.na(x$linked_from) & is.na(x$linkage_r2) & is.na(x$distance_bp) &
+    is.na(x$search_ring_bp) & is.na(x$linked_reason)
+  if (any(!is_linked & !empty)) {
+    abort_msg(gettextf(
+      "Patent marker row %d is a lead claim but carries linkage fields.",
+      which(!is_linked & !empty)[[1L]]
+    ))
+  }
+  if (any(is_linked & !is.na(x$linked_from) & x$linked_from != x$original_index_snp)) {
+    abort_msg("A linked patent marker needs `linked_from` equal to `original_index_snp`.")
+  }
+  missing_linkage <- is.na(x$linked_from) | is.na(x$linkage_r2) |
+    is.na(x$distance_bp) | is.na(x$search_ring_bp) | is.na(x$linked_reason)
+  if (any(is_linked & missing_linkage)) {
+    abort_msg(paste0(
+      "A linked patent marker needs `linked_from`, `linkage_r2`, ",
+      "`distance_bp`, `search_ring_bp` and `linked_reason`."
+    ))
+  }
+  if (any(is_linked & (x$linkage_r2 < 0 | x$linkage_r2 > 1))) {
+    abort_msg("`linkage_r2` must be in [0, 1].")
+  }
+  if (any(is_linked & (x$distance_bp < 1L | x$search_ring_bp < x$distance_bp))) {
+    abort_msg("A linked marker needs a positive `distance_bp` inside `search_ring_bp`.")
+  }
+  says_linked <- grepl("linked marker", x$claim, fixed = TRUE)
+  if (any(says_linked != is_linked)) {
+    abort_msg("The claim text and `target_source` disagree about whether the marker is linked.")
+  }
+  invisible(TRUE)
+}
+
 # The XSD does not ship with the package; this is where validation looks.
 patent_schema_path <- function() {
   fs::path(marker_cache_dir(), "ST26SequenceListing_V1_3.xsd")
@@ -229,6 +480,12 @@ patent_markers <- function(assay_or_solved) {
       abort_msg("No designed marker to export: every target in this marker_solved is unsolved.")
     }
     return(markers)
+  }
+  if (is.list(assay_or_solved) && length(assay_or_solved)) {
+    all_assay <- all(vapply(assay_or_solved, inherits, logical(1), "marker_assay"))
+    if (all_assay) {
+      return(assay_or_solved)
+    }
   }
   abort_msg(
     "`assay_or_solved` must be a marker_assay or a marker_solved.",
@@ -328,6 +585,7 @@ patent_clean_sequence <- function(x, marker, role) {
 
 # One row per claimed sequence: AS_ref, AS_alt, COM, amplicon, numbered from 1.
 patent_claims <- function(markers) {
+  marker_claims <- marker_patent_markers(markers)
   rows <- lapply(seq_along(markers), function(i) {
     marker <- markers[[i]]
     row <- patent_assay_row(marker, i)
@@ -339,23 +597,28 @@ patent_claims <- function(markers) {
     }, character(1))
     amplicon <- patent_clean_sequence(patent_amplicon(marker, row, i), marker, "amplicon")
     role <- c(roles, "amplicon")
-    note <- patent_claim_note(i, role, locus)
+    note <- patent_claim_note(i, role, locus, marker_claims$claim[[i]])
     tibble::tibble(
       marker = i,
       role = role,
       locus = locus,
+      claim = marker_claims$claim[[i]],
       note = note,
       sequence = c(seqs, amplicon)
     )
   })
   claims <- purrr::list_rbind(rows)
   claims$seq_no <- seq_len(nrow(claims))
-  claims[, c("seq_no", "marker", "role", "locus", "note", "sequence")]
+  claims[, c("seq_no", "marker", "role", "locus", "claim", "note", "sequence")]
 }
 
-patent_claim_note <- function(i, role, locus) {
+patent_claim_note <- function(i, role, locus, claim = NULL) {
   where <- if (is.na(locus)) "" else paste0(" at ", locus)
-  paste0(role, " of marker ", i, where, ", designed by tidymarkers")
+  out <- paste0(role, " of marker ", i, where)
+  if (!is.null(claim) && nzchar(claim)) {
+    out <- paste0(out, "; ", claim)
+  }
+  paste0(out, ", designed by tidymarkers")
 }
 
 patent_feature_key <- function(role) {
@@ -468,10 +731,10 @@ patent_marker_summary <- function(claims) {
     d <- claims[claims$marker == id, , drop = FALSE]
     ids_seq <- range(d$seq_no)
     roles <- paste(d$role, collapse = ", ")
-    locus <- unique(d$locus[!is.na(d$locus)])
-    locus <- if (length(locus)) locus[[1L]] else "locus not recorded"
+    claim <- unique(d$claim)
+    claim <- if (length(claim)) claim[[1L]] else "locus not recorded"
     paste0(
-      "- Marker ", id, ": ", locus, "; SEQ ID NO ", ids_seq[[1L]], "-", ids_seq[[2L]],
+      "- Marker ", id, ": ", claim, "; SEQ ID NO ", ids_seq[[1L]], "-", ids_seq[[2L]],
       " (", roles, ")."
     )
   }, character(1))

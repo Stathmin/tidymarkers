@@ -33,6 +33,7 @@ Other plan:
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
 \code{\link[=marker_context]{marker_context()}},
 \code{\link[=marker_costs]{marker_costs()}},
+\code{\link[=marker_crate]{marker_crate()}},
 \code{\link[=marker_design_panel]{marker_design_panel()}},
 \code{\link[=marker_export]{marker_export()}},
 \code{\link[=marker_export_outcomes]{marker_export_outcomes()}},

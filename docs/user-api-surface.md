@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (216 узлов, 947 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (224 узлов, 1043 ребро): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,15 +23,15 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **215** |
+| Экспортов в `NAMESPACE` | **223** |
 | S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **269** |
-| Пользовательских (`user_facing = TRUE`) | **147** |
-| Служебных (`user_facing = FALSE`) | **122** |
-| Типизированных рёбер в графе | **947** |
-| Точек входа (нет типизированных входов) | **64** |
-| Листьев (нет типизированных потребителей) | **122** |
-| Изолятов (ни входа, ни выхода по классам) | **27** |
+| Всего записей в CSV | **277** |
+| Пользовательских (`user_facing = TRUE`) | **153** |
+| Служебных (`user_facing = FALSE`) | **124** |
+| Типизированных рёбер в графе | **1043** |
+| Точек входа (нет типизированных входов) | **69** |
+| Листьев (нет типизированных потребителей) | **126** |
+| Изолятов (ни входа, ни выхода по классам) | **31** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -117,6 +117,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `haplotype_groups()` | да | haplotypes, snp | window | `haplotypes + variant` → `groups` | Group haplotypes by the alleles within a window around the target |
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
+| `marker_crate()` | да | gwas, dossier, genome | variants, coordinates, haplotypes, phasing, chemistries, index, maf_min, ld_min, dir, created, specificity_scope, specificity_report, allow_linked_targets | `gwas + dossier + genome` → `crate directory` | GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions |
 | `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
 | `marker_locus_crate()` | да | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
@@ -428,12 +429,18 @@ S3-методы не входят в граф как отдельные узлы
 
 `ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `read_genome_fasta()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
 
+Кэш и фазирование входят сюда же: `marker_beagle_jar()`,
+`marker_genome_cache_dir()`, `marker_genome_fetch()`, `marker_genome_source()`,
+`marker_phase_locus()`.
+
 Часть из них — повторный вход в готовый артефакт: `marker_artefact_read()`,
 `marker_import_rocrate()`, `marker_trace_read()`, `marker_outcome_corpus()`.
 
 ### 4.2 Служебные точки входа (34)
 
 `as_3p_interval()`, `as_anchor()`, `asq_limits()`, `capabilities()`, `decision_palette()`, `decision_style()`, `fasta_index()`, `has_blast()`, `has_bowtie()`, `has_oligoarrayaux()`, `is_marker_assay()`, `marker_cache_dir()`, `marker_costs()`, `marker_engine_stamp()`, `marker_engine_versions()`, `marker_engines()`, `marker_evaluation_stamp()`, `marker_failure_registry()`, `marker_filter_blocks()`, `marker_ingest_literature()`, `marker_ingest_registry()`, `marker_install_tools()`, `marker_patent_validate()`, `marker_priors()`, `marker_site_class()`, `marker_technologies()`, `marker_trace_schema()`, `normalise_allele()`, `one_pot_matrix()`, `primer_interval()`, `reaction_conditions()`, `restriction_enzymes()`, `scheme_conditions()`, `wobble_mismatch()`.
+
+Сюда же: `marker_genome_index()` и `marker_patent_markers()`.
 
 Это предикаты движков, пути кэша, стили и пороги; они не начинают
 пользовательский сценарий.

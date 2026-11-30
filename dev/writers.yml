@@ -63,3 +63,11 @@ entries:
       reason: >-
           Writes `reads.fa` into `withr::local_tempdir()` for `Rsubread::align()`
           to read; the index basename is the caller's and is only read here.
+
+    - symbol: marker_crate
+      reason: >-
+          The `marker-crate.json` written into `artefact_dir` is copied to the
+          crate root by `marker_export_rocrate()`, which declares that name and
+          every sidecar with `refuse_links(dir, ...)` before the copy; the
+          artefact sidecars are written beside the panel artefact whose
+          directory `marker_artefact()` declares.

@@ -52,7 +52,7 @@ if (!requireNamespace("yaml", quietly = TRUE)) {
 # gate, so `range(x, na.rm = TRUE)` cannot arrive unjudged.
 reduce_primitive <- c(
   "sum", "min", "max", "mean", "median", "prod", "any", "all",
-  "pmin", "pmax", "sd", "var"
+  "pmin", "pmax", "sd", "var", "rowMeans"
 )
 
 # Calls that hand `na.rm` to a reduction chosen at run time.  `exec` is the one

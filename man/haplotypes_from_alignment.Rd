@@ -61,7 +61,9 @@ Other haplotypes:
 \code{\link[=haplotype_cover]{haplotype_cover()}},
 \code{\link[=haplotype_groups]{haplotype_groups()}},
 \code{\link[=marker_attach_haplotypes]{marker_attach_haplotypes()}},
+\code{\link[=marker_beagle_jar]{marker_beagle_jar()}},
 \code{\link[=marker_chunk]{marker_chunk()}},
+\code{\link[=marker_phase_locus]{marker_phase_locus()}},
 \code{\link[=plot_alignment]{plot_alignment()}},
 \code{\link[=read_transcripts]{read_transcripts()}}
 }

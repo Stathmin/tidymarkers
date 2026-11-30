@@ -4,13 +4,21 @@
 \alias{marker_export_rocrate}
 \title{Write an artefact as an RO-Crate}
 \usage{
-marker_export_rocrate(artefact, dir = tempfile("roc-crate"))
+marker_export_rocrate(
+  artefact,
+  dir = tempfile("roc-crate"),
+  extra = character()
+)
 }
 \arguments{
 \item{artefact}{a \code{marker_artefact} (see \code{\link[=marker_artefact]{marker_artefact()}}).}
 
 \item{dir}{the crate directory to write; it is created, and must not be the
 artefact's own directory.}
+
+\item{extra}{crate sidecars written beside the artefact but outside its
+manifest, for example the crate-level record.  They are copied from the
+artefact directory and described as crate files.}
 }
 \value{
 the crate directory, as a length-one character vector.
@@ -41,6 +49,7 @@ Other plan:
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
 \code{\link[=marker_context]{marker_context()}},
 \code{\link[=marker_costs]{marker_costs()}},
+\code{\link[=marker_crate]{marker_crate()}},
 \code{\link[=marker_design_panel]{marker_design_panel()}},
 \code{\link[=marker_export]{marker_export()}},
 \code{\link[=marker_export_outcomes]{marker_export_outcomes()}},

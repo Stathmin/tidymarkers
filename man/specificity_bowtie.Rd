@@ -4,7 +4,13 @@
 \alias{specificity_bowtie}
 \title{Count genome hits of whole primers with a bowtie1 index (\code{Rbowtie})}
 \usage{
-specificity_bowtie(primers, index, max_mismatches = 0L, nthreads = 4L)
+specificity_bowtie(
+  primers,
+  index,
+  max_mismatches = 0L,
+  nthreads = 4L,
+  max_hits = BOWTIE_HIT_CAP
+)
 }
 \arguments{
 \item{primers}{named character vector of oligos (5'->3').}
@@ -18,6 +24,10 @@ chromosome that lacks a primer contributes \code{0}.}
 allows at most 3).}
 
 \item{nthreads}{threads for \code{Rbowtie::bowtie()}.}
+
+\item{max_hits}{cap on alignments read per primer (default 1000).  A cap
+hit is already far above any specificity threshold; set \code{Inf} to read
+every alignment at the cost of a long SAM parse on a large genome.}
 }
 \value{
 tibble \code{primer}, \code{seed} (the primer itself) and \code{hits} (both-strand
@@ -27,11 +37,12 @@ over every index in \code{index}, so a per-chromosome set gives the whole-genome
 count in one row per primer.
 }
 \description{
-Maps each primer to the index with \code{Rbowtie::bowtie()} (\code{a = TRUE}, so every
-location is reported) and counts its alignments.  This is the index-based
-counterpart of \code{\link[=specificity_seed]{specificity_seed()}}: a \emph{whole-primer} scan of both strands,
-not the 3'-seed scan.  Unaligned reads (\verb{FLAG 4}) are dropped, so an absent
-primer reports \code{0}; the count includes the reverse-complement strand.
+Maps each primer to the index with \code{Rbowtie::bowtie()} (\code{a = TRUE} when the
+count is uncapped; \code{k = max_hits} otherwise) and counts its alignments.  This
+is the index-based counterpart of \code{\link[=specificity_seed]{specificity_seed()}}: a \emph{whole-primer} scan
+of both strands, not the 3'-seed scan.  Unaligned reads (\verb{FLAG 4}) are
+dropped, so an absent primer reports \code{0}; the count includes the
+reverse-complement strand.
 }
 \examples{
 \dontrun{

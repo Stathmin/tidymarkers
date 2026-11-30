@@ -272,9 +272,12 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # COM: design on the SAME strand as the winning AS primer so the amplicon
   # closes.  design_common_primers() works in TEMPLATE coordinates, so its
   # anchor is the template-local variant anchor (not the genomic one).
+  # COM Tm has its own window (KASP wants it at or above the AS Tm).  Reusing the
+  # AS window here made every COM candidate fail `gate_tm` whenever the AS Tm sat
+  # at that window's upper bound, so no pairing could clear the pair gates.
   common <- design_common_primers(tmpl$seq, as_anchor(tmpl$snp_i, ref_len, best_as$strand),
     strand = best_as$strand, gaps = com_gaps,
-    tm_range = com_tm_range %||% tm_range, n = 60L,
+    tm_range = com_tm_range %||% limits$com_tm, n = 60L,
     conditions = conditions
   ) |>
     dplyr::mutate(
@@ -373,8 +376,17 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # off-target exact primer hit or an inverted repeat can still sit on the winner.
   # Those cost a genome/PCR pass, so only the leading `pair_screen` pairings are
   # screened; the first clean one wins (the ranked winner is kept when none is).
+  # Only gate-passing survivors are screenable: the ladder's winner cleared the
+  # gate bars, so swapping it for a lower-ranked row that did not would trade a
+  # genome-clean pairing for a failed gate.
   if (!is.null(genome) && pair_screen > 1L && nrow(assays) > 1L) {
-    n_screen <- min(pair_screen, nrow(assays))
+    screen_rows <- if (is.null(pick$survivors)) {
+      seq_len(nrow(assays))
+    } else {
+      pick$survivors$.row
+    }
+    screen_table <- if (is.null(pick$survivors)) assays else pick$survivors
+    n_screen <- min(as.integer(pair_screen), length(screen_rows))
     # The screen costs one genome pass per pairing (its COM primer, and the two
     # alleles of its virtual PCR); `pair_screen` pairings therefore cost
     # `pair_screen` passes of the same radius.  Each pass is per primer, not per
@@ -385,95 +397,114 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     # reads that scan instead of rescanning; the `in_silico_pcr()` calls it
     # replaces are not re-issued.
     as_primers <- c(AS_ref = assays$as_ref[1L], AS_alt = assays$as_alt[1L])
-    screened <- assays[seq_len(n_screen), , drop = FALSE]
     rc_pattern <- function(p) {
       as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
     }
-    screen_template <- function(i, side) {
-      row <- screened[i, ]
-      # the same pairs `as_pcr_pairs()` builds, so the scan covers what the PCR asks
-      fr <- as_pcr_pairs(list(assay = row, template = tmpl, snp = snp))
-      vapply(fr, function(x) x[[side]], character(1))
-    }
-    screen_patterns <- c(
-      as_primers,
-      vapply(as_primers, rc_pattern, character(1)),
-      screened$com,
-      vapply(screened$com, rc_pattern, character(1)),
-      unlist(lapply(seq_len(n_screen), function(i) screen_template(i, "F")), use.names = FALSE),
-      # the reverse primers are searched as their reverse complements
-      unlist(lapply(seq_len(n_screen), function(i) screen_template(i, "R")), use.names = FALSE) |>
-        lapply(rc_pattern) |>
-        unlist(use.names = FALSE)
-    )
-    screen_hits <- tryCatch(
-      pattern_hits_batch(screen_patterns, genome, 0L),
-      error = function(e) NULL
-    )
-    hit_count <- function(primers) {
-      # One row per (primer, chromosome) that holds an exact hit on either strand:
-      # the shape `primer_hits()` returns and the only thing the guards below read
-      # (`table(hits$primer)`).  A table without the `primer` column made that
-      # count NULL at every guard, so the screen kept an off-target pairing.
-      if (is.null(screen_hits)) {
-        return(tryCatch(primer_hits(primers, genome, BPPARAM = BPPARAM), error = function(e) NULL))
+    # The screen costs one genome pass per pairing (its COM primer, and the two
+    # alleles of its virtual PCR).  Each pass is per primer, not per pattern, so a
+    # whole batch is scanned once up front instead: every COM primer, every AVS
+    # pattern of the batch (`as_hits` included, which is scanned below anyway) and
+    # the reverse complement of each (a primer binds either strand) is searched in
+    # one grouped pass, and `hit_count()` reads that scan instead of rescanning.
+    run_screen <- function(idx) {
+      screened <- screen_table[idx, , drop = FALSE]
+      n <- length(idx)
+      screen_template <- function(i, side) {
+        row <- screened[i, ]
+        # the same pairs `as_pcr_pairs()` builds, so the scan covers what the PCR asks
+        fr <- as_pcr_pairs(list(assay = row, template = tmpl, snp = snp))
+        vapply(fr, function(x) x[[side]], character(1))
       }
-      purrr::imap(primers, function(p, nm) {
-        back <- rc_pattern(p)
-        purrr::map(names(screen_hits[[p]]), function(ch) {
-          n <- length(screen_hits[[p]][[ch]]) + length(screen_hits[[back]][[ch]])
-          if (!n) NULL else tibble::tibble(primer = nm, chrom = ch, n_hits = n)
+      screen_patterns <- c(
+        as_primers,
+        vapply(as_primers, rc_pattern, character(1)),
+        screened$com,
+        vapply(screened$com, rc_pattern, character(1)),
+        unlist(lapply(seq_len(n), function(i) screen_template(i, "F")), use.names = FALSE),
+        # the reverse primers are searched as their reverse complements
+        unlist(lapply(seq_len(n), function(i) screen_template(i, "R")), use.names = FALSE) |>
+          lapply(rc_pattern) |>
+          unlist(use.names = FALSE)
+      )
+      screen_hits <- tryCatch(
+        pattern_hits_batch(screen_patterns, genome, 0L),
+        error = function(e) NULL
+      )
+      # the virtual PCR of every screened pairing is one scan of their pooled
+      # patterns (`in_silico_pcr_pool()`), not one per pairing.  the pool is scanned
+      # exactly: `near = TRUE` adds a radius-1 pass (pooled near call: 130.05 s
+      # on TAIR10 before the `PDict` fix, 1.99 s after; 193 s on a differently
+      # loaded machine) for a warning this screen does not need
+      screen_pcr <- tryCatch(
+        lapply(seq_len(n), function(i) {
+          list(assay = screened[i, ], template = tmpl, snp = snp)
+        }) |>
+          lapply(as_pcr_pairs) |>
+          unlist(recursive = FALSE) |>
+          stats::setNames(paste0(rep(c("AS_ref", "AS_alt"), n), "_", rep(seq_len(n), each = 2L))) |>
+          in_silico_pcr_pool(genome),
+        error = function(e) NULL
+      )
+      hit_count <- function(primers) {
+        # One row per (primer, chromosome) that holds an exact hit on either strand:
+        # the shape `primer_hits()` returns and the only thing the guards below read
+        # (`table(hits$primer)`).  A table without the `primer` column made that
+        # count NULL at every guard, so the screen kept an off-target pairing.
+        if (is.null(screen_hits)) {
+          return(tryCatch(primer_hits(primers, genome, BPPARAM = BPPARAM), error = function(e) NULL))
+        }
+        purrr::imap(primers, function(p, nm) {
+          back <- rc_pattern(p)
+          purrr::map(names(screen_hits[[p]]), function(ch) {
+            nh <- length(screen_hits[[p]][[ch]]) + length(screen_hits[[back]][[ch]])
+            if (!nh) NULL else tibble::tibble(primer = nm, chrom = ch, n_hits = nh)
+          }) |>
+            purrr::list_rbind()
         }) |>
           purrr::list_rbind()
-      }) |>
-        purrr::list_rbind()
+      }
+      screen_pair <- function(i) {
+        row <- screened[i, ]
+        as_hits <- hit_count(as_primers)
+        as_bad <- !is.null(as_hits) && nrow(as_hits) && max(table(as_hits$primer)) > 1L
+        if (as_bad || any(has_palindrome(c(as_primers, row$com)))) {
+          return(FALSE)
+        }
+        com_hits <- hit_count(c(COM = row$com))
+        if (!is.null(com_hits) && nrow(com_hits) && max(table(com_hits$primer)) > 1L) {
+          return(FALSE)
+        }
+        # the pool names each pair's products by its pool position; rename the slice
+        # back to the AS primers `assay_amplicon_counts()` reports
+        prod <- if (is.null(screen_pcr)) {
+          NULL
+        } else {
+          stats::setNames(
+            screen_pcr[paste0(c("AS_ref", "AS_alt"), "_", i)],
+            c("AS_ref", "AS_alt")
+          )
+        }
+        if (is.null(prod) || any(vapply(prod, is.null, logical(1)))) {
+          return(TRUE) # unknown -> do not block
+        }
+        cnt <- assay_amplicon_counts(prod)
+        ref <- cnt$n_products[cnt$primer == "AS_ref"]
+        alt <- cnt$n_products[cnt$primer == "AS_alt"]
+        length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L
+      }
+      purrr::map_lgl(seq_len(n), screen_pair)
     }
-    as_hits <- hit_count(as_primers)
-    as_bad <- !is.null(as_hits) && nrow(as_hits) && max(table(as_hits$primer)) > 1L
-    # the virtual PCR of every screened pairing is one scan of their pooled
-    # patterns (`in_silico_pcr_pool()`), not one per pairing.  the pool is scanned
-    # exactly: `near = TRUE` adds a radius-1 pass (pooled near call: 130.05 s
-    # on TAIR10 before the `PDict` fix, 1.99 s after; 193 s on a differently
-    # loaded machine) for a warning this screen does not need
-    screen_pcr <- tryCatch(
-      lapply(seq_len(n_screen), function(i) {
-        list(assay = screened[i, ], template = tmpl, snp = snp)
-      }) |>
-        lapply(as_pcr_pairs) |>
-        unlist(recursive = FALSE) |>
-        stats::setNames(paste0(rep(c("AS_ref", "AS_alt"), n_screen), "_", rep(seq_len(n_screen), each = 2L))) |>
-        in_silico_pcr_pool(genome),
-      error = function(e) NULL
-    )
-    screen_pair <- function(i) {
-      row <- screened[i, ]
-      if (as_bad || any(has_palindrome(c(as_primers, row$com)))) {
-        return(FALSE)
-      }
-      com_hits <- hit_count(c(COM = row$com))
-      if (!is.null(com_hits) && nrow(com_hits) && max(table(com_hits$primer)) > 1L) {
-        return(FALSE)
-      }
-      # the pool names each pair's products by its pool position; rename the slice
-      # back to the AS primers `assay_amplicon_counts()` reports
-      prod <- if (is.null(screen_pcr)) {
-        NULL
-      } else {
-        stats::setNames(
-          screen_pcr[paste0(c("AS_ref", "AS_alt"), "_", i)],
-          c("AS_ref", "AS_alt")
-        )
-      }
-      if (is.null(prod) || any(vapply(prod, is.null, logical(1)))) {
-        return(TRUE) # unknown -> do not block
-      }
-      cnt <- assay_amplicon_counts(prod)
-      ref <- cnt$n_products[cnt$primer == "AS_ref"]
-      alt <- cnt$n_products[cnt$primer == "AS_alt"]
-      length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L
-    }
-    clean <- purrr::map_lgl(seq_len(n_screen), screen_pair)
+    first <- seq_len(n_screen)
+    clean <- run_screen(first)
     win <- which(clean)[1L]
+    if (is.na(win) && length(screen_rows) > length(first)) {
+      # The leading batch can be all off-target/inverted.  Keep looking through
+      # the gate-passing survivors instead of returning a pairing the checks doom:
+      # one extra pooled pass is cheaper than a doomed marker.
+      clean <- run_screen(seq_along(screen_rows))
+      win <- which(clean)[1L]
+      n_screen <- length(clean)
+    }
     if (is.na(win) && identical(on_offtarget, "doom")) {
       return(marker_doomed(
         gettext("No screened pairing is genome-specific (an off-target hit, a second product or an inverted repeat)."),
@@ -487,7 +518,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
         ),
         i = gettext("Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats are screened here.")
       ))
-      ord <- c(win, setdiff(seq_len(nrow(assays)), win))
+      win_row <- match(screen_rows[win], ord)
+      ord <- c(win_row, setdiff(seq_len(nrow(assays)), win_row))
       assays <- assays[ord, , drop = FALSE]
       assays$rank <- seq_len(nrow(assays))
     }

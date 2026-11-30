@@ -96,6 +96,7 @@ marker_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,кэш поль
 marker_chunk,export,service,FALSE,x,...,haplotypes,marker_chunk,chunk,FALSE,FALSE,локальный чанк
 marker_context,export,design,TRUE,,variants;haplotypes;depth;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
 marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема стоимости
+marker_crate,export,design,TRUE,gwas;dossier;genome,variants;coordinates;haplotypes;phasing;chemistries;index;maf_min;ld_min;dir;created;specificity_scope;specificity_report;allow_linked_targets,gwas;dossier;genome;variants;haplotypes,character,files,FALSE,TRUE,GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions
 marker_criteria,export,criteria,TRUE,,limits;scheme,none,marker_criteria,criteria,TRUE,TRUE,реестр критериев
 marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decision,FALSE,TRUE,tidygraph решения
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
@@ -112,7 +113,7 @@ marker_example,export,ingest,TRUE,,type,character,variants,variants,TRUE,FALSE,�
 marker_explain,export,criteria,TRUE,x,scheme,marker;checks,explain,explain,FALSE,TRUE,почему маркер
 marker_export,export,export,TRUE,solved,dir;artefact,solved,files,files,FALSE,TRUE,markers/attempts/primers/solved.rds
 marker_export_outcomes,export,export,TRUE,corpus;dir,trustee,corpus,files,files,FALSE,TRUE,экспорт исходов
-marker_export_rocrate,export,export,TRUE,artefact,dir,artefact,files,files,FALSE,TRUE,RO-Crate
+marker_export_rocrate,export,export,TRUE,artefact,dir;extra,artefact,files,files,FALSE,TRUE,RO-Crate
 marker_failure_registry,export,artefact,FALSE,,dir;recursive,path,registry,registry,TRUE,TRUE,реестр отказов
 marker_failure_summary,export,artefact,FALSE,registry,,registry,tibble,tibble,FALSE,TRUE,сводка отказов
 marker_features,export,ingest,TRUE,path,chrom;feature;chrom_map,path,features,features,TRUE,FALSE,аннотация для трека
@@ -200,7 +201,7 @@ scheme_conditions,export,criteria,FALSE,,scheme,character,conditions,conditions,
 screen_snp_targets,export,design,TRUE,variants;genome,lengths;strands;clean_3p;hotzone;linked;limits,variants;genome,screen,screen,FALSE,FALSE,дешёвый экран целей
 snp_template,export,ingest,FALSE,genome;chrom;pos,flank,genome;region,sequence,sequence,FALSE,FALSE,окно вокруг SNP
 specificity_blast,export,specificity,FALSE,primers;db_path,k;BPPARAM,primers;index,hits,hits,FALSE,FALSE,BLAST-путь
-specificity_bowtie,export,specificity,FALSE,primers;index,max_mismatches;nthreads,primers;index,hits,hits,FALSE,FALSE,bowtie-путь
+specificity_bowtie,export,specificity,FALSE,primers;index,max_mismatches;nthreads;max_hits,primers;index,hits,hits,FALSE,FALSE,bowtie-путь
 specificity_fm,export,specificity,FALSE,primers;index,max_mismatches;nthreads,primers;index,hits,hits,FALSE,FALSE,FM-путь
 specificity_of,export,specificity,TRUE,primers;genome,k;max_mismatch;BPPARAM,primers;genome,hits,hits,FALSE,FALSE,авто-выбор пути
 specificity_policy,export,criteria,TRUE,,scheme;length;spacer_len,character,specificity_policy,policy,TRUE,TRUE,допуски мисматчей
@@ -268,3 +269,10 @@ vctrs::vec_ptype2.marker_criteria.tbl_df,s3method,service,FALSE,,,any,internal,n
 vctrs::vec_ptype2.tbl_df.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_ptype2
 vctrs::vec_ptype_abbr.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_ptype_abbr
 vctrs::vec_restore.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_restore
+marker_beagle_jar,export,service,FALSE,,cache_dir;verify,none,path,path,TRUE,TRUE,Beagle jar в кэше
+marker_genome_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,корень кэша геномов
+marker_genome_fetch,export,ingest,TRUE,crop;build,cache_dir;verify,crop+build,path,path,TRUE,TRUE,атомарная загрузка с sha256
+marker_genome_index,export,specificity,TRUE,crop;build,strategy;cache_dir;chrom_map;chroms;dir;threads;verify,crop+build,marker_genome,genome,FALSE,FALSE,загрузка + индекс
+marker_genome_source,export,ingest,TRUE,,crop;build,none,tibble,tibble,TRUE,FALSE,реестр источников
+marker_patent_markers,export,export,TRUE,assay_or_solved,,marker;solved,tibble,tibble,FALSE,FALSE,lead/linked строки claims
+marker_phase_locus,export,ingest,TRUE,vcf;locus,flank;window;cache_dir;beagle;java;threads;maf;fallback,vcf+locus,haplotypes,haplotypes,TRUE,FALSE,локальное фазирование Beagle
