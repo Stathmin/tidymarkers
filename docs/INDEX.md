@@ -333,6 +333,10 @@ Other vignettes:
 - [Decision 0003](decisions/0003-real-soybean-locus-crate.md) — the crate
   fixture uses four public soybean loci (PMC13610494, GmHapMap LD/MAF) instead
   of the private GWAS tables, and stays in Wm82.a2.v1 coordinates.
+- [Validation panel 2026-11-30](decisions/2026-11-30-validation-panel.md) — the
+  101 digital loci are hypotheses: the panel stratifies them into designable,
+  held-for-T1 and not-designable, fixes the sample size and controls, and
+  separates what is reproducible now from what needs a laboratory.
 
 ## Docs and artifacts layer
 

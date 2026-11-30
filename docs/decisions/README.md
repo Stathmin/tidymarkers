@@ -10,3 +10,4 @@ for a machine or a gate that this host does not have.
 | [0001](0001-16gb-fixpur.md) | A 16 Gb fixpur is a disk job on per-chromosome shards, not a 21.5 GB RAM job; the actual run stays an operator action | accepted (measured proxy) |
 | [0002](0002-ci-strict-gate.md) | CI fails when `styler`, `lintr`, `testthat` or the test files are absent; the local gate runs on the release leg | accepted |
 | [0003](0003-real-soybean-locus-crate.md) | The crate fixture uses four public Wm82.a2.v1 loci, GmHapMap LD/MAF and PMC13610494 genes; the private GWASILIY tables are excluded | accepted |
+| [2026-11-30](2026-11-30-validation-panel.md) | The 101 digital loci are hypotheses: a KASP panel stratifies them, fixes 96 samples per group for the pilot and 288 for confirmation, and leaves the wet stage to the operator | accepted |
