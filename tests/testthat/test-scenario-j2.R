@@ -21,20 +21,28 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
     names(report),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "verdict", "note"
+      "discrimination", "n_fail", "n_unknown", "verdict", "note"
     )
   )
-  expect_true(all(report$verdict %in% c("pass", "warn")))
+  expect_true(all(report$verdict %in% c("pass", "warn", "unknown")))
+  # A>C and C>A have no published Kwok class, so the 3' mismatch check is not
+  # evaluated and ADR 0202 answers `unknown` - neither safety nor failure.
+  expect_equal(report$n_unknown[report$pos == 300L], 1L)
+  expect_equal(report$verdict[report$pos == 300L], "unknown")
 
   solved <- scenario_step("J2", "design", "solved", as_marker_solved(report))
   expect_scenario_class(solved, "marker_solved")
   expect_equal(nrow(solved$report), 2L)
-  expect_true(all(solved$report$ok))
+  # an unevaluated locus is reported but not solved (ADR 0202)
+  expect_equal(sum(solved$report$ok), 1L)
   expect_equal(length(solved$report$marker), 2L)
   expect_null(solved$plan)
 
   checks <- scenario_step("J2", "checks", "solved", marker_design_checks(solved))
-  expect_equal(sort(unique(checks$label)), sort(solved$report$label))
+  expect_equal(
+    sort(unique(checks$label)),
+    sort(solved$report$label[solved$report$ok])
+  )
   expect_true(all(c("label", "criterion", "pass") %in% names(checks)))
   expect_gt(nrow(checks), 0L)
 

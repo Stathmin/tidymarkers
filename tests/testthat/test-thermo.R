@@ -16,19 +16,52 @@ test_that("a lower-case oligo has the same melting temperature", {
 test_that("a character outside the Tm alphabet is refused, not dropped", {
   # TmCalculator keeps only A/C/G/T/I and drops the rest, so `ACGT1ACGTAC`
   # answered 22.06 -- the Tm of `ACGTACGTAC`, a molecule nobody gave -- and an
-  # RNA base or an IUPAC degeneracy did the same; `NA` reached IRanges as
-  # "start or end cannot contain NAs" (ADR 0128).  Case is still irrelevant
-  # for a DNA oligo, which the test above pins.
+  # RNA base or a typo did the same; `NA` reached IRanges as "start or end
+  # cannot contain NAs" (ADR 0128).  An IUPAC degeneracy is no longer in this
+  # class: it is read as the mixture it is (the test below).  Case is still
+  # irrelevant for a DNA oligo, which the test above pins.
   expect_error(primer_tm("ACGT1ACGTAC"), "Tm alphabet")
   expect_error(primer_tm("ACGTUACGTAC"), "`U`")
-  expect_error(primer_tm("ACGTYACGTAC"), "`Y`")
-  expect_error(primer_tm("acgtrykm"), "`R`")
-  expect_error(primer_tm("ACGTNACGTAC"), "`N`")
+  expect_error(primer_tm("acgtz"), "`Z`")
   expect_error(primer_tm(NA_character_), "is NA")
   expect_error(primer_tm(c("ACGTACGTAC", "ACGT-ACGTAC")), "Oligo 2")
   # I is in the dependency's alphabet: it is read, and it changes the answer
   expect_true(is.finite(primer_tm("ACGTIACGTAC")))
   expect_false(primer_tm("ACGTIACGTAC") == primer_tm("ACGTACGTAC"))
+})
+
+test_that("a degenerate oligo melts at the mean of the molecules it stands for", {
+  # A physical primer carrying an IUPAC code is a mixture; TmCalculator drops
+  # the code and would score a shorter molecule (ADR 0128), so the boundary
+  # averages the Tm of every concrete molecule instead (ADR 0222).
+  expect_equal(
+    primer_tm("ACGTYACGTAC"),
+    mean(primer_tm(c("ACGTCACGTAC", "ACGTTACGTAC")))
+  )
+  expect_equal(
+    primer_tm("ACGTRACGTAC"),
+    mean(primer_tm(c("ACGTAACGTAC", "ACGTGACGTAC")))
+  )
+  expect_equal(
+    primer_tm("ACGTNACGTAC"),
+    mean(primer_tm(c(
+      "ACGTAACGTAC", "ACGTCACGTAC", "ACGTGACGTAC", "ACGTTACGTAC"
+    )))
+  )
+  # one value per oligo, in input order, concrete and degenerate alike
+  expect_equal(
+    primer_tm(c("ACGTNACGTAC", "ACGTACGTAC")),
+    c(
+      mean(primer_tm(c(
+        "ACGTAACGTAC", "ACGTCACGTAC", "ACGTGACGTAC", "ACGTTACGTAC"
+      ))),
+      primer_tm("ACGTACGTAC")
+    )
+  )
+  # lower-case is the same molecule (ADR 0124)
+  expect_equal(primer_tm("acgtyacgtac"), primer_tm("ACGTYACGTAC"))
+  # past the cap the mixture is refused, not truncated
+  expect_error(primer_tm(strrep("N", 7L)), "variants")
 })
 
 test_that("fold_amplicon() folds a GC-rich target and returns dG and structure", {

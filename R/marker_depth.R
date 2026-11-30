@@ -87,7 +87,8 @@ read_variant_depth <- function(path, sample = 1L) {
     path,
     comment = "#", col_names = nms,
     col_types = do.call(vroom::cols, cols),
-    progress = FALSE
+    progress = FALSE,
+    altrep = FALSE # a returned table must not keep the VCF open (Windows)
   )
   depth_from_samples(d, sample_col)
 }
@@ -192,7 +193,8 @@ read_variant_depth_sites <- function(path, nms) {
   d <- vroom::vroom(
     path,
     comment = "#", col_names = nms, col_types = cols,
-    progress = FALSE
+    progress = FALSE,
+    altrep = FALSE # a returned table must not keep the VCF open (Windows)
   )
   check_depth_pos(d$POS, d$CHROM)
   alts <- stringr::str_split(d$ALT, ",")

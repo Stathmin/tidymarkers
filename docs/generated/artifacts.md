@@ -291,7 +291,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_assemble.R](../../R/marker_assemble.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `79395d4fc68731baed3db629dc891423`
+- output_hash: `cd52a04515192d5c34e62cae6baf58f3`
 
 ## vignettes/figures/caps.svg
 
@@ -346,7 +346,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_duplex.R](../../R/marker_duplex.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `9bfabb0b64e4e14321bc5efd2eccb70e`
+- output_hash: `766462681fe1e0451e2cdcc3d30d1b47`
 
 ## vignettes/figures/hrm.svg
 
@@ -401,7 +401,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_lax.R](../../R/marker_lax.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `8dfd8211687f4b3c44476ae20432d999`
+- output_hash: `d30aa46ea01f70e92caf6eee5c5de240`
 
 ## vignettes/figures/multi.svg
 

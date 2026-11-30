@@ -1181,3 +1181,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0221](adr/0221-genome-fetch-and-targeted-phasing.md) — a genome is
   fetched by registry entry with a sha256 check, and phasing runs on a targeted
   local slice instead of the whole genome.
+- [ADR 0222](adr/0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) —
+  a degenerate oligo melts at the mean of its members: `primer_tm()` reads the
+  IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete
+  molecules a physical primer mixture contains, so a multi-allelic ALT primer
+  has a Tm; ADR 0128 keeps refusing digits, RNA and `NA`

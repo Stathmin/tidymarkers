@@ -191,7 +191,7 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0125](0125-a-value-outside-the-allowed-set-is-refused.md) | A value outside the allowed set is refused, not mapped to one of it | accepted |
 | [0126](0126-a-target-strand-outside-the-set-is-refused.md) | A target strand outside the set is refused before the orientation is chosen | accepted |
 | [0127](0127-a-registered-scheme-is-resolved-in-the-registry.md) | A registered scheme is resolved in the registry, not a static table | accepted |
-| [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted |
+| [0128](0128-a-character-outside-the-tm-alphabet-is-refused.md) | A character outside the Tm alphabet is refused, not dropped | accepted (amended) |
 | [0129](0129-a-haplotype-frequency-is-a-proportion-in-its-spelling.md) | A haplotype frequency is a proportion in its own spelling | accepted |
 | [0130](0130-a-coverage-ratio-needs-every-weight.md) | A coverage ratio needs every weight | accepted |
 | [0131](0131-a-partial-sum-is-not-a-total.md) | A partial sum is not a total | accepted |
@@ -285,3 +285,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0219](0219-a-writer-roster-names-the-whole-family-and-judges-outsiders.md) | A writer roster names the whole family, and a writer outside it is a finding | accepted |
 | [0220](0220-marker-crate-contract.md) | The marker crate: GWAS loci and a dossier become one reproducible crate | accepted |
 | [0221](0221-genome-fetch-and-targeted-phasing.md) | Cached genome fetch and targeted local phasing | accepted |
+| [0222](0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |

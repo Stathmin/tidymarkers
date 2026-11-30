@@ -171,7 +171,7 @@ test_that("ZY25: an empty tree yields the declared columns, not an error", {
   root <- withr::local_tempdir()
   reg <- marker_failure_registry(root)
   expect_equal(nrow(reg), 0L)
-  expect_equal(names(reg), failure_columns())
+  expect_equal(names(reg), names(failure_empty()))
   expect_equal(nrow(marker_failure_summary(reg)), 0L)
   expect_error(marker_failure_registry(file.path(root, "absent")), "No directory")
 })

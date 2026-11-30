@@ -73,3 +73,13 @@ nor is dominated.
 - `risk` gains one value. Any `switch()` over it must keep a default;
   `pareto_risk_quality()` does, and a new value there is a deliberate
   `NA`, not a silent zero.
+
+## Amendment (2026-11-30)
+
+Kwok 1990 does not publish a 3'-terminal class for every substitution pair
+(A>C and G>T are examples). The `AS 3' mismatch base pair` row reports
+`unknown` for such a pair: the severity was not graded, so the report must not
+claim a `pass`. A GWAS crate keeps the locus anyway: `crate_usable()` treats
+that one ungraded row as advisory, because a missing published class is not
+evidence against the primer. Every other `unknown` row still keeps the verdict
+`unknown` and the target out of the crate.

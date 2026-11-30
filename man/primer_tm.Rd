@@ -14,9 +14,11 @@ primer_tm(
 )
 }
 \arguments{
-\item{seq}{oligo(s) 5'->3'.  Only \code{A}, \code{C}, \code{G}, \code{T} and \code{I} are acceptable:
-TmCalculator silently drops every other character, so an RNA base, an
-IUPAC degeneracy or a typo would score a shorter molecule (ADR 0128).}
+\item{seq}{oligo(s) 5'->3'.  \code{A}, \code{C}, \code{G}, \code{T} and \code{I} are bases; every
+other IUPAC code (\code{R}, \code{Y}, \code{S}, \code{W}, \code{K}, \code{M}, \code{B}, \code{D}, \code{H}, \code{V}, \code{N}) is
+a degeneracy, and the oligo's Tm is the mean over the concrete molecules it
+stands for (ADR 0222).  Anything else is refused: TmCalculator silently
+drops it and would score a shorter molecule (ADR 0128).}
 
 \item{DMSO}{DMSO concentration (\%); it lowers Tm.  \code{NULL} (the default) uses
 \code{conditions$DMSO}, which is 0 for every scheme here: no design path in this
@@ -73,6 +75,7 @@ primer_tm("GAAGGTGACCAAGTTCATGCT")
 primer_tm(c("ACGTACGTACGTACGTACGT", "TTTTGGCGCGCCGATATATAT"))
 primer_tm("GAAGGTGACCAAGTTCATGCT", conditions = reaction_conditions(Na = 100))
 primer_tm("GAAGGTGACCAAGTTCATGCT", dnac = 500)
+primer_tm("ACGTYACGTAC") # a degenerate base: the mean over C and T
 }
 \seealso{
 Other thermodynamics:

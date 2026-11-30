@@ -108,8 +108,12 @@ test_that("a mismatch pair with no published class is not a design failure", {
     checks$criterion == "AS 3' mismatch base pair", ,
     drop = FALSE
   ]
-  expect_identical(as.character(row$status), "pass")
+  # the report keeps an ungraded pair `unknown` (ADR 0202), never a claimed pass
+  expect_identical(as.character(row$status), "unknown")
   expect_match(as.character(row$detail), "no published Kwok 1990 class")
+  # ...but the crate keeps the target: an unpublished class is advisory, not a
+  # failed design
+  expect_identical(tidymarkers:::crate_usable(marker), "usable")
 })
 
 test_that("a failed lead switches to the linked candidate and records linkage", {

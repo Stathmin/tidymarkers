@@ -711,6 +711,33 @@ crate_rank <- function(rows, maf_min, ld_min) {
   rows
 }
 
+# Is a designed target good enough to keep in the crate?
+#
+# Kwok 1990 does not classify every 3'-terminal substitution pair, so the
+# severity check reports `unknown` for those (ADR 0202) rather than claiming a
+# grade nobody published.  That ungraded pair is advisory: a transversion has
+# no published class, which is not evidence against the primer, so it must not
+# cost a locus its place in the crate.  Any other `unknown` row still does.
+crate_usable <- function(assay) {
+  verdict <- evaluation_verdict(assay)
+  if (!identical(verdict, "unknown")) {
+    return(verdict)
+  }
+  ev <- assay$evaluation
+  if (is.null(ev) || !nrow(ev)) {
+    return(verdict)
+  }
+  ev <- marker_with_population_checks(ev, assay)
+  status <- evaluation_row_status(ev)
+  ungraded <- status == "unknown" &
+    ev$criterion == "AS 3' mismatch base pair"
+  if (any(ungraded) && all(status %in% c("pass", "not_applicable") | ungraded)) {
+    "usable"
+  } else {
+    verdict
+  }
+}
+
 # Retry a failed or doomed target on the next-ranked candidate for its locus.
 # The panel is rebuilt because a linked target changes the design context; the
 # loop stops when every target is usable or no untried candidate remains.
@@ -722,7 +749,7 @@ crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
     bad <- integer()
     for (i in seq_len(nrow(panel$targets))) {
       usable <- isTRUE(panel$targets$ok[[i]]) &&
-        identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+        identical(crate_usable(panel$targets$assay[[i]]), "usable")
       if (!usable) {
         bad <- c(bad, i)
       }
@@ -1026,11 +1053,11 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       designed = sum(panel$targets$ok),
       usable = sum(vapply(seq_len(nrow(panel$targets)), function(i) {
         isTRUE(panel$targets$ok[[i]]) &&
-          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+          identical(crate_usable(panel$targets$assay[[i]]), "usable")
       }, logical(1))),
       verdict = if (all(vapply(seq_len(nrow(panel$targets)), function(i) {
         isTRUE(panel$targets$ok[[i]]) &&
-          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+          identical(crate_usable(panel$targets$assay[[i]]), "usable")
       }, logical(1)))) {
         "pass"
       } else {
@@ -1038,7 +1065,7 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       },
       failures = Filter(Negate(is.null), lapply(seq_len(nrow(panel$targets)), function(i) {
         usable <- isTRUE(panel$targets$ok[[i]]) &&
-          identical(evaluation_verdict(panel$targets$assay[[i]]), "usable")
+          identical(crate_usable(panel$targets$assay[[i]]), "usable")
         if (usable) {
           return(NULL)
         }

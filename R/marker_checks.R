@@ -465,7 +465,7 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
         # A pair Kwok 1990 does not classify is unknown, not bad: a missing
         # published class is not evidence against the primer.  Grading it as a
         # failure made every transversion (e.g. C>A) undesignable.
-        pass = if (is.na(sev)) TRUE else sev %in% c("severe", "moderate", "minimal"),
+        pass = if (is.na(sev)) NA else sev %in% c("severe", "moderate", "minimal"),
         # NA here means either no single-base substitution, or a substitution
         # pair Kwok's table does not carry (e.g. A:C).  The two are different and
         # the detail must not conflate them.
