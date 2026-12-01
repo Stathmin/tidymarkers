@@ -41,7 +41,11 @@ checks:
       row-only commit)
   - cmd: Rscript dev/metrics.R --check
     result: pass (2026-12-01 rows present)
-  - not run: R CMD check --as-cran / BiocCheck; CI runs them on the push.
+  - cmd: GitHub Actions R-CMD-check run 46687292363
+    result: success — ubuntu-latest release, ubuntu-latest oldrel-1,
+      windows-latest release and macos-latest release all green
+    url: https://github.com/Stathmin/tidymarkers/actions/runs/46687292363
+  - not run: R CMD check --as-cran / BiocCheck locally; CI ran them green.
 
 note: this marker is added after the green gate, so it is the only tree change
 not covered by the run; the gate-certified commit is e0afb1e4.
