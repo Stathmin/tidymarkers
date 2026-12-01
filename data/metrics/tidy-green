@@ -1,0 +1,42 @@
+# tidy-green — gate marker for the nightly KASP bench
+# Written by worker T5 (sprint 2026-11-30), 2026-12-01 17:36 MSK.
+
+date: 2026-12-01
+branch: t5/green-20261201 (merged to main)
+sha: b860c6a5d9c7122d04a96bceb05b8949275d14e0   # tree the quick gate ran on
+full_suite_sha: 3926f75bc3c7d63a114408603c12f6db5a55ee80
+  # full suite ran here; b860c6a5 differs only by the T5 roadmap checkbox
+r_version: R 4.6.1
+bioconductor: 3.23
+tools: OligoArrayAux (.tools/share/oligoarrayaux), BLAST+, bowtie, rprimer
+
+checks:
+  - cmd: Rscript dev/check.R --quick
+    result: pass
+    ran: roxygen/NAMESPACE sync, styler, lintr, prose, guards (writers, casts,
+      formals, rng, missing, empty-schema, case, idioms, dead, deps, unused,
+      repair row), licenses, MCP parity, user API, criteria, docs/artifacts,
+      no-engine examples, formal selftest
+  - cmd: Rscript dev/test.R --full
+    result: pass
+    counts: 15255 pass / 0 fail / 0 error / 10 warn / 32 skip
+    files: 192
+  - cmd: Rscript dev/check.R
+    result: pass (earlier tree, 3926f75 parent era; install smoke included)
+  - not run: BiocCheck and R CMD check --full, on purpose: the T5 brief forbids
+    running BiocCheck in parallel with the targeted full run. CI runs
+    R CMD check --as-cran on the pushed main.
+
+key_tests:
+  - tests/testthat/test-batch.R (80 pass): KASP batch verdicts, BiocParallel
+    serial/SOCK equivalence, design_marker_batch
+  - tests/testthat/test-linked.R: linked-dependent designs are reported, not doomed
+  - tests/testthat/test-scenario-j2.R: VCF to a solved batch
+  - tests/testthat/test-soybean-worked-panel.R: committed panel CSVs reproduce
+  - tests/testthat/test-marker-assemble.R: beam over AS placements
+  - tests/testthat/test-crate-real.R, test-invariants.R, test-fm.R,
+    test-crispr.R, test-genome.R: long external cross-checks, all green
+
+note: this marker names the commit it certifies; the marker commit itself adds
+only this file and the closing roadmap checkbox. It gates the nightly KASP
+bench: no marker, no run.
