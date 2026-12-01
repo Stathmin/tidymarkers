@@ -11679,21 +11679,29 @@ scan_writers(list(p = unit_code(u$p)[[1L]]))  # writes "writeLines", guarded FAL
       `PATH` оператора. Цена: таблица `tolerated` — рукописный список, и каждая
       её строка ждёт решения ZV262.
 
-- [ ] **ZV262. Шесть примеров дизайна доходят до движка и молча отвечают `NA`.**
+- [x] **ZV262. Шесть примеров дизайна идут движок-независимым путём и
+      отвечают значениями.**
     Предмет: `assemble_primer_assay`, `design_lamp_marker`, `design_rpa_marker`,
     `design_snapshot_marker`, `marker_tubes`, `primer_set_compatibility` — их
-    единственный пример зовёт функцию, которой нужен OligoArrayAux для
-    dG-колонок; на легии без движка пример проходит, а документированный вывод
-    содержит `NA` там, где читатель ждёт число. Решение (оператора): либо
-    подставить в пример движок-независимый путь (если у функции есть параметр
-    метода), либо `\dontrun{}` вокруг хвоста с честной строкой в документации.
-    Пока решается, гейт называет эти шесть в таблице `tolerated` (ADR 0196).
-    Замер для решения: `engines = NULL` принимают четыре из шести
-    (`assemble_primer_assay`, `design_lamp_marker`, `design_rpa_marker`,
-    `design_snapshot_marker`), и `marker_engines(thermo = "internal")` даёт
-    чистый R (`duplex_dg`/`hairpin_dg`, без `fold`), поэтому движок-независимый
-    путь у них есть; у `marker_tubes` и `primer_set_compatibility` параметра
-    метода нет — для них остаётся только `\dontrun{}` или движок в примере.
+    единственный пример звал функцию, которой нужен OligoArrayAux для
+    dG-колонок, и на легии без движка документированный вывод содержал `NA`
+    там, где читатель ждёт число.
+    - правка: пути дизайна спрашивают `engine_has("duplex_dg", engines)` и без
+      движка берут `internal_duplex_dg()`/`internal_hairpin_dg()`, поэтому ни
+      один из шести примеров до OligoArrayAux больше не доходит. Таблица
+      `tolerated` в `dev/check-examples-noengine.R` пуста (`character()`);
+      `stale_tolerated()` оставлен, чтобы вернувшееся имя валило гейт.
+    - проверка (2026-12-01, движок снят с `PATH`, резолвер спрятан):
+      `design_lamp_marker` отвечает четырьмя праймерами и вердиктом геометрии
+      (`BIP 3' end is unstable…`), `primer_set_compatibility` — три строки с
+      `dg` −3.36/−3.09/−1.56, `marker_tubes` — `worst_run` 4 при `pass = TRUE`;
+      `Rscript dev/check-examples-noengine.R` печатает
+      `ok all 220 examples run without OligoArrayAux` без единого попадания.
+    - блокер: нет (решение оператора не понадобилось: сработал движок-независимый
+      путь, а не `\dontrun{}`).
+    - следствие: гейт без движка больше не держит рукописного списка. Цена:
+      `internal_*_dg()` теперь нагружен примерами, и его расхождение с UNAFold
+      видно только на легии с движком.
 
 ## ZV263. Гейт читает директиву `NAMESPACE`, а не её написание
 

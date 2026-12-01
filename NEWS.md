@@ -6,6 +6,20 @@
 
 ## 0.4.1 (в работе)
 
+### Гейт примеров без движка зеленеет без таблицы исключений (2026-12-01)
+
+- **Класс изменения: гейт.** Шесть примеров дизайна/QC (`assemble_primer_assay`,
+  `design_lamp_marker`, `design_rpa_marker`, `design_snapshot_marker`,
+  `marker_tubes`, `primer_set_compatibility`) больше не доходят до
+  OligoArrayAux: путь дизайна спрашивает `engine_has("duplex_dg", engines)` и без
+  движка берёт `internal_duplex_dg()`/`internal_hairpin_dg()`. Таблица
+  `tolerated` в `dev/check-examples-noengine.R` стала пустой; `stale_tolerated()`
+  остался, поэтому вернувшееся имя валит гейт по имени (ZV270).
+- Замер: `Rscript dev/check-examples-noengine.R` печатает
+  `ok all 220 examples run without OligoArrayAux`; примеры отвечают значениями
+  (`primer_set_compatibility` даёт `dg` −3.36/−3.09/−1.56), а не `NA`. Закрывает
+  ZV262 без `\dontrun{}`.
+
 ### Pair-стадия KASP перебирает AS-размещения, COM-окно берётся из профиля (2026-12-01)
 
 - **Класс изменения: поведение выбора.** `assemble_kasp_assay()` больше не
