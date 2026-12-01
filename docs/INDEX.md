@@ -54,6 +54,7 @@ Other vignettes:
 - [docs/plans/self-repair-log](plans/self-repair-log.md) — the append-only
   blocker and repair log for the programme.
 - [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
+- [KASP false rejections](metrics/kasp-false-rejections-2026-12-01.md)
   — the T2 provenance check: which SNP a claim actually reads, the six linkage
   fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
 - [docs/presentation-claims-2026-11-30](presentation-claims-2026-11-30.md) —

@@ -1,0 +1,61 @@
+"chrom","pos","ref","alt","band","killer_kind","killer","observed","limit","lift","lifts_tried","band_after","rescued","specificity_ok","physical"
+1,6776953,"C","A","fail","acceptance","AS 3' mismatch base pair",NA,"strong / medium / weak","not lifted: physical gate",NA,"fail",FALSE,FALSE,TRUE
+16,1424596,"C","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+7,35110767,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+18,45090313,"G","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+17,5267696,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+7,26949188,"G","C","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"com_gaps","amplicon>tm>com_gaps","fail",FALSE,NA,FALSE
+6,39587316,"C","T","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+15,26984064,"G","C","fail","acceptance","in-silico PCR (REF 1 / ALT 0)",115,"REF=1, ALT=0","not lifted: physical gate",NA,"fail",FALSE,FALSE,TRUE
+7,17767221,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+1,56033910,"A","G","fail","doom","No AS primer passed the homopolymer/SSR filter.",NA,NA,"max_run","max_run","fail",FALSE,NA,FALSE
+18,55607067,"G","A","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"com_gaps","amplicon>tm>com_gaps","fail",FALSE,NA,FALSE
+6,35027352,"A","G","fail","doom","No AS primer survived even the relaxed constraints.",NA,NA,"tm","tm","pass",TRUE,TRUE,FALSE
+6,13299389,"G","T","fail","doom","No AS primer passed the homopolymer/SSR filter.",NA,NA,"max_run","max_run","fail",FALSE,NA,FALSE
+16,6688351,"G","T","fail","acceptance","AS 3' mismatch base pair",NA,"strong / medium / weak","not lifted: physical gate",NA,"fail",FALSE,FALSE,TRUE
+7,11503813,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+4,41283652,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+11,12021681,"C","T","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+13,33736837,"T","A","fail","acceptance","AS GC",0.384615384615385,"[0.4, 0.6]","as_length","gc>tm>as_length","fail",FALSE,FALSE,FALSE
+15,13748480,"C","G","pass","doom",NA,NA,NA,NA,NA,"pass",FALSE,TRUE,FALSE
+5,34700023,"A","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+18,52276694,"G","A","pass","doom",NA,NA,NA,NA,NA,"pass",FALSE,TRUE,FALSE
+19,35438205,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+1,6043987,"T","G","fail","doom","No AS primer passed the homopolymer/SSR filter.",NA,NA,"max_run","max_run","fail",FALSE,TRUE,FALSE
+15,17887604,"T","C","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+12,5396157,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"gc","gc","pass",TRUE,TRUE,FALSE
+16,17756951,"G","A","fail","acceptance","inverted repeat (arms>=4, loop<=6)",1,"<= 0","not lifted: physical gate",NA,"fail",FALSE,TRUE,TRUE
+4,45122854,"G","A","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"amplicon","amplicon","pass",TRUE,TRUE,FALSE
+20,562638,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+20,1183097,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+17,19611174,"C","A","fail","acceptance","AS 3' mismatch base pair",NA,"strong / medium / weak","not lifted: physical gate",NA,"fail",FALSE,FALSE,TRUE
+6,8054982,"A","T","fail","acceptance","AS GC",0.37037037037037,"[0.4, 0.6]","as_length","gc>tm>as_length","fail",FALSE,FALSE,FALSE
+14,28408679,"A","G","pass","doom",NA,NA,NA,NA,NA,"pass",FALSE,TRUE,FALSE
+10,40253990,"A","G","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+18,51456784,"C","T","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+12,3531686,"G","A","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+4,48498467,"C","T","fail","acceptance","inverted repeat (arms>=4, loop<=6)",1,"<= 0","not lifted: physical gate",NA,"fail",FALSE,TRUE,TRUE
+18,22624898,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+5,26758192,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+2,18762827,"A","C","fail","acceptance","AS GC",0.36,"[0.4, 0.6]","as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+6,16409397,"A","G","fail","acceptance","AS GC",0.384615384615385,"[0.4, 0.6]","gc","gc","pass",TRUE,TRUE,FALSE
+13,27871510,"G","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+4,8263335,"G","A","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+11,21964866,"T","C","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"com_gaps","amplicon>tm>com_gaps","fail",FALSE,NA,FALSE
+6,26232692,"A","G","fail","acceptance","AS GC",0.37037037037037,"[0.4, 0.6]","gc","gc","pass",TRUE,TRUE,FALSE
+12,2998109,"C","T","pass","doom",NA,NA,NA,NA,NA,"pass",FALSE,TRUE,FALSE
+4,48399857,"A","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+15,18982770,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+18,40037981,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+16,36647592,"T","C","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"com_gaps","amplicon>tm>com_gaps","fail",FALSE,NA,FALSE
+12,5188227,"G","T","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+18,51375824,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+13,41921594,"A","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+7,3684880,"T","G","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+6,13701479,"C","T","fail","doom","No candidate assay survived even the relaxed constraints.",NA,NA,"com_gaps","amplicon>tm>com_gaps","fail",FALSE,NA,FALSE
+4,44157665,"G","A","fail","acceptance","inverted repeat (arms>=4, loop<=6)",1,"<= 0","not lifted: physical gate",NA,"fail",FALSE,TRUE,TRUE
+12,37432755,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,TRUE,FALSE
+17,26065989,"A","G","fail","acceptance","AS GC",0.37037037037037,"[0.4, 0.6]","gc","gc","pass",TRUE,TRUE,FALSE
+6,43885618,"T","G","fail","doom","No common primer passed the filters.",NA,NA,"tm","com_gaps>gc>tm","fail",FALSE,NA,FALSE
+2,27666023,"T","C","fail","doom","No AS primer passed the GC/Tm filter.",NA,NA,"as_length","gc>tm>as_length","fail",FALSE,NA,FALSE
+4,29484772,"G","T","fail","acceptance","AS 3' mismatch base pair",NA,"strong / medium / weak","not lifted: physical gate",NA,"fail",FALSE,FALSE,TRUE

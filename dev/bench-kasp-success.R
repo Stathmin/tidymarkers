@@ -228,6 +228,18 @@ settings <- list(
       gc = c(0.28, 0.75), as_tm = c(54, 66), com_tm = c(55, 66), max_run = 5L
     ))
   ),
+  # the combined profile the T1b autopsy lands on: chemistry windows and the
+  # amplicon ceiling moved together (as a stated plant protocol), specificity
+  # knobs (min_disc, genome screen, 3' mismatch) untouched
+  plant_m = list(
+    flank = 800L, min_gc = 0.30, max_gc = 0.70, tm_range = c(52, 64),
+    as_tm_target = 58, as_lengths = 18:30L, com_gaps = 10:150,
+    com_tm_range = c(55, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.30, 0.70), as_tm = c(52, 64), com_tm = c(55, 66),
+      amplicon = c(50, 150), max_run = 5L
+    ))
+  ),
   # AS Tm held below the COM window: the hard pair gate wants COM Tm >= AS Tm,
   # so an AS primer picked at the top of a 54-66 window can never be paired
   # (measured: AS 65.5 C vs COM max 64.6 C).  Chemistry only; specificity knobs
