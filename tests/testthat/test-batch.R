@@ -87,6 +87,24 @@ test_that("a batch row counts failed checks, not checks nobody ran (ADR 0205)", 
   expect_true(all(paste0("not evaluated: ", unknown) %in% note))
 })
 
+# The decision graph a design carries is a `tbl_graph` whose print carries a
+# per-build address and a random node id, so two identical builds are not
+# `identical()`.  Compare the graph by its vertices and edges, then the rest.
+batch_payload <- function(x) {
+  if (inherits(x, "tbl_graph")) {
+    return(list(
+      v = as.data.frame(tidygraph::as_tibble(x, active = "nodes")),
+      e = as.data.frame(tidygraph::as_tibble(x, active = "edges"))
+    ))
+  }
+  if (is.list(x)) {
+    out <- lapply(x, batch_payload)
+    names(out) <- names(x)
+    return(out)
+  }
+  x
+}
+
 test_that("a BiocParallel backend gives the same batch verdicts", {
   skip_if_no_oligoarrayaux()
   skip_if_not_installed("BiocParallel")
@@ -105,33 +123,15 @@ test_that("a BiocParallel backend gives the same batch verdicts", {
     flank = 150L,
     BPPARAM = BiocParallel::SerialParam()
   ))
-  expect_equal(par, serial)
+  expect_equal(batch_payload(par), batch_payload(serial))
   bp <- BiocParallel::SnowParam(2L, type = "SOCK")
   on.exit(BiocParallel::bpstop(bp), add = TRUE)
   sock <- suppressWarnings(design_kasp_markers(genome, loci, flank = 150L, BPPARAM = bp))
-  expect_equal(sock, serial)
-  expect_equal(sock, par)
+  expect_equal(batch_payload(sock), batch_payload(serial))
+  expect_equal(batch_payload(sock), batch_payload(par))
 })
 
 # -- design_marker_batch() --------------------------------------------------
-# The decision graph a design carries is a `tbl_graph` whose print carries a
-# per-build address, so two identical builds are not `identical()`.  Compare the
-# graph by its vertices and edges, then `all.equal()` the rest.
-batch_payload <- function(x) {
-  if (inherits(x, "tbl_graph")) {
-    return(list(
-      v = as.data.frame(tidygraph::as_tibble(x, active = "nodes")),
-      e = as.data.frame(tidygraph::as_tibble(x, active = "edges"))
-    ))
-  }
-  if (is.list(x)) {
-    out <- lapply(x, batch_payload)
-    names(out) <- names(x)
-    return(out)
-  }
-  x
-}
-
 # two SNPs that both design (260 was checked to be designable in this fixture),
 # so the equivalence test is not vacuously comparing two doomed loci
 batch_loci <- function() {

@@ -1,67 +1,69 @@
 "chrom","pos","ref","alt","setting","band","reason"
-"1",6043987,"T","G","plant_o","pass",NA
-"1",6776953,"C","A","default","fail","AS 3' mismatch base pair"
-"1",56033910,"A","G","default","fail","No AS primer passed the homopolymer/SSR filter."
-"10",40253990,"A","G","default","fail","No AS primer passed the GC/Tm filter."
-"11",12021681,"C","T","default","fail","No common primer passed the filters.
+1,6043987,"T","G","plant_o","pass",NA
+1,6776953,"C","A","default","fail","AS 3' mismatch base pair"
+1,56033910,"A","G","default","fail","No AS primer passed the homopolymer/SSR filter."
+2,18762827,"A","C","default","fail","AS GC"
+2,27666023,"T","C","default","fail","No AS primer passed the GC/Tm filter."
+4,8263335,"G","A","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"11",21964866,"T","C","default","fail","in-silico PCR (REF 1 / ALT 0)"
-"12",2998109,"C","T","default","pass",NA
-"12",3531686,"G","A","default","fail","No AS primer passed the GC/Tm filter."
-"12",5188227,"G","T","default","fail","No AS primer passed the GC/Tm filter."
-"12",5396157,"T","C","plant_g","pass",NA
-"12",37432755,"T","C","plant_m","pass",NA
-"13",27871510,"G","C","default","fail","No AS primer passed the GC/Tm filter."
-"13",33736837,"T","A","default","fail","AS 3' mismatch base pair"
-"13",41921594,"A","G","default","fail","No common primer passed the filters.
+4,29484772,"G","T","default","fail","AS 3' mismatch base pair"
+4,41283652,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+4,44157665,"G","A","plant_m","pass",NA
+4,45122854,"G","A","plant_m","pass",NA
+4,48399857,"A","T","default","fail","No AS primer passed the GC/Tm filter."
+4,48498467,"C","T","plant_g","pass",NA
+5,26758192,"T","C","plant_o","pass",NA
+5,34700023,"A","T","default","fail","No AS primer passed the GC/Tm filter."
+6,8054982,"A","T","default","fail","AS GC"
+6,13299389,"G","T","default","fail","No AS primer passed the homopolymer/SSR filter."
+6,13701479,"C","T","plant_m","pass",NA
+6,16409397,"A","G","plant_g","pass",NA
+6,26232692,"A","G","plant_g","pass",NA
+6,35027352,"A","G","plant_m","pass",NA
+6,39587316,"C","T","plant_m","pass",NA
+6,43885618,"T","G","plant_l","pass",NA
+7,3684880,"T","G","default","fail","No AS primer passed the GC/Tm filter."
+7,11503813,"A","G","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"14",28408679,"A","G","default","pass",NA
-"15",13748480,"C","G","default","pass",NA
-"15",17887604,"T","C","default","fail","No AS primer passed the GC/Tm filter."
-"15",18982770,"G","T","default","fail","No AS primer passed the GC/Tm filter."
-"15",26984064,"G","C","default","fail","in-silico PCR (REF 1 / ALT 0)"
-"16",1424596,"C","T","default","fail","No AS primer passed the GC/Tm filter."
-"16",6688351,"G","T","default","fail","AS 3' mismatch base pair"
-"16",17756951,"G","A","plant_m","pass",NA
-"16",36647592,"T","C","default","fail","No candidate assay survived even the relaxed constraints."
-"17",5267696,"T","C","default","fail","No AS primer passed the GC/Tm filter."
-"17",19611174,"C","A","default","fail","AS 3' mismatch base pair"
-"17",26065989,"A","G","plant_g","pass",NA
-"18",22624898,"A","G","default","fail","No AS primer passed the GC/Tm filter."
-"18",40037981,"A","G","default","fail","No common primer passed the filters.
+7,17767221,"A","G","plant_m","pass",NA
+7,26949188,"G","C","plant_n","pass",NA
+7,35110767,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+10,40253990,"A","G","default","fail","No AS primer passed the GC/Tm filter."
+11,12021681,"C","T","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"18",45090313,"G","C","default","fail","No AS primer passed the GC/Tm filter."
-"18",51375824,"A","G","default","fail","No common primer passed the filters.
+11,21964866,"T","C","default","fail","in-silico PCR (REF 1 / ALT 0)"
+12,2998109,"C","T","default","pass",NA
+12,3531686,"G","A","default","fail","No AS primer passed the GC/Tm filter."
+12,5188227,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+12,5396157,"T","C","plant_g","pass",NA
+12,37432755,"T","C","plant_m","pass",NA
+13,27871510,"G","C","default","fail","No AS primer passed the GC/Tm filter."
+13,33736837,"T","A","default","fail","AS GC"
+13,41921594,"A","G","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"18",51456784,"C","T","plant_n","pass",NA
-"18",52276694,"G","A","default","pass",NA
-"18",55607067,"G","A","plant_n","pass",NA
-"19",35438205,"T","C","default","fail","No AS primer passed the GC/Tm filter."
-"2",18762827,"A","C","default","fail","No AS primer passed the GC/Tm filter."
-"2",27666023,"T","C","default","fail","No AS primer passed the GC/Tm filter."
-"20",562638,"G","T","default","fail","No AS primer passed the GC/Tm filter."
-"20",1183097,"G","T","default","fail","No AS primer passed the GC/Tm filter."
-"4",8263335,"G","A","default","fail","No common primer passed the filters.
+14,28408679,"A","G","default","pass",NA
+15,13748480,"C","G","default","pass",NA
+15,17887604,"T","C","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"4",29484772,"G","T","default","fail","AS 3' mismatch base pair"
-"4",41283652,"G","T","default","fail","No AS primer passed the GC/Tm filter."
-"4",44157665,"G","A","plant_m","pass",NA
-"4",45122854,"G","A","plant_m","pass",NA
-"4",48399857,"A","T","default","fail","No AS primer passed the GC/Tm filter."
-"4",48498467,"C","T","plant_g","pass",NA
-"5",26758192,"T","C","plant_o","pass",NA
-"5",34700023,"A","T","default","fail","No AS primer passed the GC/Tm filter."
-"6",8054982,"A","T","default","fail","inverted repeat (arms>=4, loop<=6)"
-"6",13299389,"G","T","default","fail","No AS primer passed the homopolymer/SSR filter."
-"6",13701479,"C","T","plant_m","pass",NA
-"6",16409397,"A","G","default","pass",NA
-"6",26232692,"A","G","plant_g","pass",NA
-"6",35027352,"A","G","plant_m","pass",NA
-"6",39587316,"C","T","plant_m","pass",NA
-"6",43885618,"T","G","plant_l","pass",NA
-"7",3684880,"T","G","default","fail","No AS primer passed the GC/Tm filter."
-"7",11503813,"A","G","default","fail","No common primer passed the filters.
+15,18982770,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+15,26984064,"G","C","default","fail","in-silico PCR (REF 1 / ALT 0)"
+16,1424596,"C","T","default","fail","No AS primer passed the GC/Tm filter."
+16,6688351,"G","T","default","fail","AS 3' mismatch base pair"
+16,17756951,"G","A","plant_m","pass",NA
+16,36647592,"T","C","default","fail","No candidate assay survived even the relaxed constraints."
+17,5267696,"T","C","default","fail","No AS primer passed the GC/Tm filter."
+17,19611174,"C","A","default","fail","AS 3' mismatch base pair"
+17,26065989,"A","G","plant_g","pass",NA
+18,22624898,"A","G","default","fail","No common primer passed the filters.
 ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
-"7",17767221,"A","G","plant_m","pass",NA
-"7",26949188,"G","C","plant_n","pass",NA
-"7",35110767,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+18,40037981,"A","G","default","fail","No common primer passed the filters.
+ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
+18,45090313,"G","C","default","fail","No AS primer passed the GC/Tm filter."
+18,51375824,"A","G","default","fail","No common primer passed the filters.
+ℹ Widen `tm_range`/GC or increase `flank` in snp_template()."
+18,51456784,"C","T","plant_n","pass",NA
+18,52276694,"G","A","default","pass",NA
+18,55607067,"G","A","plant_n","pass",NA
+19,35438205,"T","C","default","fail","No AS primer passed the GC/Tm filter."
+20,562638,"G","T","default","fail","No AS primer passed the GC/Tm filter."
+20,1183097,"G","T","default","fail","No AS primer passed the GC/Tm filter."

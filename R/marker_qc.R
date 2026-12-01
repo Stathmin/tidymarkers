@@ -20,12 +20,22 @@
 primer_thermo <- function(primer, BPPARAM = NULL) {
   s <- as.character(primer)
   tibble::tibble(
-    primer       = s,
-    len          = nchar(s),
-    tm           = primer_tm(s),
-    gc           = gc_frac(s),
-    hairpin_dg   = oligo_dg_vec(s, BPPARAM = BPPARAM), # hybrid-ss-min, kcal/mol
-    terminal_dg  = terminal_dg(s, BPPARAM = BPPARAM)
+    primer = s,
+    len = nchar(s),
+    tm = primer_tm(s),
+    gc = gc_frac(s),
+    # both dG columns are documented as `NA` without the engine; asking first
+    # keeps an example engine-free instead of warning once per session (ZV262)
+    hairpin_dg = if (engine_has("hairpin_dg")) {
+      oligo_dg_vec(s, BPPARAM = BPPARAM) # hybrid-ss-min, kcal/mol
+    } else {
+      rep(NA_real_, length(s))
+    },
+    terminal_dg = if (engine_has("duplex_dg")) {
+      terminal_dg(s, BPPARAM = BPPARAM)
+    } else {
+      rep(NA_real_, length(s))
+    }
   ) # 3'-terminal n-mer duplex, kcal/mol
 }
 
@@ -209,7 +219,12 @@ dimer_thermo <- function(primers, BPPARAM = NULL,
       na = conditions$Na / 1000, temp = conditions$temperature
     )
   }
-  keys$dg <- if (is.null(BPPARAM)) {
+  keys$dg <- if (!engine_has("duplex_dg")) {
+    # an absent engine leaves the table NA instead of reaching it: the dG column
+    # is documented as unavailable then, and a design example stays engine-free
+    # rather than warning once per session (ZV262)
+    rep(NA_real_, nrow(keys))
+  } else if (is.null(BPPARAM)) {
     purrr::map_dbl(seq_len(nrow(keys)), one)
   } else {
     purrr::list_c(bp_lapply(seq_len(nrow(keys)), one, BPPARAM))

@@ -10,9 +10,11 @@
 # over placements, not a lowered gate: every placement is graded by the same
 # ladder and the winner still has to clear `COM Tm >= AS Tm`.
 KASP_AS_BEAM <- 3L
-# A primer designed outside the acceptance GC window cannot pass its own GC row,
-# but it can still outrank a usable placement and empty the pair pool.  Search
-# the caller's window clamped to the acceptance one (T1c).
+# The COM search used to run in the hard-coded 0.40-0.60 window whatever the
+# profile asked for, which dooms AT-rich soybean flanks for no physical reason.
+# Search the caller's window, clamped to the acceptance one: a COM outside
+# `limits$gc` cannot pass its own GC row, so designing it only lets it displace a
+# usable primer (T1c).
 clamp_gc <- function(min_gc, max_gc, limits) {
   c(max(min_gc, limits$gc[[1L]]), min(max_gc, limits$gc[[2L]]))
 }
@@ -252,13 +254,14 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     primer_interval(as_anchor(snp$pos, ref_len, strand), strand, L, gap = gap, role = "COM")
   }
 
-  # design only placements the acceptance table can accept: the scheme window
-  # may be wider than `limits$gc`, and a candidate below the acceptance floor
-  # can win the AS ranking and then be rejected as `AS GC` although an in-window
-  # placement existed.  Same clamp as the COM primer below.
-  as_gc <- clamp_gc(min_gc, max_gc, limits)
+  # The AS search keeps the caller's window: an AS placement outside `limits$gc`
+  # is the only placement a locus has in some AT/GC-rich flanks, and clamping the
+  # search to the acceptance window turns a medium-risk design (`AS GC` reported,
+  # `COM Tm >= AS Tm` relaxed) into a doom — measured on the batch fixture locus
+  # 260, which T1c's first cut lost.  The acceptance table names the out-of-window
+  # primer; it never hides it.
   as_cand <- marker_as_candidates(
-    tmpl, snp, alt_pass, is_indel, off, strands, tm_range, as_gc[[1L]], as_gc[[2L]],
+    tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
     conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
     max_run = limits$max_run
@@ -403,7 +406,16 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # `COM Tm >= AS Tm`, and the locus would doom although a lower-ranked placement
   # pairs.  Walk the ranked survivors (a beam over placements, not a lowered
   # gate): each one is paired and graded by the same ladder, the first winner is
-  # kept.
+  # kept.  The AS search is not clamped to the acceptance window, so an
+  # out-of-window placement stays in the beam: in some AT/GC-rich flanks it is
+  # the only placement that pairs, and it designs as a reported `AS GC` medium
+  # risk.  Clamping the search (the first cut of this beam) turned that medium
+  # risk into a doom on the batch fixture locus 260.
+  #
+  # Tried and rejected: trying the in-window placements before the winner.  It
+  # recovers the `AS GC` 0.38/0.40 locus (6:16409397) but hands a placement whose
+  # 3'-mismatch class Kwok does not publish to loci where the out-of-window
+  # winner is a warn, so batch fixture 218 reads `unknown`, not `built`.
   surv <- pick_as$survivors
   n_beam <- if (is.null(surv)) 1L else min(KASP_AS_BEAM, nrow(surv))
   sel <- NULL

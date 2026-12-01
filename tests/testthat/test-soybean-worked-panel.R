@@ -358,11 +358,12 @@ test_that("soybean panel: the KASP gate failures are the measured ones", {
     "KASP_AGPO8_protein_chr15_10.93Mb",
     "KASP_DT2_near_chr18_56.14Mb"
   )))
+  # the discrimination bar is the medium-risk band (0.4) with `min_disc` 0.5, so
+  # 0.464 is a pass that carries the band note rather than a failure
   expect_equal(failed("discrimination"), sort(c(
     "KASP_AGP9_height_chr19_46.10Mb",
     "KASP_AGPO2_height_chr19_49.74Mb",
     "KASP_AGPO2_nodes_chr19_49.65Mb",
-    "KASP_AGPO2_seed_chr19_48.03Mb",
     "KASP_AGPO8_protein_chr15_10.93Mb"
   )))
   # Tm passes under the salt model that reproduces the printed Tm; the COM >= AS
