@@ -37,7 +37,8 @@ checks:
   - cmd: TIDYMARKERS_BENCH_HOST=github-ubuntu-latest Rscript dev/bench.R --gate
     result: pass — bench-gate: ok (every case within 2x)
   - cmd: Rscript dev/check-repair-row.R
-    result: pass (newest shift e0afb1e4 era covered by its log row)
+    result: pass (the closure shift b66ed66f has its log row; e0afb1e4 is the
+      row-only commit)
   - cmd: Rscript dev/metrics.R --check
     result: pass (2026-12-01 rows present)
   - not run: R CMD check --as-cran / BiocCheck; CI runs them on the push.
