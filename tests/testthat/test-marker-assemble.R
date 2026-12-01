@@ -129,3 +129,61 @@ test_that("the KASP ranking targets are one finite number each", {
     )
   }
 })
+
+test_that("the pair stage beams over the ranked AS placements before dooming", {
+  # One AS placement can sit where no COM primer reaches its Tm; the next
+  # ranked placement can pair.  The beam must try that one (T1c), and the first
+  # failed COM design must not doom the locus.
+  f <- snp_fixture()
+  real <- design_common_primers
+  calls <- 0L
+  local_mocked_bindings(
+    design_common_primers = function(...) {
+      calls <<- calls + 1L
+      if (calls == 1L) abort_msg("No common primer passed the filters.")
+      do.call(real, list(...))
+    },
+    .package = "tidymarkers"
+  )
+  m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, flank = 150L))
+  expect_false(inherits(m, "marker_doomed"))
+  expect_gte(calls, 2L)
+  expect_equal(KASP_AS_BEAM, 3L)
+})
+
+test_that("the COM primer is designed within the acceptance GC window", {
+  # hard-coding 0.40-0.60 at the COM stage dooms AT-rich flanks even when the
+  # caller widened the window for the AS primer (T1c), and a window wider than
+  # `limits$gc` designs COMs that cannot pass their own acceptance row
+  f <- snp_fixture()
+  real <- design_common_primers
+  seen <- list()
+  local_mocked_bindings(
+    design_common_primers = function(...) {
+      a <- list(...)
+      seen[[length(seen) + 1L]] <<- c(a$min_gc, a$max_gc)
+      do.call(real, list(...))
+    },
+    .package = "tidymarkers"
+  )
+  wide <- utils::modifyList(KASP_LIMITS, list(gc = c(0.30, 0.72)))
+  suppressWarnings(assemble_kasp_assay(
+    f$genome, f$snp,
+    flank = 150L, min_gc = 0.30, max_gc = 0.72, limits = wide
+  ))
+  # with the default limits the caller's wider design window is clamped back to
+  # the window the COM GC acceptance row actually reads
+  suppressWarnings(assemble_kasp_assay(
+    f$genome, f$snp,
+    flank = 150L, min_gc = 0.30, max_gc = 0.72
+  ))
+  expect_equal(seen[[1L]], c(0.30, 0.72))
+  expect_equal(seen[[2L]], c(0.40, 0.60))
+})
+
+test_that("a design GC window is clamped to the acceptance window", {
+  wide <- utils::modifyList(KASP_LIMITS, list(gc = c(0.30, 0.72)))
+  expect_equal(clamp_gc(0.30, 0.72, KASP_LIMITS), c(0.40, 0.60))
+  expect_equal(clamp_gc(0.30, 0.72, wide), c(0.30, 0.72))
+  expect_equal(clamp_gc(0.45, 0.55, KASP_LIMITS), c(0.45, 0.55))
+})

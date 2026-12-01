@@ -4,6 +4,18 @@
 #  Split from marker_assemble.R (roadmap ZT T7); the AS candidate stages stay in
 #  marker_assemble.R, the fixed-primer constructor in marker_assemble_fixed.R.
 # =============================================================================
+# How many ranked AS placements the pair stage may try before it dooms.  The
+# greedy pick is one placement; a second (or third) costs one more pairing pass
+# and can only help when the first sits above the COM Tm ceiling.  This is a beam
+# over placements, not a lowered gate: every placement is graded by the same
+# ladder and the winner still has to clear `COM Tm >= AS Tm`.
+KASP_AS_BEAM <- 3L
+# A primer designed outside the acceptance GC window cannot pass its own GC row,
+# but it can still outrank a usable placement and empty the pair pool.  Search
+# the caller's window clamped to the acceptance one (T1c).
+clamp_gc <- function(min_gc, max_gc, limits) {
+  c(max(min_gc, limits$gc[[1L]]), min(max_gc, limits$gc[[2L]]))
+}
 #' Assemble and score the best KASP assay for a target SNP
 #'
 #' When `variants` is supplied the selection is *variant-aware*: among primers
@@ -240,8 +252,13 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     primer_interval(as_anchor(snp$pos, ref_len, strand), strand, L, gap = gap, role = "COM")
   }
 
+  # design only placements the acceptance table can accept: the scheme window
+  # may be wider than `limits$gc`, and a candidate below the acceptance floor
+  # can win the AS ranking and then be rejected as `AS GC` although an in-window
+  # placement existed.  Same clamp as the COM primer below.
+  as_gc <- clamp_gc(min_gc, max_gc, limits)
   as_cand <- marker_as_candidates(
-    tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
+    tmpl, snp, alt_pass, is_indel, off, strands, tm_range, as_gc[[1L]], as_gc[[2L]],
     linked_off, ref_len, alt_len, BPPARAM,
     conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
     max_run = limits$max_run
@@ -278,103 +295,147 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # the ranked candidate table for inspection, minus the grader's helper columns
   as_cand <- as_pick$as_cand
 
-  # name the soft failures and the linkage dependence (see marker_as_warnings())
-  linked_dependent <- marker_as_warnings(best_as, snp, clean_3p, min_disc, lo$link_pos)
-
   # COM: design on the SAME strand as the winning AS primer so the amplicon
   # closes.  design_common_primers() works in TEMPLATE coordinates, so its
   # anchor is the template-local variant anchor (not the genomic one).
   # COM Tm has its own window (KASP wants it at or above the AS Tm).  Reusing the
   # AS window here made every COM candidate fail `gate_tm` whenever the AS Tm sat
   # at that window's upper bound, so no pairing could clear the pair gates.
-  common <- design_common_primers(tmpl$seq, as_anchor(tmpl$snp_i, ref_len, best_as$strand),
-    strand = best_as$strand, gaps = com_gaps,
-    tm_range = com_tm_range %||% limits$com_tm, n = 60L,
-    conditions = conditions
-  ) |>
-    dplyr::mutate(
-      com_homodimer = if (engine_has("duplex_dg", engines)) {
-        oligo_dg_vec(.data$com, .data$com, BPPARAM = BPPARAM)
-      } else {
-        NA_real_
-      },
-      com_hairpin = if (engine_has("hairpin_dg", engines)) {
-        oligo_dg_vec(.data$com, BPPARAM = BPPARAM)
-      } else {
-        NA_real_
-      }
-    )
-
-  as_tm_mean <- mean(best_as$tm)
-
-  assays <- common |>
-    dplyr::mutate(
-      strand = best_as$strand,
-      com_start = purrr::pmap_int(
-        list(.data$strand, .data$len, .data$gap),
-        function(st, L, g) IRanges::start(com_iv(st, L, g))
-      ),
-      com_end = purrr::pmap_int(
-        list(.data$strand, .data$len, .data$gap),
-        function(st, L, g) IRanges::end(com_iv(st, L, g))
-      ),
-      n_var = purrr::map2_int(.data$gap, .data$len, function(g, L) {
-        count_variants_in(com_iv(best_as$strand, L, g), vpos, vblock)
-      }),
-      w_var = purrr::map2_dbl(.data$gap, .data$len, function(g, L) {
-        variant_load_in(com_iv(best_as$strand, L, g), vpos, vweight, vblock)
-      }),
-      # expected dropout of the COM footprint (position- and identity-aware)
-      com_dropout = batch_or_safe(
-        .data$com, .data$com_start, .data$com_end,
-        .data$strand != "+", .data$n_var, vblock
-      ),
-      # the COM primer's 3'-terminal dG (README section 3: a low 3'-end
-      # stability), ranked by the pair stage's "COM 3' end weakness" tier
-      com_dg_3p = terminal_dg(.data$com, BPPARAM = BPPARAM),
-      as_ref = best_as$ref_primer, as_alt = best_as$alt_primer,
-      as_alt_degen = best_as$alt_degen, as_dropout = best_as$as_dropout,
-      as_foot_dropout = best_as$as_foot_dropout,
-      discrimination = best_as$discrimination, as_gc = best_as$gc,
-      as_len = best_as$as_length, as_n_var = best_as$n_var, as_n_3p = best_as$n_3p,
-      # worst-case product over both alleles (indels differ by delta)
-      amplicon = pmax(
-        pmax(best_as$as_end, .data$com_end) - pmin(best_as$as_start, .data$com_start) + 1L,
-        pmax(best_as$as_alt_end, .data$com_end) - pmin(best_as$as_alt_start, .data$com_start) + 1L
-      ),
-      # store the geometry once, for the plots to read instead of recomputing
-      as_start = best_as$as_start, as_end = best_as$as_end,
-      as_alt_start = best_as$as_alt_start, as_alt_end = best_as$as_alt_end,
-      win3p_start = best_as$win3p_start, win3p_end = best_as$win3p_end
-    )
-
-  # choose among the pairings: gate the grave sins, then rank lexicographically
-  # on tier margins, relaxing gates one at a time only when nothing clears them.
-  # An inverted repeat is an acceptance row, so a palindrome-free pairing is
-  # preferred outright; when every clean pairing misses a hard gate, the full
-  # pool is used and the checks report the failure instead of the locus dooming.
-  assays$.row <- seq_len(nrow(assays))
-  assays$palindrome <- purrr::pmap_lgl(
-    list(assays$as_ref, assays$as_alt, assays$com),
-    function(r, a, c) any(has_palindrome(c(r, a, c)))
-  )
-  grade_and_pick <- function(d) {
-    graded <- grade_assay_pairs(d, limits, as_tm_mean, com_tm_target = com_tm_target)
-    list(
-      graded = graded,
-      pick = select_with_ladder(
-        graded$data, graded$gates, KASP_RELAX_PAIR, graded$tiers, graded$ties,
-        graded$gate_margin, graded$gate_floor
+  # The GC window is the caller's, clamped to the acceptance window: a plant
+  # profile that widens the AS window but leaves COM at the textbook 0.40-0.60
+  # dooms AT-rich flanks at the COM stage for no physical reason.  The clamp
+  # matters too: a candidate outside `limits$gc` cannot pass the COM GC row, so
+  # designing it only lets it displace a usable primer in the pair ranking.
+  com_gc <- clamp_gc(min_gc, max_gc, limits)
+  pair_for <- function(as_row) {
+    common <- design_common_primers(tmpl$seq, as_anchor(tmpl$snp_i, ref_len, as_row$strand),
+      strand = as_row$strand, gaps = com_gaps,
+      tm_range = com_tm_range %||% limits$com_tm, n = 60L,
+      min_gc = com_gc[[1L]], max_gc = com_gc[[2L]],
+      conditions = conditions
+    ) |>
+      dplyr::mutate(
+        com_homodimer = if (engine_has("duplex_dg", engines)) {
+          oligo_dg_vec(.data$com, .data$com, BPPARAM = BPPARAM)
+        } else {
+          NA_real_
+        },
+        com_hairpin = if (engine_has("hairpin_dg", engines)) {
+          oligo_dg_vec(.data$com, BPPARAM = BPPARAM)
+        } else {
+          NA_real_
+        }
       )
+
+    as_tm_mean <- mean(as_row$tm)
+
+    assays <- common |>
+      dplyr::mutate(
+        strand = as_row$strand,
+        com_start = purrr::pmap_int(
+          list(.data$strand, .data$len, .data$gap),
+          function(st, L, g) IRanges::start(com_iv(st, L, g))
+        ),
+        com_end = purrr::pmap_int(
+          list(.data$strand, .data$len, .data$gap),
+          function(st, L, g) IRanges::end(com_iv(st, L, g))
+        ),
+        n_var = purrr::map2_int(.data$gap, .data$len, function(g, L) {
+          count_variants_in(com_iv(as_row$strand, L, g), vpos, vblock)
+        }),
+        w_var = purrr::map2_dbl(.data$gap, .data$len, function(g, L) {
+          variant_load_in(com_iv(as_row$strand, L, g), vpos, vweight, vblock)
+        }),
+        # expected dropout of the COM footprint (position- and identity-aware)
+        com_dropout = batch_or_safe(
+          .data$com, .data$com_start, .data$com_end,
+          .data$strand != "+", .data$n_var, vblock
+        ),
+        # the COM primer's 3'-terminal dG (README section 3: a low 3'-end
+        # stability), ranked by the pair stage's "COM 3' end weakness" tier
+        com_dg_3p = terminal_dg(.data$com, BPPARAM = BPPARAM),
+        as_ref = as_row$ref_primer, as_alt = as_row$alt_primer,
+        as_alt_degen = as_row$alt_degen, as_dropout = as_row$as_dropout,
+        as_foot_dropout = as_row$as_foot_dropout,
+        discrimination = as_row$discrimination, as_gc = as_row$gc,
+        as_len = as_row$as_length, as_n_var = as_row$n_var, as_n_3p = as_row$n_3p,
+        # worst-case product over both alleles (indels differ by delta)
+        amplicon = pmax(
+          pmax(as_row$as_end, .data$com_end) - pmin(as_row$as_start, .data$com_start) + 1L,
+          pmax(as_row$as_alt_end, .data$com_end) - pmin(as_row$as_alt_start, .data$com_start) + 1L
+        ),
+        # store the geometry once, for the plots to read instead of recomputing
+        as_start = as_row$as_start, as_end = as_row$as_end,
+        as_alt_start = as_row$as_alt_start, as_alt_end = as_row$as_alt_end,
+        win3p_start = as_row$win3p_start, win3p_end = as_row$win3p_end
+      )
+
+    # choose among the pairings: gate the grave sins, then rank lexicographically
+    # on tier margins, relaxing gates one at a time only when nothing clears them.
+    # An inverted repeat is an acceptance row, so a palindrome-free pairing is
+    # preferred outright; when every clean pairing misses a hard gate, the full
+    # pool is used and the checks report the failure instead of the locus dooming.
+    assays$.row <- seq_len(nrow(assays))
+    assays$palindrome <- purrr::pmap_lgl(
+      list(assays$as_ref, assays$as_alt, assays$com),
+      function(r, a, c) any(has_palindrome(c(r, a, c)))
     )
+    grade_and_pick <- function(d) {
+      graded <- grade_assay_pairs(d, limits, as_tm_mean, com_tm_target = com_tm_target)
+      list(
+        graded = graded,
+        pick = select_with_ladder(
+          graded$data, graded$gates, KASP_RELAX_PAIR, graded$tiers, graded$ties,
+          graded$gate_margin, graded$gate_floor
+        )
+      )
+    }
+    clean_pool <- if (any(!assays$palindrome)) dplyr::filter(assays, !.data$palindrome) else NULL
+    sel <- if (is.null(clean_pool)) grade_and_pick(assays) else grade_and_pick(clean_pool)
+    if (is.null(sel$pick$best) && !is.null(clean_pool)) {
+      sel <- grade_and_pick(assays)
+    }
+    list(assays = assays, graded = sel$graded, pick = sel$pick)
   }
-  clean_pool <- if (any(!assays$palindrome)) dplyr::filter(assays, !.data$palindrome) else NULL
-  sel <- if (is.null(clean_pool)) grade_and_pick(assays) else grade_and_pick(clean_pool)
-  if (is.null(sel$pick$best) && !is.null(clean_pool)) {
-    sel <- grade_and_pick(assays)
+
+  # The AS ladder ranks one placement by its own margins; when that placement's
+  # Tm sits at the top of the window, no COM of the allowed lengths can reach
+  # `COM Tm >= AS Tm`, and the locus would doom although a lower-ranked placement
+  # pairs.  Walk the ranked survivors (a beam over placements, not a lowered
+  # gate): each one is paired and graded by the same ladder, the first winner is
+  # kept.
+  surv <- pick_as$survivors
+  n_beam <- if (is.null(surv)) 1L else min(KASP_AS_BEAM, nrow(surv))
+  sel <- NULL
+  pair_err <- NULL
+  for (i in seq_len(n_beam)) {
+    as_row <- if (i == 1L) best_as else surv[i, , drop = FALSE]
+    # `design_common_primers()` aborts when its filters leave nothing on that
+    # strand/gap grid; that is a placement-level dead end, not a broken call, so
+    # the beam moves on instead of propagating the abort out of the design.
+    attempt <- tryCatch(pair_for(as_row), error = function(e) {
+      if (grepl("No common primer passed the filters", conditionMessage(e), fixed = TRUE)) {
+        return(e)
+      }
+      stop(e)
+    })
+    if (inherits(attempt, "error")) {
+      if (is.null(pair_err)) pair_err <- attempt
+      next
+    }
+    sel <- attempt
+    best_as <- as_row
+    if (!is.null(attempt$pick$best)) break
+  }
+  if (is.null(sel)) {
+    return(marker_doomed(conditionMessage(pair_err), "pair", snp, tmpl, as_cand))
   }
   graded <- sel$graded
   pick <- sel$pick
+  assays <- sel$assays
+  # name the soft failures and the linkage dependence (see marker_as_warnings())
+  linked_dependent <- marker_as_warnings(best_as, snp, clean_3p, min_disc, lo$link_pos)
+
   # name the gate(s) that could not be evaluated at all (all margins NA), so a
   # missing engine is reported as unknown rather than as a plain gate failure
   unknown <- names(graded$gate_margin)[vapply(graded$gate_margin, function(col) {

@@ -240,6 +240,43 @@ settings <- list(
       amplicon = c(50, 150), max_run = 5L
     ))
   ),
+  # plant_m with the two remaining placement levers: a longer flank (the COM
+  # primer's position is the only free axis left once the AS is anchored at the
+  # SNP) and longer AS primers.  Windows are read from the measured Tm/GC
+  # distributions of the cohort, not picked by hand.
+  plant_n = list(
+    flank = 1000L, min_gc = 0.28, max_gc = 0.72, tm_range = c(52, 64),
+    as_tm_target = 58, as_lengths = 18:32L, com_gaps = 10:200,
+    com_tm_range = c(55, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.28, 0.72), as_tm = c(52, 64), com_tm = c(55, 66),
+      amplicon = c(50, 200), max_run = 5L
+    ))
+  ),
+  # the outer edge of what Taq chemistry still calls a primer: 50-64 C AS,
+  # 25-75% GC, 18-34 nt.  Specificity knobs stay at the package defaults.
+  plant_o = list(
+    flank = 1200L, min_gc = 0.25, max_gc = 0.75, tm_range = c(50, 64),
+    as_tm_target = 57, as_lengths = 18:34L, com_gaps = 8:250,
+    com_tm_range = c(54, 66),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.25, 0.75), as_tm = c(50, 64), com_tm = c(54, 66),
+      amplicon = c(45, 200), max_run = 5L
+    ))
+  ),
+  # Counterfactual probe, not a proposed chemistry: every window opened far past
+  # what Taq tolerates (GC 15-85%, Tm 45-70 C, 15-40 nt, 40-400 bp amplicon).
+  # Loci that still fail here have no AS placement at all, so no threshold in
+  # the physical range can rescue them.  Specificity knobs stay untouched.
+  plant_x = list(
+    flank = 2000L, min_gc = 0.15, max_gc = 0.85, tm_range = c(45, 70),
+    as_tm_target = 58, as_lengths = 15:40L, com_gaps = 5:400,
+    com_tm_range = c(50, 70),
+    limits = utils::modifyList(KASP_LIMITS, list(
+      gc = c(0.15, 0.85), as_tm = c(45, 70), com_tm = c(50, 70),
+      amplicon = c(40, 400), max_run = 8L
+    ))
+  ),
   # AS Tm held below the COM window: the hard pair gate wants COM Tm >= AS Tm,
   # so an AS primer picked at the top of a 54-66 window can never be paired
   # (measured: AS 65.5 C vs COM max 64.6 C).  Chemistry only; specificity knobs
@@ -430,11 +467,47 @@ summary_tbl <- res |>
     unknown = sum(.data$band == "unknown"),
     success = .data$pass + .data$medium,
     rate = round(.data$success / .data$n, 3),
+    spec_fail = sum(.data$spec_ok %in% FALSE),
     .groups = "drop"
   )
-print(summary_tbl)
+print(summary_tbl, n = 40)
 
 reasons <- res |>
   dplyr::filter(.data$band %in% c("fail", "unknown")) |>
   dplyr::count(.data$setting, .data$reason, sort = TRUE)
 print(reasons, n = 40)
+
+# Oracle: per SNP, the best band any setting reached.  `pass` > `medium` >
+# `unknown` > `fail`; the setting that reached it is kept so the ceiling can be
+# attributed.  This is the number a designability-first panel screen can bank.
+rank <- match(res$band, c("pass", "medium", "unknown", "fail"))
+oracle <- res |>
+  dplyr::mutate(.rank = rank) |>
+  dplyr::group_by(.data$chrom, .data$pos, .data$ref, .data$alt) |>
+  dplyr::slice_min(.data$.rank, n = 1L, with_ties = FALSE) |>
+  dplyr::ungroup() |>
+  dplyr::select("chrom", "pos", "ref", "alt", "setting", "band", "reason")
+oracle_csv <- sub("\\.csv$", ".oracle.csv", out_csv)
+utils::write.csv(oracle, oracle_csv, row.names = FALSE)
+message(
+  "oracle: pass ", sum(oracle$band == "pass"), " medium ",
+  sum(oracle$band == "medium"), " fail ", sum(oracle$band == "fail"),
+  " unknown ", sum(oracle$band == "unknown"), " of ", nrow(oracle),
+  "; wrote ", oracle_csv
+)
+
+# Selected-loci panel: keep only SNPs the oracle proves designable (best band
+# `pass`), then ask how each production setting does on that panel.  This is
+# the "screen first, design second" rate, not the random-cohort rate.
+panel_ids <- oracle$pos[oracle$band == "pass"]
+panel_tbl <- res |>
+  dplyr::filter(.data$pos %in% panel_ids) |>
+  dplyr::group_by(.data$setting) |>
+  dplyr::summarise(
+    selected = dplyr::n(),
+    pass = sum(.data$band == "pass"),
+    success = .data$pass + sum(.data$band == "medium"),
+    panel_rate = round(.data$success / .data$selected, 3),
+    .groups = "drop"
+  )
+print(panel_tbl, n = 40)

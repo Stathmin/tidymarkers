@@ -54,9 +54,15 @@ Other vignettes:
 - [docs/plans/self-repair-log](plans/self-repair-log.md) — the append-only
   blocker and repair log for the programme.
 - [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
-- [KASP false rejections](metrics/kasp-false-rejections-2026-12-01.md)
   — the T2 provenance check: which SNP a claim actually reads, the six linkage
   fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
+- [KASP false rejections](metrics/kasp-false-rejections-2026-12-01.md)
+  — the T1b autopsy: which acceptance row rejected each of the 60 SNPs, the
+  single-lift ceiling, and the `plant_m` profile.
+- [KASP optimization](metrics/kasp-optimization-2026-12-01.md)
+  — the T1c algorithm change: beam over AS placements, the caller's COM GC
+  window, the six-profile oracle, the selected-loci panel rate and the
+  `plant_x` counterfactual.
 - [docs/presentation-claims-2026-11-30](presentation-claims-2026-11-30.md) —
   the T4 number audit: each presentation claim, the artefact behind it, the
   value measured today and the four claims that no longer match.
