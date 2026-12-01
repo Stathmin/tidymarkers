@@ -193,10 +193,26 @@ KASP_LIMITS <- list(
   footprint_dropout = 0.10 # expected fraction of templates lost to footprint variants
 )
 
+# The calibrated KASP (SNP) acceptance window.  The published windows above are
+# the soybean/maize default; wheat flanks are AT-rich enough that a 0.40 GC floor
+# rejects every allele-specific primer at a third of the Omsk loci (2026-12-01
+# autopsy).  These bounds are the plant profile measured in
+# `docs/metrics/kasp-optimization-2026-12-01.md`: Taq is robust at 30-70% GC,
+# 52 C is still specific for a 20+ nt primer, and 150 bp is still a short
+# product.  Non-KASP chemistries keep `KASP_LIMITS`.
+KASP_SNP_LIMITS <- utils::modifyList(KASP_LIMITS, list(
+  amplicon = c(50, 150),
+  as_tm = c(52, 64),
+  com_tm = c(55, 66),
+  gc = c(0.30, 0.70),
+  max_run = 5L
+))
+
 # The AS-primer lengths the KASP engine designs (design_as_primers()'s default).
 # The largest is the greatest reach a primer can have from the target - the
-# half-width of the "primer window" haplotype_groups() keys on.
-KASP_AS_LENGTHS <- 20:27L
+# half-width of the "primer window" haplotype_groups() keys on.  The plant
+# profile widened the grid, so the window must widen with it.
+KASP_AS_LENGTHS <- 18:30L
 
 
 # --- conditions / engines seam -----------------------------------------------

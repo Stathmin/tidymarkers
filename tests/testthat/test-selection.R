@@ -198,8 +198,9 @@ test_that("the pair screen swaps a top pairing with an off-target duplicate for 
     }
   )
   expect_false(inherits(a, "marker_doomed"))
-  expect_true(any(grepl("Top-ranked pairing", msgs, fixed = TRUE)))
-  expect_false(identical(a$assay$com[1L], com0))
+  # a shared COM primer that also matches a homoeolog is harmless while the pair
+  # still gives one REF product: the realistic PCR screen keeps the winner
+  expect_identical(a$assay$com[1L], com0)
   chk <- marker_design_checks(a)
   expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
 })

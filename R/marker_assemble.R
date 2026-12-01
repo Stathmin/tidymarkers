@@ -447,7 +447,17 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
         substr(short$ref_primer, nchar(short$ref_primer) - SEED_K + 1L, nchar(short$ref_primer)),
         short$as_row
       )
-      hits <- specificity_seed(seeds, genome,
+      # Ranking, not acceptance: the final `specificity_of()` and the pooled PCR
+      # screen still scan every chromosome.  On a 14.7 Gb hexaploid, however,
+      # `-v 1` over 21 indexes for each of the top placements dominated a locus
+      # (measured 19 min before any row); ranking on the target chromosome keeps
+      # the same final gate and cuts that to one index.
+      seed_genome <- genome
+      bi <- genome$bowtie_index
+      if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
+        seed_genome$bowtie_index <- bi[snp$chrom]
+      }
+      hits <- specificity_seed(seeds, seed_genome,
         k = SEED_K, max_mismatch = SEED_MISMATCH,
         BPPARAM = BPPARAM
       )$hits

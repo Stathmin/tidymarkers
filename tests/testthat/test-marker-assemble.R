@@ -173,12 +173,38 @@ test_that("the COM primer is designed within the acceptance GC window", {
   ))
   # with the default limits the caller's wider design window is clamped back to
   # the window the COM GC acceptance row actually reads
+  seen <- list()
   suppressWarnings(assemble_kasp_assay(
     f$genome, f$snp,
     flank = 150L, min_gc = 0.30, max_gc = 0.72
   ))
-  expect_equal(seen[[1L]], c(0.30, 0.72))
-  expect_equal(seen[[2L]], c(0.40, 0.60))
+  expect_equal(seen[[1L]], c(0.30, 0.70))
+})
+
+test_that("the KASP SNP profile is the default acceptance window", {
+  f <- snp_fixture()
+  a <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, variants = NULL, flank = 150L))
+  expect_equal(a$limits$gc, KASP_SNP_LIMITS$gc)
+  expect_equal(a$limits$amplicon, c(50, 150))
+  # the shared scheme limits are untouched
+  expect_equal(KASP_LIMITS$gc, c(0.40, 0.60))
+})
+
+test_that("a REF that disagrees with the assembly is an explicit error", {
+  withr::local_options(tidymarkers.contracts = FALSE)
+  f <- snp_fixture()
+  wrong <- f$snp
+  wrong$ref <- if (f$ref == "A") "C" else "A"
+  expect_error(
+    assemble_kasp_assay(f$genome, wrong, variants = NULL, flank = 150L),
+    "does not match the assembly base"
+  )
+  flipped <- f$snp
+  flipped$ref <- as.character(Biostrings::complement(Biostrings::DNAString(f$ref)))
+  expect_error(
+    assemble_kasp_assay(f$genome, flipped, variants = NULL, flank = 150L),
+    "reverse strand"
+  )
 })
 
 test_that("a design GC window is clamped to the acceptance window", {

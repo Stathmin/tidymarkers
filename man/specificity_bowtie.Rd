@@ -25,7 +25,7 @@ allows at most 3).}
 
 \item{nthreads}{threads for \code{Rbowtie::bowtie()}.}
 
-\item{max_hits}{cap on alignments read per primer (default 1000).  A cap
+\item{max_hits}{cap on alignments read per primer (default 5).  A cap
 hit is already far above any specificity threshold; set \code{Inf} to read
 every alignment at the cost of a long SAM parse on a large genome.}
 }

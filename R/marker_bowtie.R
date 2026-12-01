@@ -23,8 +23,10 @@
 #  measurement is still owed: no 16 Gb fixpured reference on this host.
 # =============================================================================
 #  A primer with more than this many alignments is already far past every
-#  specificity threshold; capping keeps the SAM parse finite on a 950 Mb genome.
-BOWTIE_HIT_CAP <- 1000L
+#  specificity threshold (the acceptance bar is >1); capping keeps the SAM parse
+#  finite on a 950 Mb genome.  The wheat repeat scan measured 7+ min per
+#  chromosome at 1000; five hits answer the same pass/fail question.
+BOWTIE_HIT_CAP <- 5L
 
 #' Is the bowtie1 scan available (`Rbowtie`)?
 #'
@@ -192,7 +194,7 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 #' @param max_mismatches mismatches tolerated over the whole primer (bowtie1
 #'   allows at most 3).
 #' @param nthreads threads for `Rbowtie::bowtie()`.
-#' @param max_hits cap on alignments read per primer (default 1000).  A cap
+#' @param max_hits cap on alignments read per primer (default 5).  A cap
 #'   hit is already far above any specificity threshold; set `Inf` to read
 #'   every alignment at the cost of a long SAM parse on a large genome.
 #' @return tibble `primer`, `seed` (the primer itself) and `hits` (both-strand

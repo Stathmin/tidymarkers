@@ -314,12 +314,12 @@ test_that("ZW0 M5: the design search picks the same primers in any coordinate fr
     # (same AS pair, same doomed outcome).  Pin the measured facts, not the old pick.
     expect_identical(
       vapply(pinned, function(x) x$com[[1L]], character(1)),
-      rep("TGGGTTGCGGTCTGCCGTATA", 4L),
+      rep("TGTCGGGTGGGTTGCGGT", 4L),
       label = "seed 7 core pos 40 COM in every frame"
     )
     expect_identical(
       vapply(pinned, function(x) x$amplicon[[1L]], integer(1)),
-      rep(70L, 4L),
+      rep(77L, 4L),
       label = "seed 7 core pos 40 amplicon in every frame"
     )
     expect_identical(
