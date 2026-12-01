@@ -347,6 +347,9 @@ Other vignettes:
   101 digital loci are hypotheses: the panel stratifies them into designable,
   held-for-T1 and not-designable, fixes the sample size and controls, and
   separates what is reproducible now from what needs a laboratory.
+- [KASP design ceiling 2026-12-01](decisions/2026-12-01-kasp-design-ceiling.md) —
+  random GmHapMap SNPs cap at 38.3% under six profiles; the 80–90% target moves
+  to a designability-screened panel and no specificity gate is lowered.
 
 ## Docs and artifacts layer
 
