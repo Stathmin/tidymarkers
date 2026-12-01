@@ -24,13 +24,6 @@ entries:
       rather than a match. Every caller passes the allele set after
       `normalise_allele()`, which upper-cases it.
 
-  - symbol: assemble_kasp_assay
-    reason: >-
-      The ALT column comes from the variant table, whose readers run
-      `normalise_allele()` (`R/marker_io.R`), so a lower-case base cannot reach
-      the `^[ACGT]+$` filter; a REF-genome list column is indexed by the same
-      normalised ALT.
-
   - symbol: internal_duplex_terms
     reason: >-
       Its only caller, `internal_duplex_dg_one()`, upper-cases both sequences

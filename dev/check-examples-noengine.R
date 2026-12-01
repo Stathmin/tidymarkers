@@ -44,15 +44,10 @@ if (!is.null(found)) {
 assignInNamespace("oligoarrayaux_paths", function() NULL, ns = "tidymarkers")
 on.exit(assignInNamespace("oligoarrayaux_paths", orig, ns = "tidymarkers"), add = TRUE)
 
-# Measured 2026-11-29: these six examples reach the engine from the one call the
-# Rd documents (the design/QC function itself) and that call tolerates the
-# absence -- it warns once, answers NA for the dG-based columns and returns.
-# Wrapping the only call in \dontrun{} would delete the example, so they are
-# named here; ZV262 owns the decision to give each an engine-free path.
-tolerated <- c(
-  "assemble_primer_assay", "design_lamp_marker", "design_rpa_marker",
-  "design_snapshot_marker", "marker_tubes", "primer_set_compatibility"
-)
+# Measured 2026-12-01: the six examples once named here now complete without
+# reaching the engine, so the stale entries were removed.  Any example that
+# starts reaching it again is reported by the generic branch below.
+tolerated <- character()
 # A tolerated name that no longer reaches the engine is stale, and a stale name
 # is a failure: it hides that the example changed back to a runnable one, or
 # that the Rd is gone, and it inflates the count in the closing line.

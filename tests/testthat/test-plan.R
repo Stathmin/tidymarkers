@@ -177,6 +177,15 @@ test_that("marker_tech orders schemes cheapest-first and honours exclude", {
   expect_true("hrm" %in% plan_schemes(p2))
 })
 
+test_that("the default Omsk plan is KASP-only and carries no linked target", {
+  p <- dummy_plan() + marker_tech(schemes = "snp")
+  expect_identical(plan_schemes(p), "snp")
+  # linked targets are opt-in: the plan has no linked layer until a caller adds
+  # one, and the terminal design stays on the lead SNP
+  expect_false("linked" %in% names(p))
+  expect_false("linked" %in% names(p$layers))
+})
+
 test_that("marker_costs overrides merge over the defaults", {
   expect_identical(marker_costs(), tidymarkers:::KASP_TECH_COSTS)
   c1 <- marker_costs(hrm = 1.2)

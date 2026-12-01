@@ -433,12 +433,27 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
       length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L
     }
   })
-  # off-target: exact genome matches of each primer (from the ideogram, computed
-  # once).  This is an *exact* hit count - a 1-mismatch 3'-seed count is noise in
-  # a 100+ Mb genome and would not mean a real off-target amplicon.
+  # off-target: exact genome matches of the allele-specific primers when the
+  # ideogram has them; a designed AS primer carries the allele (and sometimes a
+  # stabilising mismatch), so it may not appear as an exact hit at all.  In that
+  # case the pair's virtual-PCR products are the honest off-target count.  A
+  # shared COM primer may hit homoeologs by design; the PCR gate covers those.
   ot_obs <- memo(function() {
     ih <- assay$ideogram$hits
-    if (is.null(ih) || !nrow(ih)) NA_real_ else as.numeric(max(table(ih$primer)))
+    if (is.null(ih) || !nrow(ih)) {
+      return(NA_real_)
+    }
+    as_hits <- ih[ih$primer %in% c("AS_ref", "AS_alt"), , drop = FALSE]
+    if (nrow(as_hits)) {
+      return(as.numeric(max(table(as_hits$primer))))
+    }
+    a <- amp()
+    if (is.null(a)) {
+      return(NA_real_)
+    }
+    ref <- a$n_products[a$primer == "AS_ref"]
+    alt <- a$n_products[a$primer == "AS_alt"]
+    if (!length(ref) || !length(alt)) NA_real_ else as.numeric(max(0, ref - 1L) + alt)
   })
   ot_pass <- memo(function() {
     o <- ot_obs()

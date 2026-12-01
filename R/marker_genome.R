@@ -553,10 +553,15 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
     return(BSgenome::getSeq(genome$bsgenome, gr)[[1L]])
   }
   # A genome-wide step asks for the whole chromosome once per primer pair, so
-  # the read (not the scan) repeats; keep the first read per sequence.
+  # the read (not the scan) repeats; keep the first read per sequence.  A plant
+  # chromosome can be ~700 Mb, so only cache sequences below the size cap: the
+  # cap keeps a hexaploid genome out of RAM while small genomes still cache.
   whole <- start == 1L && end == as.integer(genome$lengths[[chrom]])
   cache <- genome$cache
-  if (whole && !is.null(cache)) {
+  cache_max <- getOption("tidymarkers.genome_cache_max", 1.5e8)
+  cacheable <- whole && !is.null(cache) &&
+    as.numeric(genome$lengths[[chrom]]) <= cache_max
+  if (cacheable) {
     cached <- cache[[chrom]]
     if (!is.null(cached)) {
       return(cached)
@@ -564,7 +569,7 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
   }
   gr <- GenomicRanges::GRanges(raw, IRanges::IRanges(start, end))
   seq <- Rsamtools::scanFa(genome$fa, gr)[[1L]]
-  if (whole && !is.null(cache)) {
+  if (cacheable) {
     cache[[chrom]] <- seq
   }
   seq

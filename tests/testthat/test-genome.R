@@ -56,6 +56,17 @@ test_that("a whole-sequence read is cached on the object", {
   expect_error(genome_seq(gs_off, "Chr1"))
 })
 
+test_that("whole-chromosome cache obeys the size cap", {
+  skip_if_not_installed("Rsamtools")
+  fa <- make_fa(withr::local_tempfile(fileext = ".fa"))
+  withr::local_options(tidymarkers.genome_cache_max = 10)
+  gs <- marker_genome(fa, chrom_map = ATH_CHROM_MAP)
+  genome_seq(gs, "Chr1")
+  gs$fa <- "does-not-exist.fa"
+  # 40 bp is above the 10 bp cap, so the read must repeat (and fail)
+  expect_error(genome_seq(gs, "Chr1"))
+})
+
 test_that("design helpers accept a marker_genome (no whole genome in RAM)", {
   skip_if_not_installed("Rsamtools")
   fa <- make_fa(withr::local_tempfile(fileext = ".fa"))

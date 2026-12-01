@@ -10,9 +10,9 @@ assemble_kasp_assay(
   variants = NULL,
   flank = 150L,
   strands = c("+", "-"),
-  min_gc = 0.35,
+  min_gc = 0.3,
   max_gc = 0.7,
-  tm_range = KASP_LIMITS$as_tm,
+  tm_range = NULL,
   clean_3p = 5L,
   max_footprint_variants = Inf,
   min_disc = 0.5,
@@ -26,12 +26,14 @@ assemble_kasp_assay(
   cores = getOption("tidymarkers.cores", 1L),
   BPPARAM = NULL,
   diagnostic_positions = NULL,
-  limits = KASP_LIMITS,
+  limits = KASP_SNP_LIMITS,
   variant_offset = 0L,
   as_tm_target = AS_TM_TARGET,
   com_tm_target = COM_TM_TARGET,
   com_tm_range = NULL,
-  com_gaps = 18:80,
+  com_gaps = 18:120,
+  com_lengths = 18:30,
+  as_beam = 8L,
   as_lengths = KASP_AS_LENGTHS,
   engines = NULL,
   allow_palindromic_as = FALSE
@@ -138,9 +140,15 @@ towards (default \code{COM_TM_TARGET}).}
 \item{com_gaps}{distances (bp) from the variant anchor to the common primer
 that the search tries; passed to \code{\link[=design_common_primers]{design_common_primers()}}'s \code{gaps}.}
 
+\item{com_lengths}{COM-primer lengths to try; passed to
+\code{\link[=design_common_primers]{design_common_primers()}}'s \code{lengths}.}
+
+\item{as_beam}{number of AS placements from the ranked shortlist that are
+paired and graded; the first clean pairing wins.}
+
 \item{as_lengths}{AS-primer lengths to try (passed to
 \code{\link[=design_as_primers]{design_as_primers()}}'s \code{lengths}; ASQ needs longer primers than KASP's
-20-27 nt to reach its Tm window).}
+18-30 nt to reach its Tm window).}
 
 \item{engines}{optional \code{marker_engines} adapter list (see \code{engine_has()});
 \code{NULL} reads the session default.  It gates the degenerate-primer efficiency

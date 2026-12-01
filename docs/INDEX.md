@@ -63,6 +63,8 @@ Other vignettes:
   — the T1c algorithm change: beam over AS placements, the caller's COM GC
   window, the six-profile oracle, the selected-loci panel rate and the
   `plant_x` counterfactual.
+- [Omsk KASP rescue](metrics/omsk-kasp-2026-12-01.md) — 51 wheat lead SNPs,
+  in-policy defaults and the opt-in alternatives kept separate.
 - [docs/presentation-claims-2026-11-30](presentation-claims-2026-11-30.md) —
   the T4 number audit: each presentation claim, the artefact behind it, the
   value measured today and the four claims that no longer match.

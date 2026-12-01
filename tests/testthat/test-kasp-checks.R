@@ -193,7 +193,7 @@ test_that("the generic ladder grades the in-silico product count", {
 test_that("each broken criterion flips the verdict to fail", {
   mutators <- list(
     function(a) {
-      a$assay$amplicon <- 150L
+      a$assay$amplicon <- 250L
       a
     },
     function(a) {
@@ -229,7 +229,7 @@ test_that("each broken criterion flips the verdict to fail", {
       a
     },
     function(a) {
-      a$assay$com <- "ACGTACGTACGTACGT"
+      a$assay$com <- "AAAAAAAAAAAAAAAA"
       a
     },
     # Z0.4: the 3'-terminal mismatch class.  Every Kwok class is a RANKING, so
