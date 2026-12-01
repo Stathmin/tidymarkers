@@ -96,7 +96,7 @@ marker_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,кэш поль
 marker_chunk,export,service,FALSE,x,...,haplotypes,marker_chunk,chunk,FALSE,FALSE,локальный чанк
 marker_context,export,design,TRUE,,variants;haplotypes;depth;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
 marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема стоимости
-marker_crate,export,design,TRUE,gwas;dossier;genome,variants;coordinates;haplotypes;phasing;chemistries;index;maf_min;ld_min;dir;created;specificity_scope;specificity_report;allow_linked_targets,gwas;dossier;genome;variants;haplotypes,character,files,FALSE,TRUE,GWAS loci + dossier -> panel artefact + RO-Crate; coordinates maps slice-local designs to real positions
+marker_crate,export,design,TRUE,plan,run;dir;created,plan;solved,character,files,FALSE,TRUE,solved plan -> panel artefact + RO-Crate; legacy data-and-policy signature builds a plan and warns
 marker_criteria,export,criteria,TRUE,,limits;scheme,none,marker_criteria,criteria,TRUE,TRUE,реестр критериев
 marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decision,FALSE,TRUE,tidygraph решения
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
@@ -149,7 +149,7 @@ marker_run_context,export,design,TRUE,,genome;variants;population;haplotypes;con
 marker_schemes,export,decision,TRUE,,,none,schemes,schemes,TRUE,TRUE,химии пакета
 marker_site_class,export,criteria,FALSE,ref;alts,,character;character,character,character,TRUE,TRUE,класс аллелей
 marker_solve,export,decision,TRUE,plan,cache;all;progress;...,plan,marker_solved,solved,FALSE,FALSE,перебор химий
-marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;type;label;strand,variants,targets,targets,FALSE,FALSE,слой целей
+marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;type;label;strand;allow_linked_targets;ld_min;maf_min;dossier,variants,targets,targets,FALSE,FALSE,слой целей; GWAS/dossier и политика LD/MAF
 marker_tech,export,decision,TRUE,,schemes;costs;preset;exclude;priors,character;costs;priors,tech,tech,FALSE,FALSE,слой химий и стоимости
 marker_technologies,export,decision,FALSE,,,none,tibble,tibble,TRUE,TRUE,технологии сессии
 marker_technology,export,decision,FALSE,name,base;params;blocks;specificity;label;verdict;overwrite,spec,technology,technology,FALSE,TRUE,регистрация в сессии
@@ -216,6 +216,7 @@ with_unafloddat,export,service,FALSE,path;code,,path;code,any,any,FALSE,TRUE,в�
 wobble_mismatch,export,criteria,FALSE,on_allele;off_allele,,character;character,logical,logical,TRUE,TRUE,G:T/A:C
 write_kasp_results,export,export,TRUE,,...,assay;gene,files,files,FALSE,TRUE,deprecated алиас write_marker_results
 write_marker_results,export,export,TRUE,assay;gene,dir,assay;gene,files,files,FALSE,TRUE,три CSV
+write_marker_crate,export,export,TRUE,plan;run,dir,plan;solved,files,files,FALSE,TRUE,экспорт crate из решённого плана
 write_variants_vcf,export,export,TRUE,x,path,variants,path,files,FALSE,TRUE,запись VCF
 +.marker_plan,s3method,decision,TRUE,,,plan;targets;context;tech,marker_plan,plan,FALSE,FALSE,S3: композиция слоёв плана
 as_marker_solved.default,s3method,service,FALSE,,,any,marker_solved,solved,FALSE,FALSE,S3: as_marker_solved

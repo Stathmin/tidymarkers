@@ -1,5 +1,5 @@
 # =============================================================================
-#  marker_crate.R  --  GWAS loci + a locus dossier -> one marker crate
+#  marker_crate.R  --  crate admission, candidate ranking and record helpers
 # =============================================================================
 #  The panel orchestrator starts at a target table.  A programme starts one
 #  step earlier: a lead variant per GWAS locus, the dossier that supported the
@@ -8,227 +8,8 @@
 #  to marker_design_panel(); it does not design an assay, group a pot or write
 #  the design artefact itself.  The crate around that artefact records the
 #  GWAS run, the dossier, the rejected candidates and the specificity scan.
+#  The plan-native entry point and export live in marker_crate_plan.R.
 # =============================================================================
-
-#' Build one reproducible marker crate from GWAS loci and a locus dossier
-#'
-#' `marker_crate()` joins a GWAS locus table to its locus dossier, selects
-#' one candidate variant per locus from LD, haplotype and MAF context, and hands
-#' the selection to [marker_design_panel()].  The panel designs the assays,
-#' groups the multiplex and writes its artefact; the crate adds the GWAS run,
-#' dossier evidence, rejected candidates, specificity scan and an RO-Crate
-#' descriptor around it.
-#'
-#' @param gwas a path or data frame with one lead row per locus: `locus`,
-#'   `chrom`, `pos`, `ref`, `alt`, `population`, `genome_build`, `gwas_run`;
-#'   optional `p`, `beta`, `se`, `maf`, `lead`.
-#' @param dossier a path or data frame with one or more rows per GWAS locus:
-#'   `locus`, `gene`, `source`, `source_version`, `retrieved_at`, `confidence`;
-#'   optional `pathway`, `citation`, `doi`.
-#' @param genome the reference sequence: a `Biostrings::DNAStringSet` or a
-#'   `marker_genome` (see [marker_genome()]).
-#' @param variants optional candidate variants keyed by `locus` (`locus`,
-#'   `chrom`, `pos`, `ref`, `alt`; optional `maf`, `ld_r2`, `population`).  The
-#'   GWAS lead is always a candidate even when the table omits it.
-#' @param coordinates optional named numeric vector or table with `chrom`,
-#'   `offset` and optional `source_chrom`, giving the real coordinate of local
-#'   base 1 in a locus-slice genome.  Design positions are shifted by the
-#'   offset; the selection and the crate record keep the real GWAS coordinates.
-#' @param haplotypes optional phased haplotypes (see [marker_design_panel()]);
-#'   they are the dosage source for LD and the population model for MAF.
-#' @param phasing optional `phasing` record from [marker_phase_locus()], stored
-#'   in the crate so the phaser and its limits travel with the haplotypes.
-#' @param chemistries a `KASP_TECH_PRESETS` name or a scheme id vector; the
-#'   default `"kasp"` expands to the preset's schemes.
-#' @param index a `genome_index` or a named list of indexes (a pangenome);
-#'   `NULL` builds `genome_index(genome, strategy = "memory")` for a
-#'   fixture-sized `DNAStringSet`.
-#' @param specificity_scope optional literal scope recorded in the crate
-#'   (`"whole_genome"`, `"locus_slices"`, ...); `NULL` derives it from
-#'   `coordinates`.
-#' @param specificity_report optional named list of scan measurements (index
-#'   build and scan time, memory, disk); written as `specificity-report.json`
-#'   and listed in the crate.
-#' @param maf_min,ld_min optional inclusive lower bounds applied to measured
-#'   MAF and LD r2.  A bound on an unmeasured value aborts rather than passing.
-#' @param allow_linked_targets when `TRUE`, a target whose design fails or is
-#'   not usable is retried on the next-ranked candidate for that locus; the crate
-#'   then carries `target_source = "linked"` and the linkage fields.  The default
-#'   keeps the lead-target contract.
-#' @param dir the crate directory to write.
-#' @param created optional crate timestamp; see [marker_artefact()].
-#' @param ... passed to [marker_design_panel()] and then to [marker_solve()].
-#' @return the crate directory, a character vector of length one.  The crate is
-#'   an RO-Crate: `marker-crate.json` is the crate record and `artefact.json`
-#'   is the panel's design record.
-#' @examples
-#' \dontrun{
-#' crate <- marker_crate(
-#'   "gwas-loci.tsv", "locus-dossier.tsv",
-#'   genome = marker_genome("soybean.fa", build = "Wm82.a4.v1"),
-#'   variants = "candidate-variants.tsv",
-#'   haplotypes = "population-haplotypes.csv",
-#'   chemistries = "kasp"
-#' )
-#' }
-#' @family plan
-#' @export
-marker_crate <- function(gwas, dossier, genome, variants = NULL,
-                         coordinates = NULL, haplotypes = NULL,
-                         phasing = NULL,
-                         chemistries = "kasp", index = NULL,
-                         maf_min = NULL, ld_min = NULL,
-                         dir = tempfile("marker-crate"), created = NULL,
-                         specificity_scope = NULL,
-                         specificity_report = NULL,
-                         allow_linked_targets = FALSE, ...) {
-  if (!inherits(genome, "DNAStringSet") && !inherits(genome, "marker_genome")) {
-    abort_msg(
-      "`genome` must be a DNAStringSet or a marker_genome (see marker_genome())."
-    )
-  }
-  crate_check_bound(maf_min, "maf_min")
-  crate_check_bound(ld_min, "ld_min")
-  created <- artefact_created(created)
-
-  gwas_in <- crate_input(gwas, "gwas")
-  dossier_in <- crate_input(dossier, "dossier")
-  variants_in <- if (is.null(variants)) NULL else crate_input(variants, "variants")
-  gwas_tbl <- crate_gwas(gwas_in$data)
-  dossier_tbl <- crate_dossier(dossier_in$data, gwas_tbl)
-  build <- unique(gwas_tbl$genome_build)
-  haplotypes <- panel_haplotypes(haplotypes)
-  candidates <- crate_candidates(variants_in, gwas_tbl, haplotypes, maf_min, ld_min)
-  offsets <- crate_coordinates(coordinates, gwas_tbl)
-
-  selected <- candidates$selected
-  selection <- candidates$table
-  design_variants <- candidates$variants
-  if (!is.null(offsets)) {
-    selected <- crate_shift(selected, offsets, arg = "target")
-    design_variants <- crate_shift(design_variants, offsets, arg = "candidate")
-    if (!is.null(haplotypes)) {
-      haplotypes <- crate_shift(haplotypes, offsets, arg = "haplotype")
-    }
-    # selection keeps the real positions; carry the source chromosome so the
-    # patent table can name Gm19 rather than the slice's Gm19a
-    if ("source_chrom" %in% names(offsets)) {
-      selection$source_chrom <- offsets$source_chrom[
-        match(selection$chrom, offsets$chrom)
-      ]
-    }
-  }
-  artefact_dir <- fs::path(dir, "artefact")
-  fs::dir_create(artefact_dir)
-
-  schemes <- crate_chemistries(chemistries)
-  design_panel <- function(targets) {
-    marker_design_panel(
-      genome,
-      variants = design_variants,
-      haplotypes = haplotypes,
-      chemistries = schemes,
-      targets = targets,
-      created = created,
-      dir = artefact_dir,
-      ...
-    )
-  }
-  panel <- design_panel(selected)
-  linked_reasons <- character()
-  if (isTRUE(allow_linked_targets)) {
-    retry <- crate_retry_linked(
-      panel, selected, selection, offsets, linked_reasons, design_panel
-    )
-    panel <- retry$panel
-    selected <- retry$selected
-    selection <- retry$selection
-    linked_reasons <- retry$reasons
-  }
-
-  patent_links <- patent_selection_links(
-    selection, candidates$variants, maf_min,
-    reasons = linked_reasons
-  )
-  dossier_tbl <- dplyr::left_join(dossier_tbl, patent_links, by = "locus")
-  readr::write_csv(gwas_tbl, fs::path(artefact_dir, "gwas-loci.csv"))
-  readr::write_csv(dossier_tbl, fs::path(artefact_dir, "dossier.csv"))
-  readr::write_csv(selection, fs::path(artefact_dir, "selection.csv"))
-
-  provenance <- crate_provenance(
-    gwas_in, gwas_tbl, dossier_in, dossier_tbl,
-    candidates$input
-  )
-  panel$solved$plan$provenance <- provenance
-  # The claims table needs the selection's linkage record on each marker; the
-  # panel target labels are the locus ids the selection was keyed by.
-  solved <- panel$solved
-  for (i in which(panel$targets$ok)) {
-    link <- patent_links[match(panel$targets$target[[i]], patent_links$locus), , drop = FALSE]
-    if (nrow(link)) {
-      solved$report$marker[[i]]$linked <- link
-    }
-  }
-  panel$solved <- solved
-  patent <- marker_patent_markers(solved)
-  readr::write_csv(patent, fs::path(artefact_dir, "patent-markers.csv"))
-  # the panel may have been designed more than once for this crate; the final
-  # design wins, so a solved.rds from an earlier pass must not survive
-  stale_solved <- fs::path(artefact_dir, "solved.rds")
-  if (fs::file_exists(stale_solved)) {
-    fs::file_delete(stale_solved)
-  }
-  artefact <- marker_artefact(
-    panel$solved,
-    dir = artefact_dir,
-    created = created,
-    scenario = "J3"
-  )
-
-  index <- index %||% genome_index(genome, strategy = "memory", build = build)
-  crate_check_index(index, build)
-  specificity <- crate_specificity(panel, index)
-  readr::write_csv(specificity, fs::path(artefact_dir, "specificity.csv"))
-  report_file <- NULL
-  if (!is.null(specificity_report)) {
-    report_file <- "specificity-report.json"
-    writeLines(
-      jsonlite::toJSON(
-        specificity_report,
-        auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA
-      ),
-      fs::path(artefact_dir, report_file)
-    )
-  }
-
-  record <- crate_record(
-    artefact_dir, artefact, gwas_in, gwas_tbl, dossier_in, dossier_tbl,
-    selection, selected, panel, specificity, build, index, maf_min, ld_min,
-    created, offsets,
-    haplotypes_supplied = !is.null(haplotypes),
-    phasing = phasing,
-    patent = patent,
-    specificity_scope = specificity_scope,
-    specificity_report = report_file
-  )
-  writeLines(
-    jsonlite::toJSON(
-      record,
-      auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null", digits = NA
-    ),
-    fs::path(artefact_dir, "marker-crate.json")
-  )
-
-  marker_export_rocrate(
-    artefact,
-    dir = dir,
-    extra = c(
-      "gwas-loci.csv", "dossier.csv", "selection.csv", "specificity.csv",
-      "patent-markers.csv", "marker-crate.json", report_file
-    )
-  )
-  as.character(dir)
-}
 
 # ---- input admission --------------------------------------------------------
 
@@ -1037,7 +818,11 @@ crate_record <- function(artefact_dir, artefact, gwas_in, gwas, dossier_in,
       rows = nrow(dossier), sources = I(unique(dossier$source)),
       versions = I(unique(dossier$source_version)),
       retrieved_at = I(unique(dossier$retrieved_at)),
-      confidence = list(min = min(dossier$confidence), max = max(dossier$confidence)),
+      confidence = if (nrow(dossier)) {
+        list(min = min(dossier$confidence), max = max(dossier$confidence))
+      } else {
+        list(min = NA_real_, max = NA_real_)
+      },
       path = dossier_in$path, sha256 = dossier_in$sha256
     ),
     selection = list(
