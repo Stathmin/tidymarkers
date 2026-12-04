@@ -1,0 +1,176 @@
+#!/usr/bin/env Rscript
+# R2-T: can the T3 validation panel be multiplexed?
+#
+# The panel report designed 86 assays one locus at a time; none was checked
+# against another assay in the same tube.  This script takes the unique primer
+# sets from that committed panel and packs them into the fewest reactions the
+# panel's own declared rules allow:
+#
+#   (a) every primer pair passes primer_set_compatibility() - a cross-dimer of
+#       6 bp or more and a self-complementarity above 5 bp fail (the rule
+#       R/marker_duplex.R cites from Wang 2025, rule 2);
+#   (b) the Tm span of a group is at most 3 C (one_pot_matrix() local policy);
+#   (c) amplicons in a group differ by at least 10 bp (one_pot_matrix() local
+#       policy for assays that share a detection channel);
+#   (d) a group holds at most 4 markers (marker_one_pot() default cap).
+#
+# No gate moves.  The baseline is one reaction per unique assay; the result is
+# the reaction count under each of three policies: strict (a+b+c+d), cross-only
+# (a's cross rows + b+c+d) and structural (b+c+d only), so the cost of the
+# primer screen is separated from the cost of the packer.
+#
+#   Rscript dev/bench-panel-multiplex.R [loci.csv] [out-prefix]
+#
+# Input and output are committed; no genome, network or cache is needed.
+
+pkgload::load_all(".", quiet = TRUE)
+
+args <- commandArgs(trailingOnly = TRUE)
+input <- if (length(args) >= 1L) args[[1L]] else
+  "docs/metrics/validation-panel-2026-12-01/loci.csv"
+out_prefix <- if (length(args) >= 2L) args[[2L]] else
+  "docs/metrics/panel-multiplex-2026-12-04"
+
+panel <- utils::read.csv(input, stringsAsFactors = FALSE)
+designed <- panel[!is.na(panel$AS_ref), , drop = FALSE]
+key <- paste(designed$AS_ref, designed$AS_alt, designed$COM, sep = "|")
+assays <- designed[!duplicated(key), , drop = FALSE]
+n <- nrow(assays)
+if (!n) stop("no designed assays in ", input, call. = FALSE)
+
+primers_of <- function(i, tag = sprintf("A%02d", i)) {
+  stats::setNames(
+    c(assays$AS_ref[[i]], assays$AS_alt[[i]], assays$COM[[i]]),
+    paste0(tag, c("_ASr", "_ASa", "_COM"))
+  )
+}
+
+# The package's own screen, called once per assay and once per pair.
+self_pass <- vapply(seq_len(n), function(i) {
+  all(primer_set_compatibility(primers_of(i))$pass)
+}, logical(1))
+
+cross_ok <- matrix(TRUE, n, n)
+for (i in seq_len(n - 1L)) {
+  for (j in (i + 1L):n) {
+    both <- c(primers_of(i, sprintf("A%02d", i)), primers_of(j, sprintf("B%02d", j)))
+    rows <- primer_set_compatibility(both)
+    between <- substr(rows$a, 1L, 1L) != substr(rows$b, 1L, 1L)
+    ok <- !any(!rows$pass[between])
+    cross_ok[i, j] <- cross_ok[j, i] <- ok
+  }
+}
+
+tm <- assays$com_tm
+amplicon <- assays$amplicon_ref_bp
+TM_SPAN <- 3
+AMP_GAP <- 10
+MAX_MARKERS <- 4L
+
+group_fits <- function(members, i, use_cross) {
+  if (length(members) >= MAX_MARKERS) return(FALSE)
+  if (use_cross && !all(cross_ok[i, members])) return(FALSE)
+  current <- c(members, i)
+  if (max(tm[current]) - min(tm[current]) > TM_SPAN) return(FALSE)
+  gaps <- abs(outer(amplicon[current], amplicon[current], "-"))
+  min(gaps[upper.tri(gaps)]) >= AMP_GAP
+}
+
+pack <- function(use_self, use_cross) {
+  groups <- list()
+  for (i in seq_len(n)) {
+    if (use_self && !self_pass[[i]]) next
+    placed <- FALSE
+    for (g in seq_along(groups)) {
+      if (group_fits(groups[[g]], i, use_cross)) {
+        groups[[g]] <- c(groups[[g]], i)
+        placed <- TRUE
+        break
+      }
+    }
+    if (!placed) groups[[length(groups) + 1L]] <- i
+  }
+  groups
+}
+
+policies <- list(
+  strict = pack(TRUE, TRUE),
+  cross_only = pack(FALSE, TRUE),
+  structural = pack(FALSE, FALSE)
+)
+
+# A self-failing assay cannot share a tube, so it is a reaction of its own.
+reactions <- c(
+  strict = length(policies$strict) + sum(!self_pass),
+  cross_only = length(policies$cross_only),
+  structural = length(policies$structural)
+)
+
+# Every group must pass the gates its policy claims, re-checked from scratch.
+for (name in names(policies)) {
+  use_cross <- name != "structural"
+  for (members in policies[[name]]) {
+    stopifnot(
+      length(members) <= MAX_MARKERS,
+      max(tm[members]) - min(tm[members]) <= TM_SPAN
+    )
+    gaps <- abs(outer(amplicon[members], amplicon[members], "-"))
+    if (length(members) > 1L) stopifnot(min(gaps[upper.tri(gaps)]) >= AMP_GAP)
+    if (use_cross && length(members) > 1L) {
+      stopifnot(all(cross_ok[members, members]))
+    }
+  }
+}
+placed_strict <- unlist(policies$strict, use.names = FALSE)
+stopifnot(setequal(placed_strict, which(self_pass)))
+
+group_of <- function(groups) {
+  out <- rep(NA_integer_, n)
+  for (g in seq_along(groups)) out[groups[[g]]] <- g
+  out
+}
+strict_group <- group_of(policies$strict)
+reasons <- ifelse(
+  self_pass, NA_character_,
+  "self-complementarity above 5 bp or cross-dimer of 6 bp in the assay's own primers"
+)
+
+rows <- tibble::tibble(
+  locus = assays$locus,
+  trait = assays$trait,
+  AS_ref = assays$AS_ref,
+  AS_alt = assays$AS_alt,
+  COM = assays$COM,
+  amplicon_bp = amplicon,
+  com_tm = tm,
+  self_pass = self_pass,
+  group_strict = strict_group,
+  group_cross_only = group_of(policies$cross_only),
+  group_structural = group_of(policies$structural),
+  unassigned_reason = reasons
+)
+utils::write.csv(rows, paste0(out_prefix, ".csv"), row.names = FALSE)
+
+summary <- tibble::tibble(
+  policy = names(reactions),
+  baseline_reactions = n,
+  after_reactions = as.integer(reactions),
+  delta_saved = n - as.integer(reactions),
+  groups = lengths(policies),
+  max_group = vapply(policies, function(g) max(lengths(g)), integer(1)),
+  unassigned = c(sum(!self_pass), 0L, 0L)
+)
+print(summary, n = 10)
+
+stopifnot(
+  reactions[["strict"]] >= ceiling(n / MAX_MARKERS),
+  reactions[["strict"]] <= n,
+  reactions[["strict"]] >= reactions[["cross_only"]],
+  reactions[["cross_only"]] >= reactions[["structural"]]
+)
+message(
+  "unique assays: ", n,
+  "; strict reactions: ", reactions[["strict"]],
+  " (", length(policies$strict), " shared groups + ", sum(!self_pass),
+  " self-failing assays alone)"
+)

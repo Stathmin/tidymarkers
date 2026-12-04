@@ -67,6 +67,13 @@ Other vignettes:
   — the same 60 SNPs: `plant_m` KASP at 33.3%, and 83.3% marker success with
   the opt-in CAPS/dCAPS route, zero specificity failures; the ten remaining
   loci and the slice limits.
+- [Panel multiplex](metrics/panel-multiplex-2026-12-04.md)
+  — the R2-T.1 packing of the T3 panel's 59 unique primer sets under the
+  declared duplex gates: 59 → 43 reactions, the 32 assays blocked by their own
+  primer screen, and why the cross-dimer rule is the binding constraint.
+- [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
+  — what the next open child was, why multiplex came first, and the measured
+  baseline → after → delta that closed it.
 - [Crate API](metrics/crate-api-2026-12-01.md)
   — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
   writes, and the calls it delegates instead of re-implementing.

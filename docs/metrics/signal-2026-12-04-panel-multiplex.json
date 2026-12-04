@@ -1,0 +1,8 @@
+{
+  "task": "R2-T.1 KASP panel multiplex",
+  "metric": "reactions to run the T3 panel's 59 unique primer sets under the declared duplex gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 59,
+  "after": 43,
+  "delta": -16,
+  "verdict": "pass: 16 fewer reactions (-27.1%), all four gates unchanged; 32 of 59 assays still fail their own primer screen and need redesign, not repacking"
+}
