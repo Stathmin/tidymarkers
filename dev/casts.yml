@@ -71,3 +71,11 @@ entries:
     reason: "`pos` values come from the dossier table, which `marker_locus_dossier()` validates; the casts only take the bp distance, and the plan aborts when `bad_position()` refuses a lead or candidate row."
   - symbol: patent_selection_links/
     reason: "`distance_bp`/`search_ring_bp` are written by the linkage join from the same validated crate rows; one row is derived, one cast each."
+  - symbol: crate_target_layer
+    reason: "`gwas$pos` was judged by `bad_position()` in `crate_gwas()` before this lead row is built; the cast only copies the validated anchor."
+  - symbol: crate_solve_panel
+    reason: "`targets$pos` comes from `plan$targets`, normalised by `normalise_targets()` from rows `crate_gwas()` or `target_rows()` already judged."
+  - symbol: crate_selection_from_targets
+    reason: "`targets$pos` is a plan target row or a solved report row; both carry a position already judged before the cast."
+  - symbol: crate_write
+    reason: "`report$pos` and the selected `selection$pos` come from a solved plan whose target table was judged at admission; the cast only copies the anchor."

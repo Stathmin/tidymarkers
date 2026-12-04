@@ -1,0 +1,102 @@
+"locus","requested_target","target","target_source","linked_to","linked_from","linkage_r2","linkage_source","distance_bp","search_ring_bp","linked_reason","status","provenance_source","claim"
+"all:PC10@ilr1:L01","all:PC10@ilr1:L01","all:PC10@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC10@ilr1:L02","all:PC10@ilr1:L02","all:PC10@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 17:10206481 G>T"
+"all:PC10@ilr1:L03","all:PC10@ilr1:L03","all:PC10@ilr1:L03","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 6:13808833 A>G"
+"all:PC10@ilr2:L01","all:PC10@ilr2:L01","all:PC10@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC10@ilr2:L02","all:PC10@ilr2:L02","all:PC10@ilr2:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC10@intercept:L01","all:PC10@intercept:L01","all:PC10@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 18:53445439 G>T"
+"all:PC10@intercept:L02","all:PC10@intercept:L02","all:PC10@intercept:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:30055393 G>T"
+"all:PC10@slope:L01","all:PC10@slope:L01","all:PC10@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC11@ilr2:L01","all:PC11@ilr2:L01","all:PC11@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC12@ilr1:L01","all:PC12@ilr1:L01","all:PC12@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC13@ilr1:L01","all:PC13@ilr1:L01","all:PC13@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC13@ilr2:L01","all:PC13@ilr2:L01","all:PC13@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC14@ilr1:L01","all:PC14@ilr1:L01","all:PC14@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC15@ilr2:L01","all:PC15@ilr2:L01","all:PC15@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC16@ilr2:L01","all:PC16@ilr2:L01","all:PC16@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC17@ilr1:L01","all:PC17@ilr1:L01","all:PC17@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC1@ilr1:L01","all:PC1@ilr1:L01","all:PC1@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 19:40281283 C>G"
+"all:PC1@ilr1:L02","all:PC1@ilr1:L02","all:PC1@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 17:6454541 G>A"
+"all:PC1@ilr2:L01","all:PC1@ilr2:L01","all:PC1@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC1@ilr2:L02","all:PC1@ilr2:L02","all:PC1@ilr2:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 1:46944343 T>C"
+"all:PC1@slope:L01","all:PC1@slope:L01","all:PC1@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 10:13366121 T>C"
+"all:PC2@ilr1:L01","all:PC2@ilr1:L01","all:PC2@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 15:3944145 T>G"
+"all:PC2@intercept:L01","all:PC2@intercept:L01","all:PC2@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@intercept:L02","all:PC2@intercept:L02","all:PC2@intercept:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L01","all:PC2@slope:L01","all:PC2@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L02","all:PC2@slope:L02","all:PC2@slope:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L03","all:PC2@slope:L03","all:PC2@slope:L03","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L04","all:PC2@slope:L04","all:PC2@slope:L04","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 9:22378023 T>A"
+"all:PC2@slope:L05","all:PC2@slope:L05","all:PC2@slope:L05","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC2@slope:L06","all:PC2@slope:L06","all:PC2@slope:L06","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L07","all:PC2@slope:L07","all:PC2@slope:L07","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L08","all:PC2@slope:L08","all:PC2@slope:L08","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC2@slope:L09","all:PC2@slope:L09","all:PC2@slope:L09","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC2@slope:L10","all:PC2@slope:L10","all:PC2@slope:L10","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 6:30859858 C>T"
+"all:PC3@ilr1:L01","all:PC3@ilr1:L01","all:PC3@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC3@ilr1:L02","all:PC3@ilr1:L02","all:PC3@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC3@ilr2:L01","all:PC3@ilr2:L01","all:PC3@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 8:7829058 T>G"
+"all:PC4@ilr1:L01","all:PC4@ilr1:L01","all:PC4@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC4@ilr2:L01","all:PC4@ilr2:L01","all:PC4@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC4@intercept:L01","all:PC4@intercept:L01","all:PC4@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 9:7952996 A>G"
+"all:PC4@slope:L01","all:PC4@slope:L01","all:PC4@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 9:7952996 A>G"
+"all:PC4@slope:L02","all:PC4@slope:L02","all:PC4@slope:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 11:5651536 T>A"
+"all:PC5@ilr2:L01","all:PC5@ilr2:L01","all:PC5@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC5@ilr2:L02","all:PC5@ilr2:L02","all:PC5@ilr2:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 6:5250286 G>T"
+"all:PC5@slope:L01","all:PC5@slope:L01","all:PC5@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC6@ilr1:L01","all:PC6@ilr1:L01","all:PC6@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC6@ilr1:L02","all:PC6@ilr1:L02","all:PC6@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 14:3307599 G>A"
+"all:PC6@ilr2:L01","all:PC6@ilr2:L01","all:PC6@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC6@ilr2:L02","all:PC6@ilr2:L02","all:PC6@ilr2:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 9:22378121 A>G"
+"all:PC6@intercept:L01","all:PC6@intercept:L01","all:PC6@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC6@slope:L01","all:PC6@slope:L01","all:PC6@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 3:4026175 G>T"
+"all:PC6@slope:L02","all:PC6@slope:L02","all:PC6@slope:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:11516450 A>T"
+"all:PC7@ilr1:L01","all:PC7@ilr1:L01","all:PC7@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC7@ilr1:L02","all:PC7@ilr1:L02","all:PC7@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC8@intercept:L01","all:PC8@intercept:L01","all:PC8@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:2260129 A>C"
+"all:PC8@intercept:L02","all:PC8@intercept:L02","all:PC8@intercept:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 10:8516763 G>C"
+"all:PC8@intercept:L03","all:PC8@intercept:L03","all:PC8@intercept:L03","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC8@slope:L01","all:PC8@slope:L01","all:PC8@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"all:PC9@ilr2:L01","all:PC9@ilr2:L01","all:PC9@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"all:PC9@slope:L01","all:PC9@slope:L01","all:PC9@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:2260129 A>C"
+"shared:PC10@ilr1:L01","shared:PC10@ilr1:L01","shared:PC10@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC10@ilr1:L02","shared:PC10@ilr1:L02","shared:PC10@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 17:10206481 G>T"
+"shared:PC10@ilr2:L01","shared:PC10@ilr2:L01","shared:PC10@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"shared:PC10@intercept:L01","shared:PC10@intercept:L01","shared:PC10@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 7:14431727 A>G"
+"shared:PC10@intercept:L02","shared:PC10@intercept:L02","shared:PC10@intercept:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 8:7829058 T>G"
+"shared:PC10@intercept:L03","shared:PC10@intercept:L03","shared:PC10@intercept:L03","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 8:10126584 C>A"
+"shared:PC10@intercept:L04","shared:PC10@intercept:L04","shared:PC10@intercept:L04","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC10@intercept:L05","shared:PC10@intercept:L05","shared:PC10@intercept:L05","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 9:31035253 T>G"
+"shared:PC10@intercept:L06","shared:PC10@intercept:L06","shared:PC10@intercept:L06","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 10:27615050 A>C"
+"shared:PC10@intercept:L07","shared:PC10@intercept:L07","shared:PC10@intercept:L07","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC10@intercept:L08","shared:PC10@intercept:L08","shared:PC10@intercept:L08","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 18:53445439 G>T"
+"shared:PC10@intercept:L09","shared:PC10@intercept:L09","shared:PC10@intercept:L09","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 20:35205426 G>A"
+"shared:PC10@intercept:L10","shared:PC10@intercept:L10","shared:PC10@intercept:L10","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:30055393 G>T"
+"shared:PC11@ilr2:L01","shared:PC11@ilr2:L01","shared:PC11@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC12@ilr1:L01","shared:PC12@ilr1:L01","shared:PC12@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC14@ilr1:L01","shared:PC14@ilr1:L01","shared:PC14@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC16@ilr2:L01","shared:PC16@ilr2:L01","shared:PC16@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC1@ilr1:L01","shared:PC1@ilr1:L01","shared:PC1@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC1@ilr1:L02","shared:PC1@ilr1:L02","shared:PC1@ilr1:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 8:7829058 T>G"
+"shared:PC1@ilr1:L03","shared:PC1@ilr1:L03","shared:PC1@ilr1:L03","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 15:7830123 T>C"
+"shared:PC1@ilr1:L04","shared:PC1@ilr1:L04","shared:PC1@ilr1:L04","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 17:6454541 G>A"
+"shared:PC1@ilr1:L05","shared:PC1@ilr1:L05","shared:PC1@ilr1:L05","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 17:33359563 G>T"
+"shared:PC1@ilr1:L06","shared:PC1@ilr1:L06","shared:PC1@ilr1:L06","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 18:6681264 T>C"
+"shared:PC1@ilr1:L07","shared:PC1@ilr1:L07","shared:PC1@ilr1:L07","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC1@ilr1:L08","shared:PC1@ilr1:L08","shared:PC1@ilr1:L08","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"shared:PC1@ilr1:L09","shared:PC1@ilr1:L09","shared:PC1@ilr1:L09","lead",NA,NA,NA,NA,NA,NA,NA,"not designed","lead-row default",NA
+"shared:PC1@ilr1:L10","shared:PC1@ilr1:L10","shared:PC1@ilr1:L10","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC1@ilr2:L01","shared:PC1@ilr2:L01","shared:PC1@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC1@ilr2:L02","shared:PC1@ilr2:L02","shared:PC1@ilr2:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 1:46944343 T>C"
+"shared:PC1@slope:L01","shared:PC1@slope:L01","shared:PC1@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 10:13366121 T>C"
+"shared:PC2@ilr2:L01","shared:PC2@ilr2:L01","shared:PC2@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC3@ilr2:L01","shared:PC3@ilr2:L01","shared:PC3@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 8:7829058 T>G"
+"shared:PC4@ilr1:L01","shared:PC4@ilr1:L01","shared:PC4@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC5@ilr2:L01","shared:PC5@ilr2:L01","shared:PC5@ilr2:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC6@slope:L01","shared:PC6@slope:L01","shared:PC6@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 3:4026175 G>T"
+"shared:PC6@slope:L02","shared:PC6@slope:L02","shared:PC6@slope:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:11516450 A>T"
+"shared:PC6@slope:L03","shared:PC6@slope:L03","shared:PC6@slope:L03","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:31575174 G>T"
+"shared:PC7@ilr1:L01","shared:PC7@ilr1:L01","shared:PC7@ilr1:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","lead-row default",NA
+"shared:PC8@intercept:L01","shared:PC8@intercept:L01","shared:PC8@intercept:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:2260129 A>C"
+"shared:PC8@intercept:L02","shared:PC8@intercept:L02","shared:PC8@intercept:L02","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 10:8516763 G>C"
+"shared:PC9@slope:L01","shared:PC9@slope:L01","shared:PC9@slope:L01","lead",NA,NA,NA,NA,NA,NA,NA,"designed","marker_crate","assay targets lead marker 13:2260129 A>C"

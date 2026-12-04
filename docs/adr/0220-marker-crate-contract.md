@@ -228,3 +228,43 @@ The merge with `program/3day-20261127` found the name `marker_locus_crate()`
 already shipped for the dossier → panel → crate entry point (ADR 0176). This
 contract's GWAS-first orchestrator is therefore named `marker_crate()`; the
 crate directory, the record and every rule above are unchanged.
+
+## Amendment (2026-12-01): the crate is terminal and plan-native
+
+The signature in §1 made `marker_crate()` a second design entry point: it took
+the GWAS table, dossier, genome, variants, haplotypes and chemistry policy and
+rebuilt the plan inside itself. That duplicated the plan grammar and let two
+call sites disagree about policy. The crate now only exports a solved plan:
+
+```r
+marker_crate(plan, run = NULL, dir = tempfile("marker-crate"),
+             created = NULL, ...)
+write_marker_crate(plan, run, dir = tempfile("marker-crate"))
+```
+
+`plan` is a `marker_plan`; `run` is an optional `marker_solved`. With no `run`,
+`marker_crate()` solves the plan and writes the crate. With a `run`, it exports
+that run as-is: design arguments in `...` are refused, and a run whose schemes
+or target labels do not match the plan is refused. `write_marker_crate()` is the
+export half for a caller that solved the plan itself; it never re-runs a design.
+
+Target policy moved to the layers that own it:
+
+- `marker_targets(..., allow_linked_targets = FALSE, ld_min = NULL,
+  maf_min = NULL)` carries the candidate policy; a GWAS table passed there also
+  carries its optional `dossier =`.
+- `marker_tech(schemes = )` (or `preset =`, `exclude =`) carries the chemistry
+  allow-list.
+
+`marker_crate()` refuses the old policy names (`gwas`, `dossier`, `genome`,
+`variants`, `chemistries`, `schemes`, `maf_min`, `ld_min`,
+`allow_linked_targets`, …) and names `marker_targets()`/`marker_tech()` in the
+error, so a policy cannot be set in two places.
+
+The old data-and-policy call remains as a deprecated wrapper. It builds a plan
+with the same defaults (`chemistries = "kasp"`, no MAF/LD bound, no linked
+retry) and emits a deprecation warning; byte output of existing crates is
+unchanged. New code must not use it.
+
+Still unchanged: the crate directory layout, `marker-crate.json`,
+`solved.rds` placement, provenance, specificity scan and RO-Crate import.

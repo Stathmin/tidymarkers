@@ -98,6 +98,7 @@ Other plan:
 \code{\link[=marker_trace_read]{marker_trace_read()}},
 \code{\link[=marker_trace_schema]{marker_trace_schema()}},
 \code{\link[=marker_trace_write]{marker_trace_write()}},
-\code{\link[=marker_tubes]{marker_tubes()}}
+\code{\link[=marker_tubes]{marker_tubes()}},
+\code{\link[=write_marker_crate]{write_marker_crate()}}
 }
 \concept{plan}

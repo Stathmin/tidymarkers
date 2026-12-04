@@ -6,6 +6,23 @@
 
 ## 0.4.1 (в работе)
 
+### Crate стал терминальным шагом плана (2026-12-01)
+
+- **Класс изменения: API.** `marker_crate(plan, run = NULL, dir, created, ...)`
+  больше не принимает GWAS/досье/геном и политику: он только решает план и
+  экспортирует crate; `write_marker_crate(plan, run, dir)` пишет crate из уже
+  решённого прогона. Политика переехала в слои:
+  `marker_targets(allow_linked_targets, ld_min, maf_min, dossier)` и
+  `marker_tech(schemes)`.
+- Старая сигнатура `marker_crate(gwas, dossier, genome, ...)` осталась
+  deprecated-обёрткой: строит план с прежними дефолтами (`chemistries =
+  "kasp"`, без MAF/LD-порога и linked-ретрая) и предупреждает. Policy-флаги,
+  переданные в новый `marker_crate()`, отклоняются с указанием слоя.
+- Тесты: `tests/testthat/test-crate-plan.R` — дефолтный KASP/lead, политика
+  только через план, opt-in linked-ретрай, отказ конфликтующему `run`, и
+  эквивалент Omsk-скрипта (прямой `design_kasp_markers()` против
+  plan-native crate). Отчёт: `docs/metrics/crate-api-2026-12-01.md`.
+
 ### Гейт примеров без движка зеленеет без таблицы исключений (2026-12-01)
 
 - **Класс изменения: гейт.** Шесть примеров дизайна/QC (`assemble_primer_assay`,
