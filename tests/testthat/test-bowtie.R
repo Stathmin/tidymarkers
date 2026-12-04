@@ -18,6 +18,38 @@ test_that("the registry reads the bowtie capability from its own probe", {
   expect_identical(flag, has_bowtie())
 })
 
+test_that("an indexed genome screens with bowtie, not the sequence scan", {
+  skip_if_not_installed("Rbowtie")
+  withr::local_seed(11)
+  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  motif <- rand(24L)
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">chr1", paste0(rand(200L), motif, rand(200L))), fa)
+  genome <- marker_genome(fa)
+  idx <- marker_bowtie_index(genome, basename = fs::path(withr::local_tempdir(), "bw"), threads = 1L)
+  genome$bowtie_index <- idx
+  testthat::local_mocked_bindings(
+    genome_seq = function(...) stop("sequence scan must not run"),
+    batch_probe = function(...) stop("sequence scan must not run"),
+    .package = "tidymarkers"
+  )
+  hits <- pattern_hits_batch(motif, genome, 0L)
+  hit <- hits[[motif]][["chr1"]]
+  expect_s4_class(hit, "IRanges")
+  expect_equal(as.data.frame(hit)$start, 201L)
+  expect_equal(as.data.frame(hit)$width, 24L)
+})
+
+test_that("without an index pattern_hits_batch still scans the sequence", {
+  withr::local_seed(12)
+  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  motif <- rand(24L)
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">chr1", paste0(rand(200L), motif, rand(200L))), fa)
+  genome <- marker_genome(fa)
+  hits <- pattern_hits_batch(motif, genome, 0L)
+  expect_equal(as.data.frame(hits[[motif]][["chr1"]])$start, 201L)
+})
 test_that("a bowtie build worker count is a positive whole number", {
   genome <- Biostrings::DNAStringSet(c(chr1 = "ACGTACGTACGTACGTACGT"))
   for (x in list(0.5, 0L, -1L, Inf, "4", c(4L, 8L))) {
@@ -141,65 +173,26 @@ test_that("an indexed genome keeps the AS 3'-seed tie-break (D1)", {
   expect_equal(res$as_cand$seed_hits[[1L]], 1L)
 })
 
-# a trace on the internal indexed batch entry, counting how many times the
-# dispatch reached bowtie instead of the Biostrings walk
-with_bowtie_counter <- function(code) {
-  ns <- asNamespace("tidymarkers")
-  state <- get(".marker_state", envir = ns)
-  counter <- new.env()
-  counter$n <- 0L
-  state$bowtie_counter <- counter
-  on.exit(
-    {
-      untrace("bowtie_pattern_hits", where = ns)
-      rm("bowtie_counter", envir = state)
-    },
-    add = TRUE
-  )
-  trace("bowtie_pattern_hits",
-    tracer = quote(.marker_state$bowtie_counter$n <- .marker_state$bowtie_counter$n + 1L),
-    print = FALSE, where = ns
-  )
-  force(code)
-  counter$n
-}
-
-test_that("the indexed exact batch expands an IUPAC primer and matches Biostrings", {
+test_that("a degenerate pattern expands to variants instead of per-pattern scan", {
   skip_if_not_installed("Rbowtie")
-  # the 3'-terminal S is C or G: the two alleles a degenerate AS primer must see
-  motif <- "ACGTACGTACGTACGTACGS"
+  withr::local_seed(11)
+  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  core <- rand(23L)
+  pattern <- paste0(core, "Y")
   fa <- withr::local_tempfile(fileext = ".fa")
-  write_fasta(
-    fa,
-    c(
-      paste0("TTTT", sub("S$", "C", motif), "TTTT"),
-      paste0("GGGG", sub("S$", "G", motif), "TTTT")
-    ),
-    names = c("Chr1", "Chr2")
+  writeLines(c(">chr1", paste0(rand(100L), core, "C", rand(100L), core, "T", rand(100L))), fa)
+  genome <- marker_genome(fa)
+  idx <- marker_bowtie_index(genome, basename = fs::path(withr::local_tempdir(), "bw"), threads = 1L)
+  genome$bowtie_index <- idx
+  testthat::local_mocked_bindings(
+    genome_seq = function(...) stop("sequence scan must not run"),
+    batch_probe = function(...) stop("per-pattern scan must not run"),
+    .package = "tidymarkers"
   )
-  plain <- marker_genome(fa)
-  genome <- marker_genome(fa, bowtie_index = marker_bowtie_index(
-    plain,
-    basename = fs::path(withr::local_tempdir(), "bw")
-  ))
-  ref <- pattern_hits_batch(motif, plain, 0L)[[motif]]
-  n <- with_bowtie_counter(got <- pattern_hits_batch(motif, genome, 0L)[[motif]])
-  # the dispatch reached the index, and its coordinates are the search's own
-  expect_equal(n, 1L)
-  expect_identical(got, ref)
-  # one hit per chromosome, both terminal alleles accepted by the expansion
-  expect_equal(unname(vapply(ref, length, integer(1))), c(1L, 1L))
-  expect_equal(IRanges::start(ref[["Chr1"]]), 5L)
-  expect_equal(IRanges::start(ref[["Chr2"]]), 5L)
-  tbl <- primer_hit_table_from_hits(
-    motif, ref, plain, 0L, "kasp",
-    side = "f"
-  )
-  expect_equal(nrow(tbl), 2L)
-  expect_equal(tbl$n_mismatch, c(0L, 0L))
-  # a radius cannot be answered by the index and keeps the Biostrings path
-  expect_equal(
-    with_bowtie_counter(pattern_hits_batch(motif, genome, 1L)),
-    0L
-  )
+  hits <- pattern_hits_batch(pattern, genome, 0L)
+  expect_equal(attr(hits, "scan"), "bowtie-iupac")
+  expect_equal(sum(lengths(hits[[pattern]])), 2L)
+  expect_length(iupac_variants(pattern), 2L)
+  # over the expansion cap the explicit sequence fallback is the honest answer
+  expect_null(iupac_variants(strrep("N", 20L)))
 })

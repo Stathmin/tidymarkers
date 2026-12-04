@@ -39,8 +39,6 @@ marker_state_new <- function() {
   # design run asks for the same primer many times (each candidate pairing, the
   # near-radius pass, the final assay) and a genome scan is the expensive part
   state$hits <- new.env(parent = emptyenv())
-  # indexed batch hit positions, keyed by genome path + pattern
-  state$batch <- new.env(parent = emptyenv())
   state$memo <- new.env(parent = emptyenv())
   state
 }

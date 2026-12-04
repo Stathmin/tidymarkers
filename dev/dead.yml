@@ -12,13 +12,6 @@
 # =============================================================================
 
 entries:
-  - symbol: poisson_lambda
-    reason: >-
-        The inverse dPCR counting law (`lambda = -ln(neg / total)`); no package
-        stage converts an observed negative count yet, and the documented
-        inverse is what an operator's own arithmetic and the readout note refer
-        to (ZV224).
-
   - symbol: two_pass_schemes
     reason: >-
         The schemes whose design walks a genome-level second pass, in one list;
@@ -46,13 +39,6 @@ entries:
         error classes asserted in `test-genome-index.R`; no stage opens the
         shards (ADR 0005), so verification is a call a caller makes on purpose
         (ADR 0172).
-
-  - symbol: plot_hrm_amplicon
-    reason: >-
-        The HRM gel analogue (amplicon bar, two primers, variant at the centre);
-        the map registry renders HRM through `marker_map_hrm()`, so this ggplot
-        renderer is kept for the test that draws it and is not a copy of the map
-        spec (ADR 0172).
 
   - symbol: rpa_anchor_weights
     reason: >-

@@ -187,6 +187,28 @@ IUPAC_BASES <- list(
   N = c("A", "C", "G", "T")
 )
 
+# A degenerate primer is expanded to concrete variants before an indexed scan:
+# bowtie1 has no IUPAC alphabet, but a 20-mer with two Y/R positions is only four
+# queries.  Above this cap the expansion is not worth it and the sequence scan
+# is the honest fallback (reported in the `scan` attribute).
+IUPAC_MAX_VARIANTS <- 512L
+
+# Concrete ACGT variants of one IUPAC pattern, or NULL when the expansion
+# exceeds `max_variants`.  A plain-ACGT pattern returns itself.
+iupac_variants <- function(pattern, max_variants = IUPAC_MAX_VARIANTS) {
+  chars <- strsplit(toupper(pattern), "", fixed = TRUE)[[1L]]
+  if (!length(chars) || any(!chars %in% names(IUPAC_BASES))) {
+    return(NULL)
+  }
+  bases <- lapply(chars, function(ch) IUPAC_BASES[[ch]])
+  n <- prod(lengths(bases))
+  if (!is.finite(n) || n > max_variants) {
+    return(NULL)
+  }
+  grid <- expand.grid(bases, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  do.call(paste0, c(as.list(grid), list(sep = "")))
+}
+
 #' Table: which IUPAC code covers which subject base
 #'
 #' The primer is the row, the subject base the column, so
@@ -770,41 +792,47 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #' @noRd
 pattern_hits_batch <- function(patterns, genome, max_mismatch) {
   pats <- unique(patterns)
-  out <- stats::setNames(
-    lapply(pats, function(p) stats::setNames(vector("list", length(genome_chroms(genome))), genome_chroms(genome))),
-    pats
-  )
-  if (!length(pats)) {
-    return(out)
-  }
-  # exact hits of a `marker_genome` carrying a bowtie index come from the index,
-  # not from a whole-chromosome Biostrings pass; every other case (radius > 0,
-  # no index, no Rbowtie, an IUPAC pattern too degenerate to expand) falls back
-  # to the search below
-  index <- batch_bowtie_index(genome, max_mismatch)
-  if (!is.null(index)) {
-    cached <- stats::setNames(
-      lapply(pats, function(p) {
-        get0(batch_hits_key(genome, p), envir = .marker_state$batch, inherits = FALSE)
-      }),
+  empty_out <- function() {
+    stats::setNames(
+      lapply(pats, function(p) stats::setNames(vector("list", length(genome_chroms(genome))), genome_chroms(genome))),
       pats
     )
-    todo <- pats[vapply(cached, is.null, logical(1))]
-    fresh <- if (length(todo)) bowtie_pattern_hits(todo, genome, index) else list()
-    if (!is.null(fresh)) {
-      for (p in names(fresh)) {
-        if (sum(lengths(fresh[[p]])) > HIT_CACHE_MAX) {
-          next
+  }
+  indexed <- inherits(genome, "marker_genome") && !is.null(genome$bowtie_index)
+  # An indexed genome answers the same question from the FM index: no
+  # `genome_seq()` read, no Biostrings block scan.  A degenerate pattern is
+  # expanded to its concrete ACGT variants first (bounded by IUPAC_MAX_VARIANTS)
+  # and the per-variant hits are merged back onto the original pattern.
+  if (indexed && length(pats) && max_mismatch == 0L) {
+    variants <- lapply(pats, iupac_variants)
+    if (all(lengths(variants) > 0L)) {
+      allv <- unique(unlist(variants, use.names = FALSE))
+      hits <- pattern_hits_bowtie(allv, genome, 0L, nthreads = 1L, max_hits = Inf)
+      out <- empty_out()
+      for (i in seq_along(pats)) {
+        p <- pats[[i]]
+        for (chrom in genome_chroms(genome)) {
+          ranges <- lapply(variants[[i]], function(v) hits[[v]][[chrom]])
+          out[[p]][[chrom]] <- if (length(ranges)) {
+            IRanges::reduce(do.call(c, unname(ranges)))
+          } else {
+            IRanges::IRanges()
+          }
         }
-        if (length(ls(.marker_state$batch, all.names = TRUE)) >= BATCH_CACHE_SLOTS) {
-          rm(list = ls(.marker_state$batch, all.names = TRUE), envir = .marker_state$batch)
-        }
-        assign(batch_hits_key(genome, p), fresh[[p]], envir = .marker_state$batch)
       }
-      merged <- cached
-      merged[names(fresh)] <- fresh
-      return(merged[pats])
+      attr(out, "scan") <- "bowtie-iupac"
+      return(out)
     }
+  }
+  if (indexed && length(pats) && all(grepl("^[ACGT]+$", toupper(pats))) && max_mismatch <= 3L) {
+    out <- pattern_hits_bowtie(pats, genome, max_mismatch, nthreads = 1L, max_hits = Inf)
+    attr(out, "scan") <- "bowtie"
+    return(out)
+  }
+  out <- empty_out()
+  if (!length(pats)) {
+    attr(out, "scan") <- "biostrings"
+    return(out)
   }
   # one search per (chromosome, width): `matchPattern()` needs equal widths
   widths <- sort(unique(nchar(pats)))
@@ -821,6 +849,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch) {
       }
     }
   }
+  attr(out, "scan") <- "biostrings"
   out
 }
 
