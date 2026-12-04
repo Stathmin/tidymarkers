@@ -74,6 +74,10 @@ Other vignettes:
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.
+- [Ladder relaxation fix](metrics/roadmap-2026-12-05.md)
+  — the inherited `test-lax.R` red: why the relaxed gate bar was raised by a
+  row failing another gate, the one-line rule that fixed it, and the remaining
+  AS self-complement defect (D13).
 - [Crate API](metrics/crate-api-2026-12-01.md)
   — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
   writes, and the calls it delegates instead of re-implementing.

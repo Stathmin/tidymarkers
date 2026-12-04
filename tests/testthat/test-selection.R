@@ -51,6 +51,37 @@ test_that("the ladder relaxes only as far as needed, least grave first", {
   expect_equal(pick$best$n_var, 1L) # still the least-laden pairing
 })
 
+test_that("a row failing a hard gate does not set the relaxed bar", {
+  # the high-Tm row sits on known SNPs (footprint gate fails); its margin must
+  # not raise the Tm bar above the best footprint-clean row, or the ladder dooms
+  # a locus that has a usable pairing.
+  d <- pair_table(
+    discrimination = c(0.9, 0.9),
+    com_tm = c(61.5, 60.5), # Tm margins -0.5 and -1.5
+    n_var = c(3L, 0L)
+  )
+  g <- grade_assay_pairs(d, KASP_LIMITS, as_tm_mean = 62)
+  pick <- select_with_ladder(g$data, g$gates, KASP_RELAX_PAIR, g$tiers, g$ties, g$gate_margin, g$gate_floor)
+  expect_equal(pick$best$n_var, 0L)
+  expect_true("gate_tm" %in% pick$violated)
+})
+
+test_that("two soft gates that each block the other are relaxed jointly", {
+  # no row clears either gate alone: the milder gate must give way to its floor
+  # so the graver one can be judged against it, instead of both waiting forever
+  d <- tibble::tibble(
+    m_a = c(-1, -9), m_b = c(-9, -1),
+    tier1 = c(-1, -1), run = 0L, ssr = 0L
+  )
+  pick <- select_with_ladder(
+    d, c("g_a", "g_b"), c("g_a", "g_b"), "tier1", c("run", "ssr"),
+    c(g_a = "m_a", g_b = "m_b"), c(g_a = -10, g_b = -10)
+  )
+  expect_equal(pick$best$m_a, -9)
+  expect_equal(pick$best$m_b, -1)
+  expect_true("g_a" %in% pick$violated)
+})
+
 test_that("margins are compared within a tier, not summed", {
   # same tier1 bottleneck (min = 1) but very different totals -> still tied
   d <- pair_table(

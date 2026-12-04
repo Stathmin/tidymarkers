@@ -1,0 +1,8 @@
+{
+  "task": "ladder: a row rejected by another gate must not raise a relaxed gate's bar",
+  "metric": "test-lax.R failing assertions (Rscript dev/test.R lax), baseline HEAD 6eca2da3",
+  "baseline": 11,
+  "after": 1,
+  "delta": -10,
+  "verdict": "gain"
+}

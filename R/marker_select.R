@@ -467,11 +467,28 @@ select_with_ladder <- function(data, gates, relax_order, tiers, ties,
     ok
   }
   # relax soft gates, least grave first, each only to the best achievable margin
+  # among the rows that clear every other gate: a row already rejected by another
+  # gate must not raise this gate's bar and doom the usable rows.  When no row
+  # clears the others at all, this gate gives way to its floor so the remaining
+  # gates can be judged against it.
   for (g in relax_order) {
     if (any(passes())) break
     if (floors[[g]] >= 0) next # hard
-    m <- data[[gate_margin[[g]]]]
-    best_achievable <- if (any(!is.na(m))) max(m, na.rm = TRUE) else -Inf
+    others <- setdiff(gates, g)
+    ok_other <- rep(TRUE, nrow(data))
+    for (g2 in others) {
+      m2 <- data[[gate_margin[[g2]]]]
+      ok_other <- ok_other & !is.na(m2) & m2 >= bars[[g2]]
+    }
+    m <- data[[gate_margin[[g]]]][ok_other]
+    if (!any(!is.na(m))) {
+      # no candidate clears the other gates at their current bars: this gate
+      # must give way fully, or a joint relaxation of two soft gates could
+      # never be reached (each would wait for the other)
+      bars[[g]] <- floors[[g]]
+      next
+    }
+    best_achievable <- max(m, na.rm = TRUE)
     if (is.finite(best_achievable) && best_achievable < 0) {
       bars[[g]] <- max(floors[[g]], best_achievable)
     }
