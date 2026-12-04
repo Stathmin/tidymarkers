@@ -1,0 +1,28 @@
+{
+  "created": "2026-12-01T00:00:00Z",
+  "loci": 101,
+  "unique_index_snps": 71,
+  "designed_default": 46,
+  "designed_plant_m": 83,
+  "designed_any": 86,
+  "pcr_both_alleles_ok": 86,
+  "pcr_specific": 86,
+  "pcr_cross_product_flagged": 67,
+  "genome_scan_loci": 86,
+  "genome_scan_max_hits": 1000,
+  "genome_multihit_primers": 102,
+  "claims_api_rows": 46,
+  "tier_counts": {
+    "A": 13,
+    "B": 40,
+    "C": 48
+  },
+  "tier_missing": 0,
+  "selection_counts": {
+    "A": 32,
+    "C-maf": 21,
+    "dup": 24,
+    "spacing": 24
+  },
+  "selection_missing": 0
+}
