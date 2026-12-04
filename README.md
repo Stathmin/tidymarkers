@@ -39,7 +39,7 @@ Each level stands on its own; together they define a new way to work.
 - **Measured Tm ranking: r = 0.958 on 4096 19-mers.** `Rscript dev/test.R tm-mm2020` reproduces the Oliveira et al. table and its correlation; the measurement is committed as `inst/extdata/tm_mm2020_s1_measured.csv`.
 - **134 registered literature sources.** `Rscript dev/check-docs.R` re-derives the count from `inst/extdata/scientific_sources.csv`, where every row carries its DOI and access level.
 - **230 ledger `test_file` links across 377 ledger rows.** `Rscript dev/test.R science-ledger` requires each link to name an existing test that actually reads the named extract; `inst/extdata/science_ledger.csv` is the join.
-- **213 criterion rows, 0 fitted here.** `Rscript dev/check-criteria.R` walks the registry, and `docs/decision-audit.md` prints the rung counts: 128 `primary_literature`, 13 `vendor_guideline`, 72 `rule_of_thumb`.
+- **214 criterion rows, 0 fitted here.** `Rscript dev/check-criteria.R` walks the registry, and `docs/decision-audit.md` prints the rung counts: 129 `primary_literature`, 13 `vendor_guideline`, 72 `rule_of_thumb`.
 - **54 tier rows, 36 with a printed target.** The other 18 rank a quantity the package computes or fixes as a scheme default and stay `rule_of_thumb`; `docs/decision-audit.md` names the split.
 
 The thermodynamic engines are compared, not blended. `thermo_crosscheck()`

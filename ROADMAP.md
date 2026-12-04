@@ -1406,7 +1406,7 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
     - следствие: `docs/metrics/signal-2026-12-05-ladder-relaxation.json` —
       `gain`, delta −10.
 
-- [ ] **D13. У AS-стадии нет гейта на self-complement и структуру.** Оставшееся
+- [x] **D13. У AS-стадии нет гейта на self-complement и структуру.** Оставшееся
       падение `test-lax.R`: выбранный после калибровки `AS_ref` — AT-богатый
       30-мер с self-complement run 10 bp при объявленном `max_selfcomp = 5`;
       joint-pool честно даёт 4/10 `pass`, `design_lax_marker()` отвечает `warn`.
@@ -1416,7 +1416,26 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
       → 10/10; старый `KASP_LIMITS` → 10/10; текущие defaults → 4/10.
     - следующий шаг: гейт AS-стадии (или ограничение joint-pool при подборе AS)
       с прогоном `kasp-optimization`-когорты, чтобы не потерять выигрыш луча.
+    - правка (`R/marker_select.R`, `grade_as_candidates()`): новый жёсткий гейт
+      `gate_as_selfcomp`; margin = `DUPLEX_MAX_SELFCOMP` −
+      `max(duplex_selfcomp(ref_primer)$run, duplex_selfcomp(alt_primer)$run)`.
+      Планка — тот же констант 5 bp (Wang 2025, правило 1), что у duplex-гейта и
+      у `primer_set_compatibility()`; неизвестная последовательность даёт margin 0
+      и провал, а не молчаливый pass (ADR 0217). Гейт не релаксируется
+      (`KASP_RELAX_AS` не тронут). Критерий, provenance и falsifiability-fixture
+      зарегистрированы. Решение: ADR 0223.
+    - проверка: `Rscript dev/test.R lax` — было `pass 116 / fail 1`, стало
+      `pass 117 / fail 0`; `dev/test.R selection` — `pass 361 / fail 0`; полный
+      быстрый набор — `pass 33036 / fail 0`; `dev/check-criteria.R` — 141
+      зарегистрированный id, 139 fixture-backed + 2 exempt.
+    - когорта (`dev/bench-kasp-success.R`, `BENCH_LOCAL=1`, 60 локусов):
+      `default` 21 → 20 pass (panel rate 0.913 → 0.870), `plant_m` 23 → 23,
+      oracle 23 pass / 37 fail без изменений. Один локус `plant_m` спасён
+      (гейт сдвинул AS-выбор с pair-провала); один `default`-локус теперь
+      отказывает, потому что в его окне нет AS-праймера с run ≤ 5.
     - блокер: нет.
+    - следствие: `docs/metrics/signal-2026-12-05-as-selfcomp-gate.json` —
+      `gain`, delta −1.
 
 Пределы контракта — проверены, приняты, правки не требуют:
 
@@ -1470,7 +1489,7 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
       `test-snapshot*`. Провенанс — это rung, а не калибровка.
 - [x] **Провенанс порогов + термодинамическая сверка.** Лестница
       `CRITERION_EVIDENCE` (`ZW4.1`) и `inst/extdata/criterion_provenance.csv`
-      (213 строк: `id` → `source` + `reason_class` + причина; 149 с названным
+      (214 строк: `id` → `source` + `reason_class` + причина; 150 с названным
       источником, 64 — `package assumption` с явным классом). `lobato2018`
       (RPA ×4) влит.
       Внешний Tm-якорь — литературный пробел (`ZW3.4`), не пробел провенанса.
@@ -3130,7 +3149,7 @@ graph, criterion registry, evidence rungs, artefact export, MCP server, обра
   из 377 строк ledger (130 `report`, 15 `blocked`, 3 `rule`, 4 `artefact`,
   2 `config`) — join проверяется машиной, test не может claim extract, который
   не читает; 56 test files.
-- 213 criterion rows в `criterion_spec()`; rungs: 128 `primary_literature` +
+- 214 criterion rows в `criterion_spec()`; rungs: 129 `primary_literature` +
   13 `vendor_guideline` + 72 `rule_of_thumb` + 0 `fitted_here`; per-criterion
   провенанс — `inst/extdata/criterion_provenance.csv`.
 - MCP server (`inst/mcp/tools.R`, 38 инструментов) для AI-агентов; контейнер

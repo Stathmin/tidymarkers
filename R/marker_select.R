@@ -48,14 +48,18 @@ KASP_RELAX_AS <- c("gate_as_footprint", "gate_wobble")
 # amplicon and the COM footprint.  Re-gating the AS's constants here would be
 # vacuous.
 KASP_GATES_PAIR <- c("gate_structure", "gate_tm", "gate_amplicon", "gate_com_footprint")
-KASP_GATES_AS <- c("gate_discrimination", "gate_wobble", "gate_as_footprint", "gate_as_window")
+KASP_GATES_AS <- c(
+  "gate_discrimination", "gate_wobble", "gate_as_selfcomp",
+  "gate_as_footprint", "gate_as_window"
+)
 
 # How far a gate's margin bar may be lowered (floor, in margin units: >= 0 passes
 # at the original threshold).  A floor of 0 = hard (never relaxed); a negative
 # floor bounds the relaxation (never -Inf).  gate_com_footprint's floor depends on
 # the limits/backend, so it is filled in by grade_assay_pairs().
 KASP_GATE_FLOOR_AS <- c(
-  gate_discrimination = 0, gate_wobble = -1, gate_as_footprint = -1, gate_as_window = 0
+  gate_discrimination = 0, gate_wobble = -1, gate_as_selfcomp = 0,
+  gate_as_footprint = -1, gate_as_window = 0
 )
 KASP_GATE_FLOOR_PAIR <- c(
   gate_discrimination = 0, gate_structure = -3, gate_tm = -2,
@@ -100,6 +104,7 @@ KASP_GATE_LABEL <- c(
   gate_com_footprint = "known variant under the COM footprint",
   gate_as_window = "known variant in the AS 3' window",
   gate_wobble = "wobble (G:T / A:C) mismatch at the 3' base",
+  gate_as_selfcomp = "AS primer self-complementary run above limit",
   gate_as_footprint = "AS footprint dropout above tolerance",
   KASP_GATE_LABEL_DUPLEX, KASP_GATE_LABEL_ASQ, KASP_GATE_LABEL_CAPS,
   KASP_GATE_LABEL_ARMS, KASP_GATE_LABEL_HRM
@@ -115,6 +120,7 @@ KASP_GATE_SHORT <- c(
   gate_tm = "COM Tm >= AS Tm (gate)", gate_amplicon = "amplicon length",
   gate_com_footprint = "COM footprint", gate_as_window = "AS 3' window",
   gate_wobble = "wobble mismatch", gate_as_footprint = "AS footprint",
+  gate_as_selfcomp = "AS self-complement",
   KASP_GATE_SHORT_DUPLEX, KASP_GATE_SHORT_ASQ, KASP_GATE_SHORT_CAPS,
   KASP_GATE_SHORT_ARMS, KASP_GATE_SHORT_HRM
 )
@@ -134,6 +140,7 @@ KASP_GATE_FLOOR_LABEL <- c(
 # Why a gate is hard (never lowered).
 KASP_GATE_HARD_LABEL <- c(
   gate_discrimination = "no allele discrimination = no assay",
+  gate_as_selfcomp = "an AS primer folded on itself cannot anneal to its target",
   gate_as_window = "an unlinked variant in the AS 3' window destroys specificity",
   KASP_GATE_HARD_LABEL_DUPLEX, KASP_GATE_HARD_LABEL_ASQ,
   KASP_GATE_HARD_LABEL_CAPS, KASP_GATE_HARD_LABEL_ARMS, KASP_GATE_HARD_LABEL_HRM
@@ -150,6 +157,9 @@ KASP_GATE_LIMIT <- c(
   gate_com_footprint = "COM dropout <= tol",
   gate_as_window = "no unlinked variant in AS 3' window",
   gate_wobble = "no weak G:T / A:C 3' mismatch",
+  gate_as_selfcomp = glue::glue(
+    "self-complementary run <= {DUPLEX_MAX_SELFCOMP} bp"
+  ),
   gate_as_footprint = "AS footprint dropout <= tol",
   KASP_GATE_LIMIT_DUPLEX, KASP_GATE_LIMIT_ASQ, caps_gate_limit(),
   KASP_GATE_LIMIT_ARMS, KASP_GATE_LIMIT_HRM
@@ -358,10 +368,32 @@ grade_as_candidates <- function(as_cand, limits, min_disc, tm_target = AS_TM_TAR
   } else {
     as_cand$n_var == 0L
   }
+  # Wang 2025's self-complementarity rule, applied where the primer is picked:
+  # a primer whose run the joint pool rejects must not win the AS ladder first.
+  # Both allele primers can enter the tube, so both are measured.
+  selfcomp_run <- function(x) {
+    vapply(x, function(p) {
+      if (is.na(p) || !nzchar(p)) NA_integer_ else duplex_selfcomp(p)$run
+    }, integer(1))
+  }
+  alt_seq <- as_cand$alt_primer
+  if (is.null(alt_seq) || all(is.na(alt_seq))) {
+    alt_seq <- as_cand$ref_primer
+  }
+  selfcomp <- rep(NA_integer_, nrow(as_cand))
+  if (!is.null(as_cand$ref_primer)) {
+    selfcomp <- unname(pmax(
+      selfcomp_run(as_cand$ref_primer), selfcomp_run(alt_seq)
+    ))
+  }
   d <- as_cand |>
     dplyr::mutate(
       as_row = dplyr::row_number(),
       m_disc = .data$discrimination - min_disc,
+      m_selfcomp = ifelse(
+        is.na(selfcomp), 0L, DUPLEX_MAX_SELFCOMP - selfcomp
+      ),
+      gate_as_selfcomp = is.na(selfcomp) | selfcomp <= DUPLEX_MAX_SELFCOMP,
       m_tm = -abs(.data$tm - tm_target),
       # KASP wants a WEAK 3' end on the allele-specific primer: Taq must fail to
       # extend the primer on the mismatched (wrong) allele, and the deliberate
@@ -388,6 +420,7 @@ grade_as_candidates <- function(as_cand, limits, min_disc, tm_target = AS_TM_TAR
     ties = KASP_TIES_AS,
     gate_margin = c(
       gate_wobble = "m_wobble", gate_discrimination = "m_disc",
+      gate_as_selfcomp = "m_selfcomp",
       gate_as_footprint = "m_footprint", gate_as_window = "m_window"
     ),
     # footprint tolerance scales with the accepted dropout, like the pair stage

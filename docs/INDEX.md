@@ -1238,3 +1238,8 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   IUPAC codes through `Biostrings::IUPAC_CODE_MAP` and averages the concrete
   molecules a physical primer mixture contains, so a multi-allelic ALT primer
   has a Tm; ADR 0128 keeps refusing digits, RNA and `NA`
+- [ADR 0223](adr/0223-the-as-stage-gates-its-own-primers-self-complementarity.md) —
+  the AS stage gates its own primer's self-complementarity: a hard
+  `gate_as_selfcomp` reads `duplex_selfcomp()` on both candidate primers at
+  `DUPLEX_MAX_SELFCOMP` (5 bp), so the designer cannot return an AS primer its
+  own joint-pool check rejects

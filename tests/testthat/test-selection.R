@@ -279,7 +279,10 @@ test_that("marker_specificity reads the scheme policy, tolerant by default (Y3)"
 test_that("the two declared orders are separate and explicit (C6)", {
   # gate order = how the method applies the gates (grave / cheap first); relax
   # order = how the ladder lowers them (least grave first).  They need not agree.
-  expect_identical(KASP_GATES_AS, c("gate_discrimination", "gate_wobble", "gate_as_footprint", "gate_as_window"))
+  expect_identical(KASP_GATES_AS, c(
+    "gate_discrimination", "gate_wobble", "gate_as_selfcomp",
+    "gate_as_footprint", "gate_as_window"
+  ))
   # the wobble (the manual's WORST mismatch) is the graver of the two soft AS
   # gates, so the ladder spends the milder footprint trade-off first
   expect_identical(KASP_RELAX_AS, c("gate_as_footprint", "gate_wobble"))
@@ -447,6 +450,20 @@ test_that("gate_wobble is really evaluated and relaxable for the AS stage (C7)",
   pick <- pick_as(d)
   expect_true("gate_wobble" %in% pick$relaxed)
   expect_true(is.logical(d$wobble))
+})
+
+test_that("the AS ladder refuses a self-complementary primer its own pool check rejects", {
+  # Wang 2025's <= 5 self-complementary base rule is what the joint pool already
+  # enforces.  An AT-rich 30-mer with a 10 bp run used to win the AS ladder and
+  # then fail design_lax_marker()'s pool check, so the designer returned an
+  # assay its own acceptance check refused.
+  d <- as_table(c(0.9, 0.9))
+  d$ref_primer <- c("AATCGACATTTTCAATGACGTCATGATA", "GAAGGTGACCAAGTTCATGCT")
+  d$alt_primer <- d$ref_primer
+  g <- grade_as_candidates(d, KASP_LIMITS, min_disc = 0.5)
+  expect_identical(g$data$gate_as_selfcomp, c(FALSE, TRUE))
+  # and the clean primer wins, though the folded one ties on every ranked margin
+  expect_identical(pick_as(d)$best$as_row, 2L)
 })
 
 test_that("a relaxed structure floor still passes the structure checks (C5)", {

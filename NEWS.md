@@ -6,6 +6,22 @@
 
 ## 0.4.1 (в работе)
 
+### AS-стадия гейтит self-complement собственного праймера (2026-12-05)
+
+- **Класс изменения: исправление дизайна.** У AS-стадии не было гейта на
+  self-complement: `gate_structure` пары смотрит только COM-праймер, а
+  joint-pool проверка `primer_set_compatibility(max_selfcomp = 5)` объявляла
+  правило, которое дизайнер не применял при выборе. Выбранный `AS_ref` мог
+  иметь run 10 bp, и `design_lax_marker()` возвращал `warn` вместо чистого
+  набора (последнее падение `test-lax.R`). Добавлен жёсткий
+  `gate_as_selfcomp` с планкой `DUPLEX_MAX_SELFCOMP` (5 bp, Wang 2025) — тот
+  же констант, что у duplex-стадии и joint-pool; unknown считается провалом
+  (ADR 0217). ADR 0223.
+- Проверка: `pass 116 / fail 1` → `pass 117 / fail 0` в `test-lax.R`; когорта
+  60 локусов `dev/bench-kasp-success.R` (`BENCH_LOCAL=1`): `default` 21 → 20
+  pass, `plant_m` 23 → 23, oracle без изменений. Отчёт:
+  `docs/metrics/roadmap-2026-12-05.md`.
+
 ### Лестница релаксации больше не поднимает планку по чужой строке (2026-12-05)
 
 - **Класс изменения: исправление дизайна.** `select_with_ladder()` релаксировал

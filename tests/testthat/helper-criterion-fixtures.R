@@ -189,6 +189,10 @@ zw1_fail_fixtures <- function() {
       "::an assay's outcome is stamped on the gates"
     ),
     zw1_fixture(
+      "as:gate:gate_as_selfcomp", "test-selection.R",
+      "::the AS ladder refuses a self-complementary primer its own pool check rejects"
+    ),
+    zw1_fixture(
       "pair:gate:gate_structure", dec,
       "::an assay's outcome is stamped on the gates"
     ),

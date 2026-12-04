@@ -286,3 +286,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0220](0220-marker-crate-contract.md) | The marker crate: GWAS loci and a dossier become one reproducible crate | accepted |
 | [0221](0221-genome-fetch-and-targeted-phasing.md) | Cached genome fetch and targeted local phasing | accepted |
 | [0222](0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |
+| [0223](0223-the-as-stage-gates-its-own-primers-self-complementarity.md) | The AS stage gates its own primer's self-complementarity | accepted |

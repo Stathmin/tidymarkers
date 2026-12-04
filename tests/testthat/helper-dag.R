@@ -365,7 +365,10 @@ expect_kasp_core_dag <- function(scheme) {
     c(paste0("as:gate:", KASP_GATES_AS), paste0("pair:gate:", KASP_GATES_PAIR))
   )
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_setequal(hard, c("as:gate:gate_discrimination", "as:gate:gate_as_window"))
+  expect_setequal(hard, c(
+    "as:gate:gate_discrimination", "as:gate:gate_as_selfcomp",
+    "as:gate:gate_as_window"
+  ))
   expect_equal(sum(s$nodes$kind == "doomed"), 3L)
   expect_setequal(
     s$nodes$name[s$nodes$kind == "doomed"],

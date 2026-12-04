@@ -136,6 +136,9 @@ criterion_evidence_sources <- function() {
     "rpa:gate:gate_rpa_structure" = "primary_literature",
     "duplex:gate:gate_duplex_complement" = "primary_literature",
     "duplex:gate:gate_duplex_selfcomp" = "primary_literature",
+    # the same published self-complementarity bar, applied when the AS primer is
+    # chosen rather than later to the assembled pool
+    "as:gate:gate_as_selfcomp" = "primary_literature",
     "caps:gate:gate_caps_amplicon" = "primary_literature",
     "taqman:gate:gate_taqman_centrality" = "primary_literature",
     "rpa:gate:gate_rpa_amplicon" = "primary_literature",

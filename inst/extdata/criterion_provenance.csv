@@ -7,6 +7,7 @@
 "arms:tier:tier2","ssr_gel2026","named_source","source states the bar."
 "arms:tier:tier3","vavilov2024","named_source","source states the bar."
 "as:gate:gate_as_footprint","package assumption","conditions_unstated","no cited source states the AS footprint bar under these reaction conditions."
+"as:gate:gate_as_selfcomp","wang2025_multikasp","named_source","source states the bar."
 "as:gate:gate_as_window","package assumption","conditions_unstated","no cited source states the AS 3' window bar under these reaction conditions."
 "as:gate:gate_discrimination","kwok1990","named_source","source states the bar."
 "as:gate:gate_wobble","kwok1990","named_source","source states the bar."

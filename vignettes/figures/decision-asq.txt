@@ -13,6 +13,7 @@ discrimination: allele-specific real-time extension | readout: real-time, up to 
 gates (hard = never relaxed), all applied to the same candidates (AND):
   ! HARD  discrimination (gate)  discrimination >= min_disc
   - soft  wobble mismatch        no weak G:T / A:C 3' mismatch
+  ! HARD  AS self-complement     self-complementary run <= 5 bp
   - soft  AS footprint           AS footprint dropout <= tol
   ! HARD  AS 3' window           no unlinked variant in AS 3' window
 relaxation ladder (least grave first):
@@ -26,6 +27,7 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
 edges:
   discrimination (gate)    -flow  -> all gates pass?
   wobble mismatch          -flow  -> all gates pass?
+  AS self-complement       -flow  -> all gates pass?
   AS footprint             -flow  -> all gates pass?
   AS 3' window             -flow  -> all gates pass?
   1. AS footprint          -fail  -> 2. wobble mismatch

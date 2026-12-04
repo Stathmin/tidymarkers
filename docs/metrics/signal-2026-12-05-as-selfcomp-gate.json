@@ -1,0 +1,14 @@
+{
+  "task": "AS stage: a hard self-complementarity gate on the primer it selects",
+  "metric": "test-lax.R failing assertions (Rscript dev/test.R lax), baseline HEAD 8641abec",
+  "baseline": 1,
+  "after": 0,
+  "delta": -1,
+  "verdict": "gain",
+  "cohort": {
+    "harness": "dev/bench-kasp-success.R, BENCH_LOCAL=1, 60 loci",
+    "default_pass": {"baseline": 21, "after": 20},
+    "plant_m_pass": {"baseline": 23, "after": 23},
+    "oracle": {"baseline": "23 pass / 37 fail", "after": "23 pass / 37 fail"}
+  }
+}
