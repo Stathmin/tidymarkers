@@ -777,6 +777,35 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch) {
   if (!length(pats)) {
     return(out)
   }
+  # exact hits of a `marker_genome` carrying a bowtie index come from the index,
+  # not from a whole-chromosome Biostrings pass; every other case (radius > 0,
+  # no index, no Rbowtie, an IUPAC pattern too degenerate to expand) falls back
+  # to the search below
+  index <- batch_bowtie_index(genome, max_mismatch)
+  if (!is.null(index)) {
+    cached <- stats::setNames(
+      lapply(pats, function(p) {
+        get0(batch_hits_key(genome, p), envir = .marker_state$batch, inherits = FALSE)
+      }),
+      pats
+    )
+    todo <- pats[vapply(cached, is.null, logical(1))]
+    fresh <- if (length(todo)) bowtie_pattern_hits(todo, genome, index) else list()
+    if (!is.null(fresh)) {
+      for (p in names(fresh)) {
+        if (sum(lengths(fresh[[p]])) > HIT_CACHE_MAX) {
+          next
+        }
+        if (length(ls(.marker_state$batch, all.names = TRUE)) >= BATCH_CACHE_SLOTS) {
+          rm(list = ls(.marker_state$batch, all.names = TRUE), envir = .marker_state$batch)
+        }
+        assign(batch_hits_key(genome, p), fresh[[p]], envir = .marker_state$batch)
+      }
+      merged <- cached
+      merged[names(fresh)] <- fresh
+      return(merged[pats])
+    }
+  }
   # one search per (chromosome, width): `matchPattern()` needs equal widths
   widths <- sort(unique(nchar(pats)))
   for (chrom in genome_chroms(genome)) {

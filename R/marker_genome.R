@@ -575,6 +575,34 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
   seq
 }
 
+#' Read short intervals of one sequence, in order, without the whole chromosome
+#'
+#' The hit tables only need the bases under the hits found by a genome-wide scan.
+#' `genome_seq()` answers a whole chromosome, and on a wheat genome that is a
+#' 700 Mb read to cut a handful of footprints, so this reads the intervals
+#' themselves: one `scanFa()` call for all of them on a FASTA genome, the same
+#' range in the in-memory and `BSgenome` cases.
+#' @param genome a `marker_genome` or a `DNAStringSet`.
+#' @param chrom sequence name.
+#' @param ranges an `IRanges` of intervals inside the sequence.
+#' @return a character vector, one element per range, in range order.
+#' @keywords internal
+#' @noRd
+genome_footprints <- function(genome, chrom, ranges) {
+  if (!inherits(genome, "marker_genome")) {
+    raw <- if (chrom %in% names(genome)) genome[[chrom]] else NULL
+    if (is.null(raw)) abort_msg("Unknown sequence: {chrom}")
+    return(as.character(Biostrings::extractAt(raw, ranges)))
+  }
+  raw <- genome$seqnames[[chrom]]
+  if (is.null(raw)) abort_msg("Unknown sequence: {chrom}")
+  gr <- GenomicRanges::GRanges(raw, ranges)
+  if (!is.null(genome$bsgenome)) {
+    return(as.character(BSgenome::getSeq(genome$bsgenome, gr)))
+  }
+  as.character(Rsamtools::scanFa(genome$fa, gr))
+}
+
 #' Per-user cache directory for downloads and indices
 #'
 #' Everything heavy that the package fetches or builds (Ensembl FASTA/JSON, BLAST

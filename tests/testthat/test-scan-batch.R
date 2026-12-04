@@ -85,3 +85,47 @@ test_that("the batched ideogram hits equal the per-primer scan", {
   n <- with_pass_counter(suppressWarnings(batch_primer_hits(primers, f$genome)))
   expect_equal(n, 1L)
 })
+
+test_that("a batch hit table reads only the hit footprints, never the chromosome", {
+  gen <- syn_genome(seed = 11L, n = 1200L)
+  path <- withr::local_tempfile(fileext = ".fa")
+  write_fasta(path, c(gen$seq, gen$seq), names = c("Chr1", "Chr2"))
+  g <- marker_genome(path)
+  chroms <- genome_chroms(g)
+  pattern <- substr(gen$seq, 400L, 419L)
+  hits <- pattern_hits_batch(pattern, g, 0L)[[pattern]]
+  # one exact copy in each chromosome, so the per-chromosome walk is not vacuous
+  expect_equal(unname(vapply(hits, length, integer(1))), c(1L, 1L))
+
+  direct <- primer_hit_table(pattern, g, 0L, "kasp", side = "f")
+  direct_r <- primer_hit_table(pattern, g, 0L, "kasp", side = "r")
+
+  ns <- asNamespace("tidymarkers")
+  state <- get(".marker_state", envir = ns)
+  counter <- new.env()
+  counter$n <- 0L
+  state$genome_seq_counter <- counter
+  on.exit(
+    {
+      untrace("genome_seq", where = ns)
+      rm("genome_seq_counter", envir = state)
+    },
+    add = TRUE
+  )
+  trace("genome_seq",
+    tracer = quote(.marker_state$genome_seq_counter$n <- .marker_state$genome_seq_counter$n + 1L),
+    print = FALSE, where = ns
+  )
+
+  from_hits <- primer_hit_table_from_hits(pattern, hits, g, 0L, "kasp", side = "f")
+  expect_identical(from_hits, direct)
+  # the reverse side is searched as the reverse complement, and still matches
+  expect_identical(
+    primer_hit_table_from_hits(pattern, hits, g, 0L, "kasp", side = "r"),
+    direct_r
+  )
+  # the whole-chromosome accessor is not reached at all: the footprints come from
+  # the hits' own intervals (37% of a wheat locus used to be this read)
+  expect_equal(counter$n, 0L)
+  expect_setequal(unique(from_hits$chrom), chroms)
+})

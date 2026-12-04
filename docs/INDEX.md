@@ -71,6 +71,9 @@ Other vignettes:
   cross-check and the claims provenance of every designed locus.
 - [Omsk KASP rescue](metrics/omsk-kasp-2026-12-01.md) — 51 wheat lead SNPs,
   in-policy defaults and the opt-in alternatives kept separate.
+- [Omsk indexed acceptance](metrics/wave-omsk-2026-12-04.md) — the same 51
+  SNPs on the full 14.7 Gb genome through the bowtie batch scan: final
+  `pass`/`warn`/`fail` verdicts, IUPAC expansion and timings.
 - [Validation panel 2026-12-01](metrics/validation-panel-2026-12-01.md) — the
   101 digital programme loci: selection, KASP design, in-silico PCR, a2
   off-target scan, per-locus power and the T2 claim provenance rows.

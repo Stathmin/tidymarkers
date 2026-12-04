@@ -59,6 +59,12 @@ entries:
           Writes `reads.fa` into `withr::local_tempdir()` for bowtie to read;
           the index basename is the caller's and is only read here.
 
+    - symbol: bowtie_pattern_hits
+      reason: >-
+          Writes `patterns.fa` and the per-shard SAM files into
+          `withr::local_tempdir()` for bowtie to read and write; the index
+          basenames are the caller's and are only read here.
+
     - symbol: specificity_fm
       reason: >-
           Writes `reads.fa` into `withr::local_tempdir()` for `Rsubread::align()`

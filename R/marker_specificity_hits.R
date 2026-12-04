@@ -95,19 +95,26 @@ hit_tables_per_chrom <- function(pattern, genome, chroms, max_mismatch, scheme, 
                                  hits = NULL) {
   scan_one <- function(nm) {
     worker_biostrings()
-    subject <- genome_seq(genome, nm)
-    found <- if (is.null(hits)) {
-      exact_pattern_hits(pattern, subject, max_mismatch)
+    if (is.null(hits)) {
+      subject <- genome_seq(genome, nm)
+      found <- exact_pattern_hits(pattern, subject, max_mismatch)
+      if (length(found) == 0L) {
+        return(NULL)
+      }
+      # `exact_pattern_hits()` returns an `XStringViews` on the no-N path and a
+      # plain `IRanges` on the N path, so `as.character(hits)` was the DNA in one
+      # case and "start-end" in the other; take the bases from the subject.
+      footprint <- as.character(Biostrings::extractAt(subject, found))
     } else {
-      hits[[nm]] %||% IRanges::IRanges()
+      found <- hits[[nm]] %||% IRanges::IRanges()
+      if (length(found) == 0L) {
+        # no hit, no footprint, and no reason to read the chromosome at all
+        return(NULL)
+      }
+      # the hits were found by a genome-wide scan, so only their own bases are
+      # needed; reading the whole chromosome here was 37% of a wheat locus
+      footprint <- genome_footprints(genome, nm, found)
     }
-    if (length(found) == 0L) {
-      return(NULL)
-    }
-    # `exact_pattern_hits()` returns an `XStringViews` on the no-N path and a
-    # plain `IRanges` on the N path, so `as.character(hits)` was the DNA in one
-    # case and "start-end" in the other; take the bases from the subject.
-    footprint <- as.character(Biostrings::extractAt(subject, found))
     prof <- hit_profile(pattern, footprint, scheme, seed_len, side == "r")
     tibble::tibble(
       chrom = nm,

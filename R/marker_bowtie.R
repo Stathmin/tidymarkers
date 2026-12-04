@@ -234,6 +234,154 @@ specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4
   )
 }
 
+# The positional half of the index: the batch scan asks "where", not "how
+# many".  `pattern_hits_batch()` reads a whole chromosome per locus with
+# Biostrings (14.7 Gb for wheat, >32 min per Omsk locus); the same exact hits
+# are one bowtie query per index shard, and the answer is the `IRanges` list
+# `pattern_hits_batch()` promises.  Only the exact radius is indexed: bowtie's
+# `-v` aligns a read against the index, so a mismatch radius would have to be
+# re-derived from SAM tags, while exactness is what the design screens use.
+BOWTIE_VARIANT_CAP <- 64L
+
+# IUPAC pattern -> its concrete sequences, or NULL when it cannot be expanded
+# cheaply (unknown code, or more variants than the cap).  A degenerate primer
+# is a small Cartesian product, so the cap is a guard against `NNNN...`, not a
+# limit a real assay hits.
+pattern_variants <- function(pattern, cap = BOWTIE_VARIANT_CAP) {
+  chars <- strsplit(toupper(pattern), "", fixed = TRUE)[[1L]]
+  if (!length(chars)) {
+    return(NULL)
+  }
+  bases <- lapply(chars, function(ch) {
+    hit <- Biostrings::IUPAC_CODE_MAP[[ch]]
+    if (is.null(hit)) NULL else strsplit(hit, "", fixed = TRUE)[[1L]]
+  })
+  if (any(vapply(bases, is.null, logical(1)))) {
+    return(NULL)
+  }
+  n <- prod(lengths(bases))
+  if (!is.finite(n) || n > cap) {
+    return(NULL)
+  }
+  grid <- expand.grid(bases, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  apply(grid, 1L, paste0, collapse = "")
+}
+
+# The positional cache: one design asks for the same primer in the AS screen,
+# in the pooled PCR and in the final assay, and every answer costs one pass over
+# all 21 wheat shards (about 20 GB of index read).  Exact hits are a pure
+# function of genome path + pattern, so the first pass is kept and later batches
+# query only the primers they have not seen.  A low-complexity primer with more
+# than `HIT_CACHE_MAX` hits is not cached: the entry would cost more than the
+# rescan, the same rule `exact_pattern_hits()` uses.
+BATCH_CACHE_SLOTS <- 512L
+
+batch_hits_key <- function(genome, pattern) {
+  paste(genome$path, pattern, sep = "\r")
+}
+
+# the index a batch can use, or NULL for the Biostrings path
+batch_bowtie_index <- function(genome, max_mismatch) {
+  if (max_mismatch != 0L || !inherits(genome, "marker_genome")) {
+    return(NULL)
+  }
+  index <- genome$bowtie_index
+  if (is.null(index) || !length(index) || !has_bowtie()) {
+    return(NULL)
+  }
+  index
+}
+
+#' Exact plus-strand hit positions from a bowtie1 index
+#'
+#' The positional counterpart of [specificity_bowtie()], and the indexed branch
+#' of `pattern_hits_batch()`: every concrete variant of an IUPAC pattern is
+#' queried once, the SAM is read for coordinates, and only plus-strand
+#' alignments are kept (the callers pass a reverse complement when they mean the
+#' other strand, exactly as the Biostrings path does).
+#' @param patterns plus-strand patterns (IUPAC-aware).
+#' @param genome `marker_genome` carrying the `seqnames` map.
+#' @param index basename or `marker_bowtie_index_set` from
+#'   [marker_bowtie_index()].
+#' @return the `pattern_hits_batch()` shape, or `NULL` when a pattern cannot be
+#'   expanded (the caller then takes the Biostrings path).
+#' @keywords internal
+#' @noRd
+bowtie_pattern_hits <- function(patterns, genome, index) {
+  pats <- unique(patterns)
+  chroms <- genome_chroms(genome)
+  variants <- lapply(pats, pattern_variants)
+  if (any(vapply(variants, is.null, logical(1)))) {
+    return(NULL)
+  }
+  qseq <- unlist(variants, use.names = FALSE)
+  if (length(qseq) > 1024L) {
+    return(NULL)
+  }
+  pid <- rep(seq_along(pats), lengths(variants))
+  qname <- paste0("p", pid, "_", seq_along(qseq))
+  td <- as.character(withr::local_tempdir())
+  reads <- file.path(td, "patterns.fa")
+  Biostrings::writeXStringSet(
+    Biostrings::DNAStringSet(rlang::set_names(qseq, qname)), reads
+  )
+  # a monolithic index names a chromosome by its raw defline; a shard is named
+  # by the normalized chromosome, so its own name wins
+  raw <- sub("[[:space:]].*$", "", as.character(genome$seqnames))
+  chrom_of <- rlang::set_names(names(genome$seqnames), raw)
+  idx <- as.character(index)
+  shard <- names(index)
+  rec <- lapply(seq_along(idx), function(i) {
+    sam <- file.path(td, paste0("hits", i, ".sam"))
+    invisible(utils::capture.output(
+      Rbowtie::bowtie(
+        sequences = reads, index = idx[[i]], f = TRUE, v = 0L,
+        a = TRUE, y = TRUE, S = TRUE, p = 1L, type = "single",
+        outfile = sam, force = TRUE
+      )
+    ))
+    lines <- readLines(sam, warn = FALSE)
+    lines <- lines[!startsWith(lines, "@")]
+    if (!length(lines)) {
+      return(NULL)
+    }
+    fields <- strsplit(lines, "\t", fixed = TRUE)
+    qn <- vapply(fields, `[`, character(1), 1L)
+    flag <- as.integer(vapply(fields, `[`, character(1), 2L))
+    rn <- vapply(fields, `[`, character(1), 3L)
+    pos <- as.integer(vapply(fields, `[`, character(1), 4L))
+    # unmapped reads and the reverse strand are not hits of a plus-strand
+    # pattern (the existing `specificity_bowtie()` count keeps both; a
+    # coordinate table cannot, or every primer would duplicate itself)
+    keep <- bitwAnd(flag, 4L) == 0L & bitwAnd(flag, 16L) == 0L
+    if (!any(keep)) {
+      return(NULL)
+    }
+    chrom <- if (is.null(shard)) unname(chrom_of[rn[keep]]) else rep(shard[[i]], sum(keep))
+    qi <- as.integer(sub("^p[0-9]+_", "", qn[keep]))
+    data.frame(
+      pid = pid[qi], chrom = chrom, start = pos[keep],
+      width = nchar(qseq[qi]), stringsAsFactors = FALSE
+    )
+  })
+  rec <- do.call(rbind, rec)
+  out <- stats::setNames(
+    lapply(pats, function(p) stats::setNames(lapply(chroms, function(ch) IRanges::IRanges()), chroms)),
+    pats
+  )
+  if (!is.null(rec) && nrow(rec)) {
+    rec <- unique(rec[!is.na(rec$chrom), , drop = FALSE])
+    for (i in unique(rec$pid)) {
+      one <- rec[rec$pid == i, , drop = FALSE]
+      for (ch in unique(one$chrom)) {
+        s <- sort(unique(one$start[one$chrom == ch]))
+        out[[pats[[i]]]][[ch]] <- IRanges::IRanges(s, width = nchar(pats[[i]]))
+      }
+    }
+  }
+  out
+}
+
 # one index queried, as integer hits in `primers` order.  `-k` caps the SAM
 # lines per primer: a count above the cap is already far past any specificity
 # threshold, and reading every alignment of a low-complexity primer is what
