@@ -63,6 +63,12 @@ Other vignettes:
   — the T1c algorithm change: beam over AS placements, the caller's COM GC
   window, the six-profile oracle, the selected-loci panel rate and the
   `plant_x` counterfactual.
+- [Crate API](metrics/crate-api-2026-12-01.md)
+  — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
+  writes, and the calls it delegates instead of re-implementing.
+- [Validation panel](metrics/validation-panel-2026-12-01.md)
+  — the F-T2 panel: the 101 digital loci, the power table, the specificity
+  cross-check and the claims provenance of every designed locus.
 - [Omsk KASP rescue](metrics/omsk-kasp-2026-12-01.md) — 51 wheat lead SNPs,
   in-policy defaults and the opt-in alternatives kept separate.
 - [Validation panel 2026-12-01](metrics/validation-panel-2026-12-01.md) — the
