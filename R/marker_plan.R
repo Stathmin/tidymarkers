@@ -281,7 +281,8 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
       region = if (is.null(region)) NULL else normalise_region(region),
       variants = NULL, haplotypes = NULL, depth = NULL,
       schemes = NULL, costs = NULL, exclude = NULL,
-      layers = character(0)
+      allow_linked_targets = FALSE, ld_min = NULL, maf_min = NULL,
+      crate = NULL, layers = character(0)
     ),
     class = "marker_plan"
   )
@@ -302,6 +303,14 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
 #' @param label optional display label; derived from the coordinates otherwise.
 #' @param strand strand the `ref`/`alt` alleles are written on (`"+"` or
 #'   `"-"`); a minus-strand locus is reverse-complemented before design.
+#' @param allow_linked_targets when `TRUE`, a crate target whose lead assay is
+#'   not usable is retried on the next-ranked linked candidate.  This is target
+#'   policy, so it belongs in the plan, not in [marker_crate()].
+#' @param ld_min,maf_min optional inclusive lower bounds on LD r2 and MAF for a
+#'   crate candidate.  A bound on an unmeasured value refuses the candidate.
+#' @param dossier optional locus dossier (`locus`, `gene`, `source`,
+#'   `source_version`, `retrieved_at`, `confidence`) carried by the plan for the
+#'   crate record.  It is evidence, not a filter.
 #' @return a plan layer (add it with `+`).
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -316,9 +325,38 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
 #' @export
 marker_targets <- function(data = NULL, chrom = NULL, pos = NULL, ref = NULL,
                            alt = NULL, alt2 = NULL, type = NULL, label = NULL,
-                           strand = "+") {
+                           strand = "+", allow_linked_targets = FALSE,
+                           ld_min = NULL, maf_min = NULL, dossier = NULL) {
   marker_layer(
     function(plan) {
+      crate_check_bound(ld_min, "ld_min")
+      crate_check_bound(maf_min, "maf_min")
+      if (isTRUE(allow_linked_targets)) {
+        plan$allow_linked_targets <- TRUE
+      }
+      if (!is.null(ld_min)) plan$ld_min <- ld_min
+      if (!is.null(maf_min)) plan$maf_min <- maf_min
+      probe <- if (is.character(data) && length(data) == 1L) {
+        crate_input(data, "targets")$data
+      } else {
+        data
+      }
+      if (
+        !is.null(probe) && is.data.frame(probe) &&
+          all(c("locus", "chrom", "pos", "ref", "alt") %in% names(probe)) &&
+          (
+            all(c("population", "genome_build", "gwas_run") %in% names(probe)) ||
+              any(c("ld_r2", "maf") %in% names(probe))
+          )
+      ) {
+        return(crate_target_layer(plan, data, dossier))
+      }
+      if (!is.null(dossier)) {
+        abort_msg(paste0(
+          "`dossier` is crate evidence and needs a GWAS locus table ",
+          "(`data` with `locus`, `population`, `genome_build` and `gwas_run`)."
+        ))
+      }
       plan$targets <- dplyr::bind_rows(
         plan$targets,
         target_rows(chrom, pos, ref, alt, alt2, data, type, label, strand)

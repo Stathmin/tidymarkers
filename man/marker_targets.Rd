@@ -13,7 +13,11 @@ marker_targets(
   alt2 = NULL,
   type = NULL,
   label = NULL,
-  strand = "+"
+  strand = "+",
+  allow_linked_targets = FALSE,
+  ld_min = NULL,
+  maf_min = NULL,
+  dossier = NULL
 )
 }
 \arguments{
@@ -32,6 +36,17 @@ marker_targets(
 
 \item{strand}{strand the \code{ref}/\code{alt} alleles are written on (\code{"+"} or
 \code{"-"}); a minus-strand locus is reverse-complemented before design.}
+
+\item{allow_linked_targets}{when \code{TRUE}, a crate target whose lead assay is
+not usable is retried on the next-ranked linked candidate.  This is target
+policy, so it belongs in the plan, not in \code{\link[=marker_crate]{marker_crate()}}.}
+
+\item{ld_min, maf_min}{optional inclusive lower bounds on LD r2 and MAF for a
+crate candidate.  A bound on an unmeasured value refuses the candidate.}
+
+\item{dossier}{optional locus dossier (\code{locus}, \code{gene}, \code{source},
+\code{source_version}, \code{retrieved_at}, \code{confidence}) carried by the plan for the
+crate record.  It is evidence, not a filter.}
 }
 \value{
 a plan layer (add it with \code{+}).
@@ -84,6 +99,7 @@ Other plan:
 \code{\link[=marker_trace_read]{marker_trace_read()}},
 \code{\link[=marker_trace_schema]{marker_trace_schema()}},
 \code{\link[=marker_trace_write]{marker_trace_write()}},
-\code{\link[=marker_tubes]{marker_tubes()}}
+\code{\link[=marker_tubes]{marker_tubes()}},
+\code{\link[=write_marker_crate]{write_marker_crate()}}
 }
 \concept{plan}
