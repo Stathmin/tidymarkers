@@ -63,6 +63,10 @@ Other vignettes:
   — the T1c algorithm change: beam over AS placements, the caller's COM GC
   window, the six-profile oracle, the selected-loci panel rate and the
   `plant_x` counterfactual.
+- [KASP + CAPS wave](metrics/wave-kasp-2026-12-04.md)
+  — the same 60 SNPs: `plant_m` KASP at 33.3%, and 83.3% marker success with
+  the opt-in CAPS/dCAPS route, zero specificity failures; the ten remaining
+  loci and the slice limits.
 - [Crate API](metrics/crate-api-2026-12-01.md)
   — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
   writes, and the calls it delegates instead of re-implementing.
