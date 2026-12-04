@@ -282,3 +282,79 @@ bowtie_primer_hits <- function(primers, index, max_mismatches, nthreads,
   hits[is.na(hits)] <- 0L
   hits
 }
+
+# Positions of every exact/near match, in the same nested shape
+# `pattern_hits_batch()` returns.  The sequence scan is the fallback for a
+# genome without an index and for IUPAC patterns; with an index this is the
+# whole-genome screen, not a seed prefilter.
+pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 4L,
+                                max_hits = BOWTIE_HIT_CAP) {
+  max_mismatch <- check_scan_radius(max_mismatch, "max_mismatch")
+  if (max_mismatch > 3L) {
+    abort_msg("bowtie1 allows at most 3 mismatches (`max_mismatch` is {max_mismatch}).")
+  }
+  nthreads <- check_worker_count(nthreads, "nthreads")
+  pats <- unique(as.character(patterns))
+  chroms <- genome_chroms(genome)
+  out <- stats::setNames(
+    lapply(pats, function(p) {
+      stats::setNames(lapply(chroms, function(ch) IRanges::IRanges()), chroms)
+    }),
+    pats
+  )
+  idx <- genome$bowtie_index
+  if (is.null(idx) || !length(pats)) {
+    return(out)
+  }
+  rlang::check_installed("Rbowtie", reason = gettext("for the bowtie genome scan"))
+  store <- new.env(parent = emptyenv())
+  store$out <- out
+  td <- as.character(withr::local_tempdir())
+  fa <- file.path(td, "patterns.fa")
+  ids <- paste0("p", seq_along(pats))
+  Biostrings::writeXStringSet(
+    Biostrings::DNAStringSet(rlang::set_names(pats, ids)), fa
+  )
+  idx_chr <- as.character(idx)
+  labels <- names(idx) %||% attr(idx, "chroms")
+  if (is.null(labels) && length(idx_chr) > 1L) {
+    labels <- chroms[seq_along(idx_chr)]
+  }
+  add_sam <- function(index, label) {
+    sam <- tempfile(tmpdir = td, fileext = ".sam")
+    args <- list(
+      sequences = fa, index = index,
+      f = TRUE, v = max_mismatch, a = !is.finite(max_hits),
+      y = TRUE, S = TRUE, p = nthreads, type = "single",
+      norc = TRUE, outfile = sam, force = TRUE
+    )
+    if (is.finite(max_hits)) {
+      args$k <- max_hits
+    }
+    invisible(utils::capture.output(do.call(Rbowtie::bowtie, args)))
+    lines <- readLines(sam, warn = FALSE)
+    lines <- lines[!startsWith(lines, "@")]
+    if (!length(lines)) {
+      return(invisible(NULL))
+    }
+    fields <- strsplit(lines, "\t", fixed = TRUE)
+    qname <- vapply(fields, `[`, character(1), 1L)
+    flag <- as.integer(vapply(fields, `[`, character(1), 2L))
+    rname <- vapply(fields, `[`, character(1), 3L)
+    pos <- as.integer(vapply(fields, `[`, character(1), 4L))
+    keep <- bitwAnd(flag, 4L) == 0L & !is.na(pos)
+    for (i in which(keep)) {
+      p <- pats[as.integer(sub("^p", "", qname[[i]]))]
+      ch <- if (is.null(label)) rname[[i]] else label
+      if (is.null(store$out[[p]][[ch]])) next
+      store$out[[p]][[ch]] <- c(store$out[[p]][[ch]], IRanges::IRanges(pos[[i]], width = nchar(p)))
+    }
+    invisible(NULL)
+  }
+  if (length(idx_chr) > 1L) {
+    for (i in seq_along(idx_chr)) add_sam(idx_chr[[i]], labels[[i]])
+  } else {
+    add_sam(idx_chr[[1L]], NULL)
+  }
+  store$out
+}
