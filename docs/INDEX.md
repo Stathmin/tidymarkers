@@ -78,6 +78,10 @@ Other vignettes:
   — the inherited `test-lax.R` red: why the relaxed gate bar was raised by a
   row failing another gate, the one-line rule that fixed it, and the remaining
   AS self-complement defect (D13).
+- [CI test fixes](metrics/ci-fix-tests-2026-12-05.md)
+  — the inherited `R-CMD-check` red: the plot layer that inherited
+  `.data$letter`, the AS self-complement gate softened to a 6 bp run, eight
+  stale expectations, and the Windows-only crate-real/search-anim causes.
 - [Crate API](metrics/crate-api-2026-12-01.md)
   — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
   writes, and the calls it delegates instead of re-implementing.

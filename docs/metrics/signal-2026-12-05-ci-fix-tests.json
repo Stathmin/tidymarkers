@@ -1,0 +1,8 @@
+{
+  "task": "FIX-T-TESTS",
+  "metric": "failing tests in the inherited red suites plus the Windows-only crate-real/search-anim files",
+  "baseline": 10,
+  "after": 0,
+  "delta": -10,
+  "verdict": "gain"
+}
