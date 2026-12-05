@@ -75,6 +75,10 @@ Other vignettes:
   — the R2-T.2 wave: re-running the KASP designer at HEAD fixes 8 of the 32
   self-failing sets (27/59 → 35/59), taking the strict pack from 43 to 36
   reactions with no gate moved; the 24 remaining and the run-6 soft floor.
+- [A clean COM is not a better COM](metrics/roadmap-2026-12-05-r2t3.md)
+  — R2-T.3 measured and rejected: preferring a run ≤ 5 COM changes no assay
+  (36 → 36) because every pool-clean COM fails a real Tm or amplicon gate;
+  the rerun script and the per-locus gate evidence.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.
