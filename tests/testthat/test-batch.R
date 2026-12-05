@@ -36,8 +36,10 @@ test_that("design_kasp_markers returns a tidy per-locus verdict without aborting
   expect_true(is.na(res$strand[3L]))
   expect_true(nzchar(res$note[3L]))
   # ... and the verdict wiring is consistent: an assay exists iff the locus
-  # produced a pass or a warning, with finite coordinates and discrimination
-  built <- res$verdict %in% c("pass", "warn")
+  # produced a verdict, with finite coordinates and discrimination.  `unknown`
+  # still has a built assay: a criterion nobody could evaluate (ADR 0202, e.g.
+  # A>C has no published Kwok class) is not the same as a failed design.
+  built <- res$verdict %in% c("pass", "warn", "unknown")
   expect_gte(sum(built), 1L)
   expect_false(any(is.na(res$strand[built])))
   expect_true(all(is.finite(res$discrimination[built])))

@@ -70,18 +70,18 @@ test_that("linked retry is opt-in through marker_targets()", {
   skip_if_no_oligoarrayaux()
   genome <- read_genome_fasta(scenario_file("j8_soy_genome.fa"))
   gwas <- data.frame(
-    locus = "soy_oc_locus", chrom = "Gm01", pos = 300L, ref = "A", alt = "G",
+    locus = "soy_oc_locus", chrom = "Gm01", pos = 316L, ref = "G", alt = "A",
     population = "soybean_panel", genome_build = "Wm82.a4.v1",
     gwas_run = "GWAS-2026-11", maf = 0.4
   )
   variants <- data.frame(
-    locus = "soy_oc_locus", chrom = "Gm01", pos = c(300L, 100L),
-    ref = c("A", "C"), alt = c("G", "G"), population = "soybean_panel",
+    locus = "soy_oc_locus", chrom = "Gm01", pos = c(316L, 100L),
+    ref = c("G", "C"), alt = c("A", "G"), population = "soybean_panel",
     maf = c(0.4, 0.3), ld_r2 = c(1, 1)
   )
   haplotypes <- data.frame(
     haplotype = c("H1", "H2"), freq = c(0.4, 0.6), chrom = "Gm01",
-    pos = c(300L, 100L), ref = c("A", "C"), alt = c("G", "G")
+    pos = c(316L, 100L), ref = c("G", "C"), alt = c("A", "G")
   )
   build <- function(linked) {
     marker_plan(genome) +
@@ -90,7 +90,9 @@ test_that("linked retry is opt-in through marker_targets()", {
       marker_context(haplotypes = haplotypes)
   }
 
-  # The lead's KASP design fails; without the opt-in the crate has no marker.
+  # The lead sits in a sequence context where no AS primer survives; without
+  # the opt-in the crate has no marker.  (Gm01:300 A>G used to fail here too and
+  # is now designable, so the fixture moved to a locus that still does not.)
   expect_error(
     marker_crate(build(FALSE), dir = withr::local_tempdir(), created = "2026-01-01T00:00:00Z"),
     "designed no marker"
@@ -102,7 +104,7 @@ test_that("linked retry is opt-in through marker_targets()", {
   expect_identical(solved$report$pos, 100L)
   patent <- utils::read.csv(file.path(dir, "patent-markers.csv"), colClasses = "character")
   expect_identical(patent$target_source, "linked")
-  expect_identical(patent$original_index_snp, "Gm01:300 A>G")
+  expect_identical(patent$original_index_snp, "Gm01:316 G>A")
 })
 
 test_that("a supplied run is exported as-is, and a conflicting run is refused", {

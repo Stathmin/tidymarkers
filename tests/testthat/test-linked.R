@@ -30,10 +30,12 @@ test_that("a design that holds only on linkage is reported, not silently accepte
   v <- 170L
   ref <- as.character(Biostrings::subseq(W, v, v))
   alt <- setdiff(c("A", "C", "G", "T"), ref)[1L]
-  # one linked substitution just inside the AS 3' window / footprint: the clean
+  # one linked substitution inside the AS 3' window / footprint: the clean
   # window is bought by the linkage (the base rides with the ALT haplotype and is
-  # baked into the ALT primer), not by the target sequence.
-  lpos <- v + 3L
+  # baked into the ALT primer), not by the target sequence.  It must sit 5' of
+  # the SNP, under the primer; a base 3' of the SNP is in the amplicon and says
+  # nothing about whether the ALT primer anneals.
+  lpos <- v - 3L
   lref <- as.character(Biostrings::subseq(W, lpos, lpos))
   lalt <- setdiff(c("A", "C", "G", "T"), lref)[1L]
   variants <- tibble::tibble(chrom = "Chr1", pos = lpos, ref = lref, alt = lalt)

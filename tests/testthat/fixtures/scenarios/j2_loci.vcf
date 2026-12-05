@@ -2,4 +2,4 @@
 ##contig=<ID=Chr1,length=600>
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
 Chr1	300	.	A	C	.	PASS	.
-Chr1	260	.	C	A	.	PASS	.
+Chr1	260	.	C	G	.	PASS	.

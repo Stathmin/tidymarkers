@@ -25,7 +25,7 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
     )
   )
   expect_true(all(report$verdict %in% c("pass", "warn", "unknown")))
-  # A>C and C>A have no published Kwok class, so the 3' mismatch check is not
+  # A>C has no published Kwok class, so the 3' mismatch check is not
   # evaluated and ADR 0202 answers `unknown` - neither safety nor failure.
   expect_equal(report$n_unknown[report$pos == 300L], 1L)
   expect_equal(report$verdict[report$pos == 300L], "unknown")

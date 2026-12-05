@@ -70,7 +70,9 @@ test_that("a haplotype set designs with the haplotype engine", {
   # it designs or dooms - never errors - and carries the haplotype verdicts when it designs
   if (inherits(a, "marker_assay")) {
     expect_true(all(c("haplotypes", "haplotype_hits") %in% names(a)))
-    expect_equal(nrow(a$haplotype_hits), 11L)
+    # one hit row per distinct accession in the haplotype table (the FASTA's 11
+    # records merge to 10 distinct haplotype names), not per alignment row
+    expect_equal(nrow(a$haplotype_hits), length(unique(h$haplotype)))
   } else {
     expect_s3_class(a, "marker_doomed")
   }
