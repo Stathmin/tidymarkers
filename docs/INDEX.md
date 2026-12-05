@@ -97,6 +97,10 @@ Other vignettes:
 - [Omsk indexed acceptance](metrics/wave-omsk-2026-12-04.md) — the same 51
   SNPs on the full 14.7 Gb genome through the bowtie batch scan: final
   `pass`/`warn`/`fail` verdicts, IUPAC expansion and timings.
+- [KASP acceptance](metrics/kasp-final-2026-12-05.md) — the 2026-12-05
+  acceptance record: 51/51 full-genome indexed verdicts, and the 60-SNP KASP
+  result (50/60 = 83.3% with the opt-in gel route; KASP-only ceiling kept at
+  20/60, oracle 23/60) with the `pass`/`warn`/`unknown`/`fail` table.
 - [Validation panel 2026-12-01](metrics/validation-panel-2026-12-01.md) — the
   101 digital programme loci: selection, KASP design, in-silico PCR, a2
   off-target scan, per-locus power and the T2 claim provenance rows.
