@@ -37,10 +37,12 @@
 KASP_RELAX_PAIR <- c("gate_amplicon", "gate_structure", "gate_tm", "gate_com_footprint")
 # Least grave first.  A footprint variant (another catalogued variant *somewhere*
 # under the AS primer) costs at most a fraction of the templates, so it is the
-# mildest trade-off; a G:T / A:C *wobble* at the 3' base is the manual's worst
-# mismatch (README section 3: "G:T and C:A are the most stable and give the worst
-# discrimination"), so it is the graver of the two and is relaxed LAST.
-KASP_RELAX_AS <- c("gate_as_footprint", "gate_wobble")
+# mildest trade-off; a 6 bp self-complementary run is a small quality dip (the
+# pool check still enforces 5 bp when the AS is multiplexed), so it goes next; a
+# G:T / A:C *wobble* at the 3' base is the manual's worst mismatch (README
+# section 3: "G:T and C:A are the most stable and give the worst
+# discrimination"), so it is the graver of the three and is relaxed LAST.
+KASP_RELAX_AS <- c("gate_as_footprint", "gate_as_selfcomp", "gate_wobble")
 
 # The gate set, grave / cheap first: the AS stage decides
 # discrimination and the 3' window (they are fixed by the AS placement), so the
@@ -58,7 +60,7 @@ KASP_GATES_AS <- c(
 # floor bounds the relaxation (never -Inf).  gate_com_footprint's floor depends on
 # the limits/backend, so it is filled in by grade_assay_pairs().
 KASP_GATE_FLOOR_AS <- c(
-  gate_discrimination = 0, gate_wobble = -1, gate_as_selfcomp = 0,
+  gate_discrimination = 0, gate_wobble = -1, gate_as_selfcomp = -1,
   gate_as_footprint = -1, gate_as_window = 0
 )
 KASP_GATE_FLOOR_PAIR <- c(
@@ -132,6 +134,7 @@ KASP_GATE_FLOOR_LABEL <- c(
   gate_tm = "allow COM 2 C below AS",
   gate_com_footprint = "dropout up to 2x tolerance",
   gate_wobble = "one weak G:T / A:C 3' mismatch",
+  gate_as_selfcomp = "allow a 6 bp self-complementary run",
   gate_as_footprint = "dropout up to 2x tolerance",
   KASP_GATE_FLOOR_LABEL_DUPLEX, KASP_GATE_FLOOR_LABEL_CAPS,
   KASP_GATE_FLOOR_LABEL_ARMS, KASP_GATE_FLOOR_LABEL_HRM
@@ -140,7 +143,6 @@ KASP_GATE_FLOOR_LABEL <- c(
 # Why a gate is hard (never lowered).
 KASP_GATE_HARD_LABEL <- c(
   gate_discrimination = "no allele discrimination = no assay",
-  gate_as_selfcomp = "an AS primer folded on itself cannot anneal to its target",
   gate_as_window = "an unlinked variant in the AS 3' window destroys specificity",
   KASP_GATE_HARD_LABEL_DUPLEX, KASP_GATE_HARD_LABEL_ASQ,
   KASP_GATE_HARD_LABEL_CAPS, KASP_GATE_HARD_LABEL_ARMS, KASP_GATE_HARD_LABEL_HRM

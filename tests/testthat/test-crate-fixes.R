@@ -60,7 +60,11 @@ test_that("the pair screen never replaces the winner with a gate-failing row", {
     min_disc = 0.3
   )
   expect_identical(tidymarkers:::evaluation_verdict(marker), "usable")
-  expect_true(dplyr::between(marker$assay$amplicon[[1L]], 50L, 100L))
+  # the 2026-12-01 calibration widened the SNP amplicon window to
+  # KASP_SNP_LIMITS$amplicon ([50, 150]); 128 bp is inside it, so the invariant
+  # is "the returned pairing clears its own window", not the old [50, 100] bar
+  amp <- marker$evaluation[marker$evaluation$criterion == "amplicon length (bp)", ]
+  expect_true(nrow(amp) == 1L && amp$pass)
   expect_identical(marker$amplicons$n_products, c(1L, 0L))
   # the published bar is 0.5 with an advisory 0.1 band; min_disc only screens
   disc <- marker$evaluation[marker$evaluation$criterion == "discrimination", ]

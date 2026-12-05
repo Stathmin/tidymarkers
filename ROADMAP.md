@@ -1416,14 +1416,17 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
       → 10/10; старый `KASP_LIMITS` → 10/10; текущие defaults → 4/10.
     - следующий шаг: гейт AS-стадии (или ограничение joint-pool при подборе AS)
       с прогоном `kasp-optimization`-когорты, чтобы не потерять выигрыш луча.
-    - правка (`R/marker_select.R`, `grade_as_candidates()`): новый жёсткий гейт
+    - правка (`R/marker_select.R`, `grade_as_candidates()`): новый гейт
       `gate_as_selfcomp`; margin = `DUPLEX_MAX_SELFCOMP` −
       `max(duplex_selfcomp(ref_primer)$run, duplex_selfcomp(alt_primer)$run)`.
       Планка — тот же констант 5 bp (Wang 2025, правило 1), что у duplex-гейта и
       у `primer_set_compatibility()`; неизвестная последовательность даёт margin 0
-      и провал, а не молчаливый pass (ADR 0217). Гейт не релаксируется
-      (`KASP_RELAX_AS` не тронут). Критерий, provenance и falsifiability-fixture
-      зарегистрированы. Решение: ADR 0223.
+      и провал, а не молчаливый pass (ADR 0217). Гейт мягкий (поправка
+      2026-12-05): floor −1 (run 6), стоит в `KASP_RELAX_AS` после footprint и
+      перед wobble, потому что жёсткая планка 5 bp губила опубликованный лид
+      q.PH19-2 (его единственный AS-праймер, проходящий discrimination, имеет
+      run 6). Критерий, provenance и falsifiability-fixture зарегистрированы.
+      Решение: ADR 0223.
     - проверка: `Rscript dev/test.R lax` — было `pass 116 / fail 1`, стало
       `pass 117 / fail 0`; `dev/test.R selection` — `pass 361 / fail 0`; полный
       быстрый набор — `pass 33036 / fail 0`; `dev/check-criteria.R` — 141

@@ -283,9 +283,10 @@ test_that("the two declared orders are separate and explicit (C6)", {
     "gate_discrimination", "gate_wobble", "gate_as_selfcomp",
     "gate_as_footprint", "gate_as_window"
   ))
-  # the wobble (the manual's WORST mismatch) is the graver of the two soft AS
-  # gates, so the ladder spends the milder footprint trade-off first
-  expect_identical(KASP_RELAX_AS, c("gate_as_footprint", "gate_wobble"))
+  # the wobble (the manual's WORST mismatch) is the graver of the three soft AS
+  # gates, so the ladder spends the milder footprint and 6 bp self-complement
+  # trade-offs first
+  expect_identical(KASP_RELAX_AS, c("gate_as_footprint", "gate_as_selfcomp", "gate_wobble"))
   expect_identical(KASP_GATES_PAIR, c("gate_structure", "gate_tm", "gate_amplicon", "gate_com_footprint"))
   expect_identical(KASP_RELAX_PAIR, c("gate_amplicon", "gate_structure", "gate_tm", "gate_com_footprint"))
   # both are declared subsets, and the pair ladder genuinely reorders the gates
@@ -321,8 +322,14 @@ test_that("only a soft gate maps to an acceptance check (C5)", {
   hard <- unname(unlist(lapply(marker_decision_stages("snp"), function(st) setdiff(st$gates, st$relax))))
   expect_length(intersect(hard, names(KASP_GATE_CHECK)), 0L)
   # ... and every soft gate the ladder lists has its check mapped
+  # (the AS self-complement bar is a selection-only gate: no acceptance row
+  # measures it, so a relaxed winner cannot contradict one; the wobble is
+  # reported through the "AS 3' mismatch base pair" row)
   soft <- unname(unlist(lapply(marker_decision_stages("snp"), function(st) st$relax)))
-  expect_setequal(setdiff(soft, "gate_wobble"), intersect(soft, names(KASP_GATE_CHECK)))
+  expect_setequal(
+    setdiff(soft, c("gate_wobble", "gate_as_selfcomp")),
+    intersect(soft, names(KASP_GATE_CHECK))
+  )
 })
 
 # ---- the AS stage as a ranked oligo (grade_as_candidates) --------------------

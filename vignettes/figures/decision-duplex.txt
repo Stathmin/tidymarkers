@@ -13,12 +13,13 @@ discrimination: two independent loci in one tube | readout: two cassettes (or pr
 gates (hard = never relaxed), all applied to the same candidates (AND):
   ! HARD  discrimination (gate)  discrimination >= min_disc
   - soft  wobble mismatch        no weak G:T / A:C 3' mismatch
-  ! HARD  AS self-complement     self-complementary run <= 5 bp
+  - soft  AS self-complement     self-complementary run <= 5 bp
   - soft  AS footprint           AS footprint dropout <= tol
   ! HARD  AS 3' window           no unlinked variant in AS 3' window
 relaxation ladder (least grave first):
   1. AS footprint           floor: dropout up to 2x tolerance
-  2. wobble mismatch        floor: one weak G:T / A:C 3' mismatch
+  2. AS self-complement     floor: allow a 6 bp self-complementary run
+  3. wobble mismatch        floor: one weak G:T / A:C 3' mismatch
 tiers (lexicographic; a later tier only breaks the earlier one's ties):
   1. discrimination
   2. Tm
@@ -30,10 +31,12 @@ edges:
   AS self-complement       -flow  -> all gates pass?
   AS footprint             -flow  -> all gates pass?
   AS 3' window             -flow  -> all gates pass?
-  1. AS footprint          -fail  -> 2. wobble mismatch
+  1. AS footprint          -fail  -> 2. AS self-complement
+  2. AS self-complement    -fail  -> 3. wobble mismatch
   all gates pass?          -fail  -> 1. AS footprint
   1. AS footprint          -relax -> survivors (floors kept)
-  2. wobble mismatch       -relax -> survivors (floors kept)
+  2. AS self-complement    -relax -> survivors (floors kept)
+  3. wobble mismatch       -relax -> survivors (floors kept)
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> discrimination
   discrimination           -rank  -> Tm
@@ -44,7 +47,7 @@ edges:
   provisional best         -flow  -> COM Tm >= AS Tm (gate)
   provisional best         -flow  -> amplicon length
   provisional best         -flow  -> COM footprint
-  2. wobble mismatch       -doomed-> DOOMED
+  3. wobble mismatch       -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
 
 == stage pair (AS x COM pair) ==

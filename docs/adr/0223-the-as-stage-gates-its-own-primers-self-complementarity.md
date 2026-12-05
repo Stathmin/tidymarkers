@@ -1,6 +1,6 @@
 # ADR 0223 — The AS stage gates its own primer's self-complementarity
 
-- Status: accepted
+- Status: accepted (amended)
 - Date: 2026-12-05
 - Builds on: ADR 0217 (a gate that cannot read its subject fails),
   ADR 0204 (an empty registry satisfies every rule it does not read)
@@ -56,3 +56,30 @@ accepted a primer that cannot anneal to its target; both were refused.
   because the gate moves the AS pick off a pair-stage failure.
 - The decision graph gains one AS-stage node, so the rendered decision trees
   and the criterion registry grow by one row each.
+
+## Amendment 2026-12-05 — the gate relaxes to a 6 bp run
+
+The hard gate dooms a published lead. The q.PH19-2 target (`Gm19a:5315 G>A`,
+`tests/testthat/test-crate-fixes.R`) has exactly one AS primer that clears the
+published discrimination bar, and its self-complementary run is 6 bp. With the
+gate hard, `marker_design_at()` without `min_disc` returned `marker_doomed`, so
+the crate's "a mismatch pair with no published class is not a design failure"
+regression failed before it reached its own subject.
+
+Wang 2025 rule 1 is a *multiplex pool* bar. For a singleplex KASP a 6 bp run is
+a quality dip, not a primer that "cannot anneal" — the merged primer still
+targets its locus. The gate is therefore soft:
+
+- `KASP_GATE_FLOOR_AS[["gate_as_selfcomp"]]` is `-1`, i.e. the ladder may reach
+  a 6 bp run and never 7 bp.
+- It joins `KASP_RELAX_AS` between `gate_as_footprint` and `gate_wobble`, so a
+  clean primer still wins whenever one exists, and a 6 bp fold is spent before
+  a 3' G:T / A:C wobble (the manual's worst mismatch).
+- `primer_set_compatibility()` still enforces 5 bp on every primer in a
+  multiplex pool; `gate_duplex_selfcomp` is unchanged.
+- No acceptance check measures AS self-complementarity on its own, so
+  `KASP_GATE_CHECK` gains no entry; the C5 mapping test exempts this gate the
+  same way it exempts `gate_wobble`. The one behavioural cost is that a
+  relaxed winner carries `relaxed = "gate_as_selfcomp"` in its selection record
+  and `warn_relaxed()` names it.
+

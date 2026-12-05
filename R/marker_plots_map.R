@@ -700,14 +700,14 @@ plot_oligo_structure <- function(assay, min_armlength = 4L, max_looplength = 6L)
     gg <- gg + ggplot2::geom_segment(
       data = ssr,
       ggplot2::aes(x = .data$x - 0.45, xend = .data$xend + 0.45, y = -0.45, yend = -0.45),
-      colour = "#d7191c", linewidth = 1.5
+      colour = "#d7191c", linewidth = 1.5, inherit.aes = FALSE
     )
   }
   if (nrow(arcs)) {
     gg <- gg + ggplot2::geom_path(
       data = arcs,
       ggplot2::aes(x = .data$x, y = .data$y, group = .data$arc),
-      colour = "#4477aa", alpha = 0.75, linewidth = 0.4
+      colour = "#4477aa", alpha = 0.75, linewidth = 0.4, inherit.aes = FALSE
     )
   }
   gg +
