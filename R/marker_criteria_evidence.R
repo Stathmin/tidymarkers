@@ -6,6 +6,7 @@
 # =============================================================================
 criterion_tier_targets <- function() {
   c(
+    "as:tier:tier0" = "AS pair self-complementary run <= 5 bp",
     "as:tier:tier1" = "mutant/WT discrimination margin (computed in-silico)",
     "as:tier:tier2" = "AS primer Tm 58-60 C (package bar 58-63 C)",
     "as:tier:tier3" = "3'-terminal mismatch weakness (Kwok rank)",
@@ -171,6 +172,7 @@ criterion_evidence_sources <- function() {
     # ZW4.6 phases A/B: the target's rung.  Every tier above has a printed
     # reference point; the aggregation policy stays rule_of_thumb by
     # construction (CRITERION_TIER_POLICY_EVIDENCE), never promoted here.
+    "as:tier:tier0" = "primary_literature",
     "as:tier:tier2" = "primary_literature",
     "pair:tier:tier1" = "primary_literature",
     "pair:tier:tier2" = "primary_literature",

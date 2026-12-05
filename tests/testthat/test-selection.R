@@ -207,19 +207,29 @@ test_that("the pair screen swaps a top pairing with an off-target duplicate for 
   com0 <- base$assay$com[1L]
   # duplicate the winner COM's exact site on a second chromosome: it now has an
   # off-target exact hit, so the pair screen must prefer a clean sibling
+  rc0 <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(com0)))
+  # The designer may place the COM on either strand of W, so the form that is
+  # absent from Chr1 is the one to duplicate; its reverse complement is the
+  # regression probe that must still be found in Chr1.
+  in_chr1 <- c(com0 = grepl(com0, W, fixed = TRUE), rc0 = grepl(rc0, W, fixed = TRUE))
+  dup0 <- names(in_chr1)[!in_chr1]
+  real0 <- names(in_chr1)[in_chr1]
+  expect_length(dup0, 1L)
+  expect_length(real0, 1L)
+  dup_seq <- if (dup0 == "com0") com0 else rc0
+  real_seq <- if (real0 == "com0") com0 else rc0
   genome2 <- Biostrings::DNAStringSet(c(
     Chr1 = W,
-    Chr2 = paste0(strrep("A", 60L), com0, strrep("A", 60L))
+    Chr2 = paste0(strrep("A", 60L), dup_seq, strrep("A", 60L))
   ))
   # regression: the screen's grouped scan must search a primer's reverse
   # complement too.  Here the plus strand carries only the Chr2 duplicate and the
   # reverse complement the real Chr1 site, so a plus-only batch hides one of the
   # two and the pairing then reads clean (which is the bug this test guards).
-  rc0 <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(com0)))
-  hits <- pattern_hits_batch(c(com0, rc0), genome2, 0L)
+  hits <- pattern_hits_batch(c(dup_seq, real_seq), genome2, 0L)
   hit_chroms <- function(p) names(Filter(length, hits[[p]]))
-  expect_identical(hit_chroms(com0), "Chr2")
-  expect_identical(hit_chroms(rc0), "Chr1")
+  expect_identical(hit_chroms(dup_seq), "Chr2")
+  expect_identical(hit_chroms(real_seq), "Chr1")
   msgs <- character()
   a <- withCallingHandlers(
     assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L, pair_screen = 3L),
@@ -355,6 +365,25 @@ test_that("the AS 3' end is ranked for weakness, not stability (KASP rationale)"
   # equal on every other tier: the weaker 3' end (dg_3p closer to 0) must win
   expect_equal(pick_as(as_table(c(0.9, 0.9), dg_3p = c(-6, -1)))$best$dg_3p, -1)
 })
+
+test_that("a clean AS pair outranks a higher-discrimination self-complementary one (Wang 2025)", {
+  # A 6 bp self-complementary run is rejected by the joint pool screen, so it
+  # must not win the AS ladder just because its discrimination margin is higher.
+  d <- tibble::tibble(
+    discrimination = c(0.9, 0.8), tm = 58, dg_3p = -1, wobble = FALSE,
+    n_var = 0L, w_var = 0, n_3p = 0L,
+    ref_primer = c(
+      "GTTGTTATGTATTCTGCTATTTAAAGCAGT", "GTGGTTGTCTACCACTTACATATTTT"
+    ),
+    alt_primer = c(
+      "GTTGTTATGTATTCTGCTATTTAAAGCAGC", "GTGGTTGTCTACCACTTACATATTTG"
+    )
+  )
+  expect_equal(tidymarkers:::duplex_selfcomp(d$ref_primer[[1L]])$run, 6L)
+  expect_equal(tidymarkers:::duplex_selfcomp(d$ref_primer[[2L]])$run, 5L)
+  expect_identical(pick_as(d)$best$ref_primer, d$ref_primer[[2L]])
+})
+
 
 test_that("the AS tie-break is content-only, so it cannot rank by chromosome position", {
   # A tie on seed_hits + as_length used to fall through to as_start, an ABSOLUTE

@@ -85,7 +85,8 @@ KASP_TIERS_PAIR <- c(
 # deterministic without them.
 KASP_TIES_PAIR <- c("run", "ssr")
 KASP_TIERS_AS <- c(
-  tier1 = "discrimination", tier2 = "Tm", tier3 = "3' end weakness", tier4 = "footprint load"
+  tier0 = "self-complementarity (AS pair)", tier1 = "discrimination",
+  tier2 = "Tm", tier3 = "3' end weakness", tier4 = "footprint load"
 )
 KASP_TIES_AS <- c("seed_hits", "as_length")
 
@@ -378,14 +379,15 @@ grade_as_candidates <- function(as_cand, limits, min_disc, tm_target = AS_TM_TAR
       if (is.na(p) || !nzchar(p)) NA_integer_ else duplex_selfcomp(p)$run
     }, integer(1))
   }
-  alt_seq <- as_cand$alt_primer
+  ref_seq <- if ("ref_primer" %in% names(as_cand)) as_cand$ref_primer else NULL
+  alt_seq <- if ("alt_primer" %in% names(as_cand)) as_cand$alt_primer else NULL
   if (is.null(alt_seq) || all(is.na(alt_seq))) {
-    alt_seq <- as_cand$ref_primer
+    alt_seq <- ref_seq
   }
   selfcomp <- rep(NA_integer_, nrow(as_cand))
-  if (!is.null(as_cand$ref_primer)) {
+  if (!is.null(ref_seq)) {
     selfcomp <- unname(pmax(
-      selfcomp_run(as_cand$ref_primer), selfcomp_run(alt_seq)
+      selfcomp_run(ref_seq), selfcomp_run(alt_seq)
     ))
   }
   d <- as_cand |>
@@ -410,6 +412,7 @@ grade_as_candidates <- function(as_cand, limits, min_disc, tm_target = AS_TM_TAR
       gate_wobble = is.na(.data$wobble) | !.data$wobble,
       gate_as_footprint = gate_foot,
       gate_as_window = gate_win,
+      tier0 = .data$m_selfcomp,
       tier1 = .data$m_disc,
       tier2 = .data$m_tm,
       tier3 = .data$m_3p_weak,

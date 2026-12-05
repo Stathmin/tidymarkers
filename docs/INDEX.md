@@ -79,6 +79,10 @@ Other vignettes:
   — R2-T.3 measured and rejected: preferring a run ≤ 5 COM changes no assay
   (36 → 36) because every pool-clean COM fails a real Tm or amplicon gate;
   the rerun script and the per-locus gate evidence.
+- [A clean AS pair beats discrimination](metrics/roadmap-2026-12-05-r2t4.md)
+  — R2-T.4: 24 of 32 wave loci had a clean AS pair and 12 selected run 6
+  anyway; `tier0` takes the panel from 36 to 33 reactions (35/59 → 40/59)
+  without moving the gate, leaving 19 sets.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.
