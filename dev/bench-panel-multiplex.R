@@ -19,9 +19,12 @@
 # (a's cross rows + b+c+d) and structural (b+c+d only), so the cost of the
 # primer screen is separated from the cost of the packer.
 #
-#   Rscript dev/bench-panel-multiplex.R [loci.csv] [out-prefix]
+#   Rscript dev/bench-panel-multiplex.R [loci.csv] [out-prefix] [redesign.csv]
 #
-# Input and output are committed; no genome, network or cache is needed.
+# The optional redesign.csv (docs/metrics/panel-redesign-2026-12-05/) swaps in
+# a new primer set for every locus whose row has adopt == TRUE, then packs the
+# same way.  Input and output are committed; no genome, network or cache is
+# needed.
 
 pkgload::load_all(".", quiet = TRUE)
 
@@ -30,8 +33,25 @@ input <- if (length(args) >= 1L) args[[1L]] else
   "docs/metrics/validation-panel-2026-12-01/loci.csv"
 out_prefix <- if (length(args) >= 2L) args[[2L]] else
   "docs/metrics/panel-multiplex-2026-12-04"
+redesign <- if (length(args) >= 3L) args[[3L]] else NULL
 
 panel <- utils::read.csv(input, stringsAsFactors = FALSE)
+if (!is.null(redesign)) {
+  new <- utils::read.csv(redesign, stringsAsFactors = FALSE)
+  new <- new[new$adopt %in% TRUE, , drop = FALSE]
+  # The multiplex unit is the primer set, not the locus: two loci that shared a
+  # set before the redesign are one assay, so the new set replaces the assay.
+  old_key <- paste(panel$AS_ref, panel$AS_alt, panel$COM, sep = "|")
+  for (i in seq_len(nrow(new))) {
+    hit <- which(panel$locus == new$locus[[i]])
+    if (!length(hit)) stop("redesign locus not in the panel: ", new$locus[[i]],
+                           call. = FALSE)
+    group <- which(old_key == old_key[[hit[[1L]]]])
+    for (col in c("AS_ref", "AS_alt", "COM", "com_tm", "amplicon_ref_bp")) {
+      panel[[col]][group] <- new[[col]][[i]]
+    }
+  }
+}
 designed <- panel[!is.na(panel$AS_ref), , drop = FALSE]
 key <- paste(designed$AS_ref, designed$AS_alt, designed$COM, sep = "|")
 assays <- designed[!duplicated(key), , drop = FALSE]

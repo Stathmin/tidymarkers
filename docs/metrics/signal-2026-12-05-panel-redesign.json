@@ -1,0 +1,19 @@
+{
+  "task": "R2-T.2 redesign the 32 T3 panel assays that fail their own primer screen, at unchanged panel gates",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 43,
+  "after": 36,
+  "delta": -7,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "27/59",
+    "after": "35/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted": 8,
+    "still_failing": 24,
+    "residual_max_run": {"6": 20, "7": 2, "8": 1, "13": 1}
+  },
+  "note": "The same lockstep bench reproduces 43 at baseline in the same run; no gate moved. 8 of 32 sets were fixed by re-running assemble_kasp_assay() at HEAD (D12/D13 changed selection). 20 of the 24 remaining fail by exactly run 6, which the D13 soft floor admits; preferring run <= 5 among candidates is the next child, R2-T.3."
+}
