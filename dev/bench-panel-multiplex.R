@@ -113,10 +113,83 @@ pack <- function(use_self, use_cross) {
   groups
 }
 
+# Exact packing: the greedy first-fit above is an upper bound, not the
+# minimum.  A branch-and-bound over the same gates (a)-(d) proves the
+# minimum or improves the best found within `time_limit` seconds.  Items
+# are placed hardest-first (most incompatible neighbours), each into an
+# existing group or one new group; a group is pruned as soon as
+# `used + ceiling(remaining / MAX_MARKERS)` cannot beat the best so far.
+exact_pack <- function(eligible, use_cross, greedy, time_limit = 300) {
+  idx <- which(eligible)
+  m <- length(idx)
+  if (!m) return(list())
+  conflict <- if (use_cross) !cross_ok[idx, idx, drop = FALSE] else
+    matrix(FALSE, m, m)
+  ord <- order(-rowSums(conflict))
+  orig <- idx[ord]
+  conflict <- conflict[ord, ord, drop = FALSE]
+  # Groups hold local positions 1..m; `orig` maps them back to assay rows.
+  can_add <- function(members, pos) {
+    if (length(members) >= MAX_MARKERS) return(FALSE)
+    if (length(members)) {
+      if (any(conflict[pos, members])) return(FALSE)
+      current <- orig[c(members, pos)]
+      if (max(tm[current]) - min(tm[current]) > TM_SPAN) return(FALSE)
+      gaps <- abs(outer(amplicon[current], amplicon[current], "-"))
+      if (min(gaps[upper.tri(gaps)]) < AMP_GAP) return(FALSE)
+    }
+    TRUE
+  }
+  best_local <- NULL
+  best_n <- length(greedy)
+  start <- proc.time()[["elapsed"]]
+  timed_out <- FALSE
+  rec <- function(pos, bins) {
+    if (pos > m) {
+      if (length(bins) < best_n) {
+        best_n <<- length(bins)
+        best_local <<- bins
+      }
+      return(invisible())
+    }
+    if (length(bins) + ceiling((m - pos + 1L) / MAX_MARKERS) >= best_n) {
+      return(invisible())
+    }
+    if (proc.time()[["elapsed"]] - start > time_limit) {
+      timed_out <<- TRUE
+      return(invisible())
+    }
+    for (g in seq_along(bins)) {
+      if (can_add(bins[[g]], pos)) {
+        bins[[g]] <- c(bins[[g]], pos)
+        rec(pos + 1L, bins)
+        bins[[g]] <- bins[[g]][-length(bins[[g]])]
+        if (timed_out) return(invisible())
+      }
+    }
+    if (length(bins) + 1L < best_n) {
+      rec(pos + 1L, c(bins, list(pos)))
+    }
+    invisible()
+  }
+  rec(1L, list())
+  best_bins <- if (is.null(best_local)) greedy else
+    lapply(best_local, function(g) orig[g])
+  attr(best_bins, "proven") <- !timed_out
+  best_bins
+}
+
 policies <- list(
   strict = pack(TRUE, TRUE),
   cross_only = pack(FALSE, TRUE),
   structural = pack(FALSE, FALSE)
+)
+
+# The exact packer starts from the greedy count as its best-so-far bound.
+exact <- list(
+  strict = exact_pack(self_pass, TRUE, policies$strict),
+  cross_only = exact_pack(rep(TRUE, n), TRUE, policies$cross_only),
+  structural = exact_pack(rep(TRUE, n), FALSE, policies$structural)
 )
 
 # A self-failing assay cannot share a tube, so it is a reaction of its own.
@@ -125,11 +198,20 @@ reactions <- c(
   cross_only = length(policies$cross_only),
   structural = length(policies$structural)
 )
+exact_reactions <- c(
+  strict = length(exact$strict) + sum(!self_pass),
+  cross_only = length(exact$cross_only),
+  structural = length(exact$structural)
+)
+proven <- vapply(exact, function(g) isTRUE(attr(g, "proven")), logical(1))
 
 # Every group must pass the gates its policy claims, re-checked from scratch.
-for (name in names(policies)) {
-  use_cross <- name != "structural"
-  for (members in policies[[name]]) {
+for (name in c(names(policies), paste0("exact_", names(exact)))) {
+  is_exact <- grepl("^exact_", name)
+  members_of <- if (is_exact) exact[[sub("^exact_", "", name)]] else
+    policies[[name]]
+  use_cross <- !grepl("structural", name)
+  for (members in members_of) {
     stopifnot(
       length(members) <= MAX_MARKERS,
       max(tm[members]) - min(tm[members]) <= TM_SPAN
@@ -143,6 +225,8 @@ for (name in names(policies)) {
 }
 placed_strict <- unlist(policies$strict, use.names = FALSE)
 stopifnot(setequal(placed_strict, which(self_pass)))
+placed_exact <- unlist(exact$strict, use.names = FALSE)
+stopifnot(setequal(placed_exact, which(self_pass)))
 
 group_of <- function(groups) {
   out <- rep(NA_integer_, n)
@@ -172,25 +256,37 @@ rows <- tibble::tibble(
 utils::write.csv(rows, paste0(out_prefix, ".csv"), row.names = FALSE)
 
 summary <- tibble::tibble(
-  policy = names(reactions),
+  packer = rep(c("greedy", "exact"), each = 3L),
+  policy = c(names(reactions), names(exact_reactions)),
   baseline_reactions = n,
-  after_reactions = as.integer(reactions),
-  delta_saved = n - as.integer(reactions),
-  groups = lengths(policies),
-  max_group = vapply(policies, function(g) max(lengths(g)), integer(1)),
-  unassigned = c(sum(!self_pass), 0L, 0L)
+  after_reactions = as.integer(c(reactions, exact_reactions)),
+  delta_saved = n - after_reactions,
+  groups = c(lengths(policies), lengths(exact)),
+  max_group = c(
+    vapply(policies, function(g) max(lengths(g)), integer(1)),
+    vapply(exact, function(g) max(lengths(g)), integer(1))
+  ),
+  unassigned = c(sum(!self_pass), 0L, 0L, sum(!self_pass), 0L, 0L),
+  proven = c(NA, NA, NA, proven)
 )
 print(summary, n = 10)
+utils::write.csv(summary, paste0(out_prefix, "-summary.csv"), row.names = FALSE)
 
 stopifnot(
   reactions[["strict"]] >= ceiling(n / MAX_MARKERS),
   reactions[["strict"]] <= n,
   reactions[["strict"]] >= reactions[["cross_only"]],
-  reactions[["cross_only"]] >= reactions[["structural"]]
+  reactions[["cross_only"]] >= reactions[["structural"]],
+  exact_reactions[["strict"]] >= ceiling(n / MAX_MARKERS),
+  exact_reactions <= reactions
 )
 message(
   "unique assays: ", n,
   "; strict reactions: ", reactions[["strict"]],
   " (", length(policies$strict), " shared groups + ", sum(!self_pass),
-  " self-failing assays alone)"
+  " self-failing assays alone)",
+  "; exact: ", exact_reactions[["strict"]],
+  " (", length(exact$strict), " shared groups",
+  if (!proven[["strict"]]) ", best found within the time limit" else
+    ", proven minimum", ")"
 )

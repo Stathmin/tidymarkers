@@ -75,6 +75,10 @@ Other vignettes:
   — the R2-T.2 wave: re-running the KASP designer at HEAD fixes 8 of the 32
   self-failing sets (27/59 → 35/59), taking the strict pack from 43 to 36
   reactions with no gate moved; the 24 remaining and the run-6 soft floor.
+- [Exact packer](metrics/roadmap-2026-12-06.md)
+  — the R2-T.5 wave: branch-and-bound on the same gates proves that the greedy
+  36 (and 43 on the plain panel) is already the minimum, so packing is retired
+  as a lever; cross-only drops 21 → 18 as a diagnostic only.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

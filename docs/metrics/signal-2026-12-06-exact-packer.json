@@ -1,0 +1,21 @@
+{
+  "task": "R2-T.5 close the named limit 'the packer is greedy, not ILP' with an exact packer on the same panel gates",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 36,
+  "after": 36,
+  "delta": 0,
+  "verdict": "no_gain",
+  "baseline_input": "docs/metrics/validation-panel-2026-12-01/loci.csv + docs/metrics/panel-redesign-2026-12-05/redesign.csv",
+  "cross_check": {
+    "input": "docs/metrics/validation-panel-2026-12-01/loci.csv",
+    "baseline": 43,
+    "after": 43,
+    "delta": 0
+  },
+  "other_policies": {
+    "cross_only": {"redesign": "21 -> 18", "base": "22 -> 19"},
+    "structural": {"redesign": "18 -> 18", "base": "18 -> 18"}
+  },
+  "proof": "branch-and-bound completed without timeout for all three policies on both inputs (proven = TRUE): the greedy first-fit is the minimum for strict packing, so 36 and 43 are optima, not upper bounds.",
+  "decision": "Packing is retired as a lever: the greedy packer was already optimal under gates (a)-(d), so no strict reaction can be saved without changing the assay set. The only movable number is cross_only, which ignores self-complementarity and is diagnostic, not deliverable. The next lever must fix the 24 self-failing sets (20 at run 6) or widen the AS-pair pool; R2-T.3 measured no_gain and R2-T.4 is in the parallel lane, ZA6 steps 5-8 are blocked on an external Z7 fixture."
+}
