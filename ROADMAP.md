@@ -730,6 +730,24 @@ PASS 151`; все семь клеток дизайнятся во всех че�
     - блокер: нет.
     - следствие: упаковка панели измерена на 36 реакциях, а не на потолке;
       24 одиночки названы поимённо в csv волны.
+    - `R2-T.3` (2026-12-05): проверен и отклонён, `no_gain`. Объявленный
+      `tier0` (COM self-comp run ≤ 5) не дал ни одного нового screen-clean
+      набора: 36 → 36 реакций, 35/59 → 35/59. Из 7 COM-несущих наборов у 5
+      есть сырые кандидаты run ≤ 5, но ни один не проходит парные гейты
+      (amplicon 0/26; Tm 0/15 и 0/5), один проходит и всё равно падает на
+      cross-димере, у `all:PC14@ilr1:L01` чистого COM нет. Чистый COM
+      оказывается худшим праймером, и предпочтение стоило бы гейта Tm или
+      amplicon; поэтому `tier0` откатан, гейты не двигались. Волна
+      воспроизводится `dev/panel-redesign.R` (8/32 байт-в-байт).
+      Запись: `docs/metrics/roadmap-2026-12-05-r2t3.md`,
+      `docs/metrics/signal-2026-12-05-panel-r2t3.json`.
+    - `R2-T.4` (2026-12-05): принят, `gain`. Скан 32 локусов показал, что у 24
+      есть чистая AS-пара и 12 наборов выбрали run 6 из-за дискриминации/Tm.
+      `tier0 = m_selfcomp` перед дискриминацией дал **35/59 → 40/59** и
+      **36 → 33** реакции, 5 наборов починены, ни один не потерян. Остаток —
+      19 наборов (14 run 6 без чистой пары в пуле). Запись:
+      `docs/metrics/roadmap-2026-12-05-r2t4.md`,
+      `docs/metrics/signal-2026-12-05-panel-r2t4.json`.
     - `R2-T.5` (exact packer) закрыт 2026-12-06: branch-and-bound на тех же
       гейтах доказывает минимум. Strict остаётся 36 на redesign и 43 на
       исходной панели, то есть greedy уже оптимален; сдвиг есть только у
@@ -1084,6 +1102,31 @@ W-T-KASP довёл маркерный выход до 50/60. Следующий
       дизайнер (`## Остатки в закрытых пунктах`, №38).
     - отчёт: `docs/metrics/roadmap-2026-12-05-r2t2.md`, сигнал
       `docs/metrics/signal-2026-12-05-panel-redesign.json`.
+
+- [x] **R2-T.4. Чистая AS-пара важнее дискриминации.** Продолжение остатка
+      R2-T.2 после `no_gain` R2-T.3. Скан 32 локусов волны показал: у 24 есть
+      хотя бы одна AS-пара, проходящая `primer_set_compatibility()`, а 12
+      наборов всё равно выбрали run 6 — дискриминация и Tm стояли выше
+      self-complementarity, а мягкий пол `gate_as_selfcomp` (−1) пропускал 6.
+      Правка: `tier0 = m_selfcomp` в `KASP_TIERS_AS` перед дискриминацией.
+      Планка не двигалась: где чистой пары нет, run 6 по-прежнему допускается,
+      поэтому новых `doomed` нет.
+    - проверка: тот же `dev/bench-panel-multiplex.R` с
+      `docs/metrics/panel-redesign-2026-12-05/redesign-tier0.csv`; каждая
+      группа перепроверяется `primer_set_compatibility()`;
+      `Rscript dev/check.R` зелёный.
+    - замер 2026-12-05: **35/59 → 40/59** ассеев проходят self+cross (+5),
+      strict-реакции **36 → 33** (−3, −8.3 %), группы 12 → 14, одиночки
+      24 → 19, **ни один ассей не потерян**. Починены `all:PC13@ilr2:L01`,
+      `all:PC2@slope:L06`, `all:PC5@ilr2:L01`, `all:PC7@ilr1:L02`,
+      `shared:PC1@ilr1:L07`. Когорта 60 локусов не изменилась (`default` 20,
+      `plant_m` 23).
+    - остаток: 19 наборов; 14 по-прежнему run 6 без чистой AS в пуле, 2 —
+      run 7, по одному run 8 и run 13, один локус не проектируется. Следующий
+      рычаг — совместный поиск AS×COM или смена дизайнера, а не ещё один
+      tier (`## Остатки в закрытых пунктах`, №38).
+    - отчёт: `docs/metrics/roadmap-2026-12-05-r2t4.md`, сигнал
+      `docs/metrics/signal-2026-12-05-panel-r2t4.json`.
 
 ## Известные дефекты
 
@@ -1542,7 +1585,7 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
       `test-snapshot*`. Провенанс — это rung, а не калибровка.
 - [x] **Провенанс порогов + термодинамическая сверка.** Лестница
       `CRITERION_EVIDENCE` (`ZW4.1`) и `inst/extdata/criterion_provenance.csv`
-      (214 строк: `id` → `source` + `reason_class` + причина; 150 с названным
+      (215 строк: `id` → `source` + `reason_class` + причина; 151 с названным
       источником, 64 — `package assumption` с явным классом). `lobato2018`
       (RPA ×4) влит.
       Внешний Tm-якорь — литературный пробел (`ZW3.4`), не пробел провенанса.
@@ -3202,7 +3245,7 @@ graph, criterion registry, evidence rungs, artefact export, MCP server, обра
   из 377 строк ledger (130 `report`, 15 `blocked`, 3 `rule`, 4 `artefact`,
   2 `config`) — join проверяется машиной, test не может claim extract, который
   не читает; 56 test files.
-- 214 criterion rows в `criterion_spec()`; rungs: 129 `primary_literature` +
+- 215 criterion rows в `criterion_spec()`; rungs: 130 `primary_literature` +
   13 `vendor_guideline` + 72 `rule_of_thumb` + 0 `fitted_here`; per-criterion
   провенанс — `inst/extdata/criterion_provenance.csv`.
 - MCP server (`inst/mcp/tools.R`, 38 инструментов) для AI-агентов; контейнер

@@ -436,6 +436,7 @@ criterion_sources <- function() {
     # Multiplex KASP prints the <= 5 bp self-complementarity rule the AS primer
     # now honours at selection time (the same bar the joint pool enforces).
     "as:gate:gate_as_selfcomp" = "wang2025_multikasp",
+    "as:tier:tier0" = "wang2025_multikasp",
     "arms:gate:gate_arms_disc" = "kwok1990",
     "castpcr:gate:gate_castpcr_as3" = "kwok1990",
     "castpcr:gate:gate_castpcr_mismatch" = "kwok1990",

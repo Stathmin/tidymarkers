@@ -11,6 +11,7 @@
 "as:gate:gate_as_window","package assumption","conditions_unstated","no cited source states the AS 3' window bar under these reaction conditions."
 "as:gate:gate_discrimination","kwok1990","named_source","source states the bar."
 "as:gate:gate_wobble","kwok1990","named_source","source states the bar."
+"as:tier:tier0","wang2025_multikasp","named_source","source states the bar."
 "as:tier:tier1","package assumption","conditions_unstated","no cited source states the discrimination bar under these reaction conditions."
 "as:tier:tier2","vavilov2024","named_source","source states the bar."
 "as:tier:tier3","package assumption","conditions_unstated","no cited source states the 3' end weakness bar under these reaction conditions."
