@@ -110,6 +110,13 @@ Other vignettes:
   from 30 to 29 reactions; the other 11 fail on an allele-shared AS
   palindrome that no length window removes, so the window is retired as a
   lever and the next step must change the design class.
+- [An internal stabilising mismatch rescues a palindromic AS](metrics/roadmap-2026-12-06-r2t9.md)
+  — the R2-T.9 wave: when the chosen AS 6-mer is its own reverse complement, a
+  one-shot retry over internal stabilising mismatch positions finds a clean
+  trio. The retry is kept only when its trio passes the multiplex screen, so it
+  cannot trade a sound design for a broken one: the panel goes from 29 to 24
+  reactions (47/59 → 52/59), 12 → 7 singles, and the 60-locus cohort gains two
+  passes with none lost.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

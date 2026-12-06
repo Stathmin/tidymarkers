@@ -198,3 +198,32 @@ test_that("the weak terminal class is the physical primer:template pair (ADR 015
   # C over C and G over G are not published classes, so they keep the -3 default
   expect_false(any(design("C", "G")$weak_terminal))
 })
+
+test_that("a 6-mer that is its own reverse complement needs a position outside -3/-2", {
+  skip_if_no_oligoarrayaux()
+  # R2-T.9: the panel screen failed 11 sets whose only "palindrome" was a 3+3
+  # perfect repeat such as GAATTC.  `has_palindrome()` calls that clean (its
+  # minimum arm is 4) and the -3/-2 policy cannot break it, because the
+  # stabilising mismatch must land inside the 6-mer.  A caller who widens
+  # `stab_ats` must get such a primer, so the retry in `assemble_kasp_assay()`
+  # has something to select.
+  s <- strsplit("AACGTGCTTACGATCGTACGATTGCAGTCCTAGGATCGTAGCTTGACCGATTCGATCGTAGC", "")[[1]]
+  s[30:35] <- strsplit("GAATTC", "")[[1]]
+  w <- Biostrings::DNAString(paste(s, collapse = ""))
+  # the arm length hides it from `has_palindrome()` - the pipeline's own proxy
+  expect_false(has_palindrome(substr(w, 30L, 35L)))
+  runs <- function(stab_ats) {
+    out <- design_as_primers(w, 40L,
+      ref = substr(w, 40L, 40L), alt = "A", lengths = 20L,
+      stab_ats = stab_ats, strands = "+"
+    )
+    vapply(seq_len(nrow(out)), function(i) {
+      d <- duplex_selfcomp(out$ref_primer[i])
+      if (d$fold) 99L else d$run
+    }, integer(1))
+  }
+  # the policy grid has no clean row: the repeat is 6 and only an internal
+  # position (2..12 covers 5'-index 9..19) can break it
+  expect_gte(min(runs(c(NA, 2L, 3L))), 6L)
+  expect_lte(min(runs(c(NA, 2:12))), 5L)
+})

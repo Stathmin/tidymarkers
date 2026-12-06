@@ -157,6 +157,10 @@ clamp_gc <- function(min_gc, max_gc, limits) {
 #'   palindromic ones when no clean pairing clears the gates, so the acceptance
 #'   check reports the repeat instead of the locus dooming.  Callers should leave
 #'   it alone.
+#' @param as_stab_ats internal knobs: the stabilising-mismatch positions the AS
+#'   grid may use (see [design_as_primers()]).  The default is the declared ARMS
+#'   -3/-2 policy; the multiplex-clean retry below widens it to break a 6-mer
+#'   that is its own reverse complement.  Callers should leave it alone.
 #' @family design
 #' @export
 assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
@@ -176,10 +180,12 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 com_tm_range = NULL, com_gaps = 18:120,
                                 com_lengths = 18:30, as_beam = 8L,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL,
-                                allow_palindromic_as = FALSE) {
+                                allow_palindromic_as = FALSE,
+                                as_stab_ats = c(NA, 2L, 3L)) {
   if (!is_whole_number(pair_screen, min = 0L)) {
     abort_msg("`pair_screen` must be one non-negative whole number.")
   }
+  stab_is_default <- missing(as_stab_ats)
   pair_screen <- as.integer(pair_screen)
   # the AS-zone and ranking knobs were compared and used as facts: `NA` switched
   # the footprint cap off silently, `clean_3p = NA` claimed an empty 3' window,
@@ -289,7 +295,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
     conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
-    max_run = limits$max_run
+    max_run = limits$max_run, stab_ats = as_stab_ats
   )
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)
@@ -481,6 +487,28 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   graded <- sel$graded
   pick <- sel$pick
   assays <- sel$assays
+  # R2-T.9: the beam can end on a ranked-dirty trio.  When the blocker is the AS
+  # pair's own 6-mer that is its own reverse complement (a 3+3 palindrome that
+  # `has_palindrome()` does not report and no length or strand removes), the ARMS
+  # -3/-2 mismatch cannot break it.  Retry once with the stabilising mismatch
+  # allowed at any internal position (2..12); the default grid is tried first, so
+  # a locus that is clean without it is unchanged.  The wider grid buys the
+  # screen at a template mismatch the Tm model does not price, so it is a last
+  # resort, never a preference.
+  if (stab_is_default && !is.null(pick$best) && !isTRUE(pick$best$tier0 > 0)) {
+    args <- mget(names(formals(sys.function())), environment(), inherits = FALSE)
+    args$as_stab_ats <- c(NA, 2:12)
+    alt <- do.call(assemble_kasp_assay, args)
+    # the retry is a repair, not a preference: keep it only when it buys the
+    # multiplex-clean trio, or it could trade a screen-dirty but otherwise sound
+    # design for a clean-but-structurally-broken one (measured on the cohort).
+    if (inherits(alt, "marker_assay")) {
+      top <- alt$assay[1L, , drop = FALSE]
+      if (trio_screen_clean(top$as_ref, top$as_alt, top$com) == 1L) {
+        return(alt)
+      }
+    }
+  }
   # name the soft failures and the linkage dependence (see marker_as_warnings())
   linked_dependent <- marker_as_warnings(best_as, snp, clean_3p, min_disc, lo$link_pos)
 

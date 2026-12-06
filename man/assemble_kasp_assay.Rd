@@ -36,7 +36,8 @@ assemble_kasp_assay(
   as_beam = 8L,
   as_lengths = KASP_AS_LENGTHS,
   engines = NULL,
-  allow_palindromic_as = FALSE
+  allow_palindromic_as = FALSE,
+  as_stab_ats = c(NA, 2L, 3L)
 )
 }
 \arguments{
@@ -161,6 +162,11 @@ AS placements whose primers hold no inverted repeat and retries once with the
 palindromic ones when no clean pairing clears the gates, so the acceptance
 check reports the repeat instead of the locus dooming.  Callers should leave
 it alone.}
+
+\item{as_stab_ats}{internal knobs: the stabilising-mismatch positions the AS
+grid may use (see \code{\link[=design_as_primers]{design_as_primers()}}).  The default is the declared ARMS
+-3/-2 policy; the multiplex-clean retry below widens it to break a 6-mer
+that is its own reverse complement.  Callers should leave it alone.}
 }
 \value{
 a \code{marker_assay} object: a list holding the \code{snp}, the template, the

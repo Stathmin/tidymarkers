@@ -1,0 +1,53 @@
+{
+  "task": "R2-T.9 retry with an internal stabilising mismatch (positions 2..12) when the AS beam ends on a multiplex-dirty trio, gates unchanged",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 29,
+  "after": 24,
+  "delta": -5,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "47/59",
+    "after": "52/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 20,
+    "adopted_after": 25,
+    "gained": 5,
+    "lost": 0,
+    "still_failing": 7,
+    "gained_loci": {
+      "all:PC1@slope:L01": "AS 6-mer that is its own reverse complement (3+3)",
+      "all:PC10@ilr1:L01": "AS 6-mer that is its own reverse complement (3+3)",
+      "all:PC2@intercept:L02": "AS 6-mer that is its own reverse complement (3+3)",
+      "all:PC6@slope:L02": "AS-COM cross-run",
+      "shared:PC1@ilr1:L10": "AS-COM cross-run"
+    },
+    "adopted_profile": "default (the wide window was not needed)"
+  },
+  "packing": {
+    "greedy": {"baseline": 29, "after": 24},
+    "exact": {"baseline": 29, "after": 24, "proven_minimum": true},
+    "groups": {"baseline": 17, "after": 17},
+    "singles": {"baseline": 12, "after": 7},
+    "cross_only": {"baseline": 21, "after": 19},
+    "structural": {"baseline": 18, "after": 17}
+  },
+  "cohort_60": {
+    "mode": "BENCH_LOCAL=1, 5 kb windows (same as R2-T.7)",
+    "baseline": 43,
+    "after": 45,
+    "default_pass": {"baseline": 21, "after": 22},
+    "plant_m_pass": {"baseline": 22, "after": 23},
+    "lost": 0,
+    "gained_loci": ["chr18:51375824 A>G"]
+  },
+  "rejected_variant": {
+    "variant": "an unconditional retry (any second design wins)",
+    "cohort_60": 48,
+    "lost": ["plant_m chr18:55607067 G>A: pass -> fail (inverted repeat)"],
+    "reason": "the retry is a repair for the multiplex screen, not a new preference; a dirty retry must not replace a sound design"
+  },
+  "decision": "Keep the retry as a last resort: it fires only when as_stab_ats is not supplied and the beam's best pick is not trio-clean, and only once. The default grid runs first, so a locus that is clean without an internal mismatch is unchanged; the retry costs one extra design pass only on dirty loci.",
+  "note": "An internal mismatch lowers the real annealing Tm in a way primer_tm() does not model and sits outside the declared ARMS -3/-2 policy; that is why it is a fallback, not a preference. The 7 remaining sets fail on COM (PC14, PC8, PC9), on discrimination 0.412 < min_disc (PC4), on the Tm window (PC6), on lengths 35-36 that wide lost (PC2@intercept:L01), or design no AS primer at all (PC2@slope:L01)."
+}

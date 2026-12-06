@@ -438,8 +438,8 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: e825cacd7cc31f4ddd80c0ab6bfb4d8a
-  output_hash: cd52a04515192d5c34e62cae6baf58f3
+  input_hash: 545910837cb83687852ac3a34be3846d
+  output_hash: a4959a279013affb65530db7398675fc
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
@@ -514,7 +514,7 @@ artifacts:
   - R/marker_duplex.R
   - inst/extdata/sat2_transcripts.fa
   input_hash: 978eb00979b0cf539d0cbe4e42d24516
-  output_hash: 766462681fe1e0451e2cdcc3d30d1b47
+  output_hash: b16c74ab49b1b331cbcaa2443e05a2f3
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
@@ -543,8 +543,8 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: e825cacd7cc31f4ddd80c0ab6bfb4d8a
-  output_hash: 78ff43f063599f1f5e72419eea377859
+  input_hash: 545910837cb83687852ac3a34be3846d
+  output_hash: 2d508080e7245543088be4551c7dfcb0
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
@@ -603,8 +603,8 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: e825cacd7cc31f4ddd80c0ab6bfb4d8a
-  output_hash: edb0f50908b47c58f9273d6c2206cd81
+  input_hash: 545910837cb83687852ac3a34be3846d
+  output_hash: 93d98ee00bf4e40dc5d049fad987922f
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
@@ -618,8 +618,8 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: e825cacd7cc31f4ddd80c0ab6bfb4d8a
-  output_hash: 90ada4c3fd6d9e968a9344045f48e0ba
+  input_hash: 545910837cb83687852ac3a34be3846d
+  output_hash: 7a94966f32cb0fdb52cbddb07ad023ed
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
@@ -678,8 +678,8 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: e825cacd7cc31f4ddd80c0ab6bfb4d8a
-  output_hash: 8c899e4bed16a8cbba4f9e4ee7f63f4c
+  input_hash: 545910837cb83687852ac3a34be3846d
+  output_hash: f98c1c1767526fb883e55c272d86f7fe
   docs: vignettes/markers-kasp.Rmd
   status: verified
   code:
