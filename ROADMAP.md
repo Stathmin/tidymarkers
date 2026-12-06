@@ -765,6 +765,15 @@ PASS 151`; все семь клеток дизайнятся во всех че�
       (`default` 20, `plant_m` 23). Запись:
       `docs/metrics/roadmap-2026-12-06-integration.md`,
       `docs/metrics/signal-2026-12-06-integration.json`.
+    - `R2-T.6` (2026-12-06): принят, `gain`. Мультиплекс-чистое трио
+      AS+COM (`tier0` в `KASP_TIERS_PAIR`) поднято выше дискриминации; пул
+      остаётся палиндром-чистым, потому что инвертированный повтор — жёсткий
+      `fail` приёмки. **40/59 → 42/59** и **33 → 31** реакций (точный
+      минимум 31), 2 набора починены, ни один не потерян; остаток — 17
+      наборов. Вариант «чистое палиндромное трио важнее» отвергнут: он давал
+      28 реакций, но терял pass когорты. Запись:
+      `docs/metrics/roadmap-2026-12-06-r2t6.md`,
+      `docs/metrics/signal-2026-12-06-multiplex-com.json`.
 
 Запаркованные остатки (причина названа; отдельной правки не заводят, пока
 причина жива):
@@ -1137,6 +1146,30 @@ W-T-KASP довёл маркерный выход до 50/60. Следующий
       tier (`## Остатки в закрытых пунктах`, №38).
     - отчёт: `docs/metrics/roadmap-2026-12-05-r2t4.md`, сигнал
       `docs/metrics/signal-2026-12-05-panel-r2t4.json`.
+
+- [x] **R2-T.6. Мультиплекс-чистая пара AS+COM важнее дискриминации.**
+      Продолжение остатка R2-T.4 после `no_gain` упаковщика в R2-T.5. У 11 из
+      19 провальных локусов в таблице дизайнера уже были строки, проходящие
+      `primer_set_compatibility()` по трио; они терялись не на гейте, а на
+      порядке предпочтений. Правка: `tier0` в `KASP_TIERS_PAIR` (бинарный
+      `trio_screen_clean()`). Пул остаётся палиндром-чистым: инвертированный
+      повтор — жёсткий `fail` приёмки, поэтому чистое палиндромное трио не
+      выбирается. Гейты не двигались: где чистых трио нет, порядок прежний.
+    - проверка: тот же `dev/bench-panel-multiplex.R` с
+      `docs/metrics/panel-redesign-2026-12-06/redesign-r2t6.csv`; каждая
+      группа перепроверяется `primer_set_compatibility()`; тесты
+      `test-selection.R` и `test-criteria.R` зелёные.
+    - замер 2026-12-06: **40/59 → 42/59** ассеев проходят self+cross (+2),
+      strict-реакции **33 → 31** (−2, −6.1 %, точный минимум 31), одиночки
+      19 → 17, **ни один ассей не потерян**. Починены
+      `all:PC2@slope:L02`, `all:PC6@ilr2:L02`. Когорта 60 локусов не
+      изменилась (`default` 20, `plant_m` 23). Вариант «чистое палиндромное
+      трио важнее» отвергнут: 33 → 28, но когорта теряла pass (23 → 22).
+    - остаток: 17 наборов; у части единственные чистые строки палиндромны.
+      Следующий рычаг — расширить пул AS (beam/окно), а не менять порядок
+      предпочтений (`## Остатки в закрытых пунктах`, №38).
+    - отчёт: `docs/metrics/roadmap-2026-12-06-r2t6.md`, сигнал
+      `docs/metrics/signal-2026-12-06-multiplex-com.json`.
 
 ## Известные дефекты
 
@@ -1595,7 +1628,7 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
       `test-snapshot*`. Провенанс — это rung, а не калибровка.
 - [x] **Провенанс порогов + термодинамическая сверка.** Лестница
       `CRITERION_EVIDENCE` (`ZW4.1`) и `inst/extdata/criterion_provenance.csv`
-      (215 строк: `id` → `source` + `reason_class` + причина; 151 с названным
+      (216 строк: `id` → `source` + `reason_class` + причина; 152 с названным
       источником, 64 — `package assumption` с явным классом). `lobato2018`
       (RPA ×4) влит.
       Внешний Tm-якорь — литературный пробел (`ZW3.4`), не пробел провенанса.
@@ -3255,7 +3288,7 @@ graph, criterion registry, evidence rungs, artefact export, MCP server, обра
   из 377 строк ledger (130 `report`, 15 `blocked`, 3 `rule`, 4 `artefact`,
   2 `config`) — join проверяется машиной, test не может claim extract, который
   не читает; 56 test files.
-- 215 criterion rows в `criterion_spec()`; rungs: 130 `primary_literature` +
+- 216 criterion rows в `criterion_spec()`; rungs: 131 `primary_literature` +
   13 `vendor_guideline` + 72 `rule_of_thumb` + 0 `fitted_here`; per-criterion
   провенанс — `inst/extdata/criterion_provenance.csv`.
 - MCP server (`inst/mcp/tools.R`, 38 инструментов) для AI-агентов; контейнер

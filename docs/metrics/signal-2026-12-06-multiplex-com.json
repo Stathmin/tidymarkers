@@ -1,0 +1,36 @@
+{
+  "task": "R2-T.6 prefer a multiplex-screen-clean AS+COM trio at the pair stage (tier0 only, palindrome filter kept)",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 33,
+  "after": 31,
+  "delta": -2,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "40/59",
+    "after": "42/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 13,
+    "adopted_after": 15,
+    "gained": 2,
+    "lost": 0,
+    "still_failing": 17
+  },
+  "packing": {
+    "greedy": {"baseline": 33, "after": 31},
+    "exact": {"baseline": 33, "after": 31, "proven_minimum": true},
+    "groups": {"baseline": 14, "after": 14}
+  },
+  "cohort_60": {
+    "default_pass": {"baseline": 20, "after": 20},
+    "plant_m_pass": {"baseline": 23, "after": 23}
+  },
+  "rejected_variant": {
+    "rule": "prefer a clean trio even when every clean row is palindromic",
+    "after": 28,
+    "self_and_cross": "47/59",
+    "reason": "4 of the 7 gained assays were palindromic trios; the 60-locus cohort lost one plant_m pass (23 -> 22) because an inverted repeat is a design fail, not a reported risk"
+  },
+  "note": "R2-T.4 preferred a clean AS pair. This step extends the preference to the AS+COM triad. 11 of 19 residual loci had multiplex-clean rows in the designer table, but most were either palindromic or failed a pair gate; the two that survive fix two assays. The palindrome-free pool filter is kept as an acceptance rule; tier0 ranks only within it."
+}

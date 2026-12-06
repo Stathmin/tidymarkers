@@ -158,6 +158,7 @@
 "pair:gate:gate_com_footprint","package assumption","conditions_unstated","no cited source states the COM footprint bar under these reaction conditions."
 "pair:gate:gate_structure","degenprime2024","named_source","source states the bar."
 "pair:gate:gate_tm","easykasp2025","named_source","source states the bar."
+"pair:tier:tier0","wang2025_multikasp","named_source","source states the bar."
 "pair:tier:tier1","degenprime2024","named_source","source states the bar."
 "pair:tier:tier2","easykasp2025","named_source","source states the bar."
 "pair:tier:tier3","easykasp2025","named_source","source states the bar."

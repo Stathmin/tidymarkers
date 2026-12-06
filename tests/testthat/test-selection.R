@@ -38,6 +38,38 @@ test_that("a clean pairing beats a prettier one with a COM footprint variant", {
   expect_length(pick$violated, 0L)
 })
 
+test_that("a multiplex-clean trio outranks a dirtier one", {
+  # the panel screen is a hard rule, so a pair whose AS pair + COM pass it wins
+  # over one that does not, even when the dirty one grades better downstream
+  clean <- c(
+    as_ref = "GAAGGTGACCAAGTTCATGCT", as_alt = "GAAGGTCGGAGTCAACGGATT",
+    com = "ATGACAGGCCGGAAACCCCG"
+  )
+  dirty <- c(clean[1:2], com = "AGCATGAACTTGGTCACCTTC") # rc of as_ref, 20 bp cross
+  expect_true(all(primer_set_compatibility(clean)$pass))
+  expect_false(all(primer_set_compatibility(dirty)$pass))
+  d <- tibble::tibble(
+    as_ref = clean[["as_ref"]], as_alt = clean[["as_alt"]],
+    com = c(clean[["com"]], dirty[["com"]]),
+    discrimination = c(0.60, 0.99),
+    com_homodimer = c(-4, -9), com_hairpin = c(-1, -6),
+    com_tm = 60, amplicon = 80, n_var = 0L, as_n_3p = 0L,
+    run = 0L, ssr = 0L, com_start = 1:2
+  )
+  g <- grade_assay_pairs(d, KASP_LIMITS, as_tm_mean = 58)
+  expect_equal(g$data$tier0, c(1L, 0L))
+  pick <- select_with_ladder(g$data, g$gates, KASP_RELAX_PAIR, g$tiers, g$ties, g$gate_margin, g$gate_floor)
+  expect_equal(pick$best$discrimination, 0.60)
+})
+
+test_that("a pair table without oligos has no multiplex opinion", {
+  # unit-test tables carry no sequences; tier0 must tie at 0 and leave the old
+  # ordering alone rather than error
+  d <- pair_table(c(0.9, 0.8))
+  g <- grade_assay_pairs(d, KASP_LIMITS, as_tm_mean = 58)
+  expect_equal(g$data$tier0, c(0L, 0L))
+})
+
 test_that("the ladder relaxes only as far as needed, least grave first", {
   # every candidate sits on known SNPs: the COM-footprint gate must give way,
   # and only after the milder gates have been tried.  The two rows are otherwise
