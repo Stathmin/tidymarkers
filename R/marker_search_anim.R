@@ -2,12 +2,12 @@
 #  marker_search_anim.R  --  animate the design search (how KASP converges)
 # =============================================================================
 #  A bar chart of candidate scores says nothing about *why* a marker is chosen.
-#  This builds an animation of the search itself: every AS-primer placement is
-#  tried in the order the algorithm ranks it (cleanest 3' window -> lowest
-#  footprint variant load -> highest discrimination -> ...), each step carries
-#  its own verdict ("rejected: 2 other variants in the 3' window"), and the
-#  common primer is then placed on the same strand.  The final frame is the
-#  accepted assay with its acceptance-check tally.
+#  This builds an animation of the search itself: the accepted AS placement is
+#  step 1, then every other placement follows in the order the algorithm ranks
+#  it (cleanest 3' window -> lowest footprint variant load -> highest
+#  discrimination -> ...), each step carries its own verdict ("rejected: 2 other
+#  variants in the 3' window"), and the common primer is then placed on the same
+#  strand.  The final frame is the accepted assay with its acceptance-check tally.
 #
 #  Frames are ordinary library-drawn ggplots (gggenes arrows + the 1001-Genomes
 #  variant track, same as plot_primers()), assembled into a GIF.  With gganimate
@@ -54,13 +54,26 @@ design_search_frames <- function(assay, variants, snp) {
       .data$n_3p, .data$n_var, dplyr::desc(.data$discrimination),
       .data$wobble, .data$seed_hits, abs(.data$tm - AS_TM_TARGET),
       .data$dg_3p, .data$as_length
-    ) |>
+    )
+  # R2-T.9/T.11: the ladder can accept a placement the static ranking puts below
+  # first (a pairing-clean trio beats a cleaner 3' window), so step 1 follows the
+  # accepted assay, not the ranking's own first row.
+  chosen <- which(
+    as$as_start == aa$as_start &
+      !is.na(as$ref_primer) & as$ref_primer == aa$as_ref
+  )
+  if (!length(chosen)) chosen <- which(as$as_start == aa$as_start)
+  if (!length(chosen)) chosen <- 1L
+  as <- as[c(chosen[[1L]], setdiff(seq_len(nrow(as)), chosen[[1L]])), ] |>
     dplyr::mutate(step = dplyr::row_number())
   w <- as[1L, ]
   as <- as |>
     dplyr::mutate(
       verdict = dplyr::case_when(
         .data$step == 1L ~ "CHOSEN",
+        .data$n_3p < w$n_3p | .data$n_var < w$n_var |
+          .data$discrimination > w$discrimination ~
+          "rejected: the accepted pairing used another placement",
         .data$n_3p > w$n_3p ~ sprintf("rejected: %d other variant(s) in the AS 3' window", .data$n_3p),
         .data$n_var > w$n_var ~ sprintf("rejected: %d variant(s) under the footprint", .data$n_var),
         .data$discrimination < w$discrimination ~

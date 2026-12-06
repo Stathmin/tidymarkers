@@ -217,6 +217,12 @@ make_plot_assay <- local({
       vs <- tibble::tibble(chrom = "Chr1", pos = pos, consequence = "missense_variant", pop_freq = 0.3)
       a <- try(suppressWarnings(assemble_kasp_assay(genome, snp, variants = vs, flank = 150L)), silent = TRUE)
       if (!inherits(a, "try-error") && !inherits(a, "marker_doomed")) {
+        # This test asserts exact genome hits at the target, so a design whose
+        # AS carries a stabilising mismatch (the R2-T.9 retry) is not a fixture:
+        # that primer deliberately differs from the template.
+        h <- primer_hits(assay_primers(a), genome)
+        at <- h$chrom == snp$chrom & abs(h$pos - snp$pos) < 150L
+        if (!all(c("AS_ref", "COM") %in% h$primer[at])) next
         cache[[key]] <- list(assay = a, snp = snp, variants = vs, genome = genome)
         return(cache[[key]])
       }
