@@ -35,8 +35,19 @@ git merge --no-ff orch/merge-f2-f4 \
 и ветка `orch/merge-f2-f4` удалены; `orch/merge-r2t10` (== `412a9989`) и
 его worktree удалены тем же проходом.
 
-## 3. Вложенный worktree
+### Метла веток
 
+После слияния все 11 прочих веток origin оказались предками `main`
+(`git merge-base --is-ancestor` для каждой → true): `chore/hygiene-20261127`,
+`feat/F-T2`, `feat/F-T3`, `feat/F-T4`, `genome/soy-20261129`,
+`loci-crates-20261128`, `merge/2026-11-30`, `program/3day-20261127`,
+`roadmap/r2t3-20261205`, `roadmap/r2t6-20261206`, `t5/green-20261201`.
+Удалены в origin (`git push origin --delete`), origin держит только `main`.
+Локальные одноимённые ветки — по одной на каждый оставленный worktree вне
+репозитория; все они предки `main`, невлитого кода в них нет. Это рабочие
+копии, а не долг: удалить ветку, не убирая worktree, git не даёт.
+
+## 3. Вложенный worktree
 `/root/development/tidymarkers/.worktrees/roadmap-r2t3` (ветка
 `roadmap/r2t3-20261205`) вынесен наружу:
 
@@ -105,7 +116,9 @@ CI: `R-CMD-check` для HEAD этой записи — см. Actions.
 
 ## Остаток
 
-- `.tmp/graph-backup/` — единственный разрешённый backup, не долг.
+- `.tmp/graph-backup/` — единственный разрешённый backup каталога, не долг;
+  ветка `backup-main-zed-2026-10-29` — разрешённый backup истории (137
+  коммитов, снят 2026-10-29), тоже не долг.
 - Остальные worktree лежат вне репозитория (`/root/development/.worktrees/*`);
   вложенных нет.
 - Все невлитые ветки из задания влиты; `main` запушен.

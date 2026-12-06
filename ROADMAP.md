@@ -1357,6 +1357,29 @@ W-T-KASP довёл маркерный выход до 50/60. Следующий
     - отчёт: `docs/metrics/roadmap-2026-12-06-r2t11.md`, сигнал
       `docs/metrics/signal-2026-12-06-as-grid.json`.
 
+## Спринт 2026-11-30 — T-DEBT-CLEAN
+
+**T-DEBT-CLEAN (2026-12-07).** Долг вокруг worktree, веток и залежавшихся
+фич закрыт одним проходом; научная очередь не двигалась. Запись —
+`docs/metrics/debt-clean-2026-12-07.md`.
+
+- [x] **T-DEBT-CLEAN. Ветки и worktree чистые, CI зелёный.**
+    - правка: R2-T.11 (`45a7ac9f`, `412a9989`) влит fast-forward и запушен;
+      `orch/merge-f2-f4` (feat/F-T3 indexed screening, crate docs) влит
+      `--no-ff` (`8b9c9f24`); вложенный worktree
+      `.worktrees/roadmap-r2t3` вынесен в
+      `/root/development/.worktrees/tidy-roadmap-r2t3` (1582 файла, sha256
+      манифеста совпал); `.worktrees/` добавлен в `.gitignore`; все 11
+      merged-веток origin удалены (`git push origin --delete`), origin держит
+      только `main`.
+    - проверка: `Rscript dev/check.R --quick --no-render` — `all checks
+      passed`; `R-CMD-check` для итогового SHA — success (run id в
+      `docs/metrics/debt-clean-2026-12-07.md`); `git worktree list` не
+      содержит путей внутри репозитория.
+    - блокер: нет.
+    - следствие: ветка — единица счёта долга, а не копия; merged-ветка
+      удаляется сразу, worktree живёт только вне репозитория.
+
 ## Известные дефекты
 
 Найдены при сверке кода с §ZX (2026-11-12). Каждый либо меняет вердикт при том
