@@ -1,0 +1,25 @@
+{
+  "task": "R2-T.4 prefer a clean AS pair over a higher-discrimination self-complementary one when both pass the AS gate",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 36,
+  "after": 33,
+  "delta": -3,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "35/59",
+    "after": "40/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 8,
+    "adopted_after": 13,
+    "gained": 5,
+    "lost": 0,
+    "still_failing": 19
+  },
+  "cohort_60": {
+    "default_pass": {"baseline": 20, "after": 20},
+    "plant_m_pass": {"baseline": 23, "after": 23}
+  },
+  "note": "R2-T.3 showed a clean COM is a worse primer. The AS pool is different: 24 of 32 wave loci have a self+cross-clean AS pair, and 12 selected a run-6 pair anyway because discrimination and Tm rank above self-complementarity. tier0 makes the clean pair win without lowering gate_as_selfcomp: where no clean pair exists, run 6 is still admitted, so no new dooms. 5 assays become screen-clean, none lost."
+}

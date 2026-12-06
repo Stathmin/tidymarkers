@@ -1,0 +1,19 @@
+{
+  "task": "R2-T.3 prefer a multiplex-clean (self-complementary run <= 5) COM primer when the pair pool holds one, instead of the declared KASP tiers",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 36,
+  "after": 36,
+  "delta": 0,
+  "verdict": "no_gain",
+  "self_and_cross_pass": {
+    "baseline": "35/59",
+    "after": "35/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "newly_screen_clean": 0,
+    "lost": 0,
+    "com_changed": 2
+  },
+  "note": "A declared tier0 (COM self-comp run <= 5) was added to KASP_TIERS_PAIR, tested, and re-measured on the same 32-set wave: no set became screen-clean. Of the 7 COM-carried sets, 5 hold raw run<=5 COM candidates but none of them passes the pair gates (gate_amplicon 0/26, gate_tm 0/15 and 0/5); one (all:PC2@slope:L02) does pass and was adopted but still fails the intra-set cross-dimer, and all:PC14@ilr1:L01 has no clean COM at all. Preferring the clean COM therefore means spending an amplicon or Tm gate - a quality regression, not a preference. tier0 was reverted; the wave reproduces exactly with the committed designer at HEAD via dev/panel-redesign.R."
+}
