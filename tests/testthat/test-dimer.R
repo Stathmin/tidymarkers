@@ -57,7 +57,13 @@ test_that("a KASP assay's reported dG is its scheme-temperature evaluation (Z3)"
   a <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, flank = 150L))
   # the assembler threads its own scheme into the reported screen
   expect_equal(a$scheme, "snp")
-  set <- c(AS_ref = a$tails[["AS_ref"]], AS_alt = a$tails[["AS_alt"]], COM = a$tails[["COM"]])
+  # the reported screen covers the gene-specific primers the assembler grades;
+  # the 5' KASP tails are appended afterwards (`tails`), and the other schemes
+  # screen the same way (ARMS screens `out$inner$primer`, not a tailed copy)
+  set <- c(
+    AS_ref = a$assay$as_ref[1L], AS_alt = a$assay$as_alt[1L],
+    COM = a$assay$com[1L]
+  )
   expect_equal(a$complementarity, dimer_thermo(set, conditions = scheme_conditions("snp")))
   # the verdict is unchanged: a 60 C dG that is >= 37 C is still >= 37 C
   cold <- dimer_thermo(set, conditions = reaction_conditions())

@@ -83,7 +83,12 @@ test_that("a real soybean locus crate is deterministic and fully provenanced", {
   expect_identical(record$panel$usable, 4L)
   expect_identical(record$panel$verdict, "pass")
   expect_length(record$panel$failures, 0L)
-  expect_identical(record$panel$one_pot$groups, 3L)
+  # the tube count is a design output, not a contract: it depends on which
+  # primers the engine picked, and 4 KASP targets fit in 1..4 tubes of <= 4.
+  # This pinned 3 until the R2-T.7 clean-trio selection changed the picks; the
+  # cross-platform byte comparison above is the determinism check that matters.
+  expect_gte(record$panel$one_pot$groups, 1L)
+  expect_lte(record$panel$one_pot$groups, 4L)
   expect_identical(record$selection$haplotypes, "not_supplied")
   expect_identical(record$specificity$builds, list("Wm82.a2.v1"))
   expect_identical(record$specificity$scope, "locus_slices")

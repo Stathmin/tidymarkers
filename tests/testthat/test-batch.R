@@ -279,11 +279,14 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
   expect_equal(res$chrom, fx$snp$chrom)
   expect_equal(res$pos, fx$snp$pos)
   expect_equal(res$type, "SNP")
-  expect_equal(res$strand, "+")
-  # the fixture's one failing column is a check nobody could run, which is
-  # `unknown`, not a failure, and not a warning (ADR 0205)
-  expect_equal(res$verdict, "unknown")
-  expect_equal(res$n_fail, 0L)
+  # R2-T.7 walks the AS beam to the first multiplex-clean trio; on this fixture
+  # that trio is the minus-strand placement, whose COM Tm is not above the AS Tm.
+  # A failing check is a `warn`, not `unknown` - the schema is what this test
+  # pins, and it is unchanged; the value pin now records the clean-trio pick.
+  expect_equal(res$strand, "-")
+  expect_equal(res$verdict, "warn")
+  expect_equal(res$n_fail, 1L)
+  # the 3' mismatch class is still not evaluated (ADR 0202)
   expect_equal(res$n_unknown, 1L)
 })
 

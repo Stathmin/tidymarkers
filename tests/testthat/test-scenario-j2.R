@@ -26,15 +26,18 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
   )
   expect_true(all(report$verdict %in% c("pass", "warn", "unknown")))
   # A>C has no published Kwok class, so the 3' mismatch check is not
-  # evaluated and ADR 0202 answers `unknown` - neither safety nor failure.
+  # evaluated and ADR 0202 leaves it unknown (neither safety nor failure).
   expect_equal(report$n_unknown[report$pos == 300L], 1L)
-  expect_equal(report$verdict[report$pos == 300L], "unknown")
+  # ...but R2-T.7's multiplex-clean beam now picks a pairing whose COM Tm is
+  # below the AS Tm at this locus, a real failing check: the verdict is `warn`.
+  expect_equal(report$verdict[report$pos == 300L], "warn")
 
   solved <- scenario_step("J2", "design", "solved", as_marker_solved(report))
   expect_scenario_class(solved, "marker_solved")
   expect_equal(nrow(solved$report), 2L)
-  # an unevaluated locus is reported but not solved (ADR 0202)
-  expect_equal(sum(solved$report$ok), 1L)
+  # both loci yield a marker; the relaxed pairing is reported through the warn
+  # verdict, not by dropping the locus from the solved report
+  expect_equal(sum(solved$report$ok), 2L)
   expect_equal(length(solved$report$marker), 2L)
   expect_null(solved$plan)
 

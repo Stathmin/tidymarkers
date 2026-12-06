@@ -1,0 +1,10 @@
+{
+  "task": "FIX-T-TESTS2: clear the R-CMD-check red opened by the R2-T.6..R2-T.8 multiplex wave",
+  "metric": "failing tests in the nightly R-CMD-check (ubuntu-latest, R release)",
+  "baseline": 8,
+  "after": 0,
+  "delta": -8,
+  "verdict": "gain",
+  "decision": "none of the eight was a code regression: four pinned values moved with R2-T.7's multiplex-clean beam, one test compared the tailed primers instead of the screened gene-specific ones, one pinned com_gaps = 18:80 while the default is 18:120, and one pinned a tube count the engine is free to change",
+  "note": "no gate was relaxed: DUPLEX_MAX_SELFCOMP 5, DUPLEX_MIN_CROSS_RUN 6 and com_gaps 18:120 are unchanged; the warn at Chr1:300 is the honest price of the R2-T.7 clean-trio pick and is recorded in ROADMAP R2-T.7/R2-T.8"
+}

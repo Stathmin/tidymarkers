@@ -121,6 +121,10 @@ Other vignettes:
   — the inherited `R-CMD-check` red: the plot layer that inherited
   `.data$letter`, the AS self-complement gate softened to a 6 bp run, eight
   stale expectations, and the Windows-only crate-real/search-anim causes.
+- [CI test fixes, second pass](metrics/ci-fix-tests2-2026-12-06.md)
+  — the red reopened by the R2-T.6…R2-T.8 multiplex wave: the picks the
+  clean-trio beam changed, the tailed-vs-screened primer set, the stale
+  `com_gaps = 18:80` pin and the tube count that is an output, not a contract.
 - [Crate API](metrics/crate-api-2026-12-01.md)
   — the F-T4 crate surface: `marker_crate()` as a terminal step, the plan it
   writes, and the calls it delegates instead of re-implementing.
