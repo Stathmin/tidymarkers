@@ -139,7 +139,9 @@ clamp_gc <- function(min_gc, max_gc, limits) {
 #' @param com_lengths COM-primer lengths to try; passed to
 #'   [design_common_primers()]'s `lengths`.
 #' @param as_beam number of AS placements from the ranked shortlist that are
-#'   paired and graded; the first clean pairing wins.
+#'   paired and graded; the first clean pairing wins.  A pairing whose trio
+#'   fails the multiplex screen is kept only as a fallback, used when no
+#'   placement in the beam is clean.
 #' @param as_lengths AS-primer lengths to try (passed to
 #'   [design_as_primers()]'s `lengths`; ASQ needs longer primers than KASP's
 #'   18-30 nt to reach its Tm window).
@@ -459,9 +461,19 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       if (is.null(pair_err)) pair_err <- attempt
       next
     }
-    sel <- attempt
-    best_as <- as_row
-    if (!is.null(attempt$pick$best)) break
+    # A pairing whose trio fails the multiplex screen is a ranked pick, not a
+    # clean one: `tier0` ranks that rule but does not gate it, so `best` is
+    # non-NULL and the beam would stop at the first placement.  Keep walking the
+    # beam for a trio-clean pairing; the first pick stays the fallback.
+    if (is.null(sel) || is.null(sel$pick$best)) {
+      sel <- attempt
+      best_as <- as_row
+    }
+    if (!is.null(attempt$pick$best) && isTRUE(attempt$pick$best$tier0 > 0)) {
+      sel <- attempt
+      best_as <- as_row
+      break
+    }
   }
   if (is.null(sel)) {
     return(marker_doomed(conditionMessage(pair_err), "pair", snp, tmpl, as_cand))

@@ -1,0 +1,47 @@
+{
+  "task": "R2-T.7 walk the AS beam to the first multiplex-screen-clean pairing (restores the documented as_beam contract)",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 31,
+  "after": 30,
+  "delta": -1,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "42/59",
+    "after": "45/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 15,
+    "adopted_after": 18,
+    "gained": 3,
+    "lost": 0,
+    "still_failing": 14
+  },
+  "packing": {
+    "greedy": {"baseline": 31, "after": 30},
+    "exact": {"baseline": 31, "after": 30, "proven_minimum": true},
+    "groups": {"baseline": 14, "after": 16}
+  },
+  "beam": {
+    "chosen": 32,
+    "beam_8": {"self_and_cross": "44/59", "reactions": 30, "groups": 15, "singles": 15},
+    "beam_32": {"self_and_cross": "45/59", "reactions": 30, "groups": 16, "singles": 14},
+    "reason": "same proven strict minimum, but beam 32 leaves one fewer lonely assay and fixes one more locus; wave redesign cost 7.4 -> 9.8 min"
+  },
+  "cohort_60": {
+    "default_pass": {"baseline": 20, "after": 21},
+    "plant_m_pass": {"baseline": 23, "after": 22},
+    "total_pass": {"baseline": 43, "after": 43},
+    "swapped_loci": {
+      "13:41921594": "pass -> fail in both profiles (clean trio needs gate_tm relaxed)",
+      "18:40037981": "fail -> pass in both profiles",
+      "7:17767221": "pass -> fail under plant_m (same gate_tm relaxation)"
+    },
+    "rejected_variant": {
+      "rule": "stop only at a trio-clean pick with no gate relaxed",
+      "cohort": {"default": 20, "plant_m": 21},
+      "why": "loses more passes than it saves; the gate relaxation rides the same 'multiplex beats quality tier' trade-off accepted in R2-T.6"
+    }
+  },
+  "note": "The pair-stage beam stopped at the first ranked pick, and tier0 (multiplex-clean trio) only ranks, so a dirty trio counted as best and as_beam 8/32/128 were identical. The loop now keeps that pick as a fallback and stops at the first trio-clean placement; gates are unchanged, so only the winner among gate-passing picks moves. Three assays become clean; none is lost."
+}

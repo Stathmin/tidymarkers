@@ -97,6 +97,13 @@ Other vignettes:
   the panel from 33 to 31 reactions (40/59 → 42/59) with no gate moved,
   leaving 17 sets. The stronger variant that also accepted palindromic rows
   was rejected: it lost one cohort pass.
+- [The AS beam walks to a multiplex-clean trio](metrics/roadmap-2026-12-06-r2t7.md)
+  — the R2-T.7 wave: `tier0` ranks the clean trio but does not gate it, so the
+  beam stopped at the first ranked pick and `as_beam` changed nothing. Keeping
+  the first pick as a fallback and walking to the first clean trio takes the
+  panel from 31 to 30 reactions (42/59 → 45/59), 14 → 16 groups, no set lost.
+  The 60-locus cohort keeps its total (43), but `default` gains a pass and
+  `plant_m` loses one; requiring a gate-clean pick too was rejected (20/21).
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

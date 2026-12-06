@@ -39,7 +39,7 @@ plant_m <- list(
     amplicon = c(50, 150), max_run = 5L
   ))
 )
-profiles <- list(default = list(), plant_m = plant_m)
+profiles <- list(default = list(as_beam = 32L), plant_m = plant_m)
 
 parse_snp <- function(index_snp) {
   parts <- strsplit(index_snp, "_", fixed = TRUE)[[1L]]

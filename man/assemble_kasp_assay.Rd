@@ -144,7 +144,9 @@ that the search tries; passed to \code{\link[=design_common_primers]{design_comm
 \code{\link[=design_common_primers]{design_common_primers()}}'s \code{lengths}.}
 
 \item{as_beam}{number of AS placements from the ranked shortlist that are
-paired and graded; the first clean pairing wins.}
+paired and graded; the first clean pairing wins.  A pairing whose trio
+fails the multiplex screen is kept only as a fallback, used when no
+placement in the beam is clean.}
 
 \item{as_lengths}{AS-primer lengths to try (passed to
 \code{\link[=design_as_primers]{design_as_primers()}}'s \code{lengths}; ASQ needs longer primers than KASP's

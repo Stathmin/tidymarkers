@@ -151,6 +151,26 @@ test_that("the pair stage beams over the ranked AS placements before dooming", {
   expect_equal(KASP_AS_BEAM, 3L)
 })
 
+test_that("the beam takes a multiplex-clean pairing over a better-ranked dirty one", {
+  # `as_beam` promises "the first clean pairing wins", but a ranked pick whose
+  # trio fails the multiplex screen used to stop the beam, so the first
+  # placement won on rank alone (R2-T.7).  This fixture's first placement is
+  # dirty and a later one in the beam is clean.
+  f <- snp_fixture(n = 400L, seed = 22L, pos = 200L)
+  trio_clean <- function(m) {
+    pr <- marker_primers(m)[c("AS_ref", "AS_alt", "COM")]
+    all(primer_set_compatibility(unname(pr))$pass)
+  }
+  one <- suppressWarnings(
+    assemble_kasp_assay(f$genome, f$snp, flank = 150L, as_beam = 1L)
+  )
+  beamed <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, flank = 150L))
+  expect_true(inherits(beamed, "marker_assay"))
+  expect_true(trio_clean(beamed))
+  # a beam of one cannot reach the clean placement: it is a fallback, not a pick
+  expect_false(inherits(one, "marker_assay") && trio_clean(one))
+})
+
 test_that("the COM primer is designed within the acceptance GC window", {
   # hard-coding 0.40-0.60 at the COM stage dooms AT-rich flanks even when the
   # caller widened the window for the AS primer (T1c), and a window wider than
