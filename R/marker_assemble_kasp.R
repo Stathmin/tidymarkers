@@ -18,6 +18,16 @@ KASP_AS_BEAM <- 3L
 clamp_gc <- function(min_gc, max_gc, limits) {
   c(max(min_gc, limits$gc[[1L]]), min(max_gc, limits$gc[[2L]]))
 }
+
+# The retry grid for a ranked-dirty trio. `design_as_primers()` refuses a
+# stabilising position above the shortest primer's 5'-penultimate base and
+# ignores the 3' base itself, so the grid runs 2..min(lengths) - 1. `NA` stays
+# first so a locus clean without a mismatch keeps its primer.
+# @keywords internal
+# @noRd
+as_stab_grid <- function(as_lengths) {
+  c(NA, 2:(min(as_lengths) - 1L))
+}
 #' Assemble and score the best KASP assay for a target SNP
 #'
 #' When `variants` is supplied the selection is *variant-aware*: among primers
@@ -491,13 +501,16 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # pair's own 6-mer that is its own reverse complement (a 3+3 palindrome that
   # `has_palindrome()` does not report and no length or strand removes), the ARMS
   # -3/-2 mismatch cannot break it.  Retry once with the stabilising mismatch
-  # allowed at any internal position (2..12); the default grid is tried first, so
-  # a locus that is clean without it is unchanged.  The wider grid buys the
-  # screen at a template mismatch the Tm model does not price, so it is a last
-  # resort, never a preference.
+  # allowed at any internal position; the default grid is tried first, so a
+  # locus that is clean without it is unchanged.  The wider grid buys the screen
+  # at a template mismatch the Tm model does not price, so it is a last resort,
+  # never a preference.  R2-T.11: the R2-T.9 window stopped at 2..12, but the
+  # primer's 5' half carries the offending run too (four panel AS pairs are
+  # clean only at 10..19 from the 3' end), so the grid runs to the shortest
+  # primer's 5'-penultimate base (see `as_stab_grid()`).
   if (stab_is_default && !is.null(pick$best) && !isTRUE(pick$best$tier0 > 0)) {
     args <- mget(names(formals(sys.function())), environment(), inherits = FALSE)
-    args$as_stab_ats <- c(NA, 2:12)
+    args$as_stab_ats <- as_stab_grid(args$as_lengths)
     alt <- do.call(assemble_kasp_assay, args)
     # the retry is a repair, not a preference: keep it only when it buys the
     # multiplex-clean trio, or it could trade a screen-dirty but otherwise sound

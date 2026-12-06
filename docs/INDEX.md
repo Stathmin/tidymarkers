@@ -123,6 +123,13 @@ Other vignettes:
   three sets fail on the AS pair itself and three on the COM self-dimer at the
   Tm target. Recorded as `no_gain`; the ceiling of seven is accepted for this
   design class.
+- [Wide stabilising-mismatch grid](metrics/roadmap-2026-12-06-r2t11.md)
+  — the R2-T.11 wave: the AS retry's mismatch grid stops at position 12 by
+  construction, not physics, so it now runs to the primer's 5'-penultimate
+  base. Two sets clear (52/59 → 54/59), the panel drops from 24 to 23
+  reactions (exact proves 23), none is lost, and both new sets give one ref
+  product and no alt product. Repairing the COM primer instead passes the
+  primer screen but yields zero PCR products, so that lever is retired.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

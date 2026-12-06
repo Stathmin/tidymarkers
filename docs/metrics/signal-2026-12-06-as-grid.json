@@ -1,0 +1,62 @@
+{
+  "task": "R2-T.11 widen the R2-T.9 internal stabilising-mismatch grid from positions 2..12 to 2..(min(as_lengths)-1) for the panel sets the AS beam cannot clean, gates unchanged",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 24,
+  "after": 23,
+  "delta": -1,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "52/59",
+    "after": "54/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 25,
+    "adopted_after": 27,
+    "gained": 2,
+    "lost": 0,
+    "still_failing": 5,
+    "gained_loci": {
+      "all:PC6@intercept:L01": "AS pair self-run 6 at position 14..19, reachable only past the old 2..12 grid",
+      "all:PC8@intercept:L01": "AS pair self-run 6 past position 12"
+    },
+    "pcr_checked": {
+      "all:PC6@intercept:L01": "self 3/3/3, ref 1 product, alt 0",
+      "all:PC8@intercept:L01": "self 3/3/4, ref 1 product, alt 0"
+    },
+    "rejected_lever": {
+      "idea": "repair the chosen COM primer in place with an internal stabilising mismatch",
+      "result": "primer_set_compatibility() passes (all:PC14@ilr1:L01 self 4/4/4) but assay_pcr_products() yields 0 products for both alleles, because PCR seeds only the template-matched AS and requires an exact COM match",
+      "verdict": "rejected as unvalidatable by the virtual PCR; code reverted"
+    }
+  },
+  "packing": {
+    "greedy": {
+      "baseline": 24,
+      "after": 23
+    },
+    "exact": {
+      "baseline": 24,
+      "after": 23,
+      "proven_minimum": true
+    },
+    "groups": {
+      "baseline": 17,
+      "after": 18
+    },
+    "singles": {
+      "baseline": 7,
+      "after": 5
+    },
+    "cross_only": {
+      "baseline": 19,
+      "after": 19
+    },
+    "structural": {
+      "baseline": 17,
+      "after": 17
+    }
+  },
+  "decision": "Adopt the wider grid: it clears 2 sets with no loss and no gate movement. The COM-side lever is retired because an internal COM mismatch passes the primer screen but blocks the virtual PCR. The remaining 5 sets need a different assay class or a mismatch-aware PCR model, which is R2-T.11, not a wider grid.",
+  "note": "Baseline is R2-T.9 (redesign-r2t9.csv, committed with 958a03ca); R2-T.10 (COM-pool probe) was recorded as no_gain and left the panel at 24; after is redesign-r2t11.csv, committed here. The retry now covers up to 16 positions and a full 32-locus wave takes about 45 min offline. Empirical caches validated: 2000 bp windows, as_beam 32."
+}
