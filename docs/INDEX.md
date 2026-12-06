@@ -83,6 +83,10 @@ Other vignettes:
   — R2-T.4: 24 of 32 wave loci had a clean AS pair and 12 selected run 6
   anyway; `tier0` takes the panel from 36 to 33 reactions (35/59 → 40/59)
   without moving the gate, leaving 19 sets.
+- [R2-T.4 landed in main](metrics/roadmap-2026-12-06-integration.md)
+  — the integration step: main re-runs the same bench on `redesign-tier0.csv`
+  and confirms 36 → 33 strict reactions (40/59 screen-clean) with the exact
+  packer proving 33 is the minimum on the new set.
 - [Exact packer](metrics/roadmap-2026-12-06.md)
   — the R2-T.5 wave: branch-and-bound on the same gates proves that the greedy
   36 (and 43 on the plain panel) is already the minimum, so packing is retired

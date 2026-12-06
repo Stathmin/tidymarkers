@@ -1,0 +1,27 @@
+{
+  "task": "integrate R2-T.4 (clean AS pair outranks discrimination) into main from roadmap/r2t3-20261205 and re-measure on main",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 36,
+  "after": 33,
+  "delta": -3,
+  "verdict": "gain",
+  "baseline_input": "docs/metrics/panel-multiplex-2026-12-05.csv (R2-T.2 + R2-T.5 on main, 36 reactions, 35/59 self+cross)",
+  "after_input": "docs/metrics/panel-redesign-2026-12-05/redesign-tier0.csv",
+  "self_and_cross_pass": {
+    "baseline": "35/59",
+    "after": "40/59"
+  },
+  "packing": {
+    "greedy_strict": 33,
+    "exact_strict": 33,
+    "proven_minimum": true,
+    "shared_groups": 14,
+    "singles": 19
+  },
+  "cohort_60": {
+    "note": "not re-run; R/marker_select.R is byte-identical to the branch where R2-T.4 measured default 20 / plant_m 23",
+    "default_pass": 20,
+    "plant_m_pass": 23
+  },
+  "note": "main's queue was empty and three panel lanes lived only in branches; the largest unblocked effect was to land the finished R2-T.3/.4 branch and re-measure on main. The merge also brings dev/panel-redesign.R (the generator R2-T.2's artifact was missing from main) and an orientation-independent off-target test. The gain is R2-T.4's design change, verified here on main; 19 sets remain, 14 of them exactly run 6 with no clean AS pair in the pool."
+}
