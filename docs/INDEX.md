@@ -87,6 +87,12 @@ Other vignettes:
   — the R2-T.5 wave: branch-and-bound on the same gates proves that the greedy
   36 (and 43 on the plain panel) is already the minimum, so packing is retired
   as a lever; cross-only drops 21 → 18 as a diagnostic only.
+- [A multiplex-clean AS+COM trio beats a dirty one](metrics/roadmap-2026-12-06-r2t6.md)
+  — the R2-T.6 wave: 11 of 19 residual loci had multiplex-clean rows, but
+  most were palindromic or failed a pair gate; preferring the clean trio takes
+  the panel from 33 to 31 reactions (40/59 → 42/59) with no gate moved,
+  leaving 17 sets. The stronger variant that also accepted palindromic rows
+  was rejected: it lost one cohort pass.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

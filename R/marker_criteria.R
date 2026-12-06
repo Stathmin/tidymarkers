@@ -625,6 +625,7 @@ criterion_sources <- function() {
     # the tier ranks toward.  Printed number and any offset are in `target` and
     # the source's `access_detail`.
     "as:tier:tier2" = "vavilov2024",
+    "pair:tier:tier0" = "wang2025_multikasp",
     "pair:tier:tier1" = "degenprime2024",
     "pair:tier:tier2" = "easykasp2025",
     "pair:tier:tier3" = "easykasp2025",

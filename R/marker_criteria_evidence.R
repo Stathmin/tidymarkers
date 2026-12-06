@@ -11,6 +11,7 @@ criterion_tier_targets <- function() {
     "as:tier:tier2" = "AS primer Tm 58-60 C (package bar 58-63 C)",
     "as:tier:tier3" = "3'-terminal mismatch weakness (Kwok rank)",
     "as:tier:tier4" = "footprint load (simulated dropout)",
+    "pair:tier:tier0" = "AS pair + COM pass the multiplex screen (self run <= 5 bp, cross run < 6 bp)",
     "pair:tier:tier1" = "hairpin + homodimer dG >= -3 kcal/mol",
     "pair:tier:tier2" = "common-primer Tm >= AS Tm, ideally +2 C",
     "pair:tier:tier3" = "amplicon 50-100 bp",
@@ -174,6 +175,7 @@ criterion_evidence_sources <- function() {
     # construction (CRITERION_TIER_POLICY_EVIDENCE), never promoted here.
     "as:tier:tier0" = "primary_literature",
     "as:tier:tier2" = "primary_literature",
+    "pair:tier:tier0" = "primary_literature",
     "pair:tier:tier1" = "primary_literature",
     "pair:tier:tier2" = "primary_literature",
     "pair:tier:tier3" = "primary_literature",

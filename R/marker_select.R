@@ -72,6 +72,7 @@ KASP_GATE_FLOOR_PAIR <- c(
 # grade_*() functions and the decision graph both read these, so adding a tier or
 # changing the order shows up in the picture.
 KASP_TIERS_PAIR <- c(
+  tier0 = "multiplex screen (AS + COM self/cross run)",
   tier1 = "structure (hairpin / homodimer)", tier2 = "Tm (COM vs AS / target)",
   tier3 = "amplicon length", tier4 = "footprint load",
   tier5 = "COM 3' end weakness"
@@ -235,6 +236,29 @@ marker_gate_relaxed_bar <- function(label, limits = KASP_LIMITS) {
   )
 }
 
+#' Does a primer trio pass the panel multiplex screen?
+#'
+#' The same base-pair rule [primer_set_compatibility()] applies to a finished
+#' assay (self run <= 5 bp, cross run < 6 bp), computed per row for the pair
+#' stage.  `1L` marks a trio that passes it; `0L` one that does not, and also
+#' covers a table without oligos.
+#' @keywords internal
+#' @noRd
+trio_screen_clean <- function(as_ref, as_alt, com) {
+  vapply(seq_along(as_ref), function(k) {
+    p <- c(as_ref[k], as_alt[k], com[k])
+    if (anyNA(p) || any(!nzchar(p))) {
+      return(0L)
+    }
+    self <- vapply(p, function(x) duplex_selfcomp(x)$run, integer(1L))
+    cross <- c(
+      complementary_run(p[1L], p[2L]), complementary_run(p[1L], p[3L]),
+      complementary_run(p[2L], p[3L])
+    )
+    as.integer(all(self <= DUPLEX_MAX_SELFCOMP) && all(cross < DUPLEX_MIN_CROSS_RUN))
+  }, integer(1L))
+}
+
 #' Grade candidate AS x COM pairs: hard gates + tiered margins
 #'
 #' Turns the flat inputs into the two things the selection needs: boolean gate
@@ -276,6 +300,16 @@ grade_assay_pairs <- function(assays, limits, as_tm_mean, com_tm_target = COM_TM
   } else {
     assays$as_n_3p == 0L
   }
+  # The pool screen the panel applies to the final trio is a hard rule (Wang
+  # 2025 rule 2: self run <= 5 bp, cross run < 6 bp), so a COM that lets the
+  # trio pass it is preferred over one that does not.  A bare candidate table
+  # (unit tests) carries no oligos; the tier then has no opinion (0 everywhere)
+  # and the remaining tiers decide, as before.
+  assays$trio_clean <- if (all(c("as_ref", "as_alt", "com") %in% names(assays))) {
+    trio_screen_clean(assays$as_ref, assays$as_alt, assays$com)
+  } else {
+    0L
+  }
   d <- assays |>
     dplyr::mutate(
       .row = if (".row" %in% names(assays)) .data$.row else dplyr::row_number(),
@@ -307,6 +341,7 @@ grade_assay_pairs <- function(assays, limits, as_tm_mean, com_tm_target = COM_TM
       # the tiers themselves: lexicographic, and within a tier a bottleneck
       # (discrimination and the AS window are fixed at the AS stage, so they are
       # not re-ranked here)
+      tier0 = .data$trio_clean,
       tier1 = .data$m_structure,
       tier2 = pmin(.data$m_tm_com, .data$m_tm_tgt),
       tier3 = .data$m_amplicon,

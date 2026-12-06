@@ -1,0 +1,7 @@
+"packer","policy","baseline_reactions","after_reactions","delta_saved","groups","max_group","unassigned","proven"
+"greedy","strict",59,31,28,14,4,17,NA
+"greedy","cross_only",59,21,38,21,4,0,NA
+"greedy","structural",59,19,40,19,4,0,NA
+"exact","strict",59,31,28,14,4,17,TRUE
+"exact","cross_only",59,21,38,21,4,0,TRUE
+"exact","structural",59,19,40,19,4,0,TRUE

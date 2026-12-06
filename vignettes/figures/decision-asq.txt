@@ -21,10 +21,11 @@ relaxation ladder (least grave first):
   2. AS self-complement     floor: allow a 6 bp self-complementary run
   3. wobble mismatch        floor: one weak G:T / A:C 3' mismatch
 tiers (lexicographic; a later tier only breaks the earlier one's ties):
-  1. discrimination
-  2. Tm
-  3. 3' end weakness
-  4. footprint load
+  1. self-complementarity (AS pair)
+  2. discrimination
+  3. Tm
+  4. 3' end weakness
+  5. footprint load
 edges:
   discrimination (gate)    -flow  -> all gates pass?
   wobble mismatch          -flow  -> all gates pass?
@@ -38,7 +39,8 @@ edges:
   2. AS self-complement    -relax -> survivors (floors kept)
   3. wobble mismatch       -relax -> survivors (floors kept)
   all gates pass?          -pass  -> survivors (floors kept)
-  survivors (floors kept)  -rank  -> discrimination
+  survivors (floors kept)  -rank  -> self-complementarity (AS pair)
+  self-complementarity (AS pair) -rank  -> discrimination
   discrimination           -rank  -> Tm
   Tm                       -rank  -> 3' end weakness
   3' end weakness          -rank  -> footprint load
@@ -62,11 +64,12 @@ relaxation ladder (least grave first):
   3. COM Tm >= AS Tm (gate) floor: allow COM 2 C below AS
   4. COM footprint          floor: dropout up to 2x tolerance
 tiers (lexicographic; a later tier only breaks the earlier one's ties):
-  1. structure (hairpin / homodimer)
-  2. Tm (COM vs AS / target)
-  3. amplicon length
-  4. footprint load
-  5. COM 3' end weakness
+  1. multiplex screen (AS + COM self/cross run)
+  2. structure (hairpin / homodimer)
+  3. Tm (COM vs AS / target)
+  4. amplicon length
+  5. footprint load
+  6. COM 3' end weakness
 edges:
   structure                -flow  -> all gates pass?
   COM Tm >= AS Tm (gate)   -flow  -> all gates pass?
@@ -81,7 +84,8 @@ edges:
   3. COM Tm >= AS Tm (gate) -relax -> survivors (floors kept)
   4. COM footprint         -relax -> survivors (floors kept)
   all gates pass?          -pass  -> survivors (floors kept)
-  survivors (floors kept)  -rank  -> structure (hairpin / homodimer)
+  survivors (floors kept)  -rank  -> multiplex screen (AS + COM self/cross run)
+  multiplex screen (AS + COM self/cross run) -rank  -> structure (hairpin / homodimer)
   structure (hairpin / homodimer) -rank  -> Tm (COM vs AS / target)
   Tm (COM vs AS / target)  -rank  -> amplicon length
   amplicon length          -rank  -> footprint load

@@ -1,0 +1,2 @@
+{"run_id":"r2t6-20261206","stage":"design","object_id":"R2-T.6-panel-redesign","duration_ms":308826,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":0,"cache_hit":true,"queue_depth":0,"gpu_util":null,"language":"en"}
+{"run_id":"r2t6-20261206","stage":"gate","object_id":"R2-T.6-panel-multiplex","duration_ms":240053,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":0,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"en"}
