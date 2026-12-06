@@ -57,6 +57,6 @@
       "after": 17
     }
   },
-  "decision": "Adopt the wider grid: it clears 2 sets with no loss and no gate movement. The COM-side lever is retired because an internal COM mismatch passes the primer screen but blocks the virtual PCR. The remaining 5 sets need a different assay class or a mismatch-aware PCR model, which is R2-T.11, not a wider grid.",
+  "decision": "Adopt the wider grid: it clears 2 sets with no loss and no gate movement. The COM-side lever is retired because an internal COM mismatch passes the primer screen but blocks the virtual PCR. The remaining 5 sets need a different assay class or a mismatch-aware PCR model, which is R2-T.12, not a wider grid.",
   "note": "Baseline is R2-T.9 (redesign-r2t9.csv, committed with 958a03ca); R2-T.10 (COM-pool probe) was recorded as no_gain and left the panel at 24; after is redesign-r2t11.csv, committed here. The retry now covers up to 16 positions and a full 32-locus wave takes about 45 min offline. Empirical caches validated: 2000 bp windows, as_beam 32."
 }
