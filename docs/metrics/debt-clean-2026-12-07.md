@@ -1,0 +1,93 @@
+# T-DEBT-CLEAN — долги и грязь репозитория (2026-12-07)
+
+Дата: 2026-12-07. Ветка `main`. Цель — закрыть накопленный долг вокруг
+worktree, невлитых веток и залежавшихся фич, не трогая научную очередь.
+
+## 1. Два локальных коммита R2-T.11
+
+`main` стоял на `5093ad40` (R2-T.10), а два коммита R2-T.11 жили только в
+`roadmap/r2t10-20261206` (`45a7ac9f`, `412a9989`). Ветка была
+fast-forward-ancestor, поэтому выполнено:
+
+```sh
+git merge --ff-only roadmap/r2t10-20261206   # 5093ad40 -> 412a9989
+git push origin main                          # 5093ad40..412a9989
+```
+
+После push ветка — ancestor `main`, удалена локально и в origin
+(`git branch -d`, `git push origin --delete`). Рабочее дерево
+`/root/development/.worktrees/roadmap-r2t10` было чистым и удалено
+(`git worktree remove`).
+
+## 2. Слияние orch/merge-f2-f4
+
+```sh
+git merge --no-ff orch/merge-f2-f4 \
+  -m "Merge branch 'orch/merge-f2-f4' (feat/F-T3, crate docs)"
+# 8b9c9f24
+```
+
+Дерево результата побитово совпало с первым родителем
+(`git diff --quiet HEAD^1 HEAD` → true): оба родителя merge-коммита
+(`ea774aae` — crate/panel docs, `4ecbcfb8` — F-T3 indexed screening) уже
+были предками `main`. Слияние фиксирует ancestry и закрывает ветку; код и
+доки не меняются. Рабочее дерево `/root/development/.worktrees/orch-f2f4`
+и ветка `orch/merge-f2-f4` удалены; `orch/merge-r2t10` (== `412a9989`) и
+его worktree удалены тем же проходом.
+
+## 3. Вложенный worktree
+
+`/root/development/tidymarkers/.worktrees/roadmap-r2t3` (ветка
+`roadmap/r2t3-20261205`) вынесен наружу:
+
+```sh
+git worktree move .worktrees/roadmap-r2t3 \
+  /root/development/.worktrees/tidy-roadmap-r2t3
+git worktree prune
+rmdir .worktrees
+```
+
+Файлы не потеряны: до и после переноса 1582 файла (без `.git`) и
+одинаковый sha256 манифеста
+`5886c15637d8e90965a54e13affb875156a37f59ccc91ccd0ae9ba697e169d36`;
+`git status` внутри worktree чистый. В `.gitignore` добавлен блок:
+
+```
+# linked worktrees belong beside the repo, never inside it (T-DEBT-CLEAN)
+.worktrees/
+```
+
+Ветка `roadmap/r2t3-20261205` уже является предком `main`; worktree оставлен
+как рабочая копия, долгом не считается.
+
+## 4. Незавершённые фичи
+
+- **F-T3 (indexed screening).** Коммит `4ecbcfb8` — предок `main`;
+  `R/marker_bowtie.R`, `tests/testthat/test-bowtie.R` и отчёт
+  `docs/metrics/omsk-kasp-2026-12-01.md` на месте. Пункт `W-T-OMSK` в
+  `ROADMAP.md` закрыт `[x]` с решением 2026-12-04: 51/51 локус на полном
+  геноме, 8 pass / 34 warn / 3 fail / 6 unknown / 0 error, медиана
+  с/локус. Код полный, доделывать нечего.
+- **R2-T.11 (широкая сетка стабилизирующего мисматча).** Коммиты вошли в
+  `main` шагом 1; тест `tests/testthat/test-as-stab-grid.R`, отчёт
+  `docs/metrics/roadmap-2026-12-06-r2t11.md` и сигнал
+  `docs/metrics/signal-2026-12-06-as-grid.json` на месте. Замер 52/59 → 54/59,
+  24 → 23 реакции (exact доказывает 23). Фича завершена, decision не нужен.
+
+## 5. Гейт и CI
+
+```sh
+Rscript dev/check.R --quick --no-render
+```
+
+Результат: `all checks passed` (roxygen, styler, lintr, criterion, docs
+graph, artifacts, formal model). `R CMD check` — в CI.
+
+CI: `R-CMD-check` для HEAD этой записи — см. Actions.
+
+## Остаток
+
+- `.tmp/graph-backup/` — единственный разрешённый backup, не долг.
+- Остальные worktree лежат вне репозитория (`/root/development/.worktrees/*`);
+  вложенных нет.
+- Все невлитые ветки из задания влиты; `main` запушен.

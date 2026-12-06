@@ -130,6 +130,11 @@ Other vignettes:
   reactions (exact proves 23), none is lost, and both new sets give one ref
   product and no alt product. Repairing the COM primer instead passes the
   primer screen but yields zero PCR products, so that lever is retired.
+- [Debt clean: worktrees, merged branches, R2-T.11](metrics/debt-clean-2026-12-07.md)
+  — the T-DEBT-CLEAN pass: R2-T.11 pushed, `roadmap/r2t10` and
+  `orch/merge-f2-f4` merged and retired, the last nested worktree moved
+  beside the repo with its 1582 files verified by checksum, and `.worktrees/`
+  git-ignored.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.
