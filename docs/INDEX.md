@@ -117,6 +117,12 @@ Other vignettes:
   cannot trade a sound design for a broken one: the panel goes from 29 to 24
   reactions (47/59 → 52/59), 12 → 7 singles, and the 60-locus cohort gains two
   passes with none lost.
+- [Widening the COM pool changes nothing](metrics/roadmap-2026-12-06-r2t10.md)
+  — the R2-T.10 probe on the seven residual sets: `com_gaps = 10:200` and
+  `com_lengths = 18:35` change the COM for four sets but make no trio clean;
+  three sets fail on the AS pair itself and three on the COM self-dimer at the
+  Tm target. Recorded as `no_gain`; the ceiling of seven is accepted for this
+  design class.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

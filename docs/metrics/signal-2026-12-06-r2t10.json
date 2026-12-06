@@ -1,0 +1,45 @@
+{
+  "task": "R2-T.10: widen the COM candidate pool on the seven sets still failing the multiplex screen",
+  "metric": "self+cross-clean panel assays / strict reactions",
+  "baseline": "52/59 assays; 24 strict reactions (proven minimum)",
+  "after": "52/59 assays; 24 strict reactions (proven minimum)",
+  "delta": 0,
+  "verdict": "no_gain",
+  "probe": {
+    "loci": 7,
+    "as_beam": 32,
+    "profiles": [
+      "base",
+      "wide_com (com_gaps = 10:200, com_lengths = 18:35)",
+      "wide_com_tm (wide_com + com_tm_range = c(55, 66))"
+    ],
+    "screen_clean_after": 0,
+    "com_changed_loci": [
+      "all:PC8@intercept:L01",
+      "all:PC4@intercept:L01",
+      "all:PC6@intercept:L01",
+      "all:PC2@intercept:L01"
+    ],
+    "still_not_designed": [
+      "all:PC2@slope:L01"
+    ],
+    "evidence": "docs/metrics/panel-redesign-2026-12-06/probe-com-pool.csv"
+  },
+  "blockers": {
+    "as_pair": [
+      "all:PC2@intercept:L01",
+      "all:PC4@intercept:L01",
+      "all:PC6@intercept:L01"
+    ],
+    "com_self_dimer": [
+      "all:PC14@ilr1:L01 (run 8)",
+      "all:PC8@intercept:L01 (run 6)",
+      "all:PC9@ilr2:L01 (run 6, plus AS run 6)"
+    ],
+    "not_designed": [
+      "all:PC2@slope:L01"
+    ]
+  },
+  "decision": "Accept the ceiling of seven sets for the current design class. The COM pool is not the lever: for three sets the failing pair is the AS pair itself, and for the three COM-blocked sets the wider pool either keeps the same COM or finds one with the same run 6 under the Tm target. The next step is an operator decision about a different design class (modified bases / other chemistry), not another wave of the same search.",
+  "note": "Probe designed the seven loci with three COM profiles; every trio stayed dirty and the adopted set did not change, so the panel bench is unchanged (24 / 52 of 59, exact packer proves the minimum)."
+}
