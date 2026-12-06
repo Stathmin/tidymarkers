@@ -104,6 +104,12 @@ Other vignettes:
   panel from 31 to 30 reactions (42/59 → 45/59), 14 → 16 groups, no set lost.
   The 60-locus cohort keeps its total (43), but `default` gains a pass and
   `plant_m` loses one; requiring a gate-clean pick too was rejected (20/21).
+- [Wider candidate window](metrics/roadmap-2026-12-06-r2t8.md)
+  — the R2-T.8 wave: widening `as_lengths`/`com_gaps` and trying profiles in
+  order fixes 2 of the 14 residual sets (45/59 → 47/59) and takes the panel
+  from 30 to 29 reactions; the other 11 fail on an allele-shared AS
+  palindrome that no length window removes, so the window is retired as a
+  lever and the next step must change the design class.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

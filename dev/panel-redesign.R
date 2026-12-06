@@ -4,10 +4,11 @@
 #   Rscript dev/panel-redesign.R [loci.csv] [redesign.csv] [out.csv] [cache-dir]
 #
 # For every locus already listed in `redesign.csv` (the R2-T.2 wave), this
-# re-designs it at the current HEAD on the same cached 4 kb window, first with
-# the `default` profile and then with `plant_m` if `default` dooms.  The new set
-# is adopted only when it passes the panel's own `primer_set_compatibility()`
-# screen.  Output keeps the wave's columns and is consumed by
+# re-designs it at the current HEAD on the same cached 4 kb window.  Profiles are
+# tried in order (`default`, `plant_m`, then the wider `wide` grid) until one
+# yields a set that passes the panel's own `primer_set_compatibility()` screen;
+# the first clean set that differs from the panel's is adopted.  Output keeps the
+# wave's columns and is consumed by
 # dev/bench-panel-multiplex.R.  No network: the window cache must already exist
 # (dev/validation-panel-2026-12-01.R fills it).
 #
@@ -39,7 +40,17 @@ plant_m <- list(
     amplicon = c(50, 150), max_run = 5L
   ))
 )
-profiles <- list(default = list(as_beam = 32L), plant_m = plant_m)
+profiles <- list(
+  default = list(as_beam = 32L),
+  plant_m = plant_m,
+  # R2-T.8: the same gates, a wider candidate grid.  Two of the 14 sets the
+  # default/plant_m grids left dirty (a COM self-run and an AS-COM cross-run)
+  # clear here; the 11 allele-specific palindromes do not - no AS primer length
+  # in 16:36 removes the repeat.
+  wide = list(
+    as_beam = 64L, as_lengths = 16:36L, com_lengths = 16:36L, com_gaps = 8:250L
+  )
+)
 
 parse_snp <- function(index_snp) {
   parts <- strsplit(index_snp, "_", fixed = TRUE)[[1L]]
@@ -105,8 +116,6 @@ screen <- function(x) {
 rows <- lapply(unique(wave$locus), function(id) {
   i <- match(id, panel$locus)
   if (is.na(i)) stop("wave locus not in panel: ", id, call. = FALSE)
-  new <- design_one(i, "default")
-  if (is.null(new)) new <- design_one(i, "plant_m")
   old <- c(
     AS_ref = panel$AS_ref[[i]], AS_alt = panel$AS_alt[[i]],
     COM = panel$COM[[i]]
@@ -119,14 +128,27 @@ rows <- lapply(unique(wave$locus), function(id) {
     old_AS_alt = old[["AS_alt"]], old_COM = old[["COM"]],
     adopt = FALSE, stringsAsFactors = FALSE
   )
+  changed_from_old <- function(x) {
+    !identical(
+      c(x$AS_ref, x$AS_alt, x$COM),
+      unname(old[c("AS_ref", "AS_alt", "COM")])
+    )
+  }
+  shown <- NULL
+  picked <- NULL
+  for (profile in names(profiles)) {
+    new <- design_one(i, profile)
+    if (is.null(new)) next
+    if (is.null(shown)) shown <- new
+    if (screen(new) && changed_from_old(new)) {
+      picked <- new
+      break
+    }
+  }
+  new <- if (is.null(picked)) shown else picked
   if (is.null(new)) {
     return(base)
   }
-  new_pass <- screen(new)
-  changed <- !identical(
-    c(new$AS_ref, new$AS_alt, new$COM),
-    unname(old[c("AS_ref", "AS_alt", "COM")])
-  )
   out <- base
   out$profile <- new$profile
   out$designed <- TRUE
@@ -135,9 +157,9 @@ rows <- lapply(unique(wave$locus), function(id) {
   out$COM <- new$COM
   out$com_tm <- new$com_tm
   out$amplicon_ref_bp <- new$amplicon_ref_bp
-  out$self_pass <- new_pass
-  out$changed <- changed
-  out$adopt <- new_pass && changed
+  out$self_pass <- screen(new)
+  out$changed <- changed_from_old(new)
+  out$adopt <- !is.null(picked)
   out
 })
 

@@ -1,0 +1,40 @@
+{
+  "task": "R2-T.8 widen the candidate window (as_lengths/com_lengths/com_gaps) for the 14 self-failing panel sets, gates unchanged",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 30,
+  "after": 29,
+  "delta": -1,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "45/59",
+    "after": "47/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 18,
+    "adopted_after": 20,
+    "gained": 2,
+    "lost": 0,
+    "still_failing": 12,
+    "gained_loci": {
+      "all:PC10@ilr2:L02": "COM self-run",
+      "shared:PC10@intercept:L01": "AS-COM cross-run"
+    },
+    "wide_profile": {
+      "as_beam": 64,
+      "as_lengths": "16:36",
+      "com_lengths": "16:36",
+      "com_gaps": "8:250"
+    }
+  },
+  "packing": {
+    "greedy": {"baseline": 30, "after": 29},
+    "exact": {"baseline": 30, "after": 29, "proven_minimum": false},
+    "groups": {"baseline": 16, "after": 17},
+    "singles": {"baseline": 14, "after": 12},
+    "cross_only": {"baseline": 21, "after": 21},
+    "structural": {"baseline": 19, "after": 18}
+  },
+  "decision": "The named lever works for only 2 of 14 sets. The window is retired: the other 11 fail on an allele-shared AS self-palindrome that no length window removes, and all:PC2@slope:L01 designs no AS primer at all. The next step must change the design class, not the search width.",
+  "note": "Profiles are tried in order default, plant_m, wide; a set is adopted only when it passes primer_set_compatibility() and differs from the panel's. No package code, gate or cohort changed; the 60-locus cohort result stays at 43/120 from R2-T.7."
+}
