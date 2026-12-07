@@ -895,6 +895,31 @@ baseline раннера, T1 упирается в измеренный пото�
       прежний вердикт; 37 проверок в `test-competitive-homologs.R` зелёные,
       `dev/test.R competitive` — 37 pass / 0 fail; `dev/check.R` зелёный.
 
+- [x] **T-POLYPLOID-TRAPS. Wheat polyploid traps: screen the Omsk primers
+      against homeologs.** Применить `competitive_homologs()` к 51 локусу
+      Omsk-кохорты в сборке `ASM4025681v2`: для каждого локуса найти
+      гомеологичные участки (A/B/D homeologs и паралоги), прогнать сохранённые
+      праймеры против ловушек и обновить вердикт с учётом binding: оба
+      AS-праймера на ловушке → `fail`, один → `warn` с причиной, ни одного →
+      `pass`. Таблица 51 × traps с координатами, мисматчами, позицией
+      мисматча и Cq-proxy. Гомологи должны находиться за минуты: индекс
+      ловушек в bowtie1 + k-mer prefilter, `max_homologs` ограничен.
+    - правка: `dev/polyploid-traps-omsk.R` (прогон), отчёт
+      `docs/metrics/t-polyploid-traps-2026-12-07.md`; API
+      `competitive_homologs()` и `homolog_trap_hits()` без изменений.
+    - проверка: 51 строка в таблице, ни одного `pass` при найденном binding,
+      runtime записан, координаты каждого попадания указаны; `dev/check.R`
+      зелёный.
+    - отчёт: `docs/metrics/t-polyploid-traps-2026-12-07.md`.
+    - итог: 51 локус прогнан в `ASM4025681v2`; 7 локусов несут 9 ловушек
+      (identity 0.9601–1.0000), 19 локусов экранировано реальными праймерами:
+      13 попаданий на 3 локусах, из них 2 `fail` (оба AS-праймера на ловушке) и
+      1 `warn` (только COM). Итог после слияния: 5 `fail`, 34 `warn`, 8
+      `unknown`, 4 `pass`; **0 `pass` при найденном binding**. 5 локусов
+      добраны редизайном; у 32 нет архивного праймера (3 устаревших `pass`
+      понижены до `unknown`). Runtime 175.1 s wall на 4 потоках, медиана
+      13.5 s/локус (10.5–16.8 s).
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin

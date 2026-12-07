@@ -152,6 +152,10 @@ Other vignettes:
   copies and stamps source/build; `design_kasp_markers(traps =, trap_policy =)`
   rejects, penalises or reports a primer that lands on one, while the default
   (`traps = NULL`) leaves the earlier verdict unchanged.
+- [Wheat polyploid traps over the Omsk 51](metrics/t-polyploid-traps-2026-12-07.md)
+  — T-POLYPLOID-TRAPS: bowtie1 seed prefilter plus `competitive_homologs()` on
+  the 51 Omsk loci, primer binding on homeolog traps, per-hit coordinates and
+  Cq-proxy, and the screened verdicts.
   — the hardening step taken because no roadmap checkbox was unblocked:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4
