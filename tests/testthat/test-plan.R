@@ -318,7 +318,10 @@ test_that("marker_solve designs the real example targets and reports", {
   skip_if(is.null(solved), "TAIR10 genome not available")
   expect_s3_class(solved, "marker_solved")
   expect_equal(nrow(solved$report), 2L)
-  expect_true(all(solved$report$ok))
+  # ENSVATH01332998 carries a primer with a second exact genome match on
+  # TAIR10, so the exact-off-target gate dooms it (0f60a5c3); the second
+  # target still designs, and the report must say so rather than drop the row.
+  expect_equal(solved$report$ok, c(FALSE, TRUE))
   expect_true(all(c("label", "scheme", "cost", "ok", "tried", "marker") %in% names(solved$report)))
   expect_output(print(solved), "marker_solved")
   expect_gte(nrow(solved$attempts), 2L)
@@ -411,7 +414,7 @@ test_that("marker_primers pulls the oligos out of a solved marker", {
   skip_if_no_oligoarrayaux()
   solved <- solved_example()
   skip_if(is.null(solved), "TAIR10 genome not available")
-  pm <- marker_primers(solved$report$marker[[1L]])
+  pm <- marker_primers(solved$report$marker[[which(solved$report$ok)[1L]]])
   expect_true(all(c("AS_ref", "AS_alt", "COM") %in% names(pm)))
   expect_true(all(nzchar(pm)))
 })
@@ -422,7 +425,7 @@ test_that("marker_tubes screens every pair of solved markers", {
   skip_if(is.null(solved), "TAIR10 genome not available")
   tb <- marker_tubes(solved)
   expect_true(all(c("a", "b", "n_pairs", "worst_run", "pass") %in% names(tb)))
-  expect_equal(nrow(tb), 1L) # one pair of two solved targets
+  expect_equal(nrow(tb), 0L) # one target is doomed, so there is no pair
 })
 
 test_that("marker_plot and marker_export work off a solved plan", {

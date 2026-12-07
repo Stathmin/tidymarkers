@@ -253,8 +253,11 @@ test_that("ZW0 M5: the design search picks the same primers in any coordinate fr
   # plus seed 7 / loc 40 in the pinned block): every cell designs in all four
   # frames and all four frames agree.  The six below stay as the cheap sweep; the
   # pinned cell below is what guards the ranking itself.
+  # core pos 30 was replaced by 50 on 2026-12-07: the exact-off-target gate
+  # (0f60a5c3) dooms that cell in every frame, and this test is about the
+  # ranking, not about a locus the gate rejects.
   cells <- list(
-    c(4L, 70L), c(6L, 110L), c(7L, 30L),
+    c(4L, 70L), c(6L, 110L), c(7L, 50L),
     c(7L, 80L), c(10L, 40L), c(10L, 100L)
   )
   covered <- 0L

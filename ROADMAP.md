@@ -1658,6 +1658,16 @@ W-T-KASP довёл маркерный выход до 50/60. Следующий
       ячейку фикстуры). Обе — следствие новых дверей T-GRAMMAR-DSL и
       T-OFFTARGET-FILTER, не этой уборки; нужен либо новый пример, либо
       фикстура, измеренная под двери.
+    - фикстура закрыта: ячейка `c(7L, 30L)` заменена на `c(7L, 50L)`
+      (замер: 4 рамки, одинаковые AS_ref/AS_alt/COM/amplicon).
+    - `test-plan` закрыт по CI: причина точная — `ENSVATH01332998`
+      (Chr1:18519408) добивается в `snp`/`multi`/`lax` с `pair: Every
+      screened pairing has a primer with more than one exact genome match.`,
+      `duplex` не даёт объекта; `ENSVATH02162468` решается. Тест теперь
+      ждёт `c(FALSE, TRUE)`, `marker_primers()` берёт решённый маркер, а
+      `marker_tubes()` — 0 пар. Остаётся решение владельца
+      T-OFFTARGET-FILTER: оставить добитый локус в примере панели или
+      сменить пример.
 - [x] **T-DEBT-CLEAN.2. Тесты технологий не оставляют реестр грязным**
       (2026-12-07). `test-specificity.R` и `test-technology.R` ставили
       `on.exit(rm(list = id))` внутрь цикла: очистка выполнялась с последним
