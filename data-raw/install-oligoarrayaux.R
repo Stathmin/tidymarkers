@@ -100,8 +100,13 @@ build <- function(cc, program) {
   # The tarball is K&R C: `extern int getopt ();` means "any arguments" there.
   # A compiler defaulting to C23 reads `()` as `(void)`, colliding with mingw's
   # real getopt/getenv prototypes.
+  # Windows: the check step runs this exe with no Rtools directory on PATH
+  # (gcc's dir is added only while building), so a dynamically linked binary
+  # dies with `CreateProcess failed` there even though the smoke run here
+  # passes.  A static link drops the runtime DLL dependency.
+  link <- if (.Platform$OS.type == "windows") "-static"
   run(cc, c(
-    "-std=gnu17", "-g", "-O2", "-DENERGY=int", "-DINTEGER", "-DPRECISION=1000",
+    "-std=gnu17", "-g", "-O2", link, "-DENERGY=int", "-DINTEGER", "-DPRECISION=1000",
     "-DHAVE_STDLIB_H=1", "-DHAVE_STRING_H=1", "-DHAVE_FCNTL_H=1",
     define("PACKAGE_NAME", "OligoArrayAux"),
     define("PACKAGE_VERSION", version),

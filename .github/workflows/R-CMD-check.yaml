@@ -188,6 +188,15 @@ jobs:
                   UNAFOLDDAT="$(cygpath -w "$GITHUB_WORKSPACE/.tools/share/oligoarrayaux")" \
                     "$GITHUB_WORKSPACE/.tools/bin/hybrid-min.exe" -n DNA -t 37 -T 37 \
                     -N 0.05 -E -q ACGTACGTACGTACGTACGT ACGTACGTACGTACGTACGT
+                  # T-DEBT-CLEAN: prove the exe needs nothing from Rtools at run
+                  # time.  `R CMD check` runs it with this step's PATH minus the
+                  # gcc directory, where the old dynamic build failed with
+                  # `CreateProcess failed to run` after two hours of tests.
+                  objdump -p "$GITHUB_WORKSPACE/.tools/bin/hybrid-min.exe" | grep 'DLL Name'
+                  PATH="/usr/bin:/bin" \
+                    UNAFOLDDAT="$(cygpath -w "$GITHUB_WORKSPACE/.tools/share/oligoarrayaux")" \
+                    "$GITHUB_WORKSPACE/.tools/bin/hybrid-min.exe" -n DNA -t 37 -T 37 \
+                    -N 0.05 -E -q ACGTACGTACGTACGTACGT ACGTACGTACGTACGTACGT
 
             # ZV12: a timing baseline belongs to the runner class, not to the
             # ephemeral hostname GitHub hands out.  The pinned id lets a
