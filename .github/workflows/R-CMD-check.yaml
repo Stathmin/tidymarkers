@@ -224,7 +224,16 @@ jobs:
               # ceiling with margin on both. The Windows suite now takes ~27 min
               # and the examples ~14 min, so 75 keeps the vignette rebuild
               # inside the step.
-              timeout-minutes: 75
+              #
+              # 2026-12-07 (T-DEBT-CLEAN): the R2-T.6..R2-T.11 beam and wider
+              # AS stabilising-mismatch grid made the suite slower -- ubuntu
+              # release went from 39 to 55 min end to end -- and both macOS and
+              # Windows hit the 75-minute step at `* checking tests ...` with no
+              # failing assertion (the job was killed, artifact empty). 75 was
+              # the old suite's ceiling, not a test budget. 105 sits under the
+              # 120-minute job cap with room for setup and the vignette rebuild;
+              # the perf regression itself is tracked by T11/ZV12 in ROADMAP.md.
+              timeout-minutes: 105
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'
