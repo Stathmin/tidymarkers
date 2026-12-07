@@ -1,0 +1,5 @@
+"locus","chr","bp","snp_ref","genome_base","base_matches","caps_type","enzyme","band_gap_bp","forward","reverse","amplicon_bp","products","off_hits","self_pass","designed","relaxed","reason"
+"all:PC2@intercept:L01",13,36902589,"C","C",TRUE,"dcaps","BfaI",2,"GCCAGAAATCCATTCTTCGAAATCA","TGTGAGGGAGGTGTTGGAGA",279,1,1,FALSE,FALSE,"gate_caps_resolvable;gate_caps_amplicon;gate_caps_tm","pair exists (dcaps BfaI) but the screen rejects it: fwd-fwd self run 6"
+"all:PC2@slope:L01",4,2236763,"T","T",TRUE,"caps","CviBI",150,"CAGTTGTCACGTTTCCATTCCTTT","ACCTACATGAAGGATCACGACATC",384,1,1,TRUE,TRUE,"",NA
+"all:PC4@intercept:L01",9,7952996,"A","A",TRUE,NA,NA,NA,NA,NA,NA,NA,NA,NA,FALSE,NA,"design cap 6 candidates: none; at n_max=40 the first pair (dcaps CviRI, 178 bp, band gap 2 bp) is rejected by rev-rev self run 6"
+"all:PC9@ilr2:L01",17,40971215,"T","T",TRUE,"caps","AccB2I",556,"TTGAAGTCCAACAAAGAAGTCACTC","ACCCGTAATTCATAATTGTCCACAC",1125,1,1,TRUE,TRUE,"",NA
