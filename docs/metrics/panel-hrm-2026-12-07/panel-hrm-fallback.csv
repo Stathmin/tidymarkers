@@ -1,0 +1,4 @@
+"locus","chr","bp","snp_ref","genome_base","base_matches","bimorphism","resolvability","dtm_mean_c","forward","reverse","amplicon_bp","products","off_hits","self_pass","relaxed","designed","reason"
+"all:PC2@intercept:L01",13,36902589,"C","C",TRUE,"C/T","resolvable",0.6922,NA,NA,NA,NA,NA,NA,NA,FALSE,"No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters."
+"all:PC4@intercept:L01",9,7952996,"A","A",TRUE,"A/G","resolvable",0.6486,"GACACATCAAGCAGCACTCTCCA","CAGGGTGTTGGCAATACACTCAAA",100,1,1,TRUE,"",TRUE,NA

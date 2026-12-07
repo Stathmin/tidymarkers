@@ -1,0 +1,54 @@
+{
+  "task": "R2-T.14 give the two panel sets left open by R2-T.13 an HRM assay, the different-assay-class lever named in roadmap remainder no. 40",
+  "metric": "panel coverage: unique primer sets with a screen-clean assay (self+cross primer screen) on the committed panel",
+  "baseline": 57,
+  "after": 58,
+  "delta": 1,
+  "verdict": "gain",
+  "denominator": 59,
+  "packing": {
+    "strict_exact_reactions": {
+      "baseline": 21,
+      "after": 21
+    },
+    "tubes_at_full_coverage": {
+      "baseline": 23,
+      "after": 24,
+      "note": "an HRM melt is its own tube and cannot share a KASP tube, so full coverage costs 1 extra tube"
+    }
+  },
+  "hrm": {
+    "tried": 2,
+    "designed_and_clean": 1,
+    "still_open": 1,
+    "closed": {
+      "all:PC4@intercept:L01": {
+        "bimorphism": "A/G",
+        "resolvability": "resolvable",
+        "dtm_mean_c": 0.6486,
+        "forward": "GACACATCAAGCAGCACTCTCCA",
+        "reverse": "CAGGGTGTTGGCAATACACTCAAA",
+        "amplicon_bp": 100,
+        "products": 1,
+        "off_hits": 1,
+        "relaxed_gates": [],
+        "note": "the duplicate panel row all:PC4@slope:L01 shares this SNP and set, so one unique set closes"
+      }
+    },
+    "still_failing": {
+      "all:PC2@intercept:L01": {
+        "bimorphism": "C/T",
+        "resolvability": "resolvable",
+        "dtm_mean_c": 0.6922,
+        "reason": "No short flanking primer pair in the HRM amplicon window passed the Tm/GC filters.",
+        "note": "retried flank=500 and lengths=16:32 with the same refusal; AT-rich flanks (AS GC 0.333) fail HRM's GC/Tm window, so the locus is not short of an amplicon"
+      }
+    }
+  },
+  "coordinates": {
+    "source": "the per-accession 4 kb windows the panel designed on (a4 for NC_0382xx, a2 for NC_016xxx), cached under /root/development/.tmp-epic/validation-panel-windows",
+    "ref_check": "the window base at the locus bp equals index_snp REF for both loci"
+  },
+  "decision": "Adopt the HRM design for all:PC4@intercept:L01 as a separate-tube assay: it passes the panel's own primer screen, gives one in-silico product, has at most one hit per primer, keeps every designer gate, and its A/G bimorphism is resolvable by the measured class mean dTm. The gain is panel coverage (57 -> 58 of 59), not multiplex size: strict exact packing stays at 21 reactions because an HRM melt cannot share a KASP tube. all:PC2@intercept:L01 stays open on HRM's own GC/Tm window, not on the absence of an amplicon.",
+  "note": "No package code, limit or default changed; the step is a dev-wave design over committed coordinates. The remaining set needs either a calibrated widening of the HRM GC/Tm window or a chemistry change, both operator decisions."
+}
