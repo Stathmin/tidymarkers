@@ -1,0 +1,21 @@
+{
+  "task": "test isolation: .marker_tech_store leak in test-specificity.R and test-technology.R",
+  "metric": "registered technologies left in .marker_tech_store after running test-specificity.R then test-technology.R in one session",
+  "baseline": 4,
+  "after": 0,
+  "delta": -4,
+  "verdict": "gain",
+  "secondary": {
+    "warnings_in_the_two_files": {
+      "baseline": 4,
+      "after": 0
+    },
+    "full_suite_warnings": {
+      "baseline": 22,
+      "expected_after": 18,
+      "note": "the other 18 are in test-crate.R (8), test-crate-real.R (3), test-ingest.R (2), test-plan.R (1), test-pool.R (1), test-z8-outcomes.R (1), test-plots.R (2); the full suite was not rerun (19m39s)"
+    }
+  },
+  "decision": "Accept the fix: name every registered id before the loop so on.exit() removes all three, instead of removing the last id three times. No package code, threshold or default changed.",
+  "note": "No unblocked roadmap checkbox existed (ZA6 steps 5-8 gated on Z8/external fixtures; ZY open items need operator action; remainder no. 40 is an operator chemistry decision), so the step is hardening under docs/plans/2026-11-27-integration-3day.md section 0.3."
+}

@@ -142,6 +142,11 @@ Other vignettes:
   — the R2-T.14 wave: HRM removes the allele-specific primer entirely, so
   the blocking 6-mer is absent. PC4 clears (57/59 → 58/59) on its own melt
   tube; PC2 fails HRM's GC/Tm window on AT-rich flanks.
+- [Test isolation: the technology store](metrics/roadmap-2026-12-07-tech-store-isolation.md)
+  — the hardening step taken because no roadmap checkbox was unblocked:
+  `test-specificity.R` and `test-technology.R` registered three technologies
+  and removed only the last one three times, leaking two each (4 entries, 4
+  warnings); naming every id before the loop clears both counts to 0.
 - [Debt clean: worktrees, merged branches, R2-T.11](metrics/debt-clean-2026-12-07.md)
   — the T-DEBT-CLEAN pass: R2-T.11 pushed, `roadmap/r2t10` and
   `orch/merge-f2-f4` merged and retired, the last nested worktree moved

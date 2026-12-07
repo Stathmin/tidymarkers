@@ -327,9 +327,11 @@ test_that("a composed technology keeps its base family's reaction conditions", {
   # registered with marker_technology() fell through to the PCR window: an RPA
   # base got 60 C (and no crowding term) while the registry said `rpa`.
   bases <- c(conds_rpa = "rpa", conds_crispr = "crispr", conds_kasp = "snp")
+  # name every id now: `on.exit()` runs after the loop, where `id` is the last
+  # value, so `rm(list = id)` removed one scheme three times and leaked two
+  on.exit(rm(list = names(bases), envir = .marker_tech_store), add = TRUE)
   for (id in names(bases)) {
     marker_technology(id, base = bases[[id]], overwrite = TRUE)
-    on.exit(rm(list = id, envir = .marker_tech_store), add = TRUE)
   }
 
   rpa <- scheme_conditions("conds_rpa")
