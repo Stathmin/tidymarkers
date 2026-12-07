@@ -23,9 +23,6 @@ the genomic window; the ALT template replaces the REF block with the ALT
 allele.  Coordinates left of the block are identical, and to the right they
 differ by \code{delta = nchar(alt) - nchar(ref)}.
 }
-\examples{
-allele_templates(Biostrings::DNAString("ACGTACGTACGT"), 5L, "G", "TT")
-}
 \seealso{
 Other design:
 \code{\link[=as_marker_solved]{as_marker_solved()}},

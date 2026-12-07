@@ -214,3 +214,19 @@ test_that("pcr_efficiency() refuses a temperature that is not one number", {
     tolerance = 1e-4
   )
 })
+
+test_that("pcr_efficiency() keeps one hybrid-min command below the Windows cap", {
+  # DECIPHER batches 1000 pairs (~40k characters of sequence) into one
+  # `system()` call. Windows refuses a command line past ~8k, and the
+  # R2-T.11 wide AS grid made every batch that long; 6000 leaves room for
+  # the fixed arguments.
+  primers <- rep("ACGTACGTACGTACGTACGT", 400)
+  targets <- rep("TGCATGCATGCATGCATGCA", 400)
+  win <- tidymarkers:::pcr_batch_size(primers, targets, windows = TRUE)
+  expect_identical(win, 146L)
+  expect_lte(win * (20L + 1L + 20L), 6000L)
+  expect_identical(
+    tidymarkers:::pcr_batch_size(primers, targets, windows = FALSE),
+    1000L
+  )
+})

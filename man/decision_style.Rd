@@ -59,10 +59,6 @@ Style is ink and page, nothing else: colours, the text face and size, how a
 label wraps, how much air a box gets, and the page shape.  Placement is not
 here - the solver owns it - except for the spacing \emph{inputs} it is tuned with.
 }
-\examples{
-decision_style() # the default look
-decision_style(font_size = 11, title = "Selection") # a larger title page
-}
 \seealso{
 Other checks:
 \code{\link[=as_limits]{as_limits()}},

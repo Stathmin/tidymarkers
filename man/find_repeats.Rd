@@ -22,9 +22,6 @@ EasyKASP screens candidate primers for SSR repeat units, not just
 homopolymers.  Returns, for each input, the repeated units of length \code{units}
 occurring at least \code{min_copies} times in tandem.
 }
-\examples{
-find_repeats(c("ACACACAC", "ACGTACGT"))
-}
 \seealso{
 Other QC:
 \code{\link[=find_palindromes]{find_palindromes()}},

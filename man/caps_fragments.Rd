@@ -20,9 +20,6 @@ For each enzyme, finds the palindromic recognition sites (IUPAC-aware) and
 returns the top-strand cut boundaries and the resulting linear fragment
 lengths.  An enzyme with no site returns a single band (no cut).
 }
-\examples{
-caps_fragments("GAATTCTTAAGGAATTC")
-}
 \seealso{
 Other CAPS:
 \code{\link[=design_caps_marker]{design_caps_marker()}},

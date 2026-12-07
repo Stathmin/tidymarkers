@@ -359,21 +359,7 @@ ingest_write_registry <- function(rows, registry) {
 #' @return a `marker_ingest_queue`: a list with the `candidates` and `rejected`
 #'   tibbles (`rejected` carries `reason`), the normalised `source` path, the
 #'   `criteria` actually applied, and an empty `approved` tibble.
-#' @examples
-#' corpus <- fs::path(tempdir(), "ingest-corpus.csv")
-#' readr::write_lines(
-#'   c(
-#'     "record_id,doi,metric,value,evidence,confidence",
-#'     "r1,10.1000/example,LoD,0.9,2,0.8",
-#'     "r2,,LoD,0.9,2,0.8"
-#'   ),
-#'   corpus
-#' )
-#' queue <- marker_ingest_literature(corpus)
-#' queue$candidates
-#' queue$rejected
 #' @family input
-#' @export
 marker_ingest_literature <- function(path, min_evidence = 1L, min_confidence = 0,
                                      provenance_required = TRUE) {
   ingest_check_criteria(min_evidence, min_confidence, provenance_required)
@@ -410,16 +396,7 @@ marker_ingest_literature <- function(path, min_evidence = 1L, min_confidence = 0
 #'   directory) on the first approval, appended to afterwards.
 #' @param reviewer the name stamped into `approved_by`.
 #' @return the updated queue, invisibly.
-#' @examples
-#' corpus <- fs::path(tempdir(), "ingest-approve.csv")
-#' readr::write_lines(c("record_id,doi,metric,value", "r1,10.1000/example,LoD,0.9"), corpus)
-#' registry <- fs::path(tempdir(), "ingest-registry.csv")
-#' unlink(registry)
-#' queue <- marker_ingest_literature(corpus)
-#' queue <- marker_ingest_approve(queue, "r1", registry = registry)
-#' marker_ingest_registry(registry)
 #' @family input
-#' @export
 marker_ingest_approve <- function(queue, record_id, registry = ingest_registry_path(),
                                   reviewer = "maintainer") {
   if (!inherits(queue, "marker_ingest_queue")) {
@@ -455,10 +432,7 @@ marker_ingest_approve <- function(queue, record_id, registry = ingest_registry_p
 #' @param registry path to the registry CSV (see [marker_ingest_approve()]).
 #' @return a tibble with [marker_ingest_approve()]'s columns; zero rows when
 #'   nothing has been approved yet.  A missing file is not created here.
-#' @examples
-#' marker_ingest_registry(fs::path(tempdir(), "ingest-registry-absent.csv"))
 #' @family input
-#' @export
 marker_ingest_registry <- function(registry = ingest_registry_path()) {
   registry <- fs::path(registry)
   if (!fs::file_exists(registry)) {

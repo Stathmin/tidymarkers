@@ -24,22 +24,6 @@ headline, the multi-line detail incl. the sequence and the verdict), the
 static \code{track} and \code{snp}, and the \code{win}dow.  Exposed so the animation logic
 can be tested without rendering.
 }
-\examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-loci <- utils::read.csv(
-  system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-  colClasses = "character"
-)[, c("chrom", "pos", "ref", "alt")]
-loci$pos <- as.integer(loci$pos)
-\dontrun{
-assay <- design_asq_marker(genome, loci[1, ])
-variants <- tibble::tibble(
-  chrom = loci$chrom, pos = loci$pos, ref = loci$ref, alt = loci$alt,
-  consequence = "synonymous_variant"
-)
-design_search_frames(assay, variants, loci[1, ])
-}
-}
 \seealso{
 Other plots:
 \code{\link[=plot_checks]{plot_checks()}},

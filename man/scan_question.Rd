@@ -21,13 +21,6 @@ question travels with the table as \code{attr(x, "scan")} and this is the only
 sanctioned reader.  A named vector is returned for a pangenome scan, one
 entry per genome.
 }
-\examples{
-specificity_of(
-  c(AS = "ACGTACGTACGTACGTACGT"),
-  Biostrings::DNAStringSet(c(Chr1 = "ACGTACGTACGTACGTACGTACGTACGT"))
-) |>
-  scan_question()
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

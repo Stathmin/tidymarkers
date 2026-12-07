@@ -19,9 +19,6 @@ as an off-diagonal block; the closer the block sits to the main diagonal, the
 tighter its stem/loop.  Sequence-level, so it complements the thermodynamic
 hairpin free energy with the raw pairing pattern.
 }
-\examples{
-plot_self_complementarity("GAAGGTGACCAAGTTCATGCT")
-}
 \seealso{
 Other plots:
 \code{\link[=design_search_frames]{design_search_frames()}},

@@ -31,10 +31,7 @@ BOWTIE_HIT_CAP <- 5L
 #' Is the bowtie1 scan available (`Rbowtie`)?
 #'
 #' @return `TRUE` when the `Rbowtie` package is installed.
-#' @examples
-#' has_bowtie()
 #' @family specificity
-#' @export
 has_bowtie <- function() {
   requireNamespace("Rbowtie", quietly = TRUE)
 }
@@ -202,13 +199,7 @@ bowtie_index_set <- function(genome, basename, chroms, threads) {
 #'   `engine` (`"Rbowtie"`) and an `engine_stamp` attribute.  Hits are summed
 #'   over every index in `index`, so a per-chromosome set gives the whole-genome
 #'   count in one row per primer.
-#' @examples
-#' \dontrun{
-#' idx <- marker_bowtie_index(marker_genome("genome.fa"))
-#' specificity_bowtie(c(AS = "ACGTACGTACGTACGT"), idx)
-#' }
 #' @family specificity
-#' @export
 specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4L,
                                max_hits = BOWTIE_HIT_CAP) {
   nthreads <- check_worker_count(nthreads, "nthreads")

@@ -52,10 +52,7 @@ MARKER_ANCHOR_FAMILIES <- c(
 #' inherits its base's answer (and a discovered chemistry inherits its family's).
 #' @return a tibble with `block`, `kind`, `values`, `applies_to` (a `" | "`
 #'   joined family list, or `"all"`) and `note`.
-#' @examples
-#' marker_filter_blocks()
 #' @family technologies
-#' @export
 marker_filter_blocks <- function() {
   primer <- MARKER_PRIMER_FAMILIES
   not_repeat_target <- setdiff(primer, MARKER_REPEAT_TARGET_FAMILIES)

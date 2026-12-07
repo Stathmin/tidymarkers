@@ -19,10 +19,6 @@ The thermodynamics engine (DECIPHER via OligoArrayAux) needs \code{UNAFOLDDAT} t
 find its parameter tables.  This temporarily sets it, so you need not fiddle
 with the environment by hand.
 }
-\examples{
-# the env var is restored when the expression finishes
-with_unafloddat(tempdir(), Sys.getenv("UNAFOLDDAT"))
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

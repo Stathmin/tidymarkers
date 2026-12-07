@@ -152,6 +152,12 @@ Other vignettes:
   `orch/merge-f2-f4` merged and retired, the last nested worktree moved
   beside the repo with its 1582 files verified by checksum, and `.worktrees/`
   git-ignored.
+- [Housekeeping: graph, duplicates, dead code, sprawl](metrics/t-housekeeping-2026-12-07.md)
+  — the T-HOUSEKEEPING pass: 58 internal helpers stopped being exported
+  (57 after `snp_template` stayed for the documented assembly example), the
+  examples moved with them, 11 now-uncalled helpers registered, and 0
+  alpha-normalised duplicate bodies over 20 lines; the map, the removals and
+  the remaining sprawl are tabulated.
 - [ROADMAP next child](metrics/roadmap-2026-12-04-next.md)
   — what the next open child was, why multiplex came first, and the measured
   baseline → after → delta that closed it.

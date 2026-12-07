@@ -20,10 +20,6 @@ an \link[IRanges:IRanges]{IRanges::IRanges} of the \code{window - 1} bases just 
 \code{window} counts the 3'-terminal bases including the SNP itself, so the
 returned interval has \code{window - 1} positions.
 }
-\examples{
-as_3p_interval(100L, "+")
-as_3p_interval(100L, "-")
-}
 \seealso{
 Other geometry:
 \code{\link[=as_anchor]{as_anchor()}},

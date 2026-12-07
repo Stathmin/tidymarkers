@@ -37,9 +37,6 @@ one-pot threshold of this kind - the multiplex KASP record
 borrowing a citation.  Which \emph{pairs} the \code{min_gap} rule applies to belongs to
 the comparison's definition; only the threshold is data.
 }
-\examples{
-one_pot_matrix()
-}
 \seealso{
 Other multiplex:
 \code{\link[=marker_one_pot]{marker_one_pot()}},

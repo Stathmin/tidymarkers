@@ -182,41 +182,8 @@ failure_from_decisions <- function(dec, candidate_id, rel) {
 #' @return a tibble with `candidate_id` (the artefact's `id`, else its directory
 #'   name), `target`, `scheme`, `rule_id`, `reason`, `source_file` (relative to
 #'   `dir`) and `source_line`.
-#' @examples
-#' root <- tempfile("batches")
-#' batch <- file.path(root, "batch-a")
-#' dir.create(batch, recursive = TRUE)
-#' utils::write.csv(
-#'   data.frame(
-#'     target = "t1", scheme = "hrm", criterion = "gc",
-#'     observed = 71, limit = "40-65", pass = FALSE, status = "fail"
-#'   ),
-#'   file.path(batch, "checks.csv"),
-#'   row.names = FALSE
-#' )
-#' utils::write.csv(
-#'   data.frame(
-#'     target = "t1", criterion = "gc", status = "fail",
-#'     reason = "gc: 71 is outside 40-65"
-#'   ),
-#'   file.path(batch, "why.csv"),
-#'   row.names = FALSE
-#' )
-#' utils::write.csv(
-#'   data.frame(
-#'     target = c("t2", "t3"), scheme = "hrm",
-#'     outcome = c("rejected", "chosen"),
-#'     failed = c("tm_gap; gc", NA), reason = c("no signal window", NA)
-#'   ),
-#'   file.path(batch, "decisions.csv"),
-#'   row.names = FALSE
-#' )
-#' reg <- marker_failure_registry(root)
-#' reg
-#' marker_failure_summary(reg)
 #' @seealso [marker_artefact()], [marker_explain()]
 #' @family plan
-#' @export
 marker_failure_registry <- function(dir = ".", recursive = TRUE) {
   root <- fs::path_abs(dir)
   if (!fs::dir_exists(root)) {
@@ -257,22 +224,8 @@ marker_failure_registry <- function(dir = ".", recursive = TRUE) {
 #' rejections of one batch.
 #' @param registry a table from [marker_failure_registry()].
 #' @return a tibble with `rule_id`, `n`, `candidates` and `schemes`.
-#' @examples
-#' root <- tempfile("batches")
-#' batch <- file.path(root, "batch-a")
-#' dir.create(batch, recursive = TRUE)
-#' utils::write.csv(
-#'   data.frame(
-#'     target = "t1", scheme = "hrm", outcome = "rejected",
-#'     failed = "gc; tm_gap", reason = "no signal window"
-#'   ),
-#'   file.path(batch, "decisions.csv"),
-#'   row.names = FALSE
-#' )
-#' marker_failure_summary(marker_failure_registry(root))
 #' @seealso [marker_failure_registry()]
 #' @family plan
-#' @export
 marker_failure_summary <- function(registry) {
   if (!is.data.frame(registry)) {
     abort_msg("`registry` must be a table from marker_failure_registry().")

@@ -311,14 +311,7 @@ mark_scan <- function(x, question) {
 #' @param x a specificity table (as returned by [specificity_of()]).
 #' @return `"3'-seed"` or `"whole-primer"`; a named vector for a pangenome.
 #'   An absent or unknown value is an error, never `NULL`.
-#' @examples
-#' specificity_of(
-#'   c(AS = "ACGTACGTACGTACGTACGT"),
-#'   Biostrings::DNAStringSet(c(Chr1 = "ACGTACGTACGTACGTACGTACGTACGT"))
-#' ) |>
-#'   scan_question()
 #' @family specificity
-#' @export
 scan_question <- function(x) {
   q <- attr(x, "scan")
   if (is.null(q) || !length(q)) {

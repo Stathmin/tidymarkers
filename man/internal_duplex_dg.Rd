@@ -37,9 +37,6 @@ ensemble is what the gates were calibrated on (see \code{\link[=marker_engines]{
 The model is monovalent-salt only (\code{na}, M).  It does not add Mg or dNTPs,
 for the same reason \code{\link[=oligo_dg]{oligo_dg()}} does not: neither takes them.
 }
-\examples{
-internal_duplex_dg("GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC")
-}
 \seealso{
 \code{\link[=oligo_dg]{oligo_dg()}}, \code{\link[=marker_engines]{marker_engines()}}, \code{\link[=primer_tm]{primer_tm()}}
 

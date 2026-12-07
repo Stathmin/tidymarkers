@@ -24,18 +24,6 @@ allele-specific primers' plus-strand 3' base) and the subgenome axis (the
 common primer's plus-strand 3' base and its genomic coordinate), together with
 a verdict against the diagnostic mask the candidate was built with.
 }
-\examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-loci <- utils::read.csv(
-  system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-  colClasses = "character"
-)[, c("chrom", "pos", "ref", "alt")]
-loci$pos <- as.integer(loci$pos)
-\dontrun{
-assay <- design_asq_marker(genome, loci[1, ])
-homeolog_axes(assay)
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

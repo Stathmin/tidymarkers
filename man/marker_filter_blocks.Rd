@@ -28,9 +28,6 @@ makes sense for every chemistry.
 \code{applies_to} names \strong{families}, not scheme ids, so a composed technology
 inherits its base's answer (and a discovered chemistry inherits its family's).
 }
-\examples{
-marker_filter_blocks()
-}
 \seealso{
 Other technologies:
 \code{\link[=marker_technologies]{marker_technologies()}},

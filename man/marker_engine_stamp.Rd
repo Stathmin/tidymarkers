@@ -16,9 +16,6 @@ it is not installed, in which case its value is \code{NA} -- a stamp that silent
 omitted an engine could not be told apart from one taken without it.
 Writing it next to a result makes a later disagreement attributable.
 }
-\examples{
-marker_engine_stamp()
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

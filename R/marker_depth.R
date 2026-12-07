@@ -278,12 +278,7 @@ vcf_count <- function(x) {
 #'   (default `0.5`).
 #' @return the input with columns `alt_fraction`, `genotype_class`, `weight` and
 #'   `confident` appended.
-#' @examples
-#' variant_confidence(tibble::tibble(
-#'   chrom = "Chr1", pos = 1L, depth = 10L, alt_depth = 0L, genotype = "0/0"
-#' ))
 #' @family QC
-#' @export
 variant_confidence <- function(depth, min_depth = 3L, min_weight = 0.5) {
   if (!is.numeric(min_depth) || length(min_depth) != 1L || !is.finite(min_depth) || min_depth <= 0) {
     abort_msg("`min_depth` must be a single positive number.")

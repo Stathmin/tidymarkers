@@ -23,7 +23,6 @@ BEAGLE_SOURCE <- list(
 #' @param verify verify the cached jar against the pinned sha256.
 #' @return the path to the jar.
 #' @family haplotypes
-#' @export
 marker_beagle_jar <- function(cache_dir = NULL, verify = TRUE) {
   dir <- cache_dir %||% fs::path(path.expand("~/.cache"), "tidymarkers", "tools", "beagle")
   fs::dir_create(dir)

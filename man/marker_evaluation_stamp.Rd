@@ -24,16 +24,6 @@ guessed stamp would claim provenance the numbers do not have.
 A \code{dplyr} verb or \code{bind_rows()} drops attributes, so use
 \code{marker_with_stamp()} to put the stamp back after combining tables.
 }
-\examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-loci <- utils::read.csv(
-  system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-  colClasses = "character"
-)[, c("chrom", "pos", "ref", "alt")]
-loci$pos <- as.integer(loci$pos)
-assay <- design_hrm_marker(genome, loci[1, ])
-marker_evaluation_stamp(marker_design_checks(assay))
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

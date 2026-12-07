@@ -137,10 +137,7 @@ KASP_GATE_HARD_LABEL_CAPS <- c(
 #' @return tibble with `enzyme`, `site`, `cut`, and `isoforms` - the other
 #'   catalogue enzymes that read the same sequence and cut it at the same place
 #'   (the nuclease switch; empty for a singleton).
-#' @examples
-#' head(restriction_enzymes())
 #' @family CAPS
-#' @export
 restriction_enzymes <- function() {
   f <- system.file("extdata", "restriction_enzymes.csv", package = "tidymarkers")
   if (!nzchar(f)) abort_msg("Bundled restriction-enzyme catalogue not found.")
@@ -232,10 +229,7 @@ caps_operative_enzymes <- function(enzymes) {
 #' @param enzymes enzyme table (see [restriction_enzymes()]).
 #' @return tibble with `enzyme`, `n_sites`, `cuts` (list of 0-based boundaries)
 #'   and `fragments` (list of integer band lengths).
-#' @examples
-#' caps_fragments("GAATTCTTAAGGAATTC")
 #' @family CAPS
-#' @export
 caps_fragments <- function(seq, enzymes = restriction_enzymes()) {
   enzymes <- caps_enzyme_table(enzymes)
   s <- Biostrings::DNAString(as.character(seq))

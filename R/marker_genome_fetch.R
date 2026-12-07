@@ -64,7 +64,6 @@ marker_genome_source <- function(crop = NULL, build = NULL) {
 #'
 #' @return `~/.cache/tidymarkers/genomes`, created if needed.
 #' @family input
-#' @export
 marker_genome_cache_dir <- function() {
   d <- fs::path(path.expand("~/.cache"), "tidymarkers", "genomes")
   fs::dir_create(d)

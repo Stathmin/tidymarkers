@@ -15,9 +15,6 @@ a single logical.
 \description{
 Is \code{x} a KASP assay object?
 }
-\examples{
-is_marker_assay(list())
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

@@ -16,9 +16,6 @@ nothing has been approved yet.  A missing file is not created here.
 \description{
 The approved literature records
 }
-\examples{
-marker_ingest_registry(fs::path(tempdir(), "ingest-registry-absent.csv"))
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

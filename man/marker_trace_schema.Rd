@@ -22,9 +22,6 @@ same file disagree about what they are reading.  Publishing a community
 collection (Zenodo, ExperimentHub) is the blocked remainder of ZY5 and is not
 implemented here - no archive is claimed to exist.
 }
-\examples{
-marker_trace_schema()
-}
 \seealso{
 Other plan:
 \code{\link[=as_primer_set]{as_primer_set()}},

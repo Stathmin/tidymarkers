@@ -30,39 +30,6 @@ A row is never dropped for being incomplete: an empty \code{reason} and a missin
 \code{rule_id} are written as \code{"unrecorded"} rather than as a blank cell, so a
 missing explanation is visible instead of invisible.
 }
-\examples{
-root <- tempfile("batches")
-batch <- file.path(root, "batch-a")
-dir.create(batch, recursive = TRUE)
-utils::write.csv(
-  data.frame(
-    target = "t1", scheme = "hrm", criterion = "gc",
-    observed = 71, limit = "40-65", pass = FALSE, status = "fail"
-  ),
-  file.path(batch, "checks.csv"),
-  row.names = FALSE
-)
-utils::write.csv(
-  data.frame(
-    target = "t1", criterion = "gc", status = "fail",
-    reason = "gc: 71 is outside 40-65"
-  ),
-  file.path(batch, "why.csv"),
-  row.names = FALSE
-)
-utils::write.csv(
-  data.frame(
-    target = c("t2", "t3"), scheme = "hrm",
-    outcome = c("rejected", "chosen"),
-    failed = c("tm_gap; gc", NA), reason = c("no signal window", NA)
-  ),
-  file.path(batch, "decisions.csv"),
-  row.names = FALSE
-)
-reg <- marker_failure_registry(root)
-reg
-marker_failure_summary(reg)
-}
 \seealso{
 \code{\link[=marker_artefact]{marker_artefact()}}, \code{\link[=marker_explain]{marker_explain()}}
 

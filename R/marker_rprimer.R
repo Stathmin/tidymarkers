@@ -22,10 +22,7 @@
 #' needs.
 #' @param seqs named character vector of equal-length DNA sequences.
 #' @return a `Biostrings::DNAMultipleAlignment`.
-#' @examples
-#' alignment_from(c(REF = "ACGTACGT", ALT = "ACGAACGT"))
 #' @family specificity
-#' @export
 alignment_from <- function(seqs) {
   if (length(unique(nchar(seqs))) != 1L) {
     abort_msg("`seqs` must be equal length (an ungapped alignment).")
@@ -47,13 +44,7 @@ alignment_from <- function(seqs) {
 #'   `sequence`, `tm`, `gc` and, when `check`, `perfectMatch`, `oneMismatch`,
 #'   `twoMismatches`, `threeMismatches`, `fourOrMoreMismatches` and
 #'   `offTargetMatch`.
-#' @examples
-#' \dontrun{
-#' alignment <- alignment_from(c(REF = "...", ALT = "..."))
-#' rprimer_assays(alignment)
-#' }
 #' @family specificity
-#' @export
 rprimer_assays <- function(alignment, check = TRUE, ...) {
   rlang::check_installed("rprimer", reason = gettext("for an independent oligo-design cross-check"))
   prof <- rprimer::consensusProfile(alignment)

@@ -225,10 +225,7 @@ trace_validate <- function(x) {
 #' collection (Zenodo, ExperimentHub) is the blocked remainder of ZY5 and is not
 #' implemented here - no archive is claimed to exist.
 #' @return a length-one character vector, `"tidymarkers/trace@1"`.
-#' @examples
-#' marker_trace_schema()
 #' @family plan
-#' @export
 marker_trace_schema <- function() {
   TRACE_SCHEMA
 }
@@ -301,11 +298,7 @@ marker_trace_from_artefact <- function(x) {
 #' disagree.
 #' @param x a record to migrate.
 #' @return a `marker_trace` at [marker_trace_schema()].
-#' @examples
-#' legacy <- list(schema = "tidymarkers/artefact@1")
-#' marker_trace_migrate(legacy)$schema
 #' @family plan
-#' @export
 marker_trace_migrate <- function(x) {
   if (!is.list(x)) {
     trace_abort_unknown(NULL)

@@ -14,10 +14,6 @@ structural strokes) and \code{rule} (a group band's border).
 \description{
 Palette of a decision figure: fill by kind, border by status, line by edge
 }
-\examples{
-decision_palette()$kind # fill colour per node kind
-decision_palette()$status["violated"] # border colour of a failing check
-}
 \seealso{
 Other checks:
 \code{\link[=as_limits]{as_limits()}},

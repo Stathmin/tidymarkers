@@ -72,11 +72,8 @@ SANTA_LUCIA_2004 <- local({
 #' @return a numeric vector of dG (kcal/mol, more negative = more stable).
 #'   `NA` for a non-duplex call, an ambiguous base, `na = 0`, or a `seq2` that
 #'   is not the reverse complement of `seq1` - never a guessed number.
-#' @examples
-#' internal_duplex_dg("GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC")
 #' @seealso [oligo_dg()], [marker_engines()], [primer_tm()]
 #' @family thermodynamics
-#' @export
 internal_duplex_dg <- function(seq1, seq2, na = 0.05, temp = 37) {
   seq1 <- as.character(seq1)
   if (missing(seq2) || is.null(seq2)) {
@@ -279,12 +276,9 @@ hairpin_candidates <- function(s, na) {
 #' @return a numeric vector of dG (kcal/mol, more negative = a more stable
 #'   fold), one per sequence.  `0` when no stem of at least 4 bp is stable, and
 #'   `NA` for an ambiguous base or `na = 0` - never a guessed number.
-#' @examples
-#' internal_hairpin_dg(c("GGGGGAAAACCCCC", "ACGTACGTACGT"))
 #' @seealso [oligo_dg()], [internal_duplex_dg()], [hairpin_dg_thermo()],
 #'   [marker_engines()]
 #' @family thermodynamics
-#' @export
 internal_hairpin_dg <- function(seq1, na = 0.05, temp = 37) {
   na <- check_salt(na, "na")
   temp <- check_temperature(temp, "temp")

@@ -19,23 +19,6 @@ A library-drawn panel (gggenes arrows over the static variant track) with the
 step's verdict as the subtitle.  Used by \code{\link[=render_design_search]{render_design_search()}} and handy on
 its own for a slide.
 }
-\examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-loci <- utils::read.csv(
-  system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-  colClasses = "character"
-)[, c("chrom", "pos", "ref", "alt")]
-loci$pos <- as.integer(loci$pos)
-\dontrun{
-assay <- design_asq_marker(genome, loci[1, ])
-variants <- tibble::tibble(
-  chrom = loci$chrom, pos = loci$pos, ref = loci$ref, alt = loci$alt,
-  consequence = "synonymous_variant"
-)
-frames <- design_search_frames(assay, variants, loci[1, ])
-plot_design_search_step(frames, 1)
-}
-}
 \seealso{
 Other plots:
 \code{\link[=design_search_frames]{design_search_frames()}},

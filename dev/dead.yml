@@ -53,3 +53,69 @@ entries:
         production caller until the operator decides where its row belongs
         beside `rpa_variant_gate()`; deleting it would remove the rule that
         decision needs.
+
+  - symbol: chunk_reference
+    reason: >-
+        Read side of `marker_chunk()`: the chunk's reference sequence; tests
+        assert the round-trip through `marker_chunk()` and no production body
+        names the accessor, so it is the tested view of the object, not a
+        second implementation (T-HOUSEKEEPING).
+
+  - symbol: chunk_genome
+    reason: >-
+        Read side of `marker_chunk()`: the chunk as a one-sequence genome;
+        asserted in `test-alignment.R` / `test-lax.R` and reached only from
+        tests (T-HOUSEKEEPING).
+
+  - symbol: chunk_variants
+    reason: >-
+        Read side of `marker_chunk()`: the tidy variant table; the round-trip
+        `marker_chunk(chunk_variants(ch))` is asserted in `test-alignment.R`
+        and no production body names the accessor (T-HOUSEKEEPING).
+
+  - symbol: chunk_haplotypes
+    reason: >-
+        Read side of `marker_chunk()`: the tidy haplotype table, `NULL` when
+        the source was unphased; asserted in `test-alignment.R` and
+        `test-lax.R` and reached only from tests (T-HOUSEKEEPING).
+
+  - symbol: chunk_alignment
+    reason: >-
+        Read side of `marker_chunk()`: the chunk as a `DNAMultipleAlignment`;
+        asserted in `test-alignment.R` and reached only from tests
+        (T-HOUSEKEEPING).
+
+  - symbol: chunk_weight
+    reason: >-
+        Read side of `marker_chunk()`: the chunk's weight after a MAF filter,
+        including the clipped-allele warning; asserted in the chunk tests and
+        not called by a production body (T-HOUSEKEEPING).
+
+  - symbol: is_marker_assay
+    reason: >-
+        Class predicate asserted by the assay tests; methods dispatch on
+        `marker_assay` itself, so no production body needs the predicate
+        (T-HOUSEKEEPING).
+
+  - symbol: alignment_from
+    reason: >-
+        Builds the rprimer alignment from sequences; the documented input law
+        of `rprimer_assays()`, asserted in the rprimer tests and reached only
+        from tests (T-HOUSEKEEPING).
+
+  - symbol: rprimer_assays
+    reason: >-
+        Wraps rprimer's assay design; the package has no rprimer stage yet, so
+        it is exercised by the rprimer tests only (T-HOUSEKEEPING).
+
+  - symbol: with_unafloddat
+    reason: >-
+        Sets UNAFOLDDAT around an expression; a documented helper for users of
+        the OligoArrayAux engine, tested and not called by a production body
+        (T-HOUSEKEEPING).
+
+  - symbol: duplex_dg_thermo
+    reason: >-
+        Duplex Tm through the thermo engine; a test oracle for `duplex_dg()`
+        and the documented law of the thermodynamics layer, which calls the
+        engine helpers instead (T-HOUSEKEEPING).

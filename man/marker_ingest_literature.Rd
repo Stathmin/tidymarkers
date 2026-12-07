@@ -45,20 +45,6 @@ has a malformed \code{evidence} or \code{confidence}, or falls below \code{min_e
 \code{min_confidence}.  The first rule a row breaks is the reason recorded, and a
 rejected row keeps its parsed fields next to that reason.
 }
-\examples{
-corpus <- fs::path(tempdir(), "ingest-corpus.csv")
-readr::write_lines(
-  c(
-    "record_id,doi,metric,value,evidence,confidence",
-    "r1,10.1000/example,LoD,0.9,2,0.8",
-    "r2,,LoD,0.9,2,0.8"
-  ),
-  corpus
-)
-queue <- marker_ingest_literature(corpus)
-queue$candidates
-queue$rejected
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

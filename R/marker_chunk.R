@@ -30,13 +30,7 @@
 #'   alignment, or a table).
 #' @param ... passed to the method (e.g. `from`/`to`/`chrom`, or `reference`).
 #' @return a `marker_chunk`.
-#' @examples
-#' f <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
-#' hp <- haplotypes_from_alignment(read_transcripts(f), chrom = "SAT2")
-#' ch <- marker_chunk(hp, from = 350, to = 550) # a 200 bp local chunk
-#' chunk_variants(ch)
 #' @family haplotypes
-#' @export
 marker_chunk <- function(x, ...) UseMethod("marker_chunk")
 
 #' @export
@@ -207,41 +201,31 @@ print.marker_chunk <- function(x, ...) {
 #'   `DNAStringSet`; `chunk_variants()`/`chunk_haplotypes()` tidy tables (the
 #'   latter `NULL` when the source was unphased); `chunk_alignment()` a
 #'   `DNAMultipleAlignment` (or `NULL`).
-#' @examples
-#' f <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
-#' hp <- haplotypes_from_alignment(read_transcripts(f), chrom = "SAT2")
-#' ch <- marker_chunk(hp, from = 350, to = 550)
-#' chunk_variants(ch)
 #' @family haplotypes
-#' @export
 chunk_reference <- function(chunk) {
   check_chunk(chunk)
   chunk$reference
 }
 
 #' @rdname chunk_reference
-#' @export
 chunk_genome <- function(chunk) {
   check_chunk(chunk)
   chunk$genome
 }
 
 #' @rdname chunk_reference
-#' @export
 chunk_variants <- function(chunk) {
   check_chunk(chunk)
   chunk$variants
 }
 
 #' @rdname chunk_reference
-#' @export
 chunk_haplotypes <- function(chunk) {
   check_chunk(chunk)
   chunk$haplotypes
 }
 
 #' @rdname chunk_reference
-#' @export
 chunk_alignment <- function(chunk) {
   check_chunk(chunk)
   chunk$alignment
@@ -265,15 +249,7 @@ check_chunk <- function(chunk) {
 #' @param maf a per-variant table (`pos`, `ref`, `alt`, and `maf`/`freq`) in the
 #'   chunk's window-local coordinates.
 #' @return the chunk with weighted `variants`.
-#' @examples
-#' f <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
-#' hp <- haplotypes_from_alignment(read_transcripts(f), chrom = "SAT2")
-#' ch <- marker_chunk(hp, from = 350, to = 550)
-#' v <- chunk_variants(ch)[1L, ]
-#' w <- chunk_weight(ch, tibble::tibble(pos = v$pos, ref = v$ref, alt = v$alt, maf = 0.02))
-#' chunk_variants(w)
 #' @family haplotypes
-#' @export
 chunk_weight <- function(chunk, maf) {
   check_chunk(chunk)
   chunk$variants <- if (is.null(chunk$haplotypes)) {

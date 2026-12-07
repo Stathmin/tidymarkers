@@ -59,12 +59,7 @@ blast_available <- function() {
 #' @return the FASTA path the database was built from.  This is the database
 #'   *prefix* (NCBI BLAST+ writes `<path>.nhr/.nin/.nsq` next to it), the value
 #'   [specificity_blast()] expects; pass it as-is, do not append an extension.
-#' @examples
-#' \dontrun{
-#' db <- marker_blast_index(marker_genome("genome.fa"))
-#' }
 #' @family specificity
-#' @export
 marker_blast_index <- function(genome, path = NULL) {
   # the genome check comes first, so without BLAST+ a BSgenome genome still says so
   src <- genome_fasta_source(genome, "marker_blast_index")
@@ -118,13 +113,7 @@ marker_blast_index <- function(genome, path = NULL) {
 #' @return a tibble (`primer`, `seed`, `hits`, `engine`) with the `engine` column
 #'   naming the adapter that answered (`"BLAST+"`) and an `engine_stamp`
 #'   attribute (see [marker_engine_versions()]).
-#' @examples
-#' \dontrun{
-#' db <- marker_blast_index(marker_genome("genome.fa"))
-#' specificity_blast(c(AS = "ACGTACGTACGTACGT"), db)
-#' }
 #' @family specificity
-#' @export
 specificity_blast <- function(primers, db_path, k = NA_integer_, BPPARAM = NULL) {
   rlang::check_installed("rBLAST", reason = gettext("for the indexed genome scan"))
   if (!has_blast()) {
@@ -251,13 +240,7 @@ blast_primers <- function(primers, db_path) {
 #'   name in the cache.  Ignored for a `marker_genome`, whose own FASTA is
 #'   indexed in place.
 #' @return the FASTA path the database was built from (the database prefix).
-#' @examples
-#' \dontrun{
-#' genome <- ath_genome()
-#' build_blast_db(genome)
-#' }
 #' @family specificity
-#' @export
 build_blast_db <- function(genome, path = NULL) {
   marker_blast_index(genome, path = path)
 }

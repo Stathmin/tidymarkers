@@ -18,9 +18,6 @@ Upper-cases the string and folds any IUPAC ambiguity code (R, Y, S, W, K,
 M, B, D, H, V) - or anything else non-ACGTN - to \code{N}, so downstream design
 can treat "unknown base" uniformly instead of dropping the whole record.
 }
-\examples{
-normalise_allele(c("a", "R", "g"))
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

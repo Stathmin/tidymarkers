@@ -22,12 +22,6 @@ only a window \code{from}..\code{to} of the reference.  A chunk is \emph{window-
 positions start at 1, and \code{chunk_genome()} is a one-sequence \code{DNAStringSet} you
 can hand to \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}}.
 }
-\examples{
-f <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
-hp <- haplotypes_from_alignment(read_transcripts(f), chrom = "SAT2")
-ch <- marker_chunk(hp, from = 350, to = 550) # a 200 bp local chunk
-chunk_variants(ch)
-}
 \seealso{
 Other haplotypes:
 \code{\link[=chunk_reference]{chunk_reference()}},

@@ -262,10 +262,7 @@ is_bpparam <- function(BPPARAM) {
 #' @param min_copies tandem copies required for a hit, as one positive whole number.
 #' @return a list, one character vector per input, of the repeated units (unique,
 #'   possibly empty).
-#' @examples
-#' find_repeats(c("ACACACAC", "ACGTACGT"))
 #' @family QC
-#' @export
 find_repeats <- function(seq, units = 2:4, min_copies = 3L) {
   pats <- repeat_regex(units, min_copies)
   purrr::map(seq, function(s) {
@@ -280,10 +277,7 @@ find_repeats <- function(seq, units = 2:4, min_copies = 3L) {
 #' @param units repeat-unit lengths to test, as positive whole numbers.
 #' @param min_copies tandem copies required for a hit, as one positive whole number.
 #' @return a logical vector, one per input sequence.
-#' @examples
-#' has_repeat(c("ACACACAC", "ACGT"))
 #' @family QC
-#' @export
 has_repeat <- function(seq, units = 2:4, min_copies = 3L) {
   if (!length(units)) {
     return(rep(FALSE, length(seq)))
@@ -681,11 +675,7 @@ has_oligoarrayaux <- function() !is.null(oligoarrayaux_paths())
 #' @param path directory with the OligoArrayAux data tables.
 #' @param code expression to evaluate (e.g. `assemble_kasp_assay(...)`).
 #' @return the value of `code`, evaluated with `UNAFOLDDAT` set to `path`.
-#' @examples
-#' # the env var is restored when the expression finishes
-#' with_unafloddat(tempdir(), Sys.getenv("UNAFOLDDAT"))
 #' @family utilities
-#' @export
 with_unafloddat <- function(path, code) {
   if (!fs::dir_exists(path)) abort_msg("Directory not found: {path}")
   withr::with_envvar(c(UNAFOLDDAT = path), code)
@@ -805,16 +795,8 @@ hairpin_dg_thermo <- function(seq, conditions = NULL, BPPARAM = NULL) {
 #' @param BPPARAM optional `BiocParallel` backend.
 #' @return a numeric vector of dG (kcal/mol); more negative = a stronger duplex.
 #'   `NA_real_` without OligoArrayAux.
-#' @examples
-#' \dontrun{
-#' duplex_dg_thermo(
-#'   "GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC",
-#'   conditions = scheme_conditions("pcr")
-#' )
-#' }
 #' @seealso [dimer_thermo()], [hairpin_dg_thermo()], [scheme_conditions()]
 #' @family thermodynamics
-#' @export
 duplex_dg_thermo <- function(seq1, seq2, conditions = NULL, BPPARAM = NULL) {
   conditions <- as_reaction_conditions(conditions)
   oligo_dg_vec(
@@ -1066,6 +1048,28 @@ amplicon_fold_row <- function(seq, kind, conditions, min_single_stranded, max_le
   )
 }
 
+#' How many primer/target pairs fit one `hybrid-min` command line
+#'
+#' DECIPHER batches pairs (`batchSize = 1000` by default) into one command
+#' line per `hybrid-min` call. Windows caps a `system()` command line at about
+#' 8k characters, so a wide candidate set - the R2-T.11 stabilising-mismatch
+#' grid - made every batch fail with `'CreateProcess' failed to run`. 6000
+#' characters leaves room for the fixed arguments; unix keeps DECIPHER's 1000.
+#' @param primers,targets character vectors of equal length.
+#' @param windows whether the command line gets the Windows cap (default: the
+#'   current platform; a test passes it explicitly).
+#' @return a whole number of pairs, at least 1.
+#' @keywords internal
+#' @noRd
+pcr_batch_size <- function(primers, targets,
+                           windows = identical(.Platform$OS.type, "windows")) {
+  if (!windows) {
+    return(1000L)
+  }
+  longest <- max(nchar(primers), nchar(targets))
+  max(1L, 6000L %/% (2L * longest + 1L))
+}
+
 #' PCR amplification efficiency of primer/target pairs (DECIPHER)
 #'
 #' Models hybridisation (incl. side reactions) times Taq elongation efficiency,
@@ -1107,6 +1111,7 @@ pcr_efficiency <- function(primers, targets, temp = PCR_EFF$temp,
     primer = Biostrings::DNAStringSet(primers),
     target = Biostrings::DNAStringSet(targets),
     temp = temp, P = P, ions = ions, taqEfficiency = TRUE,
+    batchSize = pcr_batch_size(primers, targets),
     processors = cores
   )))
 }

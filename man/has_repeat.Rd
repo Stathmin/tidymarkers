@@ -19,9 +19,6 @@ a logical vector, one per input sequence.
 \description{
 Does a sequence contain an SSR? (see \code{\link[=find_repeats]{find_repeats()}})
 }
-\examples{
-has_repeat(c("ACACACAC", "ACGT"))
-}
 \seealso{
 Other QC:
 \code{\link[=find_palindromes]{find_palindromes()}},

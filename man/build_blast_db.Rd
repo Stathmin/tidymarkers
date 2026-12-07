@@ -22,12 +22,6 @@ the build.  The index (\verb{<path>.nhr/.nin/.nsq}) is written next to the FASTA
 and reused when present, so a second call does not repave a genome-sized
 file.  This used to write under a fixed \code{tair10.fa} name for every genome.
 }
-\examples{
-\dontrun{
-genome <- ath_genome()
-build_blast_db(genome)
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

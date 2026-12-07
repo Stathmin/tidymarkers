@@ -46,10 +46,7 @@
 #'   borrowing a citation.  Which *pairs* the `min_gap` rule applies to belongs to
 #'   the comparison's definition; only the threshold is data.
 #'
-#' @examples
-#' one_pot_matrix()
 #' @family multiplex
-#' @export
 one_pot_matrix <- function() {
   tibble::tibble(
     rule = c("tm_span", "amplicon_gap", "channel_unique"),

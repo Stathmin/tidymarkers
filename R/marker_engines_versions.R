@@ -31,10 +31,7 @@
 #'
 #' @return a tibble with `engine`, `component`, `version`, `available` and
 #'   `role` (what the engine decides in an evaluation).
-#' @examples
-#' marker_engine_versions()
 #' @family utilities
-#' @export
 marker_engine_versions <- function() {
   # Called once per locus when a specificity table is stamped, and each probe
   # spawns a `--version` subprocess, so the answer is memoised for the session.
@@ -136,10 +133,7 @@ marker_engine_names <- c(
 #' Writing it next to a result makes a later disagreement attributable.
 #'
 #' @return a named character vector, one entry per engine (never empty).
-#' @examples
-#' marker_engine_stamp()
 #' @family utilities
-#' @export
 marker_engine_stamp <- function() {
   v <- marker_engine_versions()
   # index by name, not by row order, so a missing engine yields NA rather than
@@ -163,17 +157,7 @@ marker_engine_stamp <- function() {
 #' @param x a stamped table: a checks tibble (see [marker_design_checks()]) or a
 #'   specificity table (see [specificity_of()]).
 #' @return a named character vector (see [marker_engine_stamp()]), or `NULL`.
-#' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' loci <- utils::read.csv(
-#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-#'   colClasses = "character"
-#' )[, c("chrom", "pos", "ref", "alt")]
-#' loci$pos <- as.integer(loci$pos)
-#' assay <- design_hrm_marker(genome, loci[1, ])
-#' marker_evaluation_stamp(marker_design_checks(assay))
 #' @family utilities
-#' @export
 marker_evaluation_stamp <- function(x) {
   attr(x, "engine_stamp", exact = TRUE)
 }
@@ -237,11 +221,7 @@ marker_with_engine <- function(x, engine, stamp = NULL) {
 #' @param fmt `"csv"` (default) or `"json"`.
 #' @param stamp a stamp from [marker_engine_stamp()]; recomputed if `NULL`.
 #' @return a length-one character vector (JSON may be `NA` if it cannot encode).
-#' @examples
-#' marker_engine_stamp_field()
-#' marker_engine_stamp_field("json")
 #' @family utilities
-#' @export
 marker_engine_stamp_field <- function(fmt = c("csv", "json"), stamp = NULL) {
   fmt <- match.arg(fmt)
   if (is.null(stamp)) stamp <- marker_engine_stamp()

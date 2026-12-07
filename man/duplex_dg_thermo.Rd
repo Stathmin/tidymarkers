@@ -28,14 +28,6 @@ vector helper is the one-oligo-per-element form the per-candidate loops and
 their tests use, so a scheme can evaluate its dimers at its own temperature
 without changing any existing caller.
 }
-\examples{
-\dontrun{
-duplex_dg_thermo(
-  "GAAGGTGACCAAGTTCATGCT", "AGCATGAACTTGGTCACCTTC",
-  conditions = scheme_conditions("pcr")
-)
-}
-}
 \seealso{
 \code{\link[=dimer_thermo]{dimer_thermo()}}, \code{\link[=hairpin_dg_thermo]{hairpin_dg_thermo()}}, \code{\link[=scheme_conditions]{scheme_conditions()}}
 

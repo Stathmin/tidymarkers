@@ -26,10 +26,6 @@ interval.
 \code{role = "AS"} = allele-specific primer (3'-terminal base at the SNP);
 \code{role = "COM"} = the common primer, \code{gap} bases away on the other side.
 }
-\examples{
-primer_interval(100L, "+", 20L)
-primer_interval(100L, "-", 20L, gap = 30L, role = "COM")
-}
 \seealso{
 Other geometry:
 \code{\link[=as_3p_interval]{as_3p_interval()}},

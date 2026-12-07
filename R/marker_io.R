@@ -47,10 +47,7 @@ reader_path <- function(path, what) {
 #' @param x character vector of allele strings.
 #' @return a character vector the same length as `x`, upper-cased and with any
 #'   non-`ACGTN` character (including IUPAC ambiguity codes) replaced by `N`.
-#' @examples
-#' normalise_allele(c("a", "R", "g"))
 #' @family input
-#' @export
 normalise_allele <- function(x) {
   x <- toupper(x)
   x <- chartr("RYSWKMBDHV", "NNNNNNNNNN", x) # IUPAC ambiguity -> N
@@ -573,12 +570,7 @@ read_variants_vcf_va <- function(path, chrom = NULL, start = NULL, end = NULL) {
 #' path to the plain, indexed FASTA.
 #' @param path FASTA path (gzipped is decompressed once).
 #' @return the path to the plain, `.fai`-indexed FASTA (a character scalar).
-#' @examples
-#' fa <- withr::local_tempfile(fileext = ".fa")
-#' writeLines(c(">Chr1", "ACGTACGTACGT"), fa)
-#' fasta_index(fa)
 #' @family input
-#' @export
 fasta_index <- function(path) {
   rlang::check_installed("Rsamtools", reason = gettext("for indexed FASTA random access"))
   path <- reader_path(path, "FASTA")
@@ -873,12 +865,7 @@ read_genome_fasta <- function(path, chrom_map = NULL, seqids = NULL,
 #'   other column of `x`; `NULL` (with a `cli` message) when `GenomicRanges` is
 #'   not installed.  [marker_from_granges()]: the variant tibble again, with
 #'   `chrom`/`pos`/`ref`/`alt` first and the remaining mcols after.
-#' @examples
-#' v <- tibble::tibble(chrom = "Chr1", pos = c(10L, 20L), ref = c("A", "AT"), alt = c("G", "A"))
-#' gr <- marker_as_granges(v, extra = tibble::tibble(depth = c(30, 12)))
-#' if (!is.null(gr)) marker_from_granges(gr)
 #' @family input
-#' @export
 marker_as_granges <- function(x, extra = NULL) {
   if (!requireNamespace("GenomicRanges", quietly = TRUE)) {
     cli::cli_inform(gettext("GenomicRanges is not installed; returning `NULL`."))
@@ -912,7 +899,6 @@ marker_as_granges <- function(x, extra = NULL) {
 }
 
 #' @rdname marker_as_granges
-#' @export
 marker_from_granges <- function(x) {
   if (!requireNamespace("GenomicRanges", quietly = TRUE)) {
     cli::cli_inform(gettext("GenomicRanges is not installed; returning `NULL`."))

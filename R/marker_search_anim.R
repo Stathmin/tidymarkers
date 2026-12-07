@@ -27,23 +27,7 @@
 #' @return a list with `primers` (arrow rows, one per role per step), `notes`
 #'   (one row per step: headline, detail and verdict), `track`, `snp` and `win`
 #'   (the design window).
-#' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' loci <- utils::read.csv(
-#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-#'   colClasses = "character"
-#' )[, c("chrom", "pos", "ref", "alt")]
-#' loci$pos <- as.integer(loci$pos)
-#' \dontrun{
-#' assay <- design_asq_marker(genome, loci[1, ])
-#' variants <- tibble::tibble(
-#'   chrom = loci$chrom, pos = loci$pos, ref = loci$ref, alt = loci$alt,
-#'   consequence = "synonymous_variant"
-#' )
-#' design_search_frames(assay, variants, loci[1, ])
-#' }
 #' @family plots
-#' @export
 design_search_frames <- function(assay, variants, snp) {
   aa <- assay$assay[1L, ]
   win <- design_window(assay, snp)
@@ -223,24 +207,7 @@ design_search_frames <- function(assay, variants, snp) {
 #' @param frames result of [design_search_frames()].
 #' @param step frame index.
 #' @return a `ggplot` object for one frame of the animation.
-#' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' loci <- utils::read.csv(
-#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
-#'   colClasses = "character"
-#' )[, c("chrom", "pos", "ref", "alt")]
-#' loci$pos <- as.integer(loci$pos)
-#' \dontrun{
-#' assay <- design_asq_marker(genome, loci[1, ])
-#' variants <- tibble::tibble(
-#'   chrom = loci$chrom, pos = loci$pos, ref = loci$ref, alt = loci$alt,
-#'   consequence = "synonymous_variant"
-#' )
-#' frames <- design_search_frames(assay, variants, loci[1, ])
-#' plot_design_search_step(frames, 1)
-#' }
 #' @family plots
-#' @export
 plot_design_search_step <- function(frames, step) {
   pr <- dplyr::filter(frames$primers, .data$step == !!step)
   nt <- dplyr::filter(frames$notes, .data$step == !!step)

@@ -13,9 +13,6 @@ a tibble with \code{engine}, \code{component}, \code{version}, \code{available} 
 \description{
 Versions of every engine an Evaluation depends on
 }
-\examples{
-marker_engine_versions()
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

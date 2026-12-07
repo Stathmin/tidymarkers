@@ -17,20 +17,6 @@ One row per rule, most frequent first.  \code{candidates} counts the batches tha
 rejected on it, so a rule that fires in ten batches is not confused with ten
 rejections of one batch.
 }
-\examples{
-root <- tempfile("batches")
-batch <- file.path(root, "batch-a")
-dir.create(batch, recursive = TRUE)
-utils::write.csv(
-  data.frame(
-    target = "t1", scheme = "hrm", outcome = "rejected",
-    failed = "gc; tm_gap", reason = "no signal window"
-  ),
-  file.path(batch, "decisions.csv"),
-  row.names = FALSE
-)
-marker_failure_summary(marker_failure_registry(root))
-}
 \seealso{
 \code{\link[=marker_failure_registry]{marker_failure_registry()}}
 

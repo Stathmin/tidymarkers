@@ -32,11 +32,6 @@ returned path is the database to pass to \code{\link[=specificity_blast]{specifi
 \code{marker_genome} with \verb{marker_genome(..., blast_db = <path>)} to let
 \code{\link[=specificity_of]{specificity_of()}} use it.
 }
-\examples{
-\dontrun{
-db <- marker_blast_index(marker_genome("genome.fa"))
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

@@ -17,11 +17,6 @@ the path to the plain, \code{.fai}-indexed FASTA (a character scalar).
 first materialised next to it (once, cached) before indexing.  Returns the
 path to the plain, indexed FASTA.
 }
-\examples{
-fa <- withr::local_tempfile(fileext = ".fa")
-writeLines(c(">Chr1", "ACGTACGTACGT"), fa)
-fasta_index(fa)
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

@@ -22,9 +22,6 @@ a single integer count (\code{NA_integer_} when \code{vpos} is \code{NULL}).
 VCF row is split into one row per allele upstream), so positions are
 de-duplicated before counting - a site with two ALTs is not two variants.
 }
-\examples{
-count_variants_in(IRanges::IRanges(10, 20), c(5L, 12L, 18L))
-}
 \seealso{
 Other geometry:
 \code{\link[=as_3p_interval]{as_3p_interval()}},

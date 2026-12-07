@@ -731,10 +731,7 @@ plot_oligo_structure <- function(assay, min_armlength = 4L, max_looplength = 6L)
 #' hairpin free energy with the raw pairing pattern.
 #' @param seq one oligo, 5'->3'.
 #' @return a `ggplot` dot-plot.
-#' @examples
-#' plot_self_complementarity("GAAGGTGACCAAGTTCATGCT")
 #' @family plots
-#' @export
 plot_self_complementarity <- function(seq) {
   seq <- as.character(seq)[1L]
   b <- strsplit(toupper(seq), "")[[1L]]

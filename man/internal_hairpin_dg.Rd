@@ -41,9 +41,6 @@ Only stems of at least 4 bp are considered, so a sequence with no such stem
 returns \code{0} (no stabilisation relative to the unfolded state) - the same
 mapping \code{\link[=oligo_dg]{oligo_dg()}} applies to UNAFold's "no structure" sentinel.
 }
-\examples{
-internal_hairpin_dg(c("GGGGGAAAACCCCC", "ACGTACGTACGT"))
-}
 \seealso{
 \code{\link[=oligo_dg]{oligo_dg()}}, \code{\link[=internal_duplex_dg]{internal_duplex_dg()}}, \code{\link[=hairpin_dg_thermo]{hairpin_dg_thermo()}},
 \code{\link[=marker_engines]{marker_engines()}}

@@ -45,11 +45,6 @@ cannot be true -> \code{NA} weight.
 The depth term is the point of roadmap Y5.3: low coverage degrades every
 genotype, not just heterozygotes, so a low-depth homozygote is not confident.
 }
-\examples{
-variant_confidence(tibble::tibble(
-  chrom = "Chr1", pos = 1L, depth = 10L, alt_depth = 0L, genotype = "0/0"
-))
-}
 \seealso{
 Other QC:
 \code{\link[=find_palindromes]{find_palindromes()}},

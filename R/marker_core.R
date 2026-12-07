@@ -769,11 +769,7 @@ get_region <- function(genome, chrom, start, end) genome_seq(genome, chrom, star
 #' @param role `"AS"` (allele-specific) or `"COM"` (common).
 #' @return an [IRanges::IRanges] of width `length`, the primer's plus-strand
 #'   interval.
-#' @examples
-#' primer_interval(100L, "+", 20L)
-#' primer_interval(100L, "-", 20L, gap = 30L, role = "COM")
 #' @family geometry
-#' @export
 primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "COM")) {
   role <- match.arg(role)
   # `IRanges(81.5, 100.5)` is `80-100` and reports width 21 for a 20 nt primer,
@@ -814,11 +810,7 @@ primer_interval <- function(snp_pos, strand, length, gap = 0L, role = c("AS", "C
 #' @param strand binding strand.
 #' @param window number of 3'-terminal bases counted (includes the variant).
 #' @return an [IRanges::IRanges] of the `window - 1` bases just inside the SNP.
-#' @examples
-#' as_3p_interval(100L, "+")
-#' as_3p_interval(100L, "-")
 #' @family geometry
-#' @export
 as_3p_interval <- function(snp_pos, strand, window = 5L) {
   # the same silent truncation as `primer_interval()` (ADR 0085)
   if (!is_whole_number(snp_pos)) {
@@ -859,12 +851,7 @@ as_3p_interval <- function(snp_pos, strand, window = 5L) {
 #' @param variant_offset bases between the variant block and the 3' terminus
 #'   (`0` = terminal/KASP, `1` = penultimate/ASQ).
 #' @return a single integer plus-strand coordinate.
-#' @examples
-#' as_anchor(100L, 1L, "+")
-#' as_anchor(100L, 3L, "-")
-#' as_anchor(100L, 1L, "+", variant_offset = 1L)
 #' @family geometry
-#' @export
 as_anchor <- function(v_start, ref_len, strand, variant_offset = 0L) {
   # an anchor is the 3'-terminal coordinate of the primer, so it is judged like
   # one: a fractional anchor truncates in every interval built from it (ADR 0085)
@@ -911,10 +898,7 @@ block_in_seg <- function(ref_len, primer_len, strand, variant_offset = 0L) {
 #' @param vpos integer vector of variant positions (or `NULL`).
 #' @param exclude positions to drop (typically the target variant).
 #' @return a single integer count (`NA_integer_` when `vpos` is `NULL`).
-#' @examples
-#' count_variants_in(IRanges::IRanges(10, 20), c(5L, 12L, 18L))
 #' @family geometry
-#' @export
 count_variants_in <- function(interval, vpos, exclude = NA_integer_) {
   if (is.null(vpos)) {
     return(NA_integer_)

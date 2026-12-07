@@ -37,11 +37,6 @@ coordinate grows (\verb{100, 101, 102}) while the block slides inwards
 (\verb{20, 19, 18}); \code{-} strand anchor shrinks (\verb{100, 99, 98}) as the block moves
 in (\verb{1, 2, 3}).
 }
-\examples{
-as_anchor(100L, 1L, "+")
-as_anchor(100L, 3L, "-")
-as_anchor(100L, 1L, "+", variant_offset = 1L)
-}
 \seealso{
 Other geometry:
 \code{\link[=as_3p_interval]{as_3p_interval()}},

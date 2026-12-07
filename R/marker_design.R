@@ -666,10 +666,7 @@ new_primer_candidates <- function(x) {
 #' @param ref,alt alleles as ACGT strings.
 #' @return a list with `ref` and `alt` (`DNAString` templates), `delta` (the
 #'   length difference) and the `block_ref`/`block_alt` alleles.
-#' @examples
-#' allele_templates(Biostrings::DNAString("ACGTACGTACGT"), 5L, "G", "TT")
 #' @family design
-#' @export
 allele_templates <- function(ref_tmpl, snp_i, ref, alt) {
   ref_len <- nchar(ref)
   left <- if (snp_i > 1L) Biostrings::subseq(ref_tmpl, 1L, snp_i - 1L) else Biostrings::DNAString("")
@@ -711,14 +708,7 @@ allele_templates <- function(ref_tmpl, snp_i, ref, alt) {
 #' @param conditions reaction conditions for [primer_tm()] (`NULL` = the
 #'   historical 50 mM Na / 37 C buffer).  Only the buffer fields of `conditions`
 #'   enter the nearest-neighbour Tm.
-#' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' tmpl <- snp_template(genome, "Chr4", 2844L, 200L)
-#' \dontrun{
-#' head(design_as_primers_indel(tmpl$seq, tmpl$snp_i, ref = "T", alt = "TAA"), 3)
-#' }
 #' @family design
-#' @export
 design_as_primers_indel <- function(ref_tmpl, snp_i, ref, alt,
                                     strands = c("+", "-"), lengths = 18:32,
                                     temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,

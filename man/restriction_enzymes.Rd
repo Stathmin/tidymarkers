@@ -20,9 +20,6 @@ plus strand alone, so one match per site is enough.  Non-palindromic and
 Type IIS enzymes (which cut outside/asymmetrically) are deliberately excluded -
 the fragment model here takes a single top-strand offset.
 }
-\examples{
-head(restriction_enzymes())
-}
 \seealso{
 Other CAPS:
 \code{\link[=caps_fragments]{caps_fragments()}},

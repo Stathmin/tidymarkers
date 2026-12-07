@@ -30,11 +30,7 @@
 #' @param title,subtitle,caption the figure's text (empty drops the part).
 #' @param legend draw the kind/status/line legend.
 #' @return a list of class `decision_style`.
-#' @examples
-#' decision_style() # the default look
-#' decision_style(font_size = 11, title = "Selection") # a larger title page
 #' @family checks
-#' @export
 decision_style <- function(palette = decision_palette(),
                            font_size = 9,
                            line_height = 1.22,
@@ -69,11 +65,7 @@ decision_style <- function(palette = decision_palette(),
 #' @return a list with `kind`, `status`, `edge`, `edge_lty`, `band`, and the
 #'   ink colours `text`, `band_text`, `muted` (a caption, and the legend's
 #'   structural strokes) and `rule` (a group band's border).
-#' @examples
-#' decision_palette()$kind # fill colour per node kind
-#' decision_palette()$status["violated"] # border colour of a failing check
 #' @family checks
-#' @export
 decision_palette <- function() {
   list(
     kind = c(
@@ -133,9 +125,6 @@ pal_colour <- function(pal, key, default = NULL) {
 #' @param out optional path; when given the SVG is written there and the path
 #'   returned invisibly.
 #' @return an SVG string, or invisibly `out`.
-#' @examples
-#' decision_render(marker_decision_graph(scheme = "snp"))
-#' @export
 decision_render <- function(graph, style = decision_style(), out = NULL) {
   solved <- decision_solve(graph, style)
   if (is.null(solved)) {

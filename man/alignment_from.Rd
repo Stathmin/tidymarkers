@@ -17,9 +17,6 @@ Builds an ungapped \code{DNAMultipleAlignment} from equal-length sequences (e.g.
 REF and an ALT amplicon, or a haplotype set), the input \code{\link[=rprimer_assays]{rprimer_assays()}}
 needs.
 }
-\examples{
-alignment_from(c(REF = "ACGTACGT", ALT = "ACGAACGT"))
-}
 \seealso{
 Other specificity:
 \code{\link[=assay_amplicons]{assay_amplicons()}},

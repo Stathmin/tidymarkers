@@ -32,15 +32,6 @@ ISO-8601), and the queue it returns has it moved from \code{candidates} to
 rather than an overwrite: two conflicting values for one record are a
 maintainer's decision, not something an append should settle silently.
 }
-\examples{
-corpus <- fs::path(tempdir(), "ingest-approve.csv")
-readr::write_lines(c("record_id,doi,metric,value", "r1,10.1000/example,LoD,0.9"), corpus)
-registry <- fs::path(tempdir(), "ingest-registry.csv")
-unlink(registry)
-queue <- marker_ingest_literature(corpus)
-queue <- marker_ingest_approve(queue, "r1", registry = registry)
-marker_ingest_registry(registry)
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

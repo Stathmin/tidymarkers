@@ -5,10 +5,7 @@
 #'
 #' @param x object to test.
 #' @return a single logical.
-#' @examples
-#' is_marker_assay(list())
 #' @family utilities
-#' @export
 is_marker_assay <- function(x) inherits(x, "marker_assay")
 
 #' Do all acceptance checks pass?

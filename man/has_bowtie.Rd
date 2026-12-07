@@ -12,9 +12,6 @@ has_bowtie()
 \description{
 Is the bowtie1 scan available (\code{Rbowtie})?
 }
-\examples{
-has_bowtie()
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

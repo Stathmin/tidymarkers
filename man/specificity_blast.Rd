@@ -27,12 +27,6 @@ is directly comparable to \code{\link[=specificity_seed]{specificity_seed()}}'s 
 thresholds are BLAST's (word size 7, no \code{dust}), i.e. this is a heuristic
 index-based screen, not an exact count.
 }
-\examples{
-\dontrun{
-db <- marker_blast_index(marker_genome("genome.fa"))
-specificity_blast(c(AS = "ACGTACGTACGTACGT"), db)
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

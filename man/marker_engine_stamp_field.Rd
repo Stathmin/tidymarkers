@@ -20,10 +20,6 @@ a single CSV cell.  \code{fmt = "json"} gives a JSON object, e.g. to nest under 
 manifest's \code{"engines"} key.  An unavailable engine is written as the literal
 \code{NA} rather than dropped, for the reason above.
 }
-\examples{
-marker_engine_stamp_field()
-marker_engine_stamp_field("json")
-}
 \seealso{
 Other utilities:
 \code{\link[=has_oligoarrayaux]{has_oligoarrayaux()}},

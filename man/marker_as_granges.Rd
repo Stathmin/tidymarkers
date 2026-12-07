@@ -29,11 +29,6 @@ Bioconductor \code{GRanges}.  Every other column becomes an mcol, so \code{depth
 the 1-based VCF \code{POS} (an InDel REF keeps its anchor base), so an InDel range
 is as wide as its REF - filter with \code{nearest()} before comparing.
 }
-\examples{
-v <- tibble::tibble(chrom = "Chr1", pos = c(10L, 20L), ref = c("A", "AT"), alt = c("G", "A"))
-gr <- marker_as_granges(v, extra = tibble::tibble(depth = c(30, 12)))
-if (!is.null(gr)) marker_from_granges(gr)
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},

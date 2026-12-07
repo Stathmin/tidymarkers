@@ -44,12 +44,6 @@ of both strands, not the 3'-seed scan.  Unaligned reads (\verb{FLAG 4}) are
 dropped, so an absent primer reports \code{0}; the count includes the
 reverse-complement strand.
 }
-\examples{
-\dontrun{
-idx <- marker_bowtie_index(marker_genome("genome.fa"))
-specificity_bowtie(c(AS = "ACGTACGTACGTACGT"), idx)
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

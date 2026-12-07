@@ -26,12 +26,6 @@ A thin wrapper over rprimer: builds the consensus profile, designs oligos
 on-target mismatch burden and no off-target match mean the region admits a
 clean assay, from an independent algorithm.
 }
-\examples{
-\dontrun{
-alignment <- alignment_from(c(REF = "...", ALT = "..."))
-rprimer_assays(alignment)
-}
-}
 \seealso{
 Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},

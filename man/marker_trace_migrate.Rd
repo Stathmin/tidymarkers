@@ -32,10 +32,6 @@ the reader is too old, not the record wrong.
 already names the trace version, and keeping the old pointer would let the two
 disagree.
 }
-\examples{
-legacy <- list(schema = "tidymarkers/artefact@1")
-marker_trace_migrate(legacy)$schema
-}
 \seealso{
 Other plan:
 \code{\link[=as_primer_set]{as_primer_set()}},
