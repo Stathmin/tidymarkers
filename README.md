@@ -87,13 +87,13 @@ every build where the Tm engine is present rather than being prose that merely
 looks right (`dev/check-docs.R` compares the two):
 
 ```r
-fa <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
+fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- read_genome_fasta(fa) # Rsamtools index
-snp <- tibble::tibble(chrom = names(genome)[[1L]], pos = 600L, ref = "G", alt = "A")
+snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 assay <- assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
 assay # prints a summary
 marker_design_checks(assay) # row by row, what and why
-passes_all(assay) # TRUE when all criteria pass
+passes_all(assay) # one verdict over every row
 ```
 
 Any other reference is passed in directly: a FASTA path through

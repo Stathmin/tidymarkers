@@ -156,6 +156,20 @@ halted`, без вывода тестов), тогда как ubuntu release и 
 его с `PATH="/usr/bin:/bin"` и печатает `DLL Name` из `objdump`, чтобы
 зависимость от Rtools падала за минуту, а не через два часа прогона.
 
+Шестой прогон (`b9749c64`, run `47814204976`) упал на всех четырёх ногах
+не в тестах, а в `R CMD build`: виньетка `kasp-intro.Rmd` вызывала
+`marker_design_checks()` на объекте `marker_doomed`. Причина не в сборке:
+коммит `0f60a5c3` (точный off-target всех трёх праймеров) закрывает локус,
+если у любого из праймеров есть второе точное совпадение, и на поставляемом
+`sat2_transcripts.fa` каждый проверенный локус получает
+`Every screened pairing has a primer with more than one exact genome match.`
+Транскрипты в этом файле паралогичны, так что это ожидаемое поведение нового
+гейта. Быстрый старт `kasp-intro` и `reading-results` переведён на другой
+поставляемый геном `example_region.fa` (`Chr4:2844 T>C`), который дизайнится.
+Отдельно: `marker_design_checks()` на `marker_doomed` падает с
+`Unknown marker scheme doomed` (схема берётся из имени класса) — записано в
+`ROADMAP.md` как отдельный долг, в этой задаче не чинилось.
+
 ## 6. Гейт и CI
 
 ```sh

@@ -37,9 +37,9 @@ neither a genome nor the network. They do need the Tm engine (`hybrid-min`,
 see `has_oligoarrayaux()`), and the chunk is skipped when it is absent:
 
 ```{r, warning = FALSE, eval = has_oligoarrayaux()}
-fa <- system.file("extdata", "sat2_transcripts.fa", package = "tidymarkers")
+fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- read_genome_fasta(fa)
-snp <- tibble::tibble(chrom = names(genome)[[1L]], pos = 600L, ref = "G", alt = "A")
+snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 assay <- assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
 ```
 
