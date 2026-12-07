@@ -1451,9 +1451,13 @@ W-T-KASP довёл маркерный выход до 50/60. Следующий
       merged-веток origin удалены (`git push origin --delete`), origin держит
       только `main`.
     - проверка: `Rscript dev/check.R --quick --no-render` — `all checks
-      passed`; `R-CMD-check` для итогового SHA — success (run id в
+      passed`; полный `dev/test.R --full` — 49 097 pass / 0 fail / 0 error;
+      `R-CMD-check` для итогового SHA — success (run id в
       `docs/metrics/debt-clean-2026-12-07.md`); `git worktree list` не
       содержит путей внутри репозитория.
+    - CI-потолок: выросший набор упирался в 75 минут на `checking tests`
+      у macOS/Windows без упавшего ассерта (run `47731813845`); шаг поднят
+      до 105 минут (`235e51c8`), цену прогона держат T11/ZV12.
     - блокер: нет.
     - следствие: ветка — единица счёта долга, а не копия; merged-ветка
       удаляется сразу, worktree живёт только вне репозитория.

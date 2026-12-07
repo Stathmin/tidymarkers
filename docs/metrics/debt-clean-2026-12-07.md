@@ -130,6 +130,15 @@ rmdir .worktrees
 docs/INDEX.md». Файл связан из `docs/INDEX.md` (`de851443`), содержимое
 R2-T.12 не менялось.
 
+Четвёртый прогон (`96e42b13`, run `47731813845`) упал не на ассерте:
+`macos-latest` и `windows-latest` упёрлись в 75-минутный потолок шага
+`r-lib/actions/check-r-package` на `* checking tests ...` (`Execution
+halted`, без вывода тестов), тогда как ubuntu release и oldrel-1 прошли.
+Набор вырос за R2-T.6..R2-T.11; ubuntu release шёл 55 минут вместо 39.
+Потолок шага поднят 75 → 105 минут (`235e51c8`, остаётся под 120-минутным
+лимитом job). Это стоимость прогона, а не регрессия одного лока: цену
+дизайна отслеживают T11/ZV12.
+
 ## 6. Гейт и CI
 
 ```sh
@@ -138,6 +147,11 @@ Rscript dev/check.R --quick --no-render
 
 Результат: `all checks passed` (roxygen, styler, lintr, criterion, docs
 graph, artifacts, formal model). `R CMD check` — в CI.
+
+Полный набор локально (`dev/test.R --full`, 4 потока, 2026-12-07):
+`pass 49097 / fail 0 / error 0 / warn 22 / skip 29`, 19m39s; самый
+долгий тест — `test-invariants.R` «the design search picks the same
+primers in any coordinate frame», 7m54s.
 
 CI: `R-CMD-check` для HEAD этой записи — см. Actions.
 
