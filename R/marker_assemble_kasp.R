@@ -567,7 +567,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # The ladder ranks on genome-free margins, so a second in-silico PCR product, an
   # off-target exact primer hit or an inverted repeat can still sit on the winner.
   # Those cost a genome/PCR pass, so only the leading `pair_screen` pairings are
-  # screened; the first clean one wins (the ranked winner is kept when none is).
+  # screened; the first clean one wins.  An exact multi-copy primer dooms when no
+  # pairing is free of one; a PCR-only failure is kept for the checks to warn on.
   # Only gate-passing survivors are screenable: the ladder's winner cleared the
   # gate bars, so swapping it for a lower-ranked row that did not would trade a
   # genome-clean pairing for a failed gate.
@@ -579,27 +580,32 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     }
     screen_table <- if (is.null(pick$survivors)) assays else pick$survivors
     n_screen <- min(as.integer(pair_screen), length(screen_rows))
-    # The screen used to batch every COM primer and every allele pattern.  A
-    # shared COM primer may legitimately match a homoeolog, so only the AS
-    # primers are screened for exact multi-copy hits; their patterns (plus the
-    # reverse complement, because a primer binds either strand) are scanned once.
-    # The definitive specificity test is still the virtual PCR of the pair.
+    # An exact multi-copy primer is an off-target risk for all three primers: an
+    # AS primer with a second exact match can prime elsewhere, and a COM primer
+    # shared by every assay must not be assumed harmless without its own scan.
+    # Every distinct sequence (plus the reverse complement, because a primer binds
+    # either strand) is scanned once; `exact_bad()` reads a whole candidate row.
     rc_pattern <- function(p) {
       as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
     }
-    as_batch <- unique(c(assays$as_ref, assays$as_alt))
-    as_screen_hits <- tryCatch(
+    exact_batch <- unique(c(assays$as_ref, assays$as_alt, assays$com))
+    exact_screen_hits <- tryCatch(
       pattern_hits_batch(
-        c(as_batch, vapply(as_batch, rc_pattern, character(1))), genome, 0L
+        c(exact_batch, vapply(exact_batch, rc_pattern, character(1))), genome, 0L
       ),
       error = function(e) NULL
     )
-    as_exact_bad <- function(row) {
-      if (is.null(as_screen_hits)) {
+    exact_bad <- function(row) {
+      if (is.null(exact_screen_hits)) {
         return(FALSE)
       }
-      n_hit <- vapply(c(row$as_ref, row$as_alt), function(p) {
-        sum(lengths(as_screen_hits[[p]])) + sum(lengths(as_screen_hits[[rc_pattern(p)]]))
+      n_hit <- vapply(c(row$as_ref, row$as_alt, row$com), function(p) {
+        rcp <- rc_pattern(p)
+        n <- sum(lengths(exact_screen_hits[[p]]))
+        if (!identical(rcp, p)) {
+          n <- n + sum(lengths(exact_screen_hits[[rcp]]))
+        }
+        n
       }, integer(1))
       any(n_hit > 1L)
     }
@@ -631,8 +637,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       # is not.
       screen_pair <- function(i) {
         row <- screened[i, ]
-        if (as_exact_bad(row)) {
-          return("offtarget")
+        if (exact_bad(row)) {
+          return("exact")
         }
         # the pool names each pair's products by its pool position; rename the slice
         # back to the AS primers `assay_amplicon_counts()` reports
@@ -649,7 +655,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           ref <- cnt$n_products[cnt$primer == "AS_ref"]
           alt <- cnt$n_products[cnt$primer == "AS_alt"]
           if (!(length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L)) {
-            return("offtarget")
+            return("pcr")
           }
         }
         if (any(has_palindrome(c(row$as_ref, row$as_alt, row$com)))) {
@@ -671,9 +677,16 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       n_screen <- length(screen)
     }
     if (is.na(win)) {
-      # nothing genome-clean: keep the best pairing whose only screen failure is
-      # an inverted repeat, so the checks report it instead of the assembly
-      # dooming a locus that produced a placement.
+      # An exact multi-copy primer is not a warning: no pairing carrying one can
+      # be returned as a usable design.  An inverted repeat is still an
+      # acceptance row, so a pairing whose only failure is that one is kept for
+      # the checks to name.
+      if (all(screen == "exact")) {
+        return(marker_doomed(
+          gettext("Every screened pairing has a primer with more than one exact genome match."),
+          "pair", snp, tmpl, as_cand
+        ))
+      }
       win <- which(screen == "inverted")[1L]
     }
     if (is.na(win) && identical(on_offtarget, "doom")) {
@@ -681,6 +694,11 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
         gettext("No screened pairing is genome-specific (an off-target hit or a second product)."),
         "pair", snp, tmpl, as_cand
       ))
+    }
+    if (is.na(win)) {
+      # exact-clean but PCR-dirty: keep it so the checks name the second product;
+      # it can be warn, never pass.
+      win <- which(screen == "pcr")[1L]
     }
     if (!is.na(win) && win > 1L) {
       cli::cli_warn(c(

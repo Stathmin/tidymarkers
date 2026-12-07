@@ -433,17 +433,17 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
       length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L
     }
   })
-  # off-target: exact genome matches of the allele-specific primers when the
-  # ideogram has them; a designed AS primer carries the allele (and sometimes a
-  # stabilising mismatch), so it may not appear as an exact hit at all.  In that
-  # case the pair's virtual-PCR products are the honest off-target count.  A
-  # shared COM primer may hit homoeologs by design; the PCR gate covers those.
+  # off-target: exact genome matches of all three primers when the ideogram has
+  # them; a designed AS primer carries the allele (and sometimes a stabilising
+  # mismatch), so it may not appear as an exact hit at all.  In that case the
+  # pair's virtual-PCR products are the honest off-target count.  A shared COM
+  # primer is not exempt: a second exact match can still prime elsewhere.
   ot_obs <- memo(function() {
     ih <- assay$ideogram$hits
     if (is.null(ih) || !nrow(ih)) {
       return(NA_real_)
     }
-    as_hits <- ih[ih$primer %in% c("AS_ref", "AS_alt"), , drop = FALSE]
+    as_hits <- ih[ih$primer %in% c("AS_ref", "AS_alt", "COM"), , drop = FALSE]
     if (nrow(as_hits)) {
       return(as.numeric(max(table(as_hits$primer))))
     }

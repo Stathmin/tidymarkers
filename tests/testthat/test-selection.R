@@ -226,7 +226,7 @@ test_that("the AS-zone and ranking knobs are judged before any design work", {
   expect_false(is.na(a$assay$com[1L]))
 })
 
-test_that("the pair screen swaps a top pairing with an off-target duplicate for a clean sibling", {
+test_that("the pair screen refuses a COM primer with an off-target duplicate", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   W <- f$W
@@ -238,7 +238,7 @@ test_that("the pair screen swaps a top pairing with an off-target duplicate for 
   )
   com0 <- base$assay$com[1L]
   # duplicate the winner COM's exact site on a second chromosome: it now has an
-  # off-target exact hit, so the pair screen must prefer a clean sibling
+  # off-target exact hit, and a pairing carrying it must not be returned as pass
   rc0 <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(com0)))
   # The designer may place the COM on either strand of W, so the form that is
   # absent from Chr1 is the one to duplicate; its reverse complement is the
@@ -270,22 +270,26 @@ test_that("the pair screen swaps a top pairing with an off-target duplicate for 
       invokeRestart("muffleWarning")
     }
   )
-  expect_false(inherits(a, "marker_doomed"))
-  # a shared COM primer that also matches a homoeolog is harmless while the pair
-  # still gives one REF product: the realistic PCR screen keeps the winner
-  expect_identical(a$assay$com[1L], com0)
-  chk <- marker_design_checks(a)
-  expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
+  # Either a clean sibling that does not carry the duplicated COM is chosen, or
+  # every screened pairing carries it and the design is doomed.  A warned design
+  # that still reports the duplicated primer as pass is the old bug.
+  if (inherits(a, "marker_doomed")) {
+    expect_match(a$reason, "exact genome match")
+  } else {
+    expect_false(identical(a$assay$com[1L], com0))
+    chk <- marker_design_checks(a)
+    expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
+  }
 })
 
-test_that("a strict specificity policy dooms instead of returning an off-target marker (Y3)", {
+test_that("an exact multi-copy primer dooms, never warns as a pass (Y3)", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   W <- f$W
   genome <- f$genome
   snp <- f$snp
   # the AS oligo of the ranked winner (screen off), then duplicate its exact site
-  # on a second chromosome: every pairing now has an off-target exact hit
+  # on a second chromosome
   base <- suppressWarnings(
     assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L, pair_screen = 0L)
   )
@@ -302,13 +306,18 @@ test_that("a strict specificity policy dooms instead of returning an off-target 
     )
   )
   expect_true(inherits(d, "marker_doomed"))
-  expect_match(d$reason, "off-target")
-  # the default policy is tolerant ("don't be heavy-handed"): the warned leader
-  # is kept, not doomed
+  expect_match(d$reason, "exact genome match|off-target")
+  # the default policy no longer keeps a warned leader with an exact duplicate:
+  # either a clean sibling is chosen, or the locus is doomed for the same reason
   a <- suppressWarnings(
     assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L, pair_screen = 3L)
   )
-  expect_false(inherits(a, "marker_doomed"))
+  if (inherits(a, "marker_doomed")) {
+    expect_match(a$reason, "exact genome match")
+  } else {
+    chk <- marker_design_checks(a)
+    expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
+  }
 })
 
 test_that("marker_specificity reads the scheme policy, tolerant by default (Y3)", {

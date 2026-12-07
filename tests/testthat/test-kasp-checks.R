@@ -65,6 +65,18 @@ test_that("check statuses keep pass/fail, and missing data is unknown not pass",
   expect_false(ch$pass[i])
 })
 
+test_that("a COM primer with a second exact hit fails the off-target check", {
+  a <- good_assay()
+  a$ideogram$hits <- tibble::tibble(
+    primer = c("AS_ref", "AS_alt", "COM", "COM")
+  )
+  ch <- marker_design_checks(a)
+  i <- ch$criterion == "off-target exact primer hits (n)"
+  expect_equal(ch$observed[i], 2)
+  expect_false(ch$pass[i])
+  expect_equal(as.character(ch$status[i]), "fail")
+})
+
 test_that("the evaluation constructor owns the status policy", {
   out <- marker_evaluation_table(
     stage = c("alignment", "feature", "feature"),
