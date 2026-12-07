@@ -65,10 +65,9 @@ marker_beagle_jar <- function(cache_dir = NULL, verify = TRUE) {
 #' @param flank half-width (bp) of the phased slice.
 #' @param window half-width (bp) of the returned primer zone.
 #' @param cache_dir tool cache for the Beagle jar.
-#' @param beagle path to an existing Beagle jar; `NULL` uses the cached jar,
-#'   downloading it once.
-#' @param java java executable.
-#' @param threads threads passed to Beagle.
+#' @param phasing optional named list of Beagle settings: `beagle` (path to an
+#'   existing jar; `NULL` uses the cached jar, downloading it once), `java` (the
+#'   executable) and `threads` (passed to Beagle).
 #' @param maf minimum minor-allele frequency for a variant in the window.
 #' @param fallback return the documented LD-tag fallback instead of an error
 #'   when phasing is unavailable.
@@ -82,8 +81,12 @@ marker_beagle_jar <- function(cache_dir = NULL, verify = TRUE) {
 #' @family haplotypes
 #' @export
 marker_phase_locus <- function(vcf, locus, flank = 100000L, window = 2000L,
-                               cache_dir = NULL, beagle = NULL, java = "java",
-                               threads = 1L, maf = 0.01, fallback = TRUE) {
+                               cache_dir = NULL, maf = 0.01, fallback = TRUE,
+                               phasing = list()) {
+  if (!is.list(phasing)) abort_msg("`phasing` must be a named list.")
+  phasing <- utils::modifyList(
+    list(beagle = NULL, java = "java", threads = 1L), phasing
+  )
   lead <- phase_locus(locus)
   dir <- fs::path_temp(paste0("phase-", lead$chrom, "-", lead$pos))
   fs::dir_create(dir)
@@ -93,7 +96,7 @@ marker_phase_locus <- function(vcf, locus, flank = 100000L, window = 2000L,
     dir = dir
   )
   jar <- tryCatch(
-    beagle %||% marker_beagle_jar(cache_dir = cache_dir),
+    phasing$beagle %||% marker_beagle_jar(cache_dir = cache_dir),
     error = function(e) e
   )
   if (inherits(jar, "error")) {
@@ -106,7 +109,7 @@ marker_phase_locus <- function(vcf, locus, flank = 100000L, window = 2000L,
     {
       read <- phase_read_vcf(beagle_phase(
         slice, jar,
-        java = java, threads = threads, dir = dir
+        java = phasing$java, threads = phasing$threads, dir = dir
       ))
       # the VCF may name the contig `glyma.Wm82.gnm2.Gm06`; the caller's locus
       # says `Gm06`, and the crate contract matches on the caller's name

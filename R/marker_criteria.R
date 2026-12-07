@@ -273,8 +273,9 @@ criterion_limit_text <- function(kind, bounds) {
 #
 # `calibrated` is deprecated (ZW4): pass `evidence` instead.  It is still
 # accepted and still emitted (so existing readers keep working), derived from
-# the rung by the migration rule; `lifecycle` is not a dependency of this
-# package, so the old argument works silently rather than warning.
+# the rung by the migration rule; `criterion_tbl()` is not exported and its
+# internal callers still pass `calibrated`, so the old argument works silently
+# rather than warning.
 criterion_tbl <- function(id, scope, stage, role, label, level, kind, bounds,
                           units, source, calibrated = NULL, evaluator,
                           values = NULL, evidence = NULL) {

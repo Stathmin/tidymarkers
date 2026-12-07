@@ -20,7 +20,10 @@ snp    <- pick_target_snp(ensembl_variants(gene$chrom, gene$start, gene$end),
                           genome, gene)
 cli::cli_alert_info("Target: {snp$chrom}:{snp$pos} {snp$ref}>{snp$alt}")
 
-assay <- assemble_kasp_assay(genome, snp)
+plan  <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, progress = FALSE)$report$marker[[1]]
 print(assay)                                             # marker_assay print method
 
 chk <- marker_design_checks(assay)

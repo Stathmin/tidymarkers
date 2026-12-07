@@ -837,10 +837,8 @@ duplex_dg_thermo <- function(seq1, seq2, conditions = NULL, BPPARAM = NULL) {
 #'   `NA` unless `"ok"`), `paired`, `single_stranded` (fractions), `salt_modelled`,
 #'   `engine` and `note`.
 #' @examples
-#' \dontrun{
 #' fold_amplicon(paste0("GCGCGCGCGCGGGGCCCCCAATT", "GCGCGCGCGCGGGGCCCCCAATT"))
 #' fold_amplicon("ACGUACGUACGUGGCAUGCUAGC", kind = "RNA")
-#' }
 #' @seealso [hairpin_dg_thermo()], [oligo_dg()], [capabilities()]
 #' @family thermodynamics
 #' @export

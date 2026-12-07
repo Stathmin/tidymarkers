@@ -20,9 +20,7 @@ a tibble, one row per primer (\code{primer}, \code{len}, \code{tm}, \code{gc},
 Full structural profile of one primer
 }
 \examples{
-\dontrun{
 primer_thermo("GAAGGTGACCAAGTTCATGCT")
-}
 }
 \seealso{
 Other thermodynamics:

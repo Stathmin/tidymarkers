@@ -17,12 +17,13 @@
 #'   DNA, water), scaled to `n_reactions` with a small `overfill` for pipetting.
 #'
 #' It is pure arithmetic, so it carries no chemistry assumptions beyond the
-#' published LGC recipe; change `as_uM`/`com_uM` for other chemistries.
+#' published LGC recipe; change `working_uM` for other chemistries.
 #'
 #' @param n_reactions number of wells to prepare for.
 #' @param mix_uL total volume of working primer mix to prepare.
 #' @param stock_uM oligo stock concentration as ordered (IDT default 100 uM).
-#' @param as_uM,com_uM working concentrations of each AS and the common primer.
+#' @param working_uM named working concentrations `AS1`, `AS2` and `COM`; the
+#'   default is the LGC recipe (12/12/30 uM).
 #' @param reaction_uL final reaction volume per well.
 #' @param master_mix_conc fold-concentrate of the supplied master mix.
 #' @param dna_uL template DNA volume per reaction.
@@ -34,7 +35,8 @@
 #' @family output
 #' @export
 kasp_mix_recipe <- function(n_reactions = 96L, mix_uL = 100,
-                            stock_uM = 100, as_uM = 12, com_uM = 30,
+                            stock_uM = 100,
+                            working_uM = c(AS1 = 12, AS2 = 12, COM = 30),
                             reaction_uL = 10, master_mix_conc = 2,
                             dna_uL = 1, overfill = 0.10) {
   # a recipe is a pipetting plan: an unjudged amount prints negative volumes,
@@ -42,19 +44,23 @@ kasp_mix_recipe <- function(n_reactions = 96L, mix_uL = 100,
   n_reactions <- check_scan_radius(n_reactions, "n_reactions", min = 1L)
   mix_uL <- check_amount(mix_uL, "mix_uL")
   stock_uM <- check_amount(stock_uM, "stock_uM")
-  as_uM <- check_amount(as_uM, "as_uM")
-  com_uM <- check_amount(com_uM, "com_uM")
+  if (!is.numeric(working_uM) || !all(c("AS1", "AS2", "COM") %in% names(working_uM))) {
+    abort_msg("`working_uM` must be a named numeric vector with `AS1`, `AS2` and `COM`.")
+  }
+  as1_uM <- check_amount(working_uM[["AS1"]], "working_uM")
+  as2_uM <- check_amount(working_uM[["AS2"]], "working_uM")
+  com_uM <- check_amount(working_uM[["COM"]], "working_uM")
   reaction_uL <- check_amount(reaction_uL, "reaction_uL")
   master_mix_conc <- check_amount(master_mix_conc, "master_mix_conc")
   dna_uL <- check_amount(dna_uL, "dna_uL", allow_zero = TRUE)
   overfill <- check_proportion(overfill, "overfill")
 
-  ratios <- c(AS1_FAM = as_uM, AS2_HEX = as_uM, COM = com_uM)
+  ratios <- c(AS1_FAM = as1_uM, AS2_HEX = as2_uM, COM = com_uM)
   stock_share <- ratios / stock_uM # fraction of the mix
   water_share <- 1 - sum(stock_share)
   if (water_share < 0) {
     abort_msg(
-      "Requested working mix ({as_uM}/{as_uM}/{com_uM} uM) exceeds the {stock_uM} uM stock.",
+      "Requested working mix ({as1_uM}/{as2_uM}/{com_uM} uM) exceeds the {stock_uM} uM stock.",
       i = "Raise `stock_uM` or lower the targets."
     )
   }

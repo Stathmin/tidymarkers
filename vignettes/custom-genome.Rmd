@@ -58,10 +58,13 @@ snp <- tibble::tibble(chrom = "chr1", pos = 150001L, ref = "G", alt = "A")
 # mask other variants under the primer so they are not carried into the oligo
 genome[["chr1"]] <- mask_positions(genome[["chr1"]], variants$pos - 1L)
 
-assay <- assemble_kasp_assay(genome, snp,
-  variants = variants,
-  max_footprint_variants = 0
-) # N-masking as a limit
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_context(variants = variants) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, max_footprint_variants = 0,
+  progress = FALSE
+)$report$marker[[1]] # N-masking as a limit
 assay
 ```
 
@@ -72,4 +75,4 @@ loci <- variants[order(variants$pos), ][1:200, c("chrom", "pos", "ref", "alt")]
 design_kasp_markers(genome, loci, BPPARAM = BiocParallel::MulticoreParam(4))
 ```
 
-See also `vignette("kasp-intro")` and `?read_variants_vcf`, `?assemble_kasp_assay`.
+See also `vignette("kasp-intro")` and `?read_variants_vcf`, `?marker_solve`.

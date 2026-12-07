@@ -6,6 +6,37 @@
 
 ## 0.4.1 (в работе)
 
+### Публичный API — это грамматика плана (2026-12-07)
+
+- **Класс изменения: ломающее сужение аргументов + новые предупреждения
+  `lifecycle`.** Публичный дизайн-вход — `marker_plan()` + `marker_solve()`;
+  per-scheme `design_*_marker()`, `assemble_kasp_assay()`,
+  `assemble_primer_assay()`, `marker_locus_crate()` и `marker_design_panel()`
+  остаются экспортированными, но помечены внутренними в
+  `docs/user-api-surface.csv`. Политика крейта вынесена из
+  `marker_targets()` в новый слой `marker_crate_policy(
+  allow_linked_targets, ld_min, maf_min, dossier)`.
+- **Удалены аргументы:** `marker_targets(type = )` (тип выводится из аллелей),
+  `pick_target_snp(variant_id = )`, `marker_genome_index(verify = )`
+  (проверка теперь по умолчанию), `kasp_mix_recipe(as_uM =, com_uM =)` —
+  заменены на `working_uM = c(AS1 =, AS2 =, COM =)`;
+  `marker_phase_locus(beagle =, java =, threads =)` — заменены на
+  `phasing = list(...)`.
+- **Мягко устарели с предупреждением:** `design_marker()` →
+  `design_auto_marker()`, `write_kasp_results()` → `write_marker_results()`,
+  legacy-вызов `marker_crate(gwas, dossier, genome)` → `marker_crate(plan)`.
+  Флаги ловушек `design_kasp_markers()` и аргумент `calibrated` внутреннего
+  `criterion_tbl()` остаются устаревшими только в документации (ADR 0224:
+  предупреждение попало бы в колонку `note` вердикта).
+- **Новый гейт:** `dev/check-api-size.R` требует не больше 8 аргументов у
+  каждого экспорта с `user_facing = TRUE`; решение — ADR 0225, метрики —
+  `docs/metrics/t-api-migration-2026-12-07.md`.
+- **Полный гейт:** доля man-страниц с исполняемым примером поднята с 0.786
+  до 0.8047 (`primer_thermo()`, `fold_amplicon()`, вход
+  `assemble_kasp_assay()`), а соль экспорта outcomes больше не вызывает
+  `set.seed()` (рисуется через `withr::with_seed`, поток вызывающего не
+  меняется). BiocCheck снова укладывается в allowlist.
+
 ### Слои грамматики для ловушек (2026-12-07)
 
 - **Класс изменения: новый интерфейс, по умолчанию выключен; старые флаги

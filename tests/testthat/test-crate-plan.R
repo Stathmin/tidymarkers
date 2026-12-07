@@ -3,10 +3,8 @@
 
 plan_fixture <- function(genome) {
   marker_plan(genome) +
-    marker_targets(
-      scenario_file("j8_soy_gwas-loci.tsv"),
-      dossier = scenario_file("j8_soy_dossier.tsv")
-    ) +
+    marker_crate_policy(dossier = scenario_file("j8_soy_dossier.tsv")) +
+    marker_targets(scenario_file("j8_soy_gwas-loci.tsv")) +
     marker_targets(scenario_file("j8_soy_variants.tsv")) +
     marker_context(haplotypes = scenario_file("j8_soy_haplotypes.csv"))
 }
@@ -34,13 +32,13 @@ test_that("target policy and chemistries are plan layers, not crate flags", {
   skip_if_no_oligoarrayaux()
   genome <- read_genome_fasta(scenario_file("j8_soy_genome.fa"))
   plan <- marker_plan(genome) +
-    marker_targets(
-      scenario_file("j8_soy_gwas-loci.tsv"),
+    marker_crate_policy(
       dossier = scenario_file("j8_soy_dossier.tsv"),
       allow_linked_targets = TRUE,
       ld_min = 0.5,
       maf_min = 0.3
     ) +
+    marker_targets(scenario_file("j8_soy_gwas-loci.tsv")) +
     marker_targets(scenario_file("j8_soy_variants.tsv")) +
     marker_context(haplotypes = scenario_file("j8_soy_haplotypes.csv")) +
     marker_tech(schemes = "snp")
@@ -66,7 +64,7 @@ test_that("target policy and chemistries are plan layers, not crate flags", {
   expect_identical(solved$schemes, "snp")
 })
 
-test_that("linked retry is opt-in through marker_targets()", {
+test_that("linked retry is opt-in through marker_crate_policy()", {
   skip_if_no_oligoarrayaux()
   genome <- read_genome_fasta(scenario_file("j8_soy_genome.fa"))
   gwas <- data.frame(
@@ -85,7 +83,8 @@ test_that("linked retry is opt-in through marker_targets()", {
   )
   build <- function(linked) {
     marker_plan(genome) +
-      marker_targets(gwas, allow_linked_targets = linked) +
+      marker_crate_policy(allow_linked_targets = linked) +
+      marker_targets(gwas) +
       marker_targets(variants) +
       marker_context(haplotypes = haplotypes)
   }

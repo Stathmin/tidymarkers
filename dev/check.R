@@ -33,7 +33,8 @@
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
 #   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
-#   2e. the exported surface is consistent (dev/check-user-api.R)
+#   2e. the exported surface is consistent (dev/check-user-api.R) and every
+#       user-facing entry has at most eight arguments (dev/check-api-size.R)
 #    3. every criterion is falsifiable; docs/INDEX.md and the artifact manifest
 #       are consistent and fresh
 #   3b. each registered replacement becomes a `supersedes` edge in the graph,
@@ -487,7 +488,15 @@ step("user api", function() {
   if (!identical(as.integer(status), 0L)) {
     stop("dev/check-user-api.R failed (status ", status, ")")
   }
-  ok("exported surface is consistent")
+  # ADR 0225: the public entry stays readable - at most eight formals.
+  status <- system2(
+    file.path(R.home("bin"), "Rscript"),
+    c("dev/check-api-size.R")
+  )
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-api-size.R failed (status ", status, ")")
+  }
+  ok("exported surface is consistent, and every public entry has <= 8 arguments")
 })
 
 # 3. criterion fixtures + docs/artifacts graph ------------------------------

@@ -147,7 +147,7 @@ write_marker_results <- function(assay, gene, dir = tempdir()) {
 #' @param ... arguments passed on to [write_marker_results()].
 #' @export
 write_kasp_results <- function(...) {
-  .Deprecated("write_marker_results")
+  lifecycle::deprecate_warn("0.4.1", "tidymarkers::write_kasp_results()", "tidymarkers::write_marker_results()")
   write_marker_results(...)
 }
 

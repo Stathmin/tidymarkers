@@ -146,7 +146,6 @@ marker_genome_fetch <- function(crop, build, cache_dir = NULL, verify = TRUE) {
 #' @param chroms optional chromosome names for a per-chromosome build.
 #' @param dir index directory; defaults to `<genome dir>/index`.
 #' @param threads threads for the index build.
-#' @param verify verify the cached FASTA.
 #' @return a `genome_index`.
 #' @examples
 #' \dontrun{
@@ -156,9 +155,8 @@ marker_genome_fetch <- function(crop, build, cache_dir = NULL, verify = TRUE) {
 #' @export
 marker_genome_index <- function(crop, build, strategy = "bowtie",
                                 cache_dir = NULL, chrom_map = NULL,
-                                chroms = NULL, dir = NULL, threads = 1L,
-                                verify = TRUE) {
-  fa <- marker_genome_fetch(crop, build, cache_dir = cache_dir, verify = verify)
+                                chroms = NULL, dir = NULL, threads = 1L) {
+  fa <- marker_genome_fetch(crop, build, cache_dir = cache_dir)
   genome <- marker_genome(fa, chrom_map = chrom_map, build = build)
   genome_index(
     genome,

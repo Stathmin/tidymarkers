@@ -12,9 +12,7 @@
 #' @return a tibble, one row per primer (`primer`, `len`, `tm`, `gc`,
 #'   `hairpin_dg`, `terminal_dg`).
 #' @examples
-#' \dontrun{
 #' primer_thermo("GAAGGTGACCAAGTTCATGCT")
-#' }
 #' @family thermodynamics
 #' @export
 primer_thermo <- function(primer, BPPARAM = NULL) {

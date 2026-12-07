@@ -111,11 +111,13 @@ as_stab_grid <- function(as_lengths) {
 #'   candidate table), so a batch or a plot can report the target rather than
 #'   abort.
 #' @examples
+#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' loci <- utils::read.csv(
+#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
+#'   colClasses = "character"
+#' )[, c("chrom", "pos", "ref", "alt")]
 #' \dontrun{
-#' genome <- ath_genome()
-#' v <- ensembl_variants("Chr4", 268901, 271503)
-#' snp <- pick_target_snp(v, genome, ensembl_gene("AT4G00650"))
-#' assemble_kasp_assay(genome, snp)
+#' assemble_kasp_assay(genome, loci[1L, ])
 #' }
 #' @section External tool:
 #' The thermodynamics engine (DECIPHER via OligoArrayAux) needs `hybrid-min` on

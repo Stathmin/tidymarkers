@@ -51,7 +51,10 @@ knitr::include_graphics("figures/snp.svg")
 
 ```{r, eval = FALSE}
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
-assay <- assemble_kasp_assay(genome, snp, flank = 150)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_tech(preset = "kasp")
+assay <- marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
 plot(assay)
 ```
 
@@ -69,7 +72,10 @@ knitr::include_graphics("figures/indel.svg")
 ```{r, eval = FALSE}
 # VCF-anchored insertion: ALT = REF base + inserted bases (gallery fixture)
 ins <- tibble::tibble(chrom = "Chr1", pos = 218L, ref = "C", alt = "CGGG")
-assay <- assemble_kasp_assay(genome, ins, flank = 150)
+plan <- marker_plan(genome) +
+  marker_targets(ins) +
+  marker_tech(preset = "kasp")
+assay <- marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
 ```
 
 ## Multiallelic (degenerate) KASP
@@ -304,7 +310,7 @@ defaults to `max_mismatch = 0`. `run_blast = FALSE` by default. Under
 index/database.
 
 **Recommendation.** For polyploids, switch on the strict policy explicitly:
-`on_offtarget = "doom"` in `assemble_kasp_assay()` or
+`on_offtarget = "doom"` in `marker_solve()` or
 `specificity = "homeolog-aware"` in `marker_technology()`; check BLAST and
 in-silico PCR, and look at the 3' end, not just the counter
 [Dieffenbach et al. (1993)](https://doi.org/10.1101/gr.3.3.S30),
@@ -402,11 +408,11 @@ to `DOOMED`. `evaluation_verdict()` counts the same way
 (`R/marker_checks.R`): any `status == "fail"` gives `"doomed"`.
 `marker_decision_graph()` stamps gate nodes ok/relaxed/violated from
 `assay$selection` and colours the check nodes from `evaluation`. In a single
-design `assemble_kasp_assay()` warns only about `KASP_UNGATED_CHECKS`, so a
+design `marker_solve()` warns only about `KASP_UNGATED_CHECKS`, so a
 failure of, say, `AS GC`, `worst hairpin` or `worst cross-dimer` passes
 silently; in the batch `design_kasp_markers()` any FAIL gives `warn`, but not
 `fail`. That is, "all checks passed" is the condition for the verdict in the
-graph and in `evaluation_verdict()`, but not in `assemble_kasp_assay()` itself.
+graph and in `evaluation_verdict()`, but not in `marker_solve()` itself.
 
 **An unknown margin fails selection; acceptance still passes an unknown value.**
 `select_with_ladder()` rejects an unknown margin: `!is.na(m) & m >= bar`
@@ -432,7 +438,7 @@ the test. In addition, selection is laxer than acceptance: the design GC default
 is 0.35–0.70 (`R/marker_assemble.R`), while the check is 0.40–0.60
 (`KASP_LIMITS$gc`, `R/marker_core.R`); the structure gate looks only at COM
 hairpin/homodimer (`grade_assay_pairs()`), while the check covers all three
-oligos and the cross-dimer. In a single `assemble_kasp_assay()` such a failure
+oligos and the cross-dimer. In a single `marker_solve()` such a failure
 gives no warning; it is visible only in `assay$evaluation`.
 
 **Frequencies: a missing `pop_freq` is encoded as 1, not as "unknown".**

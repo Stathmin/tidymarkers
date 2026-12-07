@@ -12,8 +12,7 @@ marker_genome_index(
   chrom_map = NULL,
   chroms = NULL,
   dir = NULL,
-  threads = 1L,
-  verify = TRUE
+  threads = 1L
 )
 }
 \arguments{
@@ -28,8 +27,6 @@ marker_genome_index(
 \item{dir}{index directory; defaults to \verb{<genome dir>/index}.}
 
 \item{threads}{threads for the index build.}
-
-\item{verify}{verify the cached FASTA.}
 }
 \value{
 a \code{genome_index}.

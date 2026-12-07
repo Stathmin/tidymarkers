@@ -40,7 +40,10 @@ see `has_oligoarrayaux()`), and the chunk is skipped when it is absent:
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- read_genome_fasta(fa)
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
-assay <- assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, flank = 150L, cores = 1L, progress = FALSE)$report$marker[[1]]
 ```
 
 ## Verdict by criterion
@@ -82,7 +85,7 @@ SSR, hairpin/cross- and homodimer, discrimination, in-silico PCR (REF=1, ALT=0).
 
 ## Plan → run → export
 
-A single locus is assembled by `assemble_kasp_assay()`. A panel of loci and the
+A single locus is designed by `marker_solve()`. A panel of loci and the
 choice of chemistry are a plan: targets (`marker_targets()`), context
 (`marker_context()`) and the available technologies (`marker_tech()`), then
 `marker_solve()`.

@@ -10,7 +10,7 @@
 #
 #    read_transcripts()            a FASTA -> one sequence per accession
 #    haplotypes_from_alignment()   align -> reference + haplotype table (+ MAF)
-#    assemble_kasp_assay(haplotypes=)  design with the haplotype context
+#    marker_plan(marker_context(haplotypes =))  design with the haplotype context
 #    plot_alignment() / plot_primers()  the visuals
 # =============================================================================
 
@@ -56,11 +56,11 @@ ggsave(fs::path(out_dir, "alignment_all.png"), plot_alignment(hp, type = "all", 
 # --- 3. design a KASP at a haplotype variant ----------------------------------
 # pick an interior substitution the haplotype set carries (pos 431 A>G designs)
 snp <- tibble::tibble(chrom = "SAT2", pos = 431L, ref = "A", alt = "G")
-assay <- assemble_kasp_assay(
-  hp$genome, snp,
-  variants = hp$variants, haplotypes = hp$haplotypes,
-  flank = 150L
-)
+plan <- marker_plan(hp$genome) +
+  marker_targets(snp) +
+  marker_context(variants = hp$variants, haplotypes = hp$haplotypes) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, flank = 150L, progress = FALSE)$report$marker[[1]]
 print(assay)
 
 # --- 4. the assay's primer plot ----------------------------------------------

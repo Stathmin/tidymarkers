@@ -71,10 +71,14 @@ gene <- ensembl_gene("AT4G00650") # FRI
 variants <- ensembl_variants(gene$chrom, gene$start, gene$end)
 
 snp <- pick_target_snp(variants, genome, gene)
-assay <- assemble_kasp_assay(genome, snp,
-  variants = variants,
-  strands = c("+", "-"), tm_range = c(58, 64)
-)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_context(variants = variants) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan,
+  strands = c("+", "-"), tm_range = c(58, 64),
+  progress = FALSE
+)$report$marker[[1]]
 assay # prints a summary
 passes_all(assay) # one verdict over every row
 marker_design_checks(assay) # row by row, what and why
@@ -91,7 +95,10 @@ that is absent. For a VCF of your own,
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- read_genome_fasta(fa) # Rsamtools index
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
-assay <- assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, flank = 150L, cores = 1L, progress = FALSE)$report$marker[[1]]
 assay # prints a summary
 marker_design_checks(assay) # row by row, what and why
 passes_all(assay) # one verdict over every row
@@ -114,4 +121,4 @@ write_marker_results(assay, gene) # marker_design.csv, marker_primer_qc.csv, mar
 # plus IDT/LGC/tidy as column subsets
 ```
 
-See also `?marker_design_checks`, `?assemble_kasp_assay`, `?kasp_mix_recipe`.
+See also `?marker_design_checks`, `?marker_solve`, `?kasp_mix_recipe`.

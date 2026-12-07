@@ -15,14 +15,14 @@
 #' the RO-Crate record.  It does not design anything itself; the plan carries
 #' the targets, their policy and the available chemistries.
 #'
-#' Target policy belongs in the plan: [marker_targets()] takes
-#' `allow_linked_targets`, `ld_min` and `maf_min`, and [marker_tech()] takes the
-#' allowed `schemes`.  The old data-and-policy signature is a deprecated
-#' wrapper that builds a plan and warns; its defaults are unchanged.
+#' Target policy belongs in the plan: [marker_crate_policy()] takes
+#' `allow_linked_targets`, `ld_min`, `maf_min` and the optional `dossier`, and
+#' [marker_tech()] takes the allowed `schemes`.  The old data-and-policy
+#' signature is a deprecated wrapper that builds a plan and warns; its defaults
+#' are unchanged.
 #'
-#' @param plan a `marker_plan`, built with [marker_plan()], [marker_targets()]
-#'   (which may carry the GWAS locus table and an optional dossier) and
-#'   [marker_tech()].
+#' @param plan a `marker_plan`, built with [marker_plan()], [marker_crate_policy()],
+#'   [marker_targets()] (which carries the GWAS locus table) and [marker_tech()].
 #' @param run optional `marker_solved` for this plan.  When supplied it is
 #'   exported as-is; design arguments in `...` are then refused.
 #' @param dir the crate directory to write.
@@ -33,8 +33,9 @@
 #' @examples
 #' \dontrun{
 #' plan <- marker_plan(marker_genome("soybean.fa", build = "Wm82.a4.v1")) +
-#'   marker_targets("gwas-loci.tsv", dossier = "locus-dossier.tsv") +
-#'   marker_targets("candidate-variants.tsv", ld_min = 0.8) +
+#'   marker_crate_policy(dossier = "locus-dossier.tsv", ld_min = 0.8) +
+#'   marker_targets("gwas-loci.tsv") +
+#'   marker_targets("candidate-variants.tsv") +
 #'   marker_tech(preset = "kasp")
 #' marker_crate(plan, dir = "crate")
 #' }
@@ -55,7 +56,10 @@ marker_crate <- function(plan, run = NULL, dir = tempfile("marker-crate"),
   bad <- intersect(names(dots), forbidden)
   if (length(bad)) {
     abort_msg(gettextf(
-      "`marker_crate()` only exports a solved plan; move %s to marker_targets() or marker_tech().",
+      paste0(
+        "`marker_crate()` only exports a solved plan; move %s to ",
+        "marker_targets(), marker_crate_policy() or marker_tech()."
+      ),
       paste0("`", bad, "`", collapse = ", ")
     ))
   }
@@ -116,11 +120,8 @@ crate_target_layer <- function(plan, data, dossier = NULL) {
     if (is.character(data)) data else gwas, "gwas"
   )
   plan$crate$build <- unique(gwas$genome_build)
-  if (!is.null(dossier)) {
-    dossier_in <- crate_input(dossier, "dossier")
-    plan$crate$dossier_in <- dossier_in
-    plan$crate$dossier <- crate_dossier(dossier_in$data, gwas)
-  }
+  dossier <- dossier %||% plan$crate$dossier_arg
+  if (!is.null(dossier)) plan <- crate_set_dossier(plan, dossier)
   lead <- tibble::tibble(
     label = as.character(gwas$locus),
     chrom = as.character(gwas$chrom),
@@ -130,6 +131,16 @@ crate_target_layer <- function(plan, data, dossier = NULL) {
     alt2 = NA_character_, type = NA_character_, strand = "+"
   )
   plan$targets <- dplyr::bind_rows(plan$targets, lead)
+  plan
+}
+
+# Attach dossier evidence to the GWAS context already on the plan.  The policy
+# layer may run after the target layer, so this is also reachable from there.
+crate_set_dossier <- function(plan, dossier) {
+  dossier_in <- crate_input(dossier, "dossier")
+  plan$crate$dossier_in <- dossier_in
+  plan$crate$dossier <- crate_dossier(dossier_in$data, plan$crate$gwas)
+  plan$crate$dossier_arg <- NULL
   plan
 }
 
@@ -184,10 +195,13 @@ crate_legacy <- function(gwas, dossier, genome, created, dots) {
     dots$variants <- dots$variants %||% created
     created <- NULL
   }
-  cli::cli_warn(c(
-    "!" = "The data-and-policy `marker_crate()` signature is deprecated.",
-    "i" = "Build a plan with marker_plan() + marker_targets() + marker_tech() and pass it to marker_crate(plan)."
-  ))
+  lifecycle::deprecate_warn(
+    "0.4.1", "tidymarkers::marker_crate()", "tidymarkers::marker_crate(plan)",
+    details = paste(
+      "Build a plan with marker_plan() + marker_targets() +",
+      "marker_crate_policy() + marker_tech() and pass it to marker_crate(plan)."
+    )
+  )
   plan <- crate_legacy_plan(gwas, dossier, genome_arg, created, dots)
   dots <- dots[setdiff(names(dots), c(
     "variants", "coordinates", "haplotypes", "phasing", "chemistries", "index",
@@ -198,15 +212,18 @@ crate_legacy <- function(gwas, dossier, genome, created, dots) {
 }
 
 crate_legacy_plan <- function(gwas, dossier, genome, created, dots) {
+  # validate the legacy GWAS table up front so its own admission message
+  # (`gwas ...`) survives the plan-grammar rewrite
+  crate_gwas(if (is.character(gwas) && length(gwas) == 1L) crate_input(gwas, "gwas")$data else gwas)
   variants <- dots$variants
   chemistries <- dots$chemistries %||% "kasp"
   allow_linked_targets <- isTRUE(dots$allow_linked_targets)
   plan <- marker_plan(genome)
-  plan <- plan + marker_targets(
-    data = gwas, dossier = dossier,
+  plan <- plan + marker_crate_policy(
     allow_linked_targets = allow_linked_targets,
-    ld_min = dots$ld_min, maf_min = dots$maf_min
+    ld_min = dots$ld_min, maf_min = dots$maf_min, dossier = dossier
   )
+  plan <- plan + marker_targets(data = gwas)
   ctx <- plan$crate
   if (!is.null(variants)) {
     ctx$variants_in <- crate_input(variants, "variants")

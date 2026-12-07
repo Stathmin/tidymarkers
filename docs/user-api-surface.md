@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (171 узлов, 910 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (172 узлов, 911 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **170** |
+| Экспортов в `NAMESPACE` | **171** |
 | S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **224** |
-| Пользовательских (`user_facing = TRUE`) | **157** |
-| Служебных (`user_facing = FALSE`) | **67** |
-| Типизированных рёбер в графе | **910** |
+| Всего записей в CSV | **225** |
+| Пользовательских (`user_facing = TRUE`) | **144** |
+| Служебных (`user_facing = FALSE`) | **81** |
+| Типизированных рёбер в графе | **911** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **92** |
 | Изолятов (ни входа, ни выхода по классам) | **20** |
@@ -42,7 +42,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 Полные аргументы — в CSV; таблица ниже обрезает длинные списки после восьми
 позиций. Колонка «Польз.» означает «предназначена пользователю», а не
-«экспортирована»: экспортированы все 167; остальные документированные функции — внутренние.
+«экспортирована»: экспортированы все 171; остальные документированные функции — внутренние.
 
 ### 1.1 Ingest — чтение и приведение данных
 
@@ -88,29 +88,29 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `design_asq_marker()` | да | genome, snp | variants, haplotypes, flank, BPPARAM | `genome + variant + limits` → `assay` | Design an ASQ / PACE marker (variant at the penultimate 3' base) |
 | `design_auto_marker()` | да | genome, snp | strategy, schemes, context | `genome + variant + context` → `auto_result` | Design a marker with the first chemistry that works |
 | `design_caps_marker()` | да | genome, snp | flank, enzymes, min_gap, haplotypes | `genome + variant + enzyme_table` → `marker` | Design a CAPS / dCAPS marker at a variant |
-| `design_castpcr_marker()` | да | genome, snp | flank, as_lengths, mate_lengths, probe_lengths, blocker_lengths, probe_margin, probe_tm_max, min_product … +3 | `genome + variant` → `marker` | Design a castPCR / allele-specific qPCR marker at a variant |
+| `design_castpcr_marker()` | нет | genome, snp | flank, as_lengths, mate_lengths, probe_lengths, blocker_lengths, probe_margin, probe_tm_max, min_product … +3 | `genome + variant` → `marker` | Design a castPCR / allele-specific qPCR marker at a variant |
 | `design_common_primers()` | — | window, snp_i | strand, lengths, gaps, target_tm, min_gc, max_gc, tm_range, n … +1 | `sequence` → `primer_candidates` | Design candidate common primers |
-| `design_crispr_marker()` | да | genome, snp | flank, cas, strand, spacer_lengths, gc_range, specificity_max, preamp, min_product … +3 | `genome + variant` → `marker` | Design a CRISPR-Dx (SHERLOCK / DETECTR) marker at a variant |
-| `design_dpcr_marker()` | да | genome, snp | flank, min_product, max_product, lengths, tm_range, gc_range, probe_lengths, probe_gc … +2 | `genome + variant` → `marker` | Design a dPCR hydrolysis-probe marker at a variant |
+| `design_crispr_marker()` | нет | genome, snp | flank, cas, strand, spacer_lengths, gc_range, specificity_max, preamp, min_product … +3 | `genome + variant` → `marker` | Design a CRISPR-Dx (SHERLOCK / DETECTR) marker at a variant |
+| `design_dpcr_marker()` | нет | genome, snp | flank, min_product, max_product, lengths, tm_range, gc_range, probe_lengths, probe_gc … +2 | `genome + variant` → `marker` | Design a dPCR hydrolysis-probe marker at a variant |
 | `design_duplex()` | да | genome, loci | readout, homologous | `genome + variants` → `marker` | Design a duplex assay: two loci in one tube |
 | `design_hrm_marker()` | да | genome, snp | flank, min_product, max_product, lengths, tm_range, gc_range | `genome + variant` → `marker` | Design an HRM marker at a variant |
-| `design_indel_size_marker()` | да | genome, snp | flank, min_gap, min_product, max_product, lengths, tm_range, gc_range, engines | `genome + variant` → `marker` | Design an InDel size-polymorphism marker |
+| `design_indel_size_marker()` | нет | genome, snp | flank, min_gap, min_product, max_product, lengths, tm_range, gc_range, engines | `genome + variant` → `marker` | Design an InDel size-polymorphism marker |
 | `as_marker_solved()` | да | report | — | `report + panel + solved` → `marker_solved` | Continue a batch report or a panel as the typed solved object |
 | `as_limits()` | да | x | — | `criteria` → `limits` | Numeric thresholds a criteria table was rendered against |
 | `as_primer_set()` | да | x | — | `primers` → `primer_set` | Claim a named character vector as the tube layer's typed primer set |
 | `as_variant_row()` | да | x | id, chrom, pos | `variants` → `variant` | Select exactly one variant row as a typed `variant` |
 | `as_scheme_ids()` | да | x | — | `schemes` → `schemes` | Scheme ids from `marker_schemes()` for `marker_tech()` |
 | `design_kasp_markers()` | да | genome, loci | variants, BPPARAM, traps, trap_policy, trap_max_mismatch | `genome + variants + homolog_set` → `report` | Design KASP markers for a table of loci, with a per-locus verdict and optional homolog traps |
-| `design_lamp_marker()` | да | genome, snp | flank, arm_lengths, outer_lengths, outer_tm, inner_tm, gc_range, min_product, max_product … +2 | `genome + variant` → `marker` | Design a LAMP marker at a variant |
+| `design_lamp_marker()` | нет | genome, snp | flank, arm_lengths, outer_lengths, outer_tm, inner_tm, gc_range, min_product, max_product … +2 | `genome + variant` → `marker` | Design a LAMP marker at a variant |
 | `design_lax_marker()` | да | genome, snp | haplotypes | `genome + variant + haplotypes` → `marker` | Design a lax KASP: one ALT primer per haplotype |
 | `design_marker()` | да | genome, snp | — | `genome + variant` → `auto_result` | Устаревший алиас design_auto_marker |
 | `design_marker_batch()` | да | genome, loci | design, BPPARAM, keep | `genome + variants` → `report` | Run a per-locus design (or any single-locus call) over many loci, in parallel |
 | `design_markers()` | да | genome, loci | scheme, context | `genome + variants` → `report` | Design markers for a table of loci with one chemistry (or the rescue ladder); the summary of the same batch |
-| `design_rpa_marker()` | да | genome, snp | flank, primer_len, min_product, max_product, design_probe, probe_len, gc_range, tm_range … +2 | `genome + variant` → `marker` | Design an RPA (recombinase polymerase amplification) marker at a variant |
-| `design_sanger_marker()` | да | genome, snp | flank, min_dist, read_length, min_product, max_product, lengths, tm_range, gc_range … +3 | `genome + variant` → `marker` | Design a Sanger sequencing marker at a variant |
-| `design_snapshot_marker()` | да | genome, snp | flank, amp_lengths, min_amplicon, max_amplicon, amp_tm, amp_gc, ext_lengths, ext_tm … +3 | `genome + variant` → `marker` | Design a SNaPshot / single-base-extension marker at a variant |
-| `design_ssr_marker()` | да | genome, snp | flank, min_product, max_product, lengths, units, min_copies, tm_range, gc_range | `genome + variant` → `marker` | Design an SSR / microsatellite marker at a repeat locus |
-| `design_taqman_marker()` | да | genome, snp | flank, min_product, max_product, primer_lengths, probe_lengths, primer_tm, probe_tm, probe_modification … +3 | `genome + variant` → `marker` | Design a TaqMan 5'-nuclease allelic-discrimination marker at a variant |
+| `design_rpa_marker()` | нет | genome, snp | flank, primer_len, min_product, max_product, design_probe, probe_len, gc_range, tm_range … +2 | `genome + variant` → `marker` | Design an RPA (recombinase polymerase amplification) marker at a variant |
+| `design_sanger_marker()` | нет | genome, snp | flank, min_dist, read_length, min_product, max_product, lengths, tm_range, gc_range … +3 | `genome + variant` → `marker` | Design a Sanger sequencing marker at a variant |
+| `design_snapshot_marker()` | нет | genome, snp | flank, amp_lengths, min_amplicon, max_amplicon, amp_tm, amp_gc, ext_lengths, ext_tm … +3 | `genome + variant` → `marker` | Design a SNaPshot / single-base-extension marker at a variant |
+| `design_ssr_marker()` | нет | genome, snp | flank, min_product, max_product, lengths, units, min_copies, tm_range, gc_range | `genome + variant` → `marker` | Design an SSR / microsatellite marker at a repeat locus |
+| `design_taqman_marker()` | нет | genome, snp | flank, min_product, max_product, primer_lengths, probe_lengths, primer_tm, probe_tm, probe_modification … +3 | `genome + variant` → `marker` | Design a TaqMan 5'-nuclease allelic-discrimination marker at a variant |
 | `find_caps_enzymes()` | да | genome, snp | flank, enzymes, min_gap | `genome + variant + enzyme_table` → `enzyme_table` | Enzymes whose digest distinguishes the REF and ALT amplicons (CAPS scan) |
 | `find_dcaps_enzymes()` | да | genome, snp | flank, enzymes, min_gap | `genome + variant + enzyme_table` → `enzyme_table` | dCAPS: an enzyme the primer can turn on for one allele |
 | `haplotype_cover()` | да | haplotypes, snp, design | window | `haplotypes + variant` → `primers` | Design one ALT primer per primer-window group, merging by footprint |
@@ -118,11 +118,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
 | `marker_crate()` | да | plan | run, dir, created | `plan + solved` → `crate directory` | Solved plan -> panel artefact + RO-Crate; the legacy data-and-policy signature builds a plan and warns |
-| `marker_design_panel()` | да | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
-| `marker_locus_crate()` | да | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
+| `marker_design_panel()` | нет | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
+| `marker_locus_crate()` | нет | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
-| `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, type, label … +5 | `variants` → `targets` | Add target loci to a plan; a GWAS table carries its dossier and LD/MAF policy |
-| `pick_target_snp()` | да | variants, genome, gene | variant_id, clean_3p, specificity_candidates, BPPARAM, scheme, max_tries | `variants + genome + gene` → `variant` | Choose a designable target variant from a variant table |
+| `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, label, strand | `variants` → `targets` | Add target loci to a plan |
+| `marker_crate_policy()` | да | — | allow_linked_targets, ld_min, maf_min, dossier | `gwas + dossier` → `crate policy` | Crate target policy: linked candidates, LD/MAF bounds, dossier |
+| `pick_target_snp()` | да | variants, genome, gene | clean_3p, specificity_candidates, BPPARAM, scheme, max_tries | `variants + genome + gene` → `variant` | Choose a designable target variant from a variant table |
 | `rprimer_assays()` | — | alignment | check | `alignment` → `tibble` | Independent oligo design + match report on an alignment (rprimer) |
 | `screen_snp_targets()` | да | variants, genome | lengths, strands, clean_3p, hotzone, linked, limits | `variants + genome` → `screen` | Cheap, vectorised screen of candidate target SNPs |
 
@@ -152,8 +153,8 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Функция | Польз. | Обязательные | Опциональные | Вход → выход | Назначение |
 |---|---|---|---|---|---|
-| `assemble_kasp_assay()` | да | genome, snp | variants, flank, strands, min_gc, max_gc, tm_range, clean_3p, max_footprint_variants … +19 | `genome + variant + variants + haplotypes` → `assay` | Assemble and score the best KASP assay for a target SNP |
-| `assemble_primer_assay()` | да | genome, snp, primers | variants, flank, scheme, salt_method, cores, BPPARAM, diagnostic_positions, engines | `genome + variant + primers` → `assay` | Assemble an assay from fixed (already given) primers |
+| `assemble_kasp_assay()` | нет | genome, snp | variants, flank, strands, min_gc, max_gc, tm_range, clean_3p, max_footprint_variants … +19 | `genome + variant + variants + haplotypes` → `assay` | Assemble and score the best KASP assay for a target SNP |
+| `assemble_primer_assay()` | нет | genome, snp, primers | variants, flank, scheme, salt_method, cores, BPPARAM, diagnostic_positions, engines | `genome + variant + primers` → `assay` | Assemble an assay from fixed (already given) primers |
 | `marker_one_pot()` | да | assays | matrix, max_markers | `marker + matrix` → `one_pot` | Group assays into one-pot multiplexes |
 | `one_pot_compatible()` | да | assays | matrix, require | `marker + matrix` → `logical` | Can these assays share one reaction mix? |
 | `one_pot_matrix()` | — | — | — | `—` → `matrix` | One-pot compatibility matrix |
@@ -247,7 +248,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 |---|---|---|---|---|---|
 | `decision_render()` | — | graph | style, out | `decision + style` → `files` | Draw a decision graph to SVG |
 | `export_primers()` | да | assay, gene | dir | `assay + gene` → `files` | Write IDT, LGC and tidy order sheets for the assay primers |
-| `kasp_mix_recipe()` | да | — | n_reactions, mix_uL, stock_uM, as_uM, com_uM, reaction_uL, master_mix_conc, dna_uL … +1 | `numeric` → `recipe` | Tidy KASP primer-mix + reaction recipe |
+| `kasp_mix_recipe()` | да | — | n_reactions, mix_uL, stock_uM, working_uM, reaction_uL, master_mix_conc, dna_uL, overfill | `numeric` → `recipe` | Tidy KASP primer-mix + reaction recipe |
 | `marker_defensive_publication()` | да | assay_or_solved | — | `marker + solved` → `files` | Draft a defensive publication from the designed markers |
 | `marker_export()` | да | solved | dir, artefact | `solved` → `files` | Write a solved plan to disk |
 | `marker_export_outcomes()` | да | corpus, dir | trustee | `corpus` → `files` | Export outcomes for a data trustee without a network |

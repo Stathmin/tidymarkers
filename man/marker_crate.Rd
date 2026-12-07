@@ -13,9 +13,8 @@ marker_crate(
 )
 }
 \arguments{
-\item{plan}{a \code{marker_plan}, built with \code{\link[=marker_plan]{marker_plan()}}, \code{\link[=marker_targets]{marker_targets()}}
-(which may carry the GWAS locus table and an optional dossier) and
-\code{\link[=marker_tech]{marker_tech()}}.}
+\item{plan}{a \code{marker_plan}, built with \code{\link[=marker_plan]{marker_plan()}}, \code{\link[=marker_crate_policy]{marker_crate_policy()}},
+\code{\link[=marker_targets]{marker_targets()}} (which carries the GWAS locus table) and \code{\link[=marker_tech]{marker_tech()}}.}
 
 \item{run}{optional \code{marker_solved} for this plan.  When supplied it is
 exported as-is; design arguments in \code{...} are then refused.}
@@ -38,16 +37,18 @@ the RO-Crate record.  It does not design anything itself; the plan carries
 the targets, their policy and the available chemistries.
 }
 \details{
-Target policy belongs in the plan: \code{\link[=marker_targets]{marker_targets()}} takes
-\code{allow_linked_targets}, \code{ld_min} and \code{maf_min}, and \code{\link[=marker_tech]{marker_tech()}} takes the
-allowed \code{schemes}.  The old data-and-policy signature is a deprecated
-wrapper that builds a plan and warns; its defaults are unchanged.
+Target policy belongs in the plan: \code{\link[=marker_crate_policy]{marker_crate_policy()}} takes
+\code{allow_linked_targets}, \code{ld_min}, \code{maf_min} and the optional \code{dossier}, and
+\code{\link[=marker_tech]{marker_tech()}} takes the allowed \code{schemes}.  The old data-and-policy
+signature is a deprecated wrapper that builds a plan and warns; its defaults
+are unchanged.
 }
 \examples{
 \dontrun{
 plan <- marker_plan(marker_genome("soybean.fa", build = "Wm82.a4.v1")) +
-  marker_targets("gwas-loci.tsv", dossier = "locus-dossier.tsv") +
-  marker_targets("candidate-variants.tsv", ld_min = 0.8) +
+  marker_crate_policy(dossier = "locus-dossier.tsv", ld_min = 0.8) +
+  marker_targets("gwas-loci.tsv") +
+  marker_targets("candidate-variants.tsv") +
   marker_tech(preset = "kasp")
 marker_crate(plan, dir = "crate")
 }
@@ -59,6 +60,7 @@ Other plan:
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
 \code{\link[=marker_context]{marker_context()}},
 \code{\link[=marker_costs]{marker_costs()}},
+\code{\link[=marker_crate_policy]{marker_crate_policy()}},
 \code{\link[=marker_design_panel]{marker_design_panel()}},
 \code{\link[=marker_export]{marker_export()}},
 \code{\link[=marker_export_outcomes]{marker_export_outcomes()}},

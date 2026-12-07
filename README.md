@@ -90,7 +90,10 @@ looks right (`dev/check-docs.R` compares the two):
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- read_genome_fasta(fa) # Rsamtools index
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
-assay <- assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, flank = 150L, cores = 1L, progress = FALSE)$report$marker[[1]]
 assay # prints a summary
 marker_design_checks(assay) # row by row, what and why
 passes_all(assay) # one verdict over every row
@@ -115,8 +118,8 @@ melting window, °C).
 3. **Specificity.** `specificity_seed()` counts 3′-seed hits,
    `in_silico_pcr()` checks product uniqueness and size, and `blast_primers()`
    adds a BLAST baseline when an index is available.
-4. **Assembly.** `assemble_kasp_assay()` builds one assay for a SNP, MNP or
-   InDel; `design_kasp_markers()` runs a batch and returns a
+4. **Assembly.** `marker_solve()` builds one assay for a SNP, MNP or
+   InDel from a plan; `design_kasp_markers()` runs a batch and returns a
    `pass`/`warn`/`fail` verdict per locus.
 5. **Decision.** Candidate pairs face hard gates first (known variant under the
    primer, an allele that cannot be discriminated, `Tm_COM < Tm_AS`, an amplicon

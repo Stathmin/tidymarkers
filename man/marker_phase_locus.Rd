@@ -10,11 +10,9 @@ marker_phase_locus(
   flank = 100000L,
   window = 2000L,
   cache_dir = NULL,
-  beagle = NULL,
-  java = "java",
-  threads = 1L,
   maf = 0.01,
-  fallback = TRUE
+  fallback = TRUE,
+  phasing = list()
 )
 }
 \arguments{
@@ -29,17 +27,14 @@ marker_phase_locus(
 
 \item{cache_dir}{tool cache for the Beagle jar.}
 
-\item{beagle}{path to an existing Beagle jar; \code{NULL} uses the cached jar,
-downloading it once.}
-
-\item{java}{java executable.}
-
-\item{threads}{threads passed to Beagle.}
-
 \item{maf}{minimum minor-allele frequency for a variant in the window.}
 
 \item{fallback}{return the documented LD-tag fallback instead of an error
 when phasing is unavailable.}
+
+\item{phasing}{optional named list of Beagle settings: \code{beagle} (path to an
+existing jar; \code{NULL} uses the cached jar, downloading it once), \code{java} (the
+executable) and \code{threads} (passed to Beagle).}
 }
 \value{
 a list with \code{haplotypes} (tidy table), \code{variants} (per-variant MAF

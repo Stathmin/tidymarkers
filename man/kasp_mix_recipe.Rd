@@ -8,8 +8,7 @@ kasp_mix_recipe(
   n_reactions = 96L,
   mix_uL = 100,
   stock_uM = 100,
-  as_uM = 12,
-  com_uM = 30,
+  working_uM = c(AS1 = 12, AS2 = 12, COM = 30),
   reaction_uL = 10,
   master_mix_conc = 2,
   dna_uL = 1,
@@ -23,7 +22,8 @@ kasp_mix_recipe(
 
 \item{stock_uM}{oligo stock concentration as ordered (IDT default 100 uM).}
 
-\item{as_uM, com_uM}{working concentrations of each AS and the common primer.}
+\item{working_uM}{named working concentrations \code{AS1}, \code{AS2} and \code{COM}; the
+default is the LGC recipe (12/12/30 uM).}
 
 \item{reaction_uL}{final reaction volume per well.}
 
@@ -51,7 +51,7 @@ DNA, water), scaled to \code{n_reactions} with a small \code{overfill} for pipet
 }
 
 It is pure arithmetic, so it carries no chemistry assumptions beyond the
-published LGC recipe; change \code{as_uM}/\code{com_uM} for other chemistries.
+published LGC recipe; change \code{working_uM} for other chemistries.
 }
 \examples{
 kasp_mix_recipe(n_reactions = 96)

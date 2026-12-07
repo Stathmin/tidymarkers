@@ -14,6 +14,14 @@ test_that("the primer mix keeps the AS:AS:COM = 2:2:5 ratio", {
   expect_equal(sum(pm$total_uL), 100) # stocks + water fill the mix
 })
 
+test_that("the two allele-specific primers keep their own working concentration", {
+  r <- kasp_mix_recipe(working_uM = c(AS1 = 8, AS2 = 10, COM = 30))
+  pm <- dplyr::filter(r, .data$stage == "primer mix")
+  expect_equal(pm$final_uM[pm$component == "AS1_FAM"], 8)
+  expect_equal(pm$final_uM[pm$component == "AS2_HEX"], 10)
+  expect_equal(pm$total_uL[pm$component != "nuclease-free water"], c(8, 10, 30))
+})
+
 test_that("the reaction volumes add up to the requested total", {
   r <- kasp_mix_recipe(n_reactions = 96, reaction_uL = 10)
   rx <- dplyr::filter(r, .data$stage == "reaction")
@@ -25,7 +33,7 @@ test_that("the reaction volumes add up to the requested total", {
 test_that("kasp_mix_recipe() judges every amount before the arithmetic", {
   amounts <- list(NA_real_, 0, -1, Inf, "10", c(5, 10))
   for (arg in c(
-    "mix_uL", "stock_uM", "as_uM", "com_uM", "reaction_uL", "master_mix_conc"
+    "mix_uL", "stock_uM", "reaction_uL", "master_mix_conc"
   )) {
     for (bad in amounts) {
       args <- list(bad)
@@ -36,6 +44,16 @@ test_that("kasp_mix_recipe() judges every amount before the arithmetic", {
         info = paste(arg, deparse(bad))
       )
     }
+  }
+  for (bad in list(
+    NA_real_, "12", c(12, 12, 30), c(AS1 = 12, COM = 30),
+    c(AS1 = NA, AS2 = 12, COM = 30)
+  )) {
+    expect_error(
+      kasp_mix_recipe(working_uM = bad),
+      "working_uM",
+      info = paste("working_uM", deparse(bad))
+    )
   }
   for (bad in list(NA_real_, -1, Inf, "1", c(1, 2))) {
     expect_error(
@@ -69,13 +87,16 @@ test_that("the legal boundaries stay legal and the totals stay non-negative", {
 
 test_that("a too-concentrated working mix is rejected", {
   withr::local_envvar(LANGUAGE = "en")
-  expect_error(kasp_mix_recipe(stock_uM = 40, as_uM = 12, com_uM = 30), "stock")
+  expect_error(
+    kasp_mix_recipe(stock_uM = 40, working_uM = c(AS1 = 12, AS2 = 12, COM = 30)),
+    "stock"
+  )
 })
 
 test_that("a mix and a reaction that need no water are accepted", {
   # shares that sum to the stock leave no water: water_share is exactly 0, and
   # 0 is a valid amount - only a negative one is impossible
-  mix <- kasp_mix_recipe(stock_uM = 64, as_uM = 8, com_uM = 48)
+  mix <- kasp_mix_recipe(stock_uM = 64, working_uM = c(AS1 = 8, AS2 = 8, COM = 48))
   pm <- dplyr::filter(mix, .data$stage == "primer mix")
   expect_equal(pm$total_uL[pm$component == "nuclease-free water"], 0)
   expect_equal(sum(pm$total_uL), 100)

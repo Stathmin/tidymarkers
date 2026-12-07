@@ -950,6 +950,38 @@ baseline раннера, T1 упирается в измеренный пото�
       и 60/60 (KASP 60, пустой набор), пустой слой — тождество; 54 теста
       зелёные, `dev/check.R --quick` зелёный.
 
+- [x] **T-API-MIGRATION. Миграция вызовов на грамматику и deprecation
+      flag-heavy API.** После T-GRAMMAR-DSL перевести внутренние вызовы, CLI,
+      тесты и примеры на `marker_plan() + marker_solve()`; каждый старый
+      flag-heavy вход либо тонкая обёртка с `lifecycle::deprecate_warn`, либо
+      удаление, записанное в `NEWS.md`. Публичная поверхность — только строки
+      `user_facing = TRUE` в `docs/user-api-surface.csv`; у каждой такой
+      функции ≤ 8 формальных аргументов. Реестровые и per-scheme дизайнеры,
+      `assemble_kasp_assay()` и `assemble_primer_assay()` остаются внутренними.
+    - правка: `R/marker_plan.R` (`marker_crate_policy()`), `R/marker_target.R`,
+      `R/marker_crate_plan.R`, `R/marker_mix.R`, `R/marker_phase.R`,
+      `R/marker_genome_fetch.R`, `R/marker_plots_output.R`, схемные дизайнеры,
+      `DESCRIPTION` (`lifecycle`),
+      `docs/user-api-surface.csv`/`.md`, `dev/check-api-size.R`,
+      `docs/adr/0225-...`, тесты и виньетки.
+    - проверка: `dev/check.R --quick` и полный `R CMD check` зелёные; ни одна
+      `user_facing = TRUE` функция не имеет > 8 аргументов; ни один тест не
+      смешивает legacy- и plan-путь.
+    - отчёт: `docs/metrics/t-api-migration-2026-12-07.md` со списком
+      deprecation и числом вызовов.
+    - итог 2026-12-07: публичных функций с > 8 аргументами 19 → 0,
+      `user_facing = TRUE` 157 → 144, новые `marker_crate_policy()` и гейт
+      `dev/check-api-size.R`; примеры README, четыре виньетки и три скрипта
+      переведены на `marker_plan() + marker_solve()`. Три теста
+      `test-plan.R` падают и на чистом `HEAD` из-за кэша TAIR10, а
+      `test-invariants.R:290` — из-за одной синтетической ячейки, которая
+      перестала проектироваться; оба падения воспроизведены на чистом
+      `HEAD` 720ac2e3, это среда/базовая дизайнабельность, не регрессия.
+      Полный гейт дополнительно вскрыл E1 BiocCheck (0.786 < 0.80) и
+      `set.seed()` в соли экспорта: три страницы получили исполняемые
+      примеры (0.8047), соль перешла на `withr::with_seed`, BiocCheck
+      снова укладывается в allowlist.
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin
@@ -5184,7 +5216,7 @@ dir)` пишет crate-профиль поверх существующих че
 Срез: `ZU` и [`docs/user-api-surface.md`](docs/user-api-surface.md) — 213
 экспортов, 52 S3-метода, 941 типизированное ребро, 63 точки входа, 120
 листьев, 27 изолятов (замер 2026-11-27; истина — `dev/check-user-api.R`).
-<!-- api-counts: 170/54/224/157/910/48/92/20 -->
+<!-- api-counts: 171/54/225/144/911/48/92/20 -->
 `ZV0` — закрытая подготовка к CRAN, проход 1 (`## Прочее`); номера `ZV1`–`ZV10`
 начинаются здесь.
 
@@ -6537,7 +6569,7 @@ ZV39 у GenBank: ссылка не доказывает, что файл соз�
       `data/metrics/metrics-2026-11-28.md` не написан).
     - проверка: `grep -c '^export(' NAMESPACE` = 213, `grep -c '^S3method('`
       = 52; `Rscript dev/check-user-api.R` — `ok user-api`; маркер
-      `<!-- api-counts: 170/54/224/157/910/48/92/20 -->` в `ROADMAP.md`
+      `<!-- api-counts: 171/54/225/144/911/48/92/20 -->` в `ROADMAP.md`
       совпадает с вычисленным.
     - блокер: нет; сами счётчики проверяет `dev/check-user-api.R`, ADR
       цитирует их.

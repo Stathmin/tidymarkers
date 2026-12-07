@@ -165,6 +165,10 @@ Other vignettes:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4
   warnings); naming every id before the loop clears both counts to 0.
+- [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
+  — T-API-MIGRATION: the plan grammar is the public design entry, 19
+  user-facing exports with more than eight arguments become 0, legacy entries
+  warn through `lifecycle`, and `dev/check-api-size.R` enforces the limit.
 - [Debt clean: worktrees, merged branches, R2-T.11](metrics/debt-clean-2026-12-07.md)
   — the T-DEBT-CLEAN pass: R2-T.11 pushed, `roadmap/r2t10` and
   `orch/merge-f2-f4` merged and retired, the last nested worktree moved
@@ -1364,3 +1368,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   two layers of the plan grammar: `marker_traps()` and `marker_trap_policy()`
   join `marker_plan() +`, the old `design_kasp_markers(traps =)` call is a
   wrapper, and a default plan is unchanged
+- [ADR 0225](adr/0225-public-api-is-the-plan-grammar.md) — the public API is
+  the plan grammar: `user_facing = TRUE` is the boundary, registry designers
+  and orchestrators become internal, and every public export has at most eight
+  arguments

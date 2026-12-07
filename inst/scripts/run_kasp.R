@@ -42,7 +42,7 @@ gene_id <- "AT4G00650"           # FRI (FRIGIDA): the textbook flowering-time lo
 
 # An FM-index of the genome, built once and reused on later runs (Rsubread).
 # This is the index-based alternative to BLAST for the whole-primer scan below;
-# `marker_genome(..., fm_index = )` would let `assemble_kasp_assay(run_blast = TRUE)`
+# `marker_genome(..., fm_index = )` would let `marker_solve(run_blast = TRUE)`
 # use it too.
 fm_index <- if (RUN_FM) marker_fm_index(genome, basename = fs::path(marker_cache_dir(), "tair10_fm"))
 
@@ -55,7 +55,7 @@ message(nrow(variants), " variants in ", gene$symbol)
 
 snp <- pick_target_snp(variants, genome, gene)
 # Force a specific marker when you have one in mind, e.g. the nonsense allele:
-#   snp <- pick_target_snp(variants, genome, gene, variant_id = "tmp_4_269194_A_T")
+#   snp <- pick_target_snp(dplyr::filter(variants, id == "tmp_4_269194_A_T"), genome, gene)
 print(snp)
 
 cat("\nEasyKASP direction hint (GC of each flank):\n")
@@ -65,9 +65,14 @@ print(strand_gc_hint(genome, snp$chrom, snp$pos))
 # Two designer knobs are exposed as real arguments:
 #   strands  : search the allele-specific primer on the "+" and "-" strands
 #   tm_range : accepted Tm window (C) for both AS and common primers
-assay <- assemble_kasp_assay(genome, snp, variants = variants, flank = 150L,
-                             strands = c("+", "-"), tm_range = c(58, 64),
-                             clean_3p = 5L, run_blast = RUN_BLAST)
+plan <- marker_plan(genome) +
+  marker_targets(snp) +
+  marker_context(variants = variants) +
+  marker_tech(schemes = "snp")
+assay <- marker_solve(plan, flank = 150L,
+                      strands = c("+", "-"), tm_range = c(58, 64),
+                      clean_3p = 5L, run_blast = RUN_BLAST,
+                      progress = FALSE)$report$marker[[1]]
 
 # --- 4. report the assay -----------------------------------------------------
 cat("\n=== KASP assay for", gene$symbol, "(strand", assay$strand, ") ===\n")

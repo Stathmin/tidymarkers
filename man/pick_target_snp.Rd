@@ -8,7 +8,6 @@ pick_target_snp(
   variants,
   genome,
   gene,
-  variant_id = NULL,
   clean_3p = 5L,
   specificity_candidates = 10L,
   BPPARAM = NULL,
@@ -22,8 +21,6 @@ pick_target_snp(
 \item{genome}{DNAStringSet.}
 
 \item{gene}{one-row gene record.}
-
-\item{variant_id}{force a specific variant by id.}
 
 \item{clean_3p}{number of flanking bases of the AS primer that should be free
 of \emph{other} variants, as one positive whole number of nucleotides.  Because

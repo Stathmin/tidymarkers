@@ -167,12 +167,13 @@ marker_export_outcomes <- function(corpus, dir, trustee = NULL) {
 
   salt <- if (is.null(trustee)) {
     # shortcut: the nonce is clock-seeded, not cryptographic; unlinkability, not
-    # unguessability, is the promise (ADR 0108). The draw is restored so the
-    # caller's stream does not move.
-    withr::with_preserve_seed({
-      set.seed(NULL)
+    # unguessability, is the promise (ADR 0108). with_seed draws from a fresh
+    # clock seed and restores the caller's stream, so the caller does not move.
+    seed <- as.integer((as.numeric(Sys.time()) * 1e6 + Sys.getpid()) %% .Machine$integer.max)
+    withr::with_seed(
+      seed,
       paste(sprintf("%02x", sample(0:255, 8, replace = TRUE)), collapse = "")
-    })
+    )
   } else {
     if (!is.character(trustee) || length(trustee) != 1L || is.na(trustee) || !nzchar(trustee)) {
       abort_msg("`trustee` must be NULL or one non-empty string.")

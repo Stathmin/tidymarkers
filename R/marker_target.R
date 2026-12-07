@@ -313,7 +313,6 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #' @param variants variant table (Ensembl REST shape).
 #' @param genome DNAStringSet.
 #' @param gene one-row gene record.
-#' @param variant_id force a specific variant by id.
 #' @param clean_3p number of flanking bases of the AS primer that should be free
 #'   of *other* variants, as one positive whole number of nucleotides.  Because
 #'   the AS primer may be placed on either strand,
@@ -355,7 +354,7 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #' pick_target_snp(variants, genome, gene, scheme = "caps")
 #' @family design
 #' @export
-pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p = 5L,
+pick_target_snp <- function(variants, genome, gene, clean_3p = 5L,
                             specificity_candidates = 10L, BPPARAM = NULL,
                             scheme = NULL, max_tries = 10L) {
   call <- sys.call()
@@ -378,7 +377,6 @@ pick_target_snp <- function(variants, genome, gene, variant_id = NULL, clean_3p 
       call = call
     )
   }
-  if (!is.null(variant_id)) variants <- dplyr::filter(variants, .data$id == variant_id)
   # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`; a fractional
   # `specificity_candidates` reached dplyr's own "`n` must be a round number"
   # (ADR 0061).  Name the tuning counts before the scan.
@@ -772,6 +770,6 @@ design_auto_marker <- function(genome, snp, strategy = NULL, schemes = NULL, ...
 #' @rdname design_auto_marker
 #' @export
 design_marker <- function(...) {
-  .Deprecated("design_auto_marker")
+  lifecycle::deprecate_warn("0.4.1", "tidymarkers::design_marker()", "tidymarkers::design_auto_marker()")
   design_auto_marker(...)
 }

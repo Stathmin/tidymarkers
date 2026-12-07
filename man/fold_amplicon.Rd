@@ -43,10 +43,8 @@ reaction temperature".  An amplicon that folds closed does not anneal a probe:
 an MFE that keeps most of the target single-stranded is the signal for HRM.
 }
 \examples{
-\dontrun{
 fold_amplicon(paste0("GCGCGCGCGCGGGGCCCCCAATT", "GCGCGCGCGCGGGGCCCCCAATT"))
 fold_amplicon("ACGUACGUACGUGGCAUGCUAGC", kind = "RNA")
-}
 }
 \seealso{
 \code{\link[=hairpin_dg_thermo]{hairpin_dg_thermo()}}, \code{\link[=oligo_dg]{oligo_dg()}}, \code{\link[=capabilities]{capabilities()}}

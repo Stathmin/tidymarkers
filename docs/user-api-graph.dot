@@ -39,24 +39,24 @@ digraph user_api {
     "design_asq_marker" [label="design_asq_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "design_auto_marker" [label="design_auto_marker", shape=box, style="filled", fillcolor="#d9f2d9"];
     "design_caps_marker" [label="design_caps_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_castpcr_marker" [label="design_castpcr_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "design_castpcr_marker" [label="design_castpcr_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_common_primers" [label="design_common_primers", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
-    "design_crispr_marker" [label="design_crispr_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_dpcr_marker" [label="design_dpcr_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "design_crispr_marker" [label="design_crispr_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_dpcr_marker" [label="design_dpcr_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_duplex" [label="design_duplex", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "design_hrm_marker" [label="design_hrm_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_indel_size_marker" [label="design_indel_size_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "design_indel_size_marker" [label="design_indel_size_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_kasp_markers" [label="design_kasp_markers", shape=box, style="filled", fillcolor="#d9f2d9"];
-    "design_lamp_marker" [label="design_lamp_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "design_lamp_marker" [label="design_lamp_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_lax_marker" [label="design_lax_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "design_marker" [label="design_marker", shape=box, style="filled", fillcolor="#d9f2d9"];
     "design_marker_batch" [label="design_marker_batch", shape=box, style="filled", fillcolor="#d9f2d9"];
     "design_markers" [label="design_markers", shape=box, style="filled", fillcolor="#d9f2d9"];
-    "design_rpa_marker" [label="design_rpa_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_sanger_marker" [label="design_sanger_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_snapshot_marker" [label="design_snapshot_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_ssr_marker" [label="design_ssr_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
-    "design_taqman_marker" [label="design_taqman_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "design_rpa_marker" [label="design_rpa_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_sanger_marker" [label="design_sanger_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_snapshot_marker" [label="design_snapshot_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_ssr_marker" [label="design_ssr_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_taqman_marker" [label="design_taqman_marker", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "find_caps_enzymes" [label="find_caps_enzymes", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "find_dcaps_enzymes" [label="find_dcaps_enzymes", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "haplotype_cover" [label="haplotype_cover", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
@@ -64,10 +64,11 @@ digraph user_api {
     "marker_attach_haplotypes" [label="marker_attach_haplotypes", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_context" [label="marker_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_crate" [label="marker_crate", shape=box, style="filled", fillcolor="#d9f2d9"];
-    "marker_design_panel" [label="marker_design_panel", shape=box, style="filled", fillcolor="#d9f2d9"];
-    "marker_locus_crate" [label="marker_locus_crate", shape=box, style="filled", fillcolor="#d9f2d9"];
+    "marker_design_panel" [label="marker_design_panel", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
+    "marker_locus_crate" [label="marker_locus_crate", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_run_context" [label="marker_run_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_targets" [label="marker_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "marker_crate_policy" [label="marker_crate_policy", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "pick_target_snp" [label="pick_target_snp", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "screen_snp_targets" [label="screen_snp_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
   }
@@ -90,8 +91,8 @@ digraph user_api {
   }
   subgraph cluster_assembly {
     label="assembly"; style="rounded,dashed"; color="#cccccc";
-    "assemble_kasp_assay" [label="assemble_kasp_assay", shape=ellipse, style="filled", fillcolor="#e6d9f2"];
-    "assemble_primer_assay" [label="assemble_primer_assay", shape=ellipse, style="filled", fillcolor="#e6d9f2"];
+    "assemble_kasp_assay" [label="assemble_kasp_assay", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
+    "assemble_primer_assay" [label="assemble_primer_assay", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
     "marker_one_pot" [label="marker_one_pot", shape=box, style="filled", fillcolor="#e6d9f2"];
     "one_pot_compatible" [label="one_pot_compatible", shape=box, style="filled", fillcolor="#e6d9f2"];
   }
@@ -883,6 +884,7 @@ digraph user_api {
   "marker_import_rocrate" -> "marker_trace_from_artefact" [color="#c8c8c8", penwidth=0.6];
   "marker_import_rocrate" -> "marker_trace_payload" [color="#c8c8c8", penwidth=0.6];
   "marker_locus_dossier" -> "marker_locus_crate" [color="#c8c8c8", penwidth=0.6];
+  "marker_locus_dossier" -> "marker_crate_policy" [color="#c8c8c8", penwidth=0.6];
   "marker_outcome_corpus" -> "marker_export_outcomes" [color="#222222", penwidth=2.2];
   "marker_outcomes" -> "marker_priors" [color="#c8c8c8", penwidth=0.6];
   "marker_plan" -> "marker_crate" [color="#c8c8c8", penwidth=0.6];

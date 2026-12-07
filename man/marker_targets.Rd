@@ -11,13 +11,8 @@ marker_targets(
   ref = NULL,
   alt = NULL,
   alt2 = NULL,
-  type = NULL,
   label = NULL,
-  strand = "+",
-  allow_linked_targets = FALSE,
-  ld_min = NULL,
-  maf_min = NULL,
-  dossier = NULL
+  strand = "+"
 )
 }
 \arguments{
@@ -30,26 +25,14 @@ marker_targets(
 \code{alt2 = "C"}).  The site is then degenerate: one ALT primer with an IUPAC
 3' base covers every ALT, so it is still one design.}
 
-\item{type}{optional free-text class per target (e.g. \code{"snp"}, \code{"indel"}).}
-
 \item{label}{optional display label; derived from the coordinates otherwise.}
 
 \item{strand}{strand the \code{ref}/\code{alt} alleles are written on (\code{"+"} or
 \code{"-"}); a minus-strand locus is reverse-complemented before design.}
-
-\item{allow_linked_targets}{when \code{TRUE}, a crate target whose lead assay is
-not usable is retried on the next-ranked linked candidate.  This is target
-policy, so it belongs in the plan, not in \code{\link[=marker_crate]{marker_crate()}}.}
-
-\item{ld_min, maf_min}{optional inclusive lower bounds on LD r2 and MAF for a
-crate candidate.  A bound on an unmeasured value refuses the candidate.}
-
-\item{dossier}{optional locus dossier (\code{locus}, \code{gene}, \code{source},
-\code{source_version}, \code{retrieved_at}, \code{confidence}) carried by the plan for the
-crate record.  It is evidence, not a filter.}
 }
 \value{
-a plan layer (add it with \code{+}).
+a plan layer (add it with \code{+}).  Crate policy (linked candidates, LD
+and MAF bounds, a locus dossier) lives in \code{\link[=marker_crate_policy]{marker_crate_policy()}}.
 }
 \description{
 A target layer: either a table (\verb{data=}, e.g. \code{\link[=marker_example]{marker_example()}} or your own),
@@ -74,6 +57,7 @@ Other plan:
 \code{\link[=marker_context]{marker_context()}},
 \code{\link[=marker_costs]{marker_costs()}},
 \code{\link[=marker_crate]{marker_crate()}},
+\code{\link[=marker_crate_policy]{marker_crate_policy()}},
 \code{\link[=marker_design_panel]{marker_design_panel()}},
 \code{\link[=marker_export]{marker_export()}},
 \code{\link[=marker_export_outcomes]{marker_export_outcomes()}},
