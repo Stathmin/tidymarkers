@@ -134,11 +134,14 @@ Other vignettes:
   — the R2-T.12 wave: whether allowing a mismatch on the COM side only, with
   the AS side exact, clears the five residual sets R2-T.11 left behind.
 - [CAPS/dCAPS for the KASP-screened remainder](metrics/roadmap-2026-12-07-r2t13.md)
-- [HRM for the remaining panel set](metrics/roadmap-2026-12-07-r2t14.md)
   — the R2-T.13 wave: the four residual sets get a different assay class.
   Two clear (55/59 → 57/59) with natural CAPS sites on their own digest tube;
   the other two fail the same pair screen through a 6-mer in the fixed CAPS
   primer scaffold, so no further candidate search helps.
+- [HRM for the remaining panel set](metrics/roadmap-2026-12-07-r2t14.md)
+  — the R2-T.14 wave: HRM removes the allele-specific primer entirely, so
+  the blocking 6-mer is absent. PC4 clears (57/59 → 58/59) on its own melt
+  tube; PC2 fails HRM's GC/Tm window on AT-rich flanks.
 - [Debt clean: worktrees, merged branches, R2-T.11](metrics/debt-clean-2026-12-07.md)
   — the T-DEBT-CLEAN pass: R2-T.11 pushed, `roadmap/r2t10` and
   `orch/merge-f2-f4` merged and retired, the last nested worktree moved
