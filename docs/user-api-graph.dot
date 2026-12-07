@@ -75,6 +75,7 @@ digraph user_api {
     label="specificity"; style="rounded,dashed"; color="#cccccc";
     "assay_amplicons" [label="assay_amplicons", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
     "blast_primers" [label="blast_primers", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
+    "competitive_homologs" [label="competitive_homologs", shape=box, style="filled", fillcolor="#ffe6cc"];
     "exact_hit_table" [label="exact_hit_table", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
     "genome_index" [label="genome_index", shape=ellipse, style="filled,dashed", fillcolor="#ffe6cc"];
     "in_silico_pcr" [label="in_silico_pcr", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
@@ -342,6 +343,7 @@ digraph user_api {
   "ath_genome" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_marker" [color="#c8c8c8", penwidth=0.6];
@@ -514,6 +516,7 @@ digraph user_api {
   "design_indel_size_marker" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "design_indel_size_marker" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "design_kasp_markers" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
+  "competitive_homologs" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -659,6 +662,7 @@ digraph user_api {
   "genome_index" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_marker" [color="#c8c8c8", penwidth=0.6];
@@ -757,6 +761,7 @@ digraph user_api {
   "marker_bsgenome" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_marker" [color="#c8c8c8", penwidth=0.6];
@@ -835,6 +840,7 @@ digraph user_api {
   "marker_genome" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_marker" [color="#c8c8c8", penwidth=0.6];
@@ -968,6 +974,7 @@ digraph user_api {
   "read_genome_fasta" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "read_genome_fasta" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "design_marker" [color="#c8c8c8", penwidth=0.6];
@@ -1055,6 +1062,7 @@ digraph user_api {
   "marker_genome_index" -> "design_hrm_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_indel_size_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome_index" -> "competitive_homologs" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_lamp_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_marker" [color="#c8c8c8", penwidth=0.6];

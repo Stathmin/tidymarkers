@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (168 узлов, 902 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (169 узлов, 909 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,14 +23,14 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **167** |
+| Экспортов в `NAMESPACE` | **168** |
 | S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **221** |
-| Пользовательских (`user_facing = TRUE`) | **154** |
+| Всего записей в CSV | **222** |
+| Пользовательских (`user_facing = TRUE`) | **155** |
 | Служебных (`user_facing = FALSE`) | **67** |
-| Типизированных рёбер в графе | **902** |
+| Типизированных рёбер в графе | **909** |
 | Точек входа (нет типизированных входов) | **48** |
-| Листьев (нет типизированных потребителей) | **91** |
+| Листьев (нет типизированных потребителей) | **92** |
 | Изолятов (ни входа, ни выхода по классам) | **19** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -100,7 +100,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `as_primer_set()` | да | x | — | `primers` → `primer_set` | Claim a named character vector as the tube layer's typed primer set |
 | `as_variant_row()` | да | x | id, chrom, pos | `variants` → `variant` | Select exactly one variant row as a typed `variant` |
 | `as_scheme_ids()` | да | x | — | `schemes` → `schemes` | Scheme ids from `marker_schemes()` for `marker_tech()` |
-| `design_kasp_markers()` | да | genome, loci | variants, BPPARAM | `genome + variants` → `report` | Design KASP markers for a table of loci, with a per-locus verdict |
+| `design_kasp_markers()` | да | genome, loci | variants, BPPARAM, traps, trap_policy, trap_max_mismatch | `genome + variants + homolog_set` → `report` | Design KASP markers for a table of loci, with a per-locus verdict and optional homolog traps |
 | `design_lamp_marker()` | да | genome, snp | flank, arm_lengths, outer_lengths, outer_tm, inner_tm, gc_range, min_product, max_product … +2 | `genome + variant` → `marker` | Design a LAMP marker at a variant |
 | `design_lax_marker()` | да | genome, snp | haplotypes | `genome + variant + haplotypes` → `marker` | Design a lax KASP: one ALT primer per haplotype |
 | `design_marker()` | да | genome, snp | — | `genome + variant` → `auto_result` | Устаревший алиас design_auto_marker |
@@ -132,6 +132,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 |---|---|---|---|---|---|
 | `assay_amplicons()` | да | assay, genome | max_mismatch, BPPARAM, products | `assay + genome` → `hits` | Products predicted for each allele-specific primer against the common one |
 | `blast_primers()` | да | primers, db_path | — | `primers + index` → `hits` | BLAST every primer against a local genome database (rBLAST, optional) |
+| `competitive_homologs()` | да | target, genome | max_homologs, min_identity, method | `genome` → `homolog_set` | Find homeolog / paralog copies of a target region and stamp source/build |
 | `build_blast_db()` | — | genome | path | `genome` → `index` | Build (once) a BLAST nucleotide database from a genome |
 | `exact_hit_table()` | да | sequences, genome | max_mismatch, BPPARAM, scheme, seed_len | `sequences + genome` → `hits` | Exact genome hits with coordinates |
 | `genome_index()` | — | genome | strategy, chroms, dir, threads, build | `genome` → `genome` | Attach a declared genome-access strategy to a genome |

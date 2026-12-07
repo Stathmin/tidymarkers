@@ -26,7 +26,8 @@ design_dpcr_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;l
 design_duplex,export,design,TRUE,genome;loci,readout;homologous;...,genome;variants,marker_duplex,marker,FALSE,FALSE,дуплекс двух локусов
 design_hrm_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;lengths;tm_range;gc_range,genome;variant,marker_hrm,marker,FALSE,FALSE,HRM
 design_indel_size_marker,export,design,TRUE,genome;snp,flank;min_gap;min_product;max_product;lengths;tm_range;gc_range;engines;...,genome;variant,marker_indel_size,marker,FALSE,FALSE,InDel по размеру
-design_kasp_markers,export,design,TRUE,genome;loci,variants;BPPARAM;...,genome;variants,report,report,FALSE,TRUE,KASP-батч с вердиктами
+design_kasp_markers,export,design,TRUE,genome;loci,variants;BPPARAM;traps;trap_policy;trap_max_mismatch;...,genome;variants;homolog_set,report,report,FALSE,TRUE,KASP-батч с вердиктами
+competitive_homologs,export,specificity,TRUE,target;genome,max_homologs;min_identity;method,genome,homolog_set,homolog_set,FALSE,TRUE,поиск гомеологов и паралогов целевого участка для ловушек
 design_lamp_marker,export,design,TRUE,genome;snp,flank;arm_lengths;outer_lengths;outer_tm;inner_tm;gc_range;min_product;max_product;loop_primers;engines,genome;variant,marker_lamp,marker,FALSE,FALSE,LAMP
 design_lax_marker,export,design,TRUE,genome;snp,haplotypes;...,genome;variant;haplotypes,marker_lax,marker,FALSE,FALSE,lax KASP по гаплотипам
 design_marker,export,design,TRUE,genome;snp,...,genome;variant,auto_result,auto_result,FALSE,TRUE,алиас design_auto_marker

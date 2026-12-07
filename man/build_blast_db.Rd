@@ -27,6 +27,7 @@ Other specificity:
 \code{\link[=alignment_from]{alignment_from()}},
 \code{\link[=assay_amplicons]{assay_amplicons()}},
 \code{\link[=blast_primers]{blast_primers()}},
+\code{\link[=competitive_homologs]{competitive_homologs()}},
 \code{\link[=exact_hit_table]{exact_hit_table()}},
 \code{\link[=has_blast]{has_blast()}},
 \code{\link[=has_bowtie]{has_bowtie()}},

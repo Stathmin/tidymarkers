@@ -4,7 +4,16 @@
 \alias{design_kasp_markers}
 \title{Design KASP markers for a table of loci, with a per-locus verdict}
 \usage{
-design_kasp_markers(genome, loci, variants = loci, BPPARAM = NULL, ...)
+design_kasp_markers(
+  genome,
+  loci,
+  variants = loci,
+  BPPARAM = NULL,
+  ...,
+  traps = NULL,
+  trap_policy = c("reject", "penalise", "report"),
+  trap_max_mismatch = 1L
+)
 }
 \arguments{
 \item{genome}{DNAStringSet.}
@@ -19,6 +28,17 @@ subprocess work is then forced serial, so cores are not oversubscribed; with
 no backend, \code{cores} is forwarded to \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} instead.}
 
 \item{...}{passed on to \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}}.}
+
+\item{traps}{optional \code{homolog_set} from \code{\link[=competitive_homologs]{competitive_homologs()}} (or any
+data frame with a \code{sequence} column).  \code{NULL} (the default) disables the
+homolog-trap screen.}
+
+\item{trap_policy}{what a trap hit does: \code{"reject"} makes the verdict
+\code{"fail"}, \code{"penalise"} downgrades \code{"pass"} to \code{"warn"}, \code{"report"} only
+records the hit in \code{note}.}
+
+\item{trap_max_mismatch}{largest number of mismatches still counted as a
+trap hit (default \code{1}).}
 }
 \value{
 tidy tibble, one row per locus.
@@ -41,6 +61,18 @@ so it returns the per-locus verdict columns (\code{type}, \code{strand}, \code{a
 chemistry fits this locus", use \code{\link[=design_auto_marker]{design_auto_marker()}}; for a thin
 one-row-per-locus summary across any chemistry, use \code{\link[=design_markers]{design_markers()}}.
 }
+\section{Homolog traps}{
+
+In a polyploid, a near-identical copy (homeolog or paralog) can anneal a
+primer designed on the target copy.  Pass the output of
+\code{\link[=competitive_homologs]{competitive_homologs()}} as \code{traps} to screen every assay primer against
+those copies.  A primer that lands on a trap with at most
+\code{trap_max_mismatch} mismatches is handled by \code{trap_policy}: \code{"reject"} makes
+the locus \code{"fail"} with the reason in \code{note}, \code{"penalise"} downgrades a
+\code{"pass"} to \code{"warn"}, and \code{"report"} only records the hit.  The default
+\code{traps = NULL} leaves the mechanism off, so earlier results are unchanged.
+}
+
 \examples{
 \dontrun{
 genome <- ath_genome()

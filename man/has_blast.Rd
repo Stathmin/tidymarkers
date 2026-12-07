@@ -22,6 +22,7 @@ Other specificity:
 \code{\link[=assay_amplicons]{assay_amplicons()}},
 \code{\link[=blast_primers]{blast_primers()}},
 \code{\link[=build_blast_db]{build_blast_db()}},
+\code{\link[=competitive_homologs]{competitive_homologs()}},
 \code{\link[=exact_hit_table]{exact_hit_table()}},
 \code{\link[=has_bowtie]{has_bowtie()}},
 \code{\link[=homeolog_axes]{homeolog_axes()}},

@@ -144,6 +144,16 @@ variant_type <- function(ref, alt) {
 #' chemistry fits this locus", use [design_auto_marker()]; for a thin
 #' one-row-per-locus summary across any chemistry, use [design_markers()].
 #'
+#' @section Homolog traps:
+#' In a polyploid, a near-identical copy (homeolog or paralog) can anneal a
+#' primer designed on the target copy.  Pass the output of
+#' [competitive_homologs()] as `traps` to screen every assay primer against
+#' those copies.  A primer that lands on a trap with at most
+#' `trap_max_mismatch` mismatches is handled by `trap_policy`: `"reject"` makes
+#' the locus `"fail"` with the reason in `note`, `"penalise"` downgrades a
+#' `"pass"` to `"warn"`, and `"report"` only records the hit.  The default
+#' `traps = NULL` leaves the mechanism off, so earlier results are unchanged.
+#'
 #' @param genome DNAStringSet.
 #' @param loci tibble of loci (`chrom`, `pos`, `ref`, `alt`).
 #' @param variants variant table for footprint accounting; defaults to `loci`.
@@ -152,6 +162,14 @@ variant_type <- function(ref, alt) {
 #'   subprocess work is then forced serial, so cores are not oversubscribed; with
 #'   no backend, `cores` is forwarded to [assemble_kasp_assay()] instead.
 #' @param ... passed on to [assemble_kasp_assay()].
+#' @param traps optional `homolog_set` from [competitive_homologs()] (or any
+#'   data frame with a `sequence` column).  `NULL` (the default) disables the
+#'   homolog-trap screen.
+#' @param trap_policy what a trap hit does: `"reject"` makes the verdict
+#'   `"fail"`, `"penalise"` downgrades `"pass"` to `"warn"`, `"report"` only
+#'   records the hit in `note`.
+#' @param trap_max_mismatch largest number of mismatches still counted as a
+#'   trap hit (default `1`).
 #' @return tidy tibble, one row per locus.
 #' @examples
 #' \dontrun{
@@ -161,8 +179,22 @@ variant_type <- function(ref, alt) {
 #' }
 #' @family design
 #' @export
-design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, ...) {
+design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, ...,
+                                traps = NULL,
+                                trap_policy = c("reject", "penalise", "report"),
+                                trap_max_mismatch = 1L) {
   need_cols(loci, c("chrom", "pos", "ref", "alt"), arg = "loci")
+  trap_policy <- match.arg(trap_policy)
+  if (!is.null(traps)) {
+    need_cols(traps, "sequence", arg = "traps")
+  }
+  bad_mismatch <- length(trap_max_mismatch) != 1L || !is.numeric(trap_max_mismatch) ||
+    is.na(trap_max_mismatch) || trap_max_mismatch < 0 ||
+    trap_max_mismatch != floor(trap_max_mismatch)
+  if (bad_mismatch) {
+    abort_msg("`trap_max_mismatch` must be one non-negative whole number; got {format(trap_max_mismatch)}.")
+  }
+  trap_max_mismatch <- as.integer(trap_max_mismatch)
   one <- function(ch, pos, ref, alt, cores) {
     # `locus_row()` judges the position, so a bad row becomes an error verdict
     # below instead of aborting the whole batch (ZV105).
@@ -204,19 +236,27 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
               chk$criterion[failed],
               if (any(unevaluated)) paste0("not evaluated: ", chk$criterion[unevaluated])
             )
+            trap_hits <- homolog_trap_hits(a, traps, trap_max_mismatch)
+            if (nrow(trap_hits)) {
+              notes <- c(notes, homolog_trap_note(trap_hits))
+            }
+            verdict <- if (any(failed)) {
+              "warn"
+            } else if (any(unevaluated)) {
+              "unknown"
+            } else {
+              "pass"
+            }
+            judged <- apply_trap_verdict(verdict, sum(failed), trap_hits, trap_policy)
+            n_fail <- judged$n_fail
+            verdict <- judged$verdict
             list(
               row = row(
                 strand = a$strand, amplicon = a$assay$amplicon[1],
                 discrimination = a$efficiency$discrimination[1],
-                n_fail = sum(failed),
+                n_fail = n_fail,
                 n_unknown = sum(unevaluated),
-                verdict = if (any(failed)) {
-                  "warn"
-                } else if (any(unevaluated)) {
-                  "unknown"
-                } else {
-                  "pass"
-                },
+                verdict = verdict,
                 note = if (length(notes)) paste(notes, collapse = "; ") else NA_character_
               ),
               marker = a

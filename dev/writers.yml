@@ -70,3 +70,14 @@ entries:
           Writes `reads.fa` into `withr::local_tempdir()` for `Rsubread::align()`
           to read; the index basename is the caller's and is only read here.
 
+    - symbol: homolog_genome_fasta
+      reason: >-
+          Writes a FASTA copy of an in-memory genome into `tempfile()` in the
+          session temp directory; the name is random and only the external
+          engine reads it.  The path is passed on and removed by the caller.
+
+    - symbol: homolog_query_fasta
+      reason: >-
+          Writes the target query into a `tempfile()` whose name the caller
+          created; the name is random and only the external engine reads it.
+

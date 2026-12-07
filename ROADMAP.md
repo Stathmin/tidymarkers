@@ -869,6 +869,32 @@ baseline раннера, T1 упирается в измеренный пото�
 проверено и отложено с названной причиной; marker `data/metrics/roadmap-complete`
 ставится только когда открытых пунктов не осталось.
 
+- [x] **T-COMPETITIVE-HOMOLOGS. Competitive homologs: ловушки для
+      полиплоидного дизайна.** `competitive_homologs(target, genome,
+      max_homologs = 50, min_identity = 0.9, method = c("minimap2", "blast",
+      "kmer"))` находит гомологи целевого участка (гомеологи A/B/D и паралоги)
+      и возвращает `homolog_set` с последовательностями, координатами,
+      identity, source/build. `design_kasp_markers(..., traps = homologs,
+      trap_policy = c("reject", "penalise", "report"))`: праймер, садящийся на
+      ловушку с ≤ `trap_max_mismatch` (по умолчанию 1) мисматчами, не может
+      быть `pass` — `reject` даёт `fail` с причиной, `penalise` — `warn`
+      с причиной, `report` пишет попадание в `note` без смены вердикта.
+      Механизм по умолчанию выключен (`traps = NULL`), прежний результат не
+      меняется.
+    - правка: `R/marker_homologs.R`, `competitive_homologs()`,
+      `homolog_trap_hits()`; `design_kasp_markers()` получает `traps`,
+      `trap_policy`, `trap_max_mismatch`; тесты
+      `tests/testthat/test-competitive-homologs.R`.
+    - проверка: синтетический таргет + три гомолога, праймер с попаданием в
+      гомолог отбраковывается; пустой набор ловушек возвращает прежний
+      вердикт; провенанс (`source`, `build`) на каждой строке; `dev/check.R`
+      зелёный.
+    - отчёт: `docs/metrics/t-competitive-homologs-2026-12-07.md`.
+    - итог 2026-12-07: `competitive_homologs()` экспортирован и документирован,
+      три движка (minimap2/blast/kmer) с provenance; `traps = NULL` оставляет
+      прежний вердикт; 37 проверок в `test-competitive-homologs.R` зелёные,
+      `dev/test.R competitive` — 37 pass / 0 fail; `dev/check.R` зелёный.
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin
@@ -5095,7 +5121,7 @@ dir)` пишет crate-профиль поверх существующих че
 Срез: `ZU` и [`docs/user-api-surface.md`](docs/user-api-surface.md) — 213
 экспортов, 52 S3-метода, 941 типизированное ребро, 63 точки входа, 120
 листьев, 27 изолятов (замер 2026-11-27; истина — `dev/check-user-api.R`).
-<!-- api-counts: 167/54/221/154/902/48/91/19 -->
+<!-- api-counts: 168/54/222/155/909/48/92/19 -->
 `ZV0` — закрытая подготовка к CRAN, проход 1 (`## Прочее`); номера `ZV1`–`ZV10`
 начинаются здесь.
 
@@ -6448,7 +6474,7 @@ ZV39 у GenBank: ссылка не доказывает, что файл соз�
       `data/metrics/metrics-2026-11-28.md` не написан).
     - проверка: `grep -c '^export(' NAMESPACE` = 213, `grep -c '^S3method('`
       = 52; `Rscript dev/check-user-api.R` — `ok user-api`; маркер
-      `<!-- api-counts: 167/54/221/154/902/48/91/19 -->` в `ROADMAP.md`
+      `<!-- api-counts: 168/54/222/155/909/48/92/19 -->` в `ROADMAP.md`
       совпадает с вычисленным.
     - блокер: нет; сами счётчики проверяет `dev/check-user-api.R`, ADR
       цитирует их.

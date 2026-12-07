@@ -79,3 +79,5 @@ entries:
     reason: "`targets$pos` is a plan target row or a solved report row; both carry a position already judged before the cast."
   - symbol: crate_write
     reason: "`report$pos` and the selected `selection$pos` come from a solved plan whose target table was judged at admission; the cast only copies the anchor."
+  - symbol: homolog_trap_hits
+    reason: "`traps$start` is the reported start of a homolog interval; the cast only maps a hit offset inside that interval for the note, never for a genomic operation."

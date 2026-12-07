@@ -147,6 +147,11 @@ Other vignettes:
   — T-OFFTARGET-FILTER: all three KASP primers are gated on exact (0-mismatch)
   genome matches; the Omsk 51 rerun has 0 passing analyses with a multi-copy
   primer, and the 8 Kansas+NYC warnings resolve to 4 clean trios and 4 `fail`s.
+- [Competitive homologs for polyploid design](metrics/t-competitive-homologs-2026-12-07.md)
+  — T-COMPETITIVE-HOMOLOGS: `competitive_homologs()` finds homeolog/paralog
+  copies and stamps source/build; `design_kasp_markers(traps =, trap_policy =)`
+  rejects, penalises or reports a primer that lands on one, while the default
+  (`traps = NULL`) leaves the earlier verdict unchanged.
   — the hardening step taken because no roadmap checkbox was unblocked:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4
