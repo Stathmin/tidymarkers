@@ -1,0 +1,66 @@
+{
+  "task": "R2-T.12 repair the chosen COM primer with one internal mismatch and validate it with a primer-specific mismatch-aware virtual PCR (AS side exact, COM side <= 1 mismatch) for the panel sets the R2-T.11 AS grid cannot clean",
+  "metric": "strict-multiplex reactions for the panel's 59 unique primer sets under the declared gates (self+cross primer screen, Tm span <= 3 C, amplicon gap >= 10 bp, <= 4 per tube)",
+  "baseline": 23,
+  "after": 21,
+  "delta": -2,
+  "verdict": "gain",
+  "self_and_cross_pass": {
+    "baseline": "54/59",
+    "after": "55/59"
+  },
+  "redesign": {
+    "tried": 32,
+    "adopted_before": 27,
+    "adopted_after": 28,
+    "gained": 1,
+    "lost": 0,
+    "still_failing": 4,
+    "gained_loci": {
+      "all:PC14@ilr1:L01": "COM self-run 8; COM position 5 from the 5' end (19 nt from the 3' end) A->T, Tm 57.69"
+    },
+    "pcr_model": {
+      "name": "AS exact, COM <= 1 mismatch",
+      "implementation": "in_silico_pcr_pool(max_mismatch = 1L), products kept only when the AS-side mismatch list is empty and the COM-side list has at most one position",
+      "result": {
+        "all:PC14@ilr1:L01": "ref 1 product (88 bp), alt 0"
+      },
+      "package_default": "exact COM (max_mismatch = 0); this model is wave-only"
+    },
+    "single_as_substitution": {
+      "all:PC2@intercept:L01": "0 screen-clean variants over positions 2..n-1 of either AS primer",
+      "all:PC4@intercept:L01": "0 screen-clean variants over positions 2..n-1 of either AS primer",
+      "all:PC9@ilr2:L01": "0 screen-clean variants over positions 2..n-1 of either AS primer",
+      "all:PC2@slope:L01": "not designed by any profile"
+    }
+  },
+  "packing": {
+    "greedy": {
+      "baseline": 23,
+      "after": 23
+    },
+    "exact": {
+      "baseline": 23,
+      "after": 21,
+      "proven_minimum": true
+    },
+    "groups": {
+      "baseline": 18,
+      "after": 17
+    },
+    "singles": {
+      "baseline": 5,
+      "after": 4
+    },
+    "cross_only": {
+      "baseline": 19,
+      "after": 19
+    },
+    "structural": {
+      "baseline": 17,
+      "after": 17
+    }
+  },
+  "decision": "Adopt the COM repair for all:PC14@ilr1:L01. It is the only one of the five R2-T.11 leftovers with a single-substitution repair: the COM self-run 8 clears, the AS pair stays exact, and the repaired COM still gives one REF product and no ALT under the declared one-mismatch COM model. The exact packer then drops from 23 to 21 reactions because the repaired set joins a shared tube. The remaining four are not reachable by one base: no single AS substitution passes the screen for PC2@intercept, PC4@intercept or PC9@ilr2, and PC2@slope is not designed at all; they need a different assay class.",
+  "note": "Baseline is redesign-r2t11.csv (23 reactions, greedy = exact, proven minimum); after is redesign-r2t12.csv, written by dev/panel-com-repair.R. The repair is a dev-wave post-processing step: package design and PCR defaults are unchanged and exact-COM PCR still yields 0 products for this set. The gain is therefore a panel-level result under a named mismatch-aware model, not a change to the package's default validity model."
+}
