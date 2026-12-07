@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (169 узлов, 909 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (171 узлов, 910 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,15 +23,15 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **168** |
+| Экспортов в `NAMESPACE` | **170** |
 | S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **222** |
-| Пользовательских (`user_facing = TRUE`) | **155** |
+| Всего записей в CSV | **224** |
+| Пользовательских (`user_facing = TRUE`) | **157** |
 | Служебных (`user_facing = FALSE`) | **67** |
-| Типизированных рёбер в графе | **909** |
+| Типизированных рёбер в графе | **910** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **92** |
-| Изолятов (ни входа, ни выхода по классам) | **19** |
+| Изолятов (ни входа, ни выхода по классам) | **20** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -214,6 +214,8 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_tech()` | да | — | schemes, costs, preset, exclude, priors | `character + costs + priors` → `tech` | Declare which chemistries a plan may use, and their costs |
 | `marker_technologies()` | — | — | — | `—` → `tibble` | List the composed technologies of this session |
 | `marker_technology()` | — | name | base, params, blocks, specificity, label, verdict, overwrite | `spec` → `technology` | Compose a technology from a base chemistry |
+| `marker_trap_policy()` | да | — | policy | `character` → `trap_policy` | Decide what a trap hit does to a plan's verdict |
+| `marker_traps()` | да | — | traps, max_mismatch | `homolog_set` → `trap_set` | Screen the plan's primers against competitive homologs |
 | `rescue_strategy()` | да | — | schemes | `—` → `tibble` | The rescue policy: which chemistries to try, in order |
 
 ### 1.7 Artefact — артефакт, trace, исходы, replay

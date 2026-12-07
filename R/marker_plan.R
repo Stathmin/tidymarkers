@@ -281,6 +281,7 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
       region = if (is.null(region)) NULL else normalise_region(region),
       variants = NULL, haplotypes = NULL, depth = NULL,
       schemes = NULL, costs = NULL, exclude = NULL,
+      traps = NULL, trap_policy = "reject", trap_max_mismatch = 1L,
       allow_linked_targets = FALSE, ld_min = NULL, maf_min = NULL,
       crate = NULL, layers = character(0)
     ),
@@ -510,6 +511,79 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
   )
 }
 
+#' Check the trap mismatch budget (one non-negative whole number)
+#' @keywords internal
+#' @noRd
+check_trap_max_mismatch <- function(x) {
+  bad <- length(x) != 1L || !is.numeric(x) || is.na(x) ||
+    x < 0 || x != floor(x)
+  if (bad) {
+    abort_msg("`trap_max_mismatch` must be one non-negative whole number; got {format(x)}.")
+  }
+  as.integer(x)
+}
+
+#' Screen the plan's primers against competitive homologs
+#'
+#' The traps layer.  A designed primer that anneals to a near-identical copy
+#' (homeolog or paralog) can report the wrong allele, so the plan can carry the
+#' copies found by [competitive_homologs()] and screen every KASP assay against
+#' them.  The layer only stores the set and the mismatch budget; the verdict
+#' policy is a separate layer, [marker_trap_policy()], and [marker_solve()]
+#' applies both.
+#'
+#' `traps = NULL` (the default) leaves the screen off, so a plan without this
+#' layer keeps every earlier verdict.
+#' @param traps optional `homolog_set` from [competitive_homologs()] (or any data
+#'   frame with a `sequence` column); `NULL` disables the screen.
+#' @param max_mismatch largest number of mismatches still counted as a trap hit
+#'   (default `1`).
+#' @return a plan layer (add it with `+`).
+#' @examples
+#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' marker_plan(genome) + marker_traps()
+#' @family plan
+#' @export
+marker_traps <- function(traps = NULL, max_mismatch = 1L) {
+  if (!is.null(traps)) {
+    need_cols(traps, "sequence", arg = "traps")
+  }
+  max_mismatch <- check_trap_max_mismatch(max_mismatch)
+  marker_layer(
+    function(plan) {
+      plan$traps <- traps
+      plan$trap_max_mismatch <- max_mismatch
+      plan
+    },
+    label = "traps"
+  )
+}
+
+#' Decide what a trap hit does to a plan's verdict
+#'
+#' The trap-policy layer, paired with [marker_traps()].  `"reject"` makes a
+#' marker that hits a trap unusable (the solver then tries the next chemistry),
+#' `"penalise"` keeps it but marks it `"warn"`, and `"report"` only records the
+#' hit.  The policy is read by [marker_solve()]; it does not change anything
+#' unless a traps layer supplied a non-empty set.
+#' @param policy what a trap hit does: `"reject"`, `"penalise"` or `"report"`.
+#' @return a plan layer (add it with `+`).
+#' @examples
+#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' marker_plan(genome) + marker_trap_policy("report")
+#' @family plan
+#' @export
+marker_trap_policy <- function(policy = c("reject", "penalise", "report")) {
+  policy <- match.arg(policy)
+  marker_layer(
+    function(plan) {
+      plan$trap_policy <- policy
+      plan
+    },
+    label = "trap_policy"
+  )
+}
+
 #' A cost schema for the chemistries
 #'
 #' Returns the default relative-cost vector, optionally overridden.  Bigger means
@@ -547,7 +621,11 @@ marker_costs <- function(...) {
 "+.marker_plan" <- function(e1, e2) {
   if (!inherits(e2, "marker_layer")) {
     abort_msg(
-      "Only marker_*() layers (marker_targets(), marker_context(), marker_tech()) can be added to a marker_plan."
+      paste0(
+        "Only marker_*() layers (marker_targets(), marker_context(), ",
+        "marker_tech(), marker_traps(), marker_trap_policy()) can be added ",
+        "to a marker_plan."
+      )
     )
   }
   out <- e2$apply(e1)

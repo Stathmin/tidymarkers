@@ -156,6 +156,11 @@ Other vignettes:
   — T-POLYPLOID-TRAPS: bowtie1 seed prefilter plus `competitive_homologs()` on
   the 51 Omsk loci, primer binding on homeolog traps, per-hit coordinates and
   Cq-proxy, and the screened verdicts.
+- [Homolog traps as plan layers](metrics/t-grammar-dsl-2026-12-07.md)
+  — T-GRAMMAR-DSL: `traps`/`trap_policy`/`trap_max_mismatch` move from
+  `design_kasp_markers()` arguments into `marker_traps()` +
+  `marker_trap_policy()` layers; the old call is a wrapper, the default plan is
+  unchanged, and the frozen Omsk 51 / KASP 60 verdicts are compared.
   — the hardening step taken because no roadmap checkbox was unblocked:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4
@@ -1355,3 +1360,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   `gate_as_selfcomp` reads `duplex_selfcomp()` on both candidate primers at
   `DUPLEX_MAX_SELFCOMP` (5 bp), so the designer cannot return an AS primer its
   own joint-pool check rejects
+- [ADR 0224](adr/0224-trap-layers-in-the-plan-grammar.md) — homolog traps are
+  two layers of the plan grammar: `marker_traps()` and `marker_trap_policy()`
+  join `marker_plan() +`, the old `design_kasp_markers(traps =)` call is a
+  wrapper, and a default plan is unchanged

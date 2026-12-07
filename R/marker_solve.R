@@ -63,6 +63,42 @@ marker_ok <- function(m) {
   TRUE
 }
 
+#' Apply a plan's trap layers to one designed marker
+#'
+#' The plan-native counterpart of the `traps=` wrapper on
+#' `design_kasp_markers()`: a KASP assay is screened with the same
+#' `homolog_trap_hits()` and the policy moves the marker's own `verdict`, which
+#' `marker_ok()` and `attempt_cause()` then read.  A plan without traps returns
+#' the marker untouched.
+#' @keywords internal
+#' @noRd
+marker_apply_traps <- function(m, plan) {
+  if (is.null(m) || !is_target_designable(m)) {
+    return(m)
+  }
+  traps <- plan$traps
+  if (is.null(traps) || !nrow(traps)) {
+    return(m)
+  }
+  if (!inherits(m, "marker_assay") || is.null(m$assay)) {
+    return(m)
+  }
+  hits <- homolog_trap_hits(m, traps, plan$trap_max_mismatch %||% 1L)
+  if (!nrow(hits)) {
+    return(m)
+  }
+  policy <- plan$trap_policy %||% "reject"
+  m$trap_hits <- hits
+  m$trap_note <- homolog_trap_note(hits)
+  m$trap_policy <- policy
+  if (identical(policy, "reject")) {
+    m$verdict <- "fail"
+  } else if (identical(policy, "penalise") && !identical(m$verdict, "fail")) {
+    m$verdict <- "warn"
+  }
+  m
+}
+
 #' Why a scheme attempt did not design its target
 #'
 #' `solve_one()` keeps only the message, not the condition: the attempt table is
@@ -79,6 +115,9 @@ attempt_cause <- function(m, ok) {
   }
   if (inherits(m, "marker_doomed")) {
     return(paste(m$stage, m$reason, sep = ": "))
+  }
+  if (!is.null(m$trap_note)) {
+    return(m$trap_note)
   }
   if (!is.null(m$verdict) && identical(m$verdict, "fail")) {
     return(gettext("the designed marker carries a fail verdict"))
@@ -138,6 +177,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       assign(ck, m, envir = cache)
       if (!is.null(cause)) assign(killed, cause, envir = cache)
     }
+    # apply the plan's trap layers to a copy: the cache keeps the raw design, so
+    # a later solve with a different policy screens it again
+    m <- marker_apply_traps(m, plan)
     ok <- marker_ok(m)
     if (is.null(cause)) cause <- attempt_cause(m, ok)
     attempts[[length(attempts) + 1L]] <- tibble::tibble(
@@ -180,6 +222,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
 #'   so [marker_artefact()] can record them and [marker_replay()] can re-run the
 #'   same design instead of a similar one - and, for a plan with a `region`, a
 #'   `signals` table naming each haplotype's readout (`within_phased_block`).
+#'
+#' A plan carrying [marker_traps()] screens every designed KASP assay against
+#' those competitive homologs; [marker_trap_policy()] decides whether a hit
+#' rejects the scheme, downgrades it to `warn`, or is only recorded (ADR 0224).
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(

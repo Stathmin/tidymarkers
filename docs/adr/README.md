@@ -287,3 +287,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0221](0221-genome-fetch-and-targeted-phasing.md) | Cached genome fetch and targeted local phasing | accepted |
 | [0222](0222-a-degenerate-oligo-melts-at-the-mean-of-its-members.md) | A degenerate oligo melts at the mean of its members | accepted |
 | [0223](0223-the-as-stage-gates-its-own-primers-self-complementarity.md) | The AS stage gates its own primer's self-complementarity | accepted (amended) |
+| [0224](0224-trap-layers-in-the-plan-grammar.md) | Homolog traps are two layers of the plan grammar | accepted |

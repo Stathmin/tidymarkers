@@ -151,3 +151,73 @@ test_that("the external engines find the same synthetic homologs", {
     expect_true(all(nchar(res$sequence) == 600L))
   }
 })
+
+test_that("trap layers write the plan and validate their arguments", {
+  fx <- snp_fixture()
+  plan <- marker_plan(fx$genome) +
+    marker_traps(max_mismatch = 2L) +
+    marker_trap_policy("report")
+  expect_s3_class(plan, "marker_plan")
+  expect_true(all(c("traps", "trap_policy") %in% plan$layers))
+  expect_equal(plan$trap_max_mismatch, 2L)
+  expect_equal(plan$trap_policy, "report")
+  expect_null(plan$traps)
+  expect_error(marker_traps(data.frame(x = 1L)), "sequence")
+  expect_error(marker_traps(max_mismatch = -1L), "non-negative")
+  expect_error(marker_traps(max_mismatch = 1.5), "non-negative")
+  expect_error(marker_trap_policy("nope"))
+})
+
+test_that("plan trap layers and the batch wrapper agree", {
+  skip_if_no_oligoarrayaux()
+  fx <- homolog_fixture()
+  fa <- withr::local_tempfile(fileext = ".fa")
+  Biostrings::writeXStringSet(fx$homologs, fa)
+  indexed <- marker_genome(fa, build = "TEST1")
+  traps <- competitive_homologs(
+    data.frame(chrom = "Chr1", start = 1L, end = 600L),
+    indexed,
+    method = "kmer"
+  )
+  plan <- marker_plan(fx$genome) +
+    marker_targets(fx$snp) +
+    marker_tech(schemes = "snp") +
+    marker_traps(traps) +
+    marker_trap_policy("reject")
+  solved <- marker_solve(plan, progress = FALSE)
+  expect_false(solved$report$ok[[1L]])
+  expect_match(solved$attempts$cause[[1L]], "homolog trap")
+
+  batch <- suppressWarnings(design_kasp_markers(
+    fx$genome, fx$snp,
+    flank = 150L,
+    traps = traps, trap_policy = "reject"
+  ))
+  expect_equal(batch$verdict[[1L]], "fail")
+
+  report_plan <- marker_plan(fx$genome) +
+    marker_targets(fx$snp) +
+    marker_tech(schemes = "snp") +
+    marker_traps(traps) +
+    marker_trap_policy("report")
+  reported <- marker_solve(report_plan, progress = FALSE)
+  expect_true(reported$report$ok[[1L]])
+  marker <- reported$report$marker[[1L]]
+  expect_gt(nrow(marker$trap_hits), 0L)
+  expect_match(marker$trap_note, "homolog trap")
+})
+
+test_that("an empty trap layer leaves the plan-native verdict unchanged", {
+  skip_if_no_oligoarrayaux()
+  fx <- snp_fixture()
+  plain <- marker_plan(fx$genome) +
+    marker_targets(fx$snp) +
+    marker_tech(schemes = "snp")
+  trapped <- plain +
+    marker_traps(data.frame(homolog_id = character(0), sequence = character(0))) +
+    marker_trap_policy("reject")
+  a <- marker_solve(plain, progress = FALSE)
+  b <- marker_solve(trapped, progress = FALSE)
+  expect_equal(b$report$ok, a$report$ok)
+  expect_equal(b$report$scheme, a$report$scheme)
+})

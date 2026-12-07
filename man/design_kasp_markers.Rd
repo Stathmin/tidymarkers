@@ -71,6 +71,9 @@ those copies.  A primer that lands on a trap with at most
 the locus \code{"fail"} with the reason in \code{note}, \code{"penalise"} downgrades a
 \code{"pass"} to \code{"warn"}, and \code{"report"} only records the hit.  The default
 \code{traps = NULL} leaves the mechanism off, so earlier results are unchanged.
+The same policy is available as plan layers, \code{\link[=marker_traps]{marker_traps()}} +
+\code{\link[=marker_trap_policy]{marker_trap_policy()}}; the three arguments here are a compatibility wrapper
+over them and are soft-deprecated for new code (ADR 0224).
 }
 
 \examples{

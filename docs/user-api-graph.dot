@@ -140,6 +140,8 @@ digraph user_api {
     "marker_tech" [label="marker_tech", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
     "marker_technologies" [label="marker_technologies", shape=invhouse, style="filled,dashed", fillcolor="#f2d9e6"];
     "marker_technology" [label="marker_technology", shape=box, style="filled,dashed", fillcolor="#f2d9e6"];
+    "marker_trap_policy" [label="marker_trap_policy", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
+    "marker_traps" [label="marker_traps", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
     "rescue_strategy" [label="rescue_strategy", shape=invhouse, style="filled", fillcolor="#f2d9e6"];
     "+.marker_plan" [label="+.marker_plan", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
   }
@@ -517,6 +519,7 @@ digraph user_api {
   "design_indel_size_marker" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "design_kasp_markers" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
   "competitive_homologs" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
+  "competitive_homologs" -> "marker_traps" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];

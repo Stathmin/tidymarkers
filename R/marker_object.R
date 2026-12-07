@@ -153,6 +153,9 @@ variant_type <- function(ref, alt) {
 #' the locus `"fail"` with the reason in `note`, `"penalise"` downgrades a
 #' `"pass"` to `"warn"`, and `"report"` only records the hit.  The default
 #' `traps = NULL` leaves the mechanism off, so earlier results are unchanged.
+#' The same policy is available as plan layers, [marker_traps()] +
+#' [marker_trap_policy()]; the three arguments here are a compatibility wrapper
+#' over them and are soft-deprecated for new code (ADR 0224).
 #'
 #' @param genome DNAStringSet.
 #' @param loci tibble of loci (`chrom`, `pos`, `ref`, `alt`).
@@ -184,17 +187,14 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
                                 trap_policy = c("reject", "penalise", "report"),
                                 trap_max_mismatch = 1L) {
   need_cols(loci, c("chrom", "pos", "ref", "alt"), arg = "loci")
-  trap_policy <- match.arg(trap_policy)
-  if (!is.null(traps)) {
-    need_cols(traps, "sequence", arg = "traps")
-  }
-  bad_mismatch <- length(trap_max_mismatch) != 1L || !is.numeric(trap_max_mismatch) ||
-    is.na(trap_max_mismatch) || trap_max_mismatch < 0 ||
-    trap_max_mismatch != floor(trap_max_mismatch)
-  if (bad_mismatch) {
-    abort_msg("`trap_max_mismatch` must be one non-negative whole number; got {format(trap_max_mismatch)}.")
-  }
-  trap_max_mismatch <- as.integer(trap_max_mismatch)
+  # the flags are a compatibility wrapper over the plan layers: build the same
+  # layer stack a user would, then read the resolved policy off it
+  cfg <- marker_plan(genome) +
+    marker_traps(traps, trap_max_mismatch) +
+    marker_trap_policy(trap_policy)
+  traps <- cfg$traps
+  trap_policy <- cfg$trap_policy
+  trap_max_mismatch <- cfg$trap_max_mismatch
   one <- function(ch, pos, ref, alt, cores) {
     # `locus_row()` judges the position, so a bad row becomes an error verdict
     # below instead of aborting the whole batch (ZV105).

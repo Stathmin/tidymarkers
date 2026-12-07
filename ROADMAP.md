@@ -920,6 +920,36 @@ baseline раннера, T1 упирается в измеренный пото�
       понижены до `unknown`). Runtime 175.1 s wall на 4 потоках, медиана
       13.5 s/локус (10.5–16.8 s).
 
+- [x] **T-GRAMMAR-DSL. Слои грамматики для ловушек (traps) вместо флагов
+      `design_kasp_markers()`.** Перенести существующие `traps`, `trap_policy`
+      и `trap_max_mismatch` из аргументов `design_kasp_markers()` в слои уже
+      существующей грамматики плана: `marker_plan(genome) + marker_traps(...) +
+      marker_trap_policy(...)`, построенные на `marker_layer()` и
+      `+.marker_plan`. Имена слоёв утверждает ADR; `kasp_assay()`, `traps()` и
+      `reject_on_trap()` не существуют и не выдаются за существующие. Старый
+      вызов `design_kasp_markers(traps = ...)` работает как тонкая обёртка с
+      deprecation в документации, а `marker_solve()` применяет те же слои.
+    - правка: `R/marker_plan.R` (`marker_traps()`, `marker_trap_policy()`,
+      поля плана), `R/marker_object.R` (обёртка), `R/marker_solve.R`
+      (trap-вердикт на plan-native пути), `docs/adr/0224-...`, тесты
+      `tests/testthat/test-competitive-homologs.R`.
+    - проверка: слой и обёртка дают byte-identical вердикт на Omsk 51 и
+      KASP 60; пустой набор ловушек — тождество; публичная функция ≤ 8
+      аргументов; `dev/check.R --quick` зелёный.
+    - блокер: полный перепрогон дизайна Omsk/KASP на геноме стоит часы;
+      дифференциальная проверка идёт по замороженным вердиктам и фикстурам,
+      это названо в отчёте.
+    - следствие: грамматика плана становится единственным входом для traps;
+      флаги `design_kasp_markers()` сохранены ради обратной совместимости.
+    - отчёт: `docs/metrics/t-grammar-dsl-2026-12-07.md`.
+    - итог 2026-12-07: `marker_traps()` (2 аргумента) и
+      `marker_trap_policy()` (1) добавлены в грамматику плана, ADR 0224;
+      `design_kasp_markers()` сохранил 8 аргументов и стал обёрткой над
+      слоями; `marker_solve()` применяет reject/penalise/report к
+      plan-native KASP-маркеру. Слой и обёртка совпали на 51/51 (Omsk 51)
+      и 60/60 (KASP 60, пустой набор), пустой слой — тождество; 54 теста
+      зелёные, `dev/check.R --quick` зелёный.
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin
@@ -5146,7 +5176,7 @@ dir)` пишет crate-профиль поверх существующих че
 Срез: `ZU` и [`docs/user-api-surface.md`](docs/user-api-surface.md) — 213
 экспортов, 52 S3-метода, 941 типизированное ребро, 63 точки входа, 120
 листьев, 27 изолятов (замер 2026-11-27; истина — `dev/check-user-api.R`).
-<!-- api-counts: 168/54/222/155/909/48/92/19 -->
+<!-- api-counts: 170/54/224/157/910/48/92/20 -->
 `ZV0` — закрытая подготовка к CRAN, проход 1 (`## Прочее`); номера `ZV1`–`ZV10`
 начинаются здесь.
 
@@ -6499,7 +6529,7 @@ ZV39 у GenBank: ссылка не доказывает, что файл соз�
       `data/metrics/metrics-2026-11-28.md` не написан).
     - проверка: `grep -c '^export(' NAMESPACE` = 213, `grep -c '^S3method('`
       = 52; `Rscript dev/check-user-api.R` — `ok user-api`; маркер
-      `<!-- api-counts: 168/54/222/155/909/48/92/19 -->` в `ROADMAP.md`
+      `<!-- api-counts: 170/54/224/157/910/48/92/20 -->` в `ROADMAP.md`
       совпадает с вычисленным.
     - блокер: нет; сами счётчики проверяет `dev/check-user-api.R`, ADR
       цитирует их.

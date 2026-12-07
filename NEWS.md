@@ -6,6 +6,20 @@
 
 ## 0.4.1 (в работе)
 
+### Слои грамматики для ловушек (2026-12-07)
+
+- **Класс изменения: новый интерфейс, по умолчанию выключен; старые флаги
+  сохранены.** `traps`, `trap_policy` и `trap_max_mismatch` переехали из
+  аргументов `design_kasp_markers()` в два слоя плана:
+  `marker_plan(genome) + marker_traps(traps, max_mismatch) +
+  marker_trap_policy("reject" | "penalise" | "report")`. Слои построены на
+  существующих `marker_layer()` и `+.marker_plan`; имена утверждены ADR 0224.
+  `design_kasp_markers(traps = ...)` остаётся обёрткой с прежними восемью
+  аргументами, а `marker_solve()` применяет те же слои на plan-native пути.
+  `traps = NULL` (по умолчанию) оставляет прежний вердикт.
+- Проверка: слой и обёртка дают один вердикт на Omsk 51 и KASP 60;
+  `docs/metrics/t-grammar-dsl-2026-12-07.md`.
+
 ### Competitive homologs: ловушки для полиплоидного дизайна (2026-12-07)
 
 - **Класс изменения: новый интерфейс, по умолчанию выключен.**

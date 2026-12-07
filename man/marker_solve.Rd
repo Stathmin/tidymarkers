@@ -28,6 +28,10 @@ a \code{marker_solved}: \code{report} (one row per target: \code{scheme}, \code{
 so \code{\link[=marker_artefact]{marker_artefact()}} can record them and \code{\link[=marker_replay]{marker_replay()}} can re-run the
 same design instead of a similar one - and, for a plan with a \code{region}, a
 \code{signals} table naming each haplotype's readout (\code{within_phased_block}).
+
+A plan carrying \code{\link[=marker_traps]{marker_traps()}} screens every designed KASP assay against
+those competitive homologs; \code{\link[=marker_trap_policy]{marker_trap_policy()}} decides whether a hit
+rejects the scheme, downgrades it to \code{warn}, or is only recorded (ADR 0224).
 }
 \description{
 Runs the plan's targets against the plan's allowed chemistries, cheapest-first
@@ -84,6 +88,8 @@ Other plan:
 \code{\link[=marker_trace_read]{marker_trace_read()}},
 \code{\link[=marker_trace_schema]{marker_trace_schema()}},
 \code{\link[=marker_trace_write]{marker_trace_write()}},
+\code{\link[=marker_trap_policy]{marker_trap_policy()}},
+\code{\link[=marker_traps]{marker_traps()}},
 \code{\link[=marker_tubes]{marker_tubes()}},
 \code{\link[=write_marker_crate]{write_marker_crate()}}
 }
