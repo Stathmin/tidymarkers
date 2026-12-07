@@ -14,8 +14,8 @@
   21/0/1, 4/0/4, 1/0/2, 0/0/105).
 - Exact off-target is now part of pair selection. A 3-primer pairing is rejected
   when **any** of AS_ref, AS_alt or COM has more than one exact (0-mismatch) hit
-  on either strand. If every pairing is rejected, the assay is returned as
-  `marker_doomed` with a named reason, never as `pass`/`warn`.
+  on either strand. If every pairing is rejected for that reason, the assay is
+  returned as `marker_doomed` with a named reason, never as `pass`/`warn`.
 - Accepted assays are checked independently: the off-target check now includes
   COM, so a multi-copy common primer cannot pass. Previously COM was exempt —
   that is why 5 of the 21 old `pass` assays carried a duplicated primer.
