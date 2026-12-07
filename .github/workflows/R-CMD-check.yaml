@@ -62,8 +62,9 @@ jobs:
     R-CMD-check:
         name: ${{ matrix.config.os }} (${{ matrix.config.r }})
         runs-on: ${{ matrix.config.os }}
-        # Bounds a hang to the job rather than the runner.
-        timeout-minutes: 120
+        # Bounds a hang to the job rather than the runner. Raised with the
+        # check step (see its comment): the grown suite needs ~2 h on Windows.
+        timeout-minutes: 180
         env: &job-env
             GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
             R_KEEP_PKG_SOURCE: yes
@@ -230,10 +231,13 @@ jobs:
               # release went from 39 to 55 min end to end -- and both macOS and
               # Windows hit the 75-minute step at `* checking tests ...` with no
               # failing assertion (the job was killed, artifact empty). 75 was
-              # the old suite's ceiling, not a test budget. 105 sits under the
-              # 120-minute job cap with room for setup and the vignette rebuild;
-              # the perf regression itself is tracked by T11/ZV12 in ROADMAP.md.
-              timeout-minutes: 105
+              # the old suite's ceiling, not a test budget. 105 was still short:
+              # on `0bc7f385` the Windows leg finished its examples at minute 21
+              # and was still inside `* checking tests ...` when 105 killed it
+              # (macOS passed the same tests in 62 min at 3 cpus). 165 is the
+              # first ceiling with real margin, and the job cap goes to 180 with
+              # it; the perf regression itself is tracked by T11/ZV12.
+              timeout-minutes: 165
               with:
                   args: 'c("--no-manual", "--as-cran")'
                   error-on: '"warning"'
