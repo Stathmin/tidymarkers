@@ -9,9 +9,11 @@ freq_fixture <- function(freq, kind = c("snp", "indel"), seed = 4L, n = 500L, po
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
   ref <- as.character(Biostrings::subseq(genome[["Chr1"]], pos, pos))
   snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L])
-  base <- suppressWarnings(assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L))
+  # one orientation only: the accepted AS ends at the SNP on `+`, so a position
+  # 10 nt from that end stays inside the footprint whichever length wins
+  base <- suppressWarnings(assemble_kasp_assay(genome, snp, flank = 150L, strands = "+", cores = 1L))
   aa <- base$assay[1L, ]
-  vpos <- aa$as_start + 10L # comfortably inside the AS footprint (mid-body)
+  vpos <- aa$as_end - 10L # comfortably inside the AS footprint (mid-body)
   b <- substring(W, vpos, vpos)
   alt <- if (kind == "snp") setdiff(c("A", "C", "G", "T"), b)[1L] else paste0(b, "TG")
   extra <- tibble::tibble(
@@ -20,7 +22,10 @@ freq_fixture <- function(freq, kind = c("snp", "indel"), seed = 4L, n = 500L, po
   )
   variants <- dplyr::bind_rows(tibble::tibble(chrom = "Chr1", pos = pos, consequence = "missense_variant"), extra)
   list(
-    assay = suppressWarnings(assemble_kasp_assay(genome, snp, variants = variants, flank = 150L, cores = 1L)),
+    assay = suppressWarnings(assemble_kasp_assay(
+      genome, snp,
+      variants = variants, flank = 150L, strands = "+", cores = 1L
+    )),
     vpos = vpos
   )
 }

@@ -156,7 +156,7 @@ test_that("the beam takes a multiplex-clean pairing over a better-ranked dirty o
   # trio fails the multiplex screen used to stop the beam, so the first
   # placement won on rank alone (R2-T.7).  This fixture's first placement is
   # dirty and a later one in the beam is clean.
-  f <- snp_fixture(n = 400L, seed = 22L, pos = 200L)
+  f <- snp_fixture(n = 400L, seed = 30L, pos = 200L)
   trio_clean <- function(m) {
     pr <- marker_primers(m)[c("AS_ref", "AS_alt", "COM")]
     all(primer_set_compatibility(unname(pr))$pass)
