@@ -119,6 +119,17 @@ rmdir .worktrees
 
 `dev/test.R frequencies` — 23/23, `dev/test.R 'marker-assemble'` — 47/47.
 
+Третий прогон (`4ca2d16a`) упал уже не на тестах, а на шаге гейта
+`shift repair row`: коммит `fix(ci)…` — это шифт, и у него не было строки в
+`docs/plans/self-repair-log.md`. Строка добавлена `dev/repair.R` (класс
+`logic`, статус `fixed`, коммит `4ca2d16a`) вместе с
+`data/metrics/2026-12-07-t-debt-clean-20261207.jsonl` и перерендеренным
+`data/metrics/metrics-2026-12-07.md`. Пока чинился гейт, в `main` лёг чужой
+коммит `464e78d6` (R2-T.12), и его `docs/metrics/roadmap-2026-12-07.md`
+оказался сиротой: гейт `docs/artifacts` краснел на «not linked from
+docs/INDEX.md». Файл связан из `docs/INDEX.md` (`de851443`), содержимое
+R2-T.12 не менялось.
+
 ## 6. Гейт и CI
 
 ```sh
@@ -137,4 +148,6 @@ CI: `R-CMD-check` для HEAD этой записи — см. Actions.
   коммитов, снят 2026-10-29), тоже не долг.
 - Остальные worktree лежат вне репозитория (`/root/development/.worktrees/*`);
   вложенных нет.
-- Все невлитые ветки из задания влиты; `main` запушен.
+- Все невлитые ветки из задания влиты; `main` запушен. В `origin` осталась
+  одна ветка — `main`; локальные ветки, которые ещё существуют, — это
+  рабочая копия своего worktree вне репозитория, все они предки `main`.
