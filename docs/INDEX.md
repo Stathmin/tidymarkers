@@ -143,6 +143,10 @@ Other vignettes:
   the blocking 6-mer is absent. PC4 clears (57/59 → 58/59) on its own melt
   tube; PC2 fails HRM's GC/Tm window on AT-rich flanks.
 - [Test isolation: the technology store](metrics/roadmap-2026-12-07-tech-store-isolation.md)
+- [Exact off-target as a selection filter](metrics/t-offtarget-filter-2026-12-07.md)
+  — T-OFFTARGET-FILTER: all three KASP primers are gated on exact (0-mismatch)
+  genome matches; the Omsk 51 rerun has 0 passing analyses with a multi-copy
+  primer, and the 8 Kansas+NYC warnings resolve to 4 clean trios and 4 `fail`s.
   — the hardening step taken because no roadmap checkbox was unblocked:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4
