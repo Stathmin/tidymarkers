@@ -313,16 +313,17 @@ test_that("ZW0 M5: the design search picks the same primers in any coordinate fr
       label = "seed 7 core pos 40 AS_alt in every frame"
     )
     # the COM pick moved with the merged pair ranking: the old ranking chose a
-    # 24-mer at the 100-base amplicon edge, the current one a 21-mer at 70
-    # (same AS pair, same doomed outcome).  Pin the measured facts, not the old pick.
+    # 24-mer at the 100-base amplicon edge, then a 21-mer at 70, and the
+    # 2026-12-08 gate ranking a 24-mer at 102 (same AS pair, same doomed
+    # outcome).  Pin the measured facts, not the old pick.
     expect_identical(
       vapply(pinned, function(x) x$com[[1L]], character(1)),
-      rep("TGTCGGGTGGGTTGCGGT", 4L),
+      rep("TCTCACGAATGTCCATCCCACAGT", 4L),
       label = "seed 7 core pos 40 COM in every frame"
     )
     expect_identical(
       vapply(pinned, function(x) x$amplicon[[1L]], integer(1)),
-      rep(77L, 4L),
+      rep(102L, 4L),
       label = "seed 7 core pos 40 amplicon in every frame"
     )
     expect_identical(
