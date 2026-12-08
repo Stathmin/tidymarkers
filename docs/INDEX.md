@@ -1375,5 +1375,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   wrapper, and a default plan is unchanged
 - [ADR 0225](adr/0225-public-api-is-the-plan-grammar.md) — the public API is
   the plan grammar: `user_facing = TRUE` is the boundary, registry designers
+- [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are target-scoped; linkage fallback checks the linked target's traps
   and orchestrators become internal, and every public export has at most eight
   arguments
