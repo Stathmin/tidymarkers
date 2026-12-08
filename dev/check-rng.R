@@ -55,7 +55,11 @@ rng_primitive <- c(
     "hyper", "lnorm", "logis", "multinom", "nbinom", "norm", "pois",
     "signrank", "smirnov", "t", "unif", "weibull", "wilcox"
   )),
-  "r2dtable", "rWishart", "rfree1way"
+  "r2dtable", "rWishart",
+  # `rfree1way()` is undocumented and absent from some R builds; scan it only
+  # where the function exists so the self-test cannot fail on the build.
+  if (exists("rfree1way", envir = baseenv(), mode = "function") ||
+      exists("rfree1way", envir = asNamespace("stats"), mode = "function")) "rfree1way"
 )
 rng_wrapper <- c("with_seed", "with_preserve_seed")
 
