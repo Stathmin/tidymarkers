@@ -1377,3 +1377,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the plan grammar: `user_facing = TRUE` is the boundary, registry designers
   and orchestrators become internal, and every public export has at most eight
   arguments
+- [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are
+  target-scoped, and the linkage fallback checks the linked target's own traps
