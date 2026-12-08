@@ -183,6 +183,7 @@ Other vignettes:
   only one tolerated product covering the target; the exact-only prefilter is
   removed, with the 51 Omsk loci re-designed.
 - [PCR gate performance: ≤60 s/locus on 14.7 Gb](metrics/t-pcr-gate-perf-2026-12-08.md)
+- [PCR tail audit: repetitive-primer profile and batch fix](metrics/t-pcr-tail-audit-2026-12-08.md)
   — T-PCR-GATE-PERF: the pooled PCR scans query the per-chromosome bowtie
   indexes through a bounded fork pool, keep a per-pattern hit cache, and the
   gate decides on the target chromosome first; the 51 Omsk loci are re-run on
