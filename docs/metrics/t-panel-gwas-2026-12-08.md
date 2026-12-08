@@ -124,3 +124,19 @@ Rscript dev/test.R panel-from-gwas
 заполнять, но если он заполнен, позиция и аллели должны совпадать со
 строкой. `ref`/`alt` — одна буква, не многонуклеотидный аллель: indel в этот
 контракт не входит и должен получить отдельную схему.
+
+## 6. Проверка
+
+Повторено на ветке `t-panel-gwas` 2026-12-09 после ревью артефакта.
+
+- `Rscript dev/test.R panel-from-gwas` — 62/62, 0 fail, 0 error, 0 skip.
+- `Rscript dev/check.R` (default, с install smoke) — exit 0, `all checks passed`.
+- `Rscript dev/check.R --full` — exit 1 по двум причинам, обе вне этого
+  изменения: BiocCheck не скачал `meat-index.dcf` с bioconductor.org
+  (Connection timed out), а полный `dev/test.R --full` падает на уже
+  существующих `test-selection.R:279/281/308/309` и
+  `test-invariants.R:318/323`. Ни один файл `R/` вне нового reader'а не
+  изменён, поэтому эти падения не связаны с `panel_from_gwas()`.
+- `lintr` по `R/panel_from_gwas.R` — без замечаний; `styler` диффа не даёт.
+
+Ветка `t-panel-gwas`, коммит `409f35a2`; merge делает steward.
