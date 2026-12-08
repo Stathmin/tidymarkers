@@ -12,6 +12,10 @@ Design and quality control of genetic markers in pure R.
 
 ## What it is
 
+The package is three things at once: a tool for one researcher, a grammar across
+chemistries, and the record layer that makes a meta-analysis of successful and
+failed designs possible.
+
 A marker is a decision, not an oligo. `tidymarkers` takes a reference and a
 variant table, designs allele-specific and common primers, and returns the
 candidate that survived the hard gates together with the reason every other
@@ -59,6 +63,21 @@ flag-heavy builders are implementation seams (ADR 0225).
    decisions, checks and reasons; `marker_replay()` reruns the artefact, and
    `marker_record_outcome()` binds a lab result to the same id.
 
+## Record layer and meta-analysis
+
+A design is one row in a record that can be replayed and pooled.
+`marker_artefact()` writes hashed inputs, engine stamps, parameters, overrides
+and a 19-column decision table; `marker_trace_*()` projects it into
+`tidymarkers/trace@1` with no replay copy and no absolute path;
+`marker_record_outcome()` binds a lab result (`works` / `fails` / `unknown`) to
+the same row, and `marker_outcome_corpus()` reads those rows across artefacts.
+
+That is the meta-analysis path: the same row records the design decision and what
+happened when the assay was run, so pooled rows can expose a gate that never
+fires, or fires wrongly, and the criteria can be revised under a new schema
+version. The pooled corpus and the falsification test are not implemented yet;
+see `docs/architecture.md` §3 and §7.
+
 ## Validated results
 
 | Claim | Evidence |
@@ -102,9 +121,10 @@ a `DNAStringSet`, or a Bioconductor `BSgenome` (`vignette("custom-genome")`).
 - `R/marker_crate.R`, `R/marker_panel.R` — many-locus plans, panel design and
   reproducible artefacts.
 
-Design decisions live in `docs/adr/`; the API roster is
-`docs/user-api-surface.csv`; the generated tool registry is
-`docs/tool-registry.csv`.
+Design decisions live in `docs/adr/`; the layer map, the meta-analysis loop and
+the open gaps are in `docs/architecture.md`; the idea inventory from the paper
+drafts is `docs/ideas.md`; the API roster is `docs/user-api-surface.csv`; the
+generated tool registry is `docs/tool-registry.csv`.
 
 ## Scope and limits
 
