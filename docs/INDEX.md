@@ -161,6 +161,11 @@ Other vignettes:
   `design_kasp_markers()` arguments into `marker_traps()` +
   `marker_trap_policy()` layers; the old call is a wrapper, the default plan is
   unchanged, and the frozen Omsk 51 / KASP 60 verdicts are compared.
+- [Competitive homologs: evidence plus trap layers](metrics/night-t01-homologs-2026-12-08.md)
+  — N-T01: `competitive_homologs()` evidence and ADR 0224's
+  `marker_traps()` + `marker_trap_policy("reject")` layers, proven on synthetic
+  A/B/D homeologs and the 51 Omsk loci; subgenome labels, 0 silent passes, and
+  the minutes-scale runtime.
   — the hardening step taken because no roadmap checkbox was unblocked:
   `test-specificity.R` and `test-technology.R` registered three technologies
   and removed only the last one three times, leaking two each (4 entries, 4

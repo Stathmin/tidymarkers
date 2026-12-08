@@ -35,6 +35,17 @@ HIT_CAP <- 1000L
 
 fai <- read.delim(paste0(fa, ".fai"), header = FALSE)
 chroms <- fai$V1
+# A/B/D identity is in the FASTA header ("chromosome 4D"), not in the .fai
+.hdr <- Biostrings::fasta.index(fa, seqtype = "DNA")
+.chrom <- rep(NA_character_, nrow(.hdr))
+.has <- grepl("chromosome [0-9]+[ABD]", .hdr$desc)
+.chrom[.has] <- sub(".*chromosome ([0-9]+[ABD]).*", "\\1", .hdr$desc[.has])
+chrom_info <- data.frame(
+  accession = sub("[[:space:]].*$", "", .hdr$desc),
+  wheat_chrom = .chrom,
+  subgenome = ifelse(is.na(.chrom), NA_character_, substr(.chrom, nchar(.chrom), nchar(.chrom))),
+  stringsAsFactors = FALSE
+)
 names(chroms) <- chroms
 idx <- stats::setNames(file.path(dirname(fa), "bowtie", paste0("asm_", chroms)), chroms)
 class(idx) <- c("marker_bowtie_index_set", "character")
@@ -156,9 +167,13 @@ discover_homologs <- function(locus) {
     return(list(target = target, traps = NULL, table = NULL))
   }
   ci <- as.integer(sub("^C", "", hs$chrom))
+  trap_chr <- short$chr[ci]
+  info <- chrom_info[match(trap_chr, chrom_info$accession), , drop = FALSE]
   traps <- data.frame(
     homolog_id = hs$homolog_id,
-    chrom = short$chr[ci],
+    chrom = trap_chr,
+    wheat_chrom = info$wheat_chrom,
+    subgenome = info$subgenome,
     start = short$start[ci],
     end = short$start[ci] + TARGET_LEN - 1L,
     strand = hs$strand,
@@ -269,7 +284,15 @@ cat(
   " runtime:", round(total, 1), "s\n"
 )
 print(table(loci$trap_verdict))
-cat(
-  "silent pass with binding:",
-  sum(loci$verdict_after == "pass" & loci$n_trap_hits > 0L), "\n"
-)
+silent <- loci$verdict_after == "pass" & loci$n_trap_hits > 0L
+if (any(silent)) {
+  stop("silent pass with binding: ", paste(loci$snp_id[silent], collapse = ", "))
+}
+cat("silent pass with binding:", sum(silent), "\n")
+# a locus with a copy found but no archived primer was never screened against
+# that copy, so it cannot keep a pass
+untested <- !loci$screened & loci$n_homologs > 0L & loci$verdict_after == "pass"
+if (any(untested)) {
+  stop("pass without screening a found homolog: ", paste(loci$snp_id[untested], collapse = ", "))
+}
+cat("pass with an unscreened homolog:", sum(untested), "\n")

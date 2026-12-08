@@ -982,6 +982,29 @@ baseline раннера, T1 упирается в измеренный пото�
       примеры (0.8047), соль перешла на `withr::with_seed`, BiocCheck
       снова укладывается в allowlist.
 
+- [x] **N-T01. Competitive homologs: evidence plus trap layers on synthetic and
+      wheat.** Ночная консолидация: `competitive_homologs()` — слой
+      доказательства (`homolog_set`: координаты, identity, provenance),
+      ловушки — два слоя грамматики плана по ADR 0224: `marker_traps()` —
+      это то, что задача называет `traps()`, а `marker_trap_policy("reject")`
+      — `reject_on_trap()`. Отдельные `traps()`/`reject_on_trap()` не
+      вводятся: ADR 0224 уже решил имена и запретил дубли. Гомеологи A/B/D
+      получают субгеном из заголовков сборки; сохранённые праймеры
+      экранируются на ловушках.
+    - правка: `dev/polyploid-traps-omsk.R` (колонки `wheat_chrom`,
+      `subgenome`), `docs/metrics/night-t01-homologs-2026-12-08.md`.
+    - проверка: синтетика (таргет + три гомолога) и wheat (51 локус,
+      `ASM4025681v2`); ни одного `pass` при найденном binding; runtime в
+      минутах; `dev/check.R` зелёный.
+    - отчёт: `docs/metrics/night-t01-homologs-2026-12-08.md`.
+    - итог 2026-12-08: синтетика — 2 гомолога (`Chr2B`, `Chr2D`), базовый
+      `warn` → `fail` по причине `homolog trap`; wheat — 51 локус, 7 несут
+      9 ловушек (A 4 / B 2 / D 3), 14 экранировано реальными праймерами,
+      13 попаданий на 3 локусах, финал 5 `fail` / 33 `warn` / 5 `unknown` /
+      8 `pass`; 0 silent pass и 0 pass с неэкранированным гомологом (оба
+      инварианта теперь `stop`); runtime 288.2 s wall на 4 потоках, медиана
+      22.1 s/локус.
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin
