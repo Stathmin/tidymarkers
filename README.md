@@ -34,6 +34,12 @@ Layers carry identity (`targets`), evidence (`context`, `traps`), chemistry
 (`tech`) and policy (`trap_policy`). The public surface is that grammar; the
 flag-heavy builders are implementation seams (ADR 0225).
 
+tidymarkers is three things at once: a marker design tool for a single
+researcher (Level 1), a unified grammar for marker design across chemistries
+(Level 2), and infrastructure for community-wide method refinement through
+aggregated design traces (Level 3). Each level stands on its own; together
+they define a new way to work.
+
 ## Scientific model
 
 1. **Allele specificity is 3′-anchored.** The AS primer discriminates at its
@@ -59,6 +65,16 @@ flag-heavy builders are implementation seams (ADR 0225).
    decisions, checks and reasons; `marker_replay()` reruns the artefact, and
    `marker_record_outcome()` binds a lab result to the same id.
 
+The thermodynamic engines are compared, not blended: `thermo_crosscheck()`
+reports SantaLucia 2004, Allawi 1998, Sugimoto 1996 and Breslauer 1986
+separately, and no disagreement is averaged into a correction factor. Against
+the 4096 measured 19-mer Tm values the ranking is intact while the level sits
+low; three recorded steps account for it (−16.9 °C from the default salt term,
+−9.6 °C after the NN-consistent `SantaLucia1998-2` correction, ≈ −5.4 °C after
+matching the set's own 1 µM strand), and the offset is recorded, not corrected
+away; the full comparison is in
+[`VALIDATION.md`](VALIDATION.md#cross-tool-comparison).
+
 ## Validated results
 
 | Claim | Evidence |
@@ -70,6 +86,12 @@ flag-heavy builders are implementation seams (ADR 0225).
 | KASP marker-level success 50/60 = 83.3% (CAPS/dCAPS opt-in; KASP-only 20/60) | `docs/metrics/kasp-final-2026-12-05.md` |
 | Exact off-target is a selection filter: 0 pass assays with >1 exact hit (was 5) | `docs/metrics/t-offtarget-filter-2026-12-07.md` |
 | 134 literature sources with DOI and access level | `inst/extdata/scientific_sources.csv` |
+
+Every count here is re-derived, not hand-typed. `Rscript dev/check-docs.R`
+reads `inst/extdata/` and checks this file against it: 134 registered literature
+sources (each with a DOI and an access level), 230 ledger `test_file` links
+across 377 ledger rows, and 216 criterion rows in the registry, none of them
+fitted here.
 
 ## Quick start
 
@@ -101,6 +123,13 @@ a `DNAStringSet`, or a Bioconductor `BSgenome` (`vignette("custom-genome")`).
   specificity, virtual PCR, homolog traps.
 - `R/marker_crate.R`, `R/marker_panel.R` — many-locus plans, panel design and
   reproducible artefacts.
+
+<img src="man/figures/decision-tree.svg" width="470" alt="KASP selection decision tree" />
+<img src="man/figures/decision-multiplex.svg" width="470" alt="duplex KASP decision tree" />
+
+The decision tree is data, not prose: `dev/render-decision.R` draws both
+figures from `marker_decision_schema()`, the same constants the engine reads,
+so the picture cannot drift from the code.
 
 Design decisions live in `docs/adr/`; the API roster is
 `docs/user-api-surface.csv`; the generated tool registry is
