@@ -28,7 +28,8 @@
 #' for a socket worker, and this state must not travel by value; the re-homed
 #' functions still look the name up, so the carrier gets a fresh one (the memo is
 #' cold there either way).
-#' @return an environment with `$hints`, `$blocks`, `$hits` and `$memo`.
+#' @return an environment with `$hints`, `$blocks`, `$hits`, `$pattern_hits` and
+#'   `$memo`.
 #' @keywords internal
 #' @noRd
 marker_state_new <- function() {
@@ -39,6 +40,9 @@ marker_state_new <- function() {
   # design run asks for the same primer many times (each candidate pairing, the
   # near-radius pass, the final assay) and a genome scan is the expensive part
   state$hits <- new.env(parent = emptyenv())
+  # indexed (bowtie) per-pattern hits, keyed by index set + radius + pattern;
+  # the pooled screen asks for the leading batch, then the widened batch
+  state$pattern_hits <- new.env(parent = emptyenv())
   state$memo <- new.env(parent = emptyenv())
   state
 }

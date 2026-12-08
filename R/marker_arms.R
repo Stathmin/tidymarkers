@@ -291,7 +291,9 @@ design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L, ..
   # the second pass (roadmap X): a tube that clears no gate on the cheap margins
   # goes to the genome-level screen (the outer pair's in-silico PCR) instead of
   # being doomed on a genome-free ranking
-  confirm <- function(b) pair_screen_ok(genome, b$outer_forward, b$outer_reverse)
+  confirm <- function(b) {
+    pair_screen_ok(genome, b$outer_forward, b$outer_reverse, family = "arms")
+  }
   pick <- select_flanking_pair(
     cand,
     gates = KASP_GATES_ARMS, relax = KASP_RELAX_ARMS,

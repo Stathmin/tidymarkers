@@ -70,8 +70,8 @@ positions in your own template if you need the literal \code{N}s.}
 \code{\link[=pick_target_snp]{pick_target_snp()}}; \code{0} disables the screen).}
 
 \item{pair_screen}{how many leading pairings (by the genome-free ranking) to
-genome-screen for off-target exact primer hits, a second in-silico PCR
-product and an inverted repeat; the first clean one wins.  These need a
+genome-screen for a second tolerated in-silico PCR product and an inverted
+repeat; the first clean one wins.  These need a
 genome/PCR pass, so only the leaders are screened (\code{0} disables; the ranked
 winner is then kept).}
 

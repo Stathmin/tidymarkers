@@ -371,7 +371,8 @@ design_hrm_marker <- function(genome, snp, flank = 150L,
   # pure work: at n = 16 that is 31 whole-genome in-silico PCR passes per locus -
   # measured 533 s for one locus on TAIR10, against 8 s for the KASP scheme.
   screen <- function(p) {
-    isTRUE(pair_screen_ok(genome, p$forward[[1L]], p$reverse[[1L]]))
+    # `NA` is "no scanner", not a rejection (see `pair_screen_ok()`)
+    !isFALSE(pair_screen_ok(genome, p$forward[[1L]], p$reverse[[1L]], family = "hrm"))
   }
   n <- 1L
   sl <- shortlist(n)

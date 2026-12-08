@@ -109,11 +109,17 @@ in_silico_pcr <- function(f_primer, r_primer, genome, max_mismatch = NULL, BPPAR
 #' @param chroms genome sequence names to scan.
 #' @param f_primer,r_primer the primers, for the minimum product width.
 #' @param BPPARAM optional `BiocParallel` backend.
+#' @param max_width optional widest product to build.  A primer with thousands
+#'   of genome hits pairs with every downstream hit, so without a cap a
+#'   repetitive primer in a hexaploid builds millions of products that the
+#'   caller then discards as too wide.  `NULL` builds every product (the
+#'   historical pool answer).
 #' @return the product tibble without `score`/scheme columns (see
 #'   `finish_pcr_products()`).
 #' @keywords internal
 #' @noRd
-pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, BPPARAM = NULL) {
+pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, BPPARAM = NULL,
+                                   max_width = NULL) {
   min_width <- max(nchar(f_primer), nchar(r_primer))
   scan_one <- function(nm) {
     worker_biostrings()
@@ -140,7 +146,14 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
     # `[start + min_width - 1, n_r]` is the slice of rows that can close a
     # product, and it is never the whole matrix
     lo <- findInterval(fh$start + min_width - 2L, r_end) + 1L
-    n_of <- pmax(0L, n_r - lo + 1L)
+    # a product wider than `max_width` is never an amplicon, so the same binary
+    # search caps the slice on the right and the pairing stays linear in hits
+    hi <- if (is.null(max_width)) {
+      n_r
+    } else {
+      findInterval(fh$start + max_width - 1L, r_end)
+    }
+    n_of <- pmax(0L, hi - lo + 1L)
     f_i <- rep(seq_len(nrow(fh)), n_of)
     r_i <- sequence(n_of) + rep(lo - 1L, n_of)
     if (!length(f_i)) {
@@ -221,11 +234,15 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
 #'   over the whole pool.  `FALSE` is the historical silent pool.
 #' @param BPPARAM optional `BiocParallel` backend for the per-chromosome
 #'   pairing; `NULL` pairs serially.
+#' @param product_range optional `c(min, max)` product width in bp the caller
+#'   will keep.  Products wider than `max` are never built, which is what makes
+#'   a repetitive primer's pooled scan linear instead of quadratic; `NULL`
+#'   builds every product.
 #' @return a named list per pair, each an `in_silico_pcr()` product table.
 #' @keywords internal
 #' @noRd
 in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE,
-                               BPPARAM = NULL) {
+                               BPPARAM = NULL, product_range = NULL) {
   if (!length(pairs)) {
     return(list())
   }
@@ -254,7 +271,10 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
     lapply(seq_along(pairs), function(i) {
       fh <- primer_table(fwd[[i]], "f")
       rh <- primer_table(rev[[i]], "r")
-      out <- pcr_products_from_hits(fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]], BPPARAM)
+      out <- pcr_products_from_hits(
+        fh, rh, chroms, fwd[[i]], pairs[[i]][["R"]], BPPARAM,
+        max_width = if (is.null(product_range)) NULL else product_range[[2L]]
+      )
       finish_pcr_products(out, policy)
     }),
     names(pairs)
@@ -293,6 +313,232 @@ finish_pcr_products <- function(out, policy) {
     out$tolerated <- pcr_products_tolerated(out, policy)
   }
   out
+}
+
+# The mismatch radius the selection gate screens at.  A gate that searches only
+# exact primer matches misses a productive middle-mismatch off-target; radius 2
+# is the fastest indexed setting that reaches the 3'-weighted cases without
+# paying bowtie1's 3-mismatch repeat storm on a 16 Gb genome.
+PCR_GATE_RADIUS <- 2L
+
+#' Mismatch-tolerant indexed in-silico PCR gate
+#'
+#' The selection gate, not a bare product count: search the pair at a radius of
+#' 1-2 with the indexed scanner (bowtie1 when the genome carries one, the
+#' Biostrings block scan otherwise), score every hit with the chemistry's
+#' 3'-weighted ladder, keep only products inside the amplicon window, and
+#' decide on the tolerated products vs the target.  An exact-only match is not
+#' a gate at all: a middle mismatch can still amplify.
+#'
+#' A product is *tolerated* when the chemistry's caps admit it
+#' (`pcr_products_tolerated()`: total, seed and 3'-window mismatches, and no
+#' 3'-terminal mismatch).  The gate passes when exactly one in-window product
+#' is tolerated and, if `target` is given, that product covers the target
+#' position.  Products at radius from outside the tolerance stay in the answer
+#' as `n_near_off`: a near off-target is evidence, not something to drop
+#' silently.
+#'
+#' `on_score`/`off_score` are the weighted penalties of the target product and
+#' of the cheapest non-target product in the window (`Inf` when there is
+#' none); `margin = off_score - on_score`.  The score is a diagnostic and a
+#' tie-break, the pass/fail rule is the tolerance count, so a second exactly
+#' matching product always fails.
+#'
+#' @param primer_f,primer_r the pair (5'->3').
+#' @param genome a `marker_genome` or `DNAStringSet`; a bowtie index on the
+#'   `marker_genome` makes the scan indexed.
+#' @param radius mismatch radius, 1-2 (default `PCR_GATE_RADIUS`).
+#' @param scheme chemistry (see [specificity_policy()]).
+#' @param family amplicon family, for the default product window (see
+#'   `marker_amplicon_window()`).
+#' @param target optional locus: a list with `chrom` and `pos`, or a
+#'   one-row data frame.  When given, the surviving product must cover it.
+#' @param product_range optional `c(min, max)` product width in bp; default
+#'   `marker_amplicon_window(family)`.
+#' @param BPPARAM optional `BiocParallel` backend.
+#' @return a one-row tibble: `passed`, `reason`, `radius`, `scan`, `n_products`,
+#'   `n_in_range`, `n_tolerated`, `n_near_off`, `on_score`, `off_score`,
+#'   `margin`, `product_min`, `product_max`, `on_chrom`, `on_start`, `on_end`.
+#' @keywords internal
+#' @noRd
+pcr_gate <- function(primer_f, primer_r, genome, radius = PCR_GATE_RADIUS,
+                     scheme = "pcr", family = "kasp", target = NULL,
+                     product_range = NULL, BPPARAM = NULL) {
+  radius <- check_scan_radius(radius, "radius", min = 1L)
+  if (radius > 2L) {
+    abort_msg("The PCR gate scans at radius 1-2; `radius` is {radius}.")
+  }
+  policy <- specificity_policy(scheme)
+  window <- product_range %||% marker_amplicon_window(family)
+  if (!is.numeric(window) || length(window) != 2L || anyNA(window) || window[[1L]] > window[[2L]]) {
+    abort_msg("`product_range` must be `c(min, max)` with `min <= max`.")
+  }
+  target <- gate_target(target)
+  rev <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer_r)))
+  patterns <- c(primer_f, rev)
+  # A gate verdict is decided by the target chromosome first.  A product can
+  # only cover `target` on `target$chrom`, so when that chromosome alone cannot
+  # produce one tolerated on-target product - or already carries a second
+  # tolerated product - no other chromosome can rescue the verdict and the
+  # remaining 20 index loads are pure waste.  A pass still needs the whole
+  # genome (an off-target product can sit on any chromosome), so only the fail
+  # branch stops early.  This keeps the verdict and the reason identical to the
+  # one-pass scan; the count columns of an early fail count the target
+  # chromosome only.
+  evaluate <- function(hits, chroms) {
+    scan <- attr(hits, "scan") %||% "biostrings"
+    # a wobbled allele-specific primer is the gate's own relaxed case: the radius
+    # is the whole point here, so its exact-only note is not news
+    profiled <- function(pattern, side) {
+      withCallingHandlers(
+        primer_hit_table_from_hits(
+          pattern, hits[[pattern]], genome, radius, policy$mode,
+          side = side
+        ),
+        tidymarkers_degenerate_exact = function(w) invokeRestart("muffleWarning")
+      )
+    }
+    fh <- profiled(primer_f, "f")
+    rh <- profiled(rev, "r")
+    out <- pcr_products_from_hits(
+      fh, rh, chroms, primer_f, primer_r, BPPARAM,
+      max_width = window[[2L]]
+    )
+    products <- finish_pcr_products(out, policy)
+    n_products <- nrow(products)
+    in_range <- products$width >= window[[1L]] & products$width <= window[[2L]]
+    products <- products[in_range, , drop = FALSE]
+    reason <- if (!nrow(products)) {
+      "no product in the amplicon window"
+    } else {
+      NULL
+    }
+    on <- if (is.null(target) || !nrow(products)) {
+      logical()
+    } else {
+      products$chrom == target$chrom &
+        products$start <= target$pos & products$end >= target$pos
+    }
+    tolerated <- products$tolerated
+    # a target product only counts when the chemistry tolerates it: a hit the
+    # caps reject is not an amplicon, however well it covers the locus
+    is_on <- if (is.null(target)) {
+      rep(FALSE, nrow(products))
+    } else {
+      on & tolerated
+    }
+    # without a target the on-target is the cheapest tolerated product; a gate
+    # that cannot say which product is the target still refuses two of them
+    if (is.null(target) && any(tolerated)) {
+      is_on <- seq_len(nrow(products)) == which.min(ifelse(tolerated, products$penalty, Inf))
+    }
+    n_tol <- sum(tolerated)
+    n_off_tol <- sum(tolerated & !is_on)
+    reason <- reason %||% if (!any(is_on)) {
+      if (is.null(target)) {
+        "no tolerated product in the amplicon window"
+      } else {
+        "no tolerated product covers the target"
+      }
+    } else if (n_off_tol > 0L) {
+      "a second tolerated product is in the amplicon window"
+    } else if (n_tol != 1L) {
+      "the target has more than one tolerated product"
+    } else {
+      NA_character_
+    }
+    picked <- if (any(is_on)) products[which.min(ifelse(is_on, products$penalty, Inf)), ] else NULL
+    off <- products[!is_on, , drop = FALSE]
+    on_score <- if (is.null(picked)) NA_real_ else picked$penalty[[1L]]
+    off_score <- if (nrow(off)) min(off$penalty) else Inf
+    tibble::tibble(
+      passed = is.na(reason),
+      reason = reason,
+      radius = radius,
+      scan = scan,
+      n_products = n_products,
+      n_in_range = nrow(products),
+      n_tolerated = n_tol,
+      n_near_off = sum(!tolerated),
+      on_score = on_score,
+      off_score = off_score,
+      margin = off_score - on_score,
+      product_min = window[[1L]],
+      product_max = window[[2L]],
+      on_chrom = if (is.null(picked)) NA_character_ else picked$chrom[[1L]],
+      on_start = if (is.null(picked)) NA_integer_ else picked$start[[1L]],
+      on_end = if (is.null(picked)) NA_integer_ else picked$end[[1L]]
+    )
+  }
+  all_chroms <- genome_chroms(genome)
+  if (!is.null(target) && target$chrom %in% all_chroms) {
+    hits1 <- pattern_hits_batch(patterns, genome, radius, chroms = target$chrom)
+    first <- evaluate(hits1, target$chrom)
+    if (!is.na(first$reason[[1L]])) {
+      return(first)
+    }
+    rest <- setdiff(all_chroms, target$chrom)
+    if (!length(rest)) {
+      return(first)
+    }
+    more <- pattern_hits_batch(patterns, genome, radius, chroms = rest)
+    evaluate(merge_pattern_hits(hits1, more), all_chroms)
+  } else {
+    evaluate(pattern_hits_batch(patterns, genome, radius), all_chroms)
+  }
+}
+
+#' Merge two partial `pattern_hits_batch()` answers
+#'
+#' The per-chromosome slices of the two scans are disjoint, so the merge is the
+#' concatenation of each pattern's ranges.  `scan` is carried from the first
+#' answer so the gate still reports `bowtie` vs `biostrings`.
+#' @keywords internal
+#' @noRd
+merge_pattern_hits <- function(a, b) {
+  out <- a
+  for (p in names(a)) {
+    for (ch in names(b[[p]])) {
+      x <- a[[p]][[ch]]
+      y <- b[[p]][[ch]]
+      # `c(NULL, IRanges)` returns a list of one range, so the absent side is
+      # normalised to an empty range before the concatenation
+      if (is.null(x)) x <- IRanges::IRanges()
+      if (is.null(y)) y <- IRanges::IRanges()
+      out[[p]][[ch]] <- c(x, y)
+    }
+  }
+  attr(out, "scan") <- attr(a, "scan")
+  out
+}
+
+#' Normalise `pcr_gate()`'s `target` argument
+#' @keywords internal
+#' @noRd
+gate_target <- function(target) {
+  if (is.null(target)) {
+    return(NULL)
+  }
+  if (is.data.frame(target)) {
+    if (nrow(target) != 1L) abort_msg("`target` must be one locus.")
+    target <- as.list(target[1L, , drop = FALSE])
+  }
+  if (!is.list(target) || is.null(target$chrom) || is.null(target$pos)) {
+    abort_msg("`target` must carry `chrom` and `pos` (a list or a one-row data frame).")
+  }
+  pos <- target$pos
+  if (!is_whole_number(pos) || pos < 1L) {
+    abort_msg("`target$pos` must be one positive whole number.")
+  }
+  list(chrom = as.character(target$chrom[[1L]]), pos = as.integer(pos[[1L]]))
+}
+
+#' Did the PCR gate pass?
+#' @param gate the one-row tibble `pcr_gate()` returned.
+#' @keywords internal
+#' @noRd
+pcr_gate_ok <- function(gate) {
+  isTRUE(gate$passed[[1L]])
 }
 
 #' Warn when exact mode hides a one-mismatch product

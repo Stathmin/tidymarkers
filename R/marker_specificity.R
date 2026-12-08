@@ -785,18 +785,36 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #'   scanned once.
 #' @param genome a `marker_genome` or a `DNAStringSet`.
 #' @param max_mismatch search radius.
+#' @param chroms optional chromosome subset to scan (default: every chromosome).
+#'   A caller that can decide on one chromosome first (the PCR gate's target
+#'   chromosome) scans it alone and only pays the rest on a pass.
 #' @return a named list per *unique* pattern, each a list named by chromosome
 #'   holding the `IRanges` of hits in that chromosome's coordinates, so a caller
 #'   reads `hits[[pattern]][[chrom]]`.
 #' @keywords internal
 #' @noRd
-pattern_hits_batch <- function(patterns, genome, max_mismatch) {
+pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL) {
   pats <- unique(patterns)
+  all_chroms <- genome_chroms(genome)
+  chroms <- chroms %||% all_chroms
+  unknown <- setdiff(chroms, all_chroms)
+  if (length(unknown)) {
+    abort_msg("`chroms` asks for sequence{?s} {.val {unknown}}, which {.arg genome} does not have.")
+  }
   empty_out <- function() {
     stats::setNames(
-      lapply(pats, function(p) stats::setNames(vector("list", length(genome_chroms(genome))), genome_chroms(genome))),
+      lapply(pats, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
       pats
     )
+  }
+  # a subset scan queries only that chromosome's index; a monolithic index has
+  # one basename and filters on the label the parser already applies
+  idx <- genome$bowtie_index
+  if (!is.null(idx) && length(chroms) < length(all_chroms)) {
+    labels <- names(idx) %||% attr(idx, "chroms")
+    if (!is.null(labels) && length(idx) == length(all_chroms)) {
+      genome$bowtie_index <- idx[match(chroms, labels)]
+    }
   }
   indexed <- inherits(genome, "marker_genome") && !is.null(genome$bowtie_index)
   # An indexed genome answers the same question from the FM index: no
@@ -811,7 +829,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch) {
       out <- empty_out()
       for (i in seq_along(pats)) {
         p <- pats[[i]]
-        for (chrom in genome_chroms(genome)) {
+        for (chrom in chroms) {
           ranges <- lapply(variants[[i]], function(v) hits[[v]][[chrom]])
           out[[p]][[chrom]] <- if (length(ranges)) {
             IRanges::reduce(do.call(c, unname(ranges)))
@@ -836,7 +854,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch) {
   }
   # one search per (chromosome, width): `matchPattern()` needs equal widths
   widths <- sort(unique(nchar(pats)))
-  for (chrom in genome_chroms(genome)) {
+  for (chrom in chroms) {
     worker_biostrings()
     subject <- genome_seq(genome, chrom)
     bl <- unambiguous_blocks(subject)

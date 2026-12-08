@@ -319,9 +319,9 @@ test_that("marker_solve designs the real example targets and reports", {
   expect_s3_class(solved, "marker_solved")
   expect_equal(nrow(solved$report), 2L)
   # ENSVATH01332998 carries a primer with a second exact genome match on
-  # TAIR10, so the exact-off-target gate dooms it (0f60a5c3); the second
-  # target still designs, and the report must say so rather than drop the row.
-  expect_equal(solved$report$ok, c(FALSE, TRUE))
+  # TAIR10, but the second site does not pair into an amplicon at the gate
+  # radius, so the pair-level gate no longer dooms it; both targets design.
+  expect_equal(solved$report$ok, c(TRUE, TRUE))
   expect_true(all(c("label", "scheme", "cost", "ok", "tried", "marker") %in% names(solved$report)))
   expect_output(print(solved), "marker_solved")
   expect_gte(nrow(solved$attempts), 2L)
@@ -425,7 +425,7 @@ test_that("marker_tubes screens every pair of solved markers", {
   skip_if(is.null(solved), "TAIR10 genome not available")
   tb <- marker_tubes(solved)
   expect_true(all(c("a", "b", "n_pairs", "worst_run", "pass") %in% names(tb)))
-  expect_equal(nrow(tb), 0L) # one target is doomed, so there is no pair
+  expect_equal(nrow(tb), 1L) # both targets design, so there is one pair
 })
 
 test_that("marker_plot and marker_export work off a solved plan", {

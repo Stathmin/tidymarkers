@@ -150,6 +150,10 @@ Other vignettes:
   the blocking 6-mer is absent. PC4 clears (57/59 → 58/59) on its own melt
   tube; PC2 fails HRM's GC/Tm window on AT-rich flanks.
 - [Test isolation: the technology store](metrics/roadmap-2026-12-07-tech-store-isolation.md)
+  — the hardening step taken because no roadmap checkbox was unblocked:
+  `test-specificity.R` and `test-technology.R` registered three technologies
+  and removed only the last one three times, leaking two each (4 entries, 4
+  warnings); naming every id before the loop clears both counts to 0.
 - [Exact off-target as a selection filter](metrics/t-offtarget-filter-2026-12-07.md)
   — T-OFFTARGET-FILTER: all three KASP primers are gated on exact (0-mismatch)
   genome matches; the Omsk 51 rerun has 0 passing analyses with a multi-copy
@@ -173,10 +177,16 @@ Other vignettes:
   `marker_traps()` + `marker_trap_policy("reject")` layers, proven on synthetic
   A/B/D homeologs and the 51 Omsk loci; subgenome labels, 0 silent passes, and
   the minutes-scale runtime.
-  — the hardening step taken because no roadmap checkbox was unblocked:
-  `test-specificity.R` and `test-technology.R` registered three technologies
-  and removed only the last one three times, leaking two each (4 entries, 4
-  warnings); naming every id before the loop clears both counts to 0.
+- [Indexed mismatch-tolerant in-silico PCR gate](metrics/night-t02-pcr-2026-12-08.md)
+  — N-T02: `pcr_gate()` scans a pair at radius 1-2 through the bowtie index,
+  applies the 3'-weighted chemistry caps and the amplicon window, and passes
+  only one tolerated product covering the target; the exact-only prefilter is
+  removed, with the 51 Omsk loci re-designed.
+- [PCR gate performance: ≤60 s/locus on 14.7 Gb](metrics/t-pcr-gate-perf-2026-12-08.md)
+  — T-PCR-GATE-PERF: the pooled PCR scans query the per-chromosome bowtie
+  indexes through a bounded fork pool, keep a per-pattern hit cache, and the
+  gate decides on the target chromosome first; the 51 Omsk loci are re-run on
+  four shards with byte-identical verdicts.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries

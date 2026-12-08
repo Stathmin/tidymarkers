@@ -56,21 +56,33 @@ pair_failure_dooms <- function(scheme) {
 
 #' The genome-level screen of a scheme's leading pairing (the second pass)
 #'
-#' The gate the second pass applies: the pair must give exactly one in-silico PCR
-#' product.  An error (no genome, no scanner) is *unknown* and does not block, as
-#' in [assemble_kasp_assay()].  A `genome` of `NULL` returns `NULL`: no second
+#' The gate the second pass applies: the pair must give exactly one *tolerated*
+#' in-silico PCR product inside the family's amplicon window, scanned at radius
+#' 1-2 with the chemistry's 3'-weighted ladder ([pcr_gate()]).  An exact-only
+#' product count is not this gate: a middle mismatch can still amplify.  An
+#' error (no genome, no scanner) is *unknown* and does not block, as in
+#' [assemble_kasp_assay()].  A `genome` of `NULL` returns `NULL`: no second
 #' pass to run.
 #' @param genome a `marker_genome` or `DNAStringSet`, or `NULL`.
 #' @param primer_f,primer_r the pairing's oligos.
+#' @param family amplicon family for the product window (see
+#'   `marker_amplicon_window()`).
+#' @param target optional locus (`chrom`, `pos`) the product must cover.
 #' @return `TRUE`/`FALSE`, or `NULL` when there is no genome to screen.
 #' @keywords internal
 #' @noRd
-pair_screen_ok <- function(genome, primer_f, primer_r) {
+pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target = NULL) {
   if (is.null(genome)) {
     return(NULL)
   }
-  n <- tryCatch(nrow(in_silico_pcr(primer_f, primer_r, genome)), error = function(e) NA_integer_)
-  is.na(n) || n == 1L
+  gate <- tryCatch(
+    pcr_gate(primer_f, primer_r, genome, family = family, target = target),
+    error = function(e) NULL
+  )
+  if (is.null(gate)) {
+    return(NA)
+  }
+  pcr_gate_ok(gate)
 }
 
 #' The schemes whose designer runs the two-pass design (roadmap X)

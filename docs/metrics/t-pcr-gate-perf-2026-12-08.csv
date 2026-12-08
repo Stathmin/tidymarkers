@@ -1,0 +1,180 @@
+"snp_id","verdict","note","elapsed_s"
+"SPRING_6B_182074135_G_A","pass",NA,34.9
+"SPRING_6B_234797336_T_G","warn","COM Tm >= AS Tm; off-target exact primer hits (n); No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",27.1
+"SPRING_7D_488595493_C_T","warn","off-target exact primer hits (n); The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",26.9
+"SPRING_6D_147714965_C_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",858.2
+"SPRING_6A_38897564_G_C","pass",NA,51.3
+"SPRING_6A_615981637_C_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",158.1
+"SPRING_5D_296137809_G_A","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",28.8
+"SPRING_5B_31677522_G_A","fail","No AS primer passed the GC/Tm filter.",0.1
+"SPRING_5B_345008158_T_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",52.6
+"SPRING_4A_212827854_C_T","warn","off-target exact primer hits (n); No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",23.7
+"SPRING_3B_702944779_A_G","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",22.8
+"SPRING_3B_799857214_A_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); not evaluated: AS 3' mismatch base pair; No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",26.5
+"SPRING_3A_730797140_G_A","pass",NA,48.9
+"SPRING_2B_373008571_C_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.; No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",61.8
+"SPRING_1D_417188978_T_C","fail","No AS primer survived even the relaxed constraints.",2.7
+"SPRING_1D_442595276_A_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); not evaluated: AS 3' mismatch base pair; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",44.2
+"SPRING_1D_464757634_C_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",67
+"SPRING_1B_465172677_G_C","pass",NA,31.8
+"SPRING_1B_465340928_C_G","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",27.5
+"WINTER_6B_29158734_C_A","fail","No AS primer passed the GC/Tm filter.",0.2
+"WINTER_6B_728668709_G_C","warn","off-target exact primer hits (n); The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",23.6
+"WINTER_6B_751320584_G_C","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm
+• amplicon outside the accepted length window",34.6
+"WINTER_7D_468258641_A_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",144.3
+"WINTER_7B_664192410_T_A","warn","off-target exact primer hits (n); not evaluated: AS 3' mismatch base pair; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",51.7
+"WINTER_7B_751194483_C_T","warn","off-target exact primer hits (n); No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",30.7
+"WINTER_7A_417219450_C_T","warn","off-target exact primer hits (n); Top-ranked pairing failed genome-level checks; kept the next clean one (28 of
+46 screened).
+ℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats
+  are screened here.; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",107.9
+"WINTER_6D_495245164_A_G","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",55.8
+"WINTER_6D_495354406_T_C","pass",NA,21.4
+"WINTER_5B_457620257_A_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",52.6
+"WINTER_5B_623183116_C_T","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",29.7
+"WINTER_5A_46657952_A_T","unknown","not evaluated: AS 3' mismatch base pair",29
+"WINTER_5A_501370989_G_C","pass",NA,20.9
+"WINTER_5A_520727140_G_A","fail","No AS primer survived even the relaxed constraints.",1.6
+"WINTER_5A_605970232_G_T","unknown","not evaluated: AS 3' mismatch base pair",24.7
+"WINTER_5A_709485324_G_A","warn","off-target exact primer hits (n); Top-ranked pairing failed genome-level checks; kept the next clean one (7 of 30
+screened).
+ℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats
+  are screened here.; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",45.9
+"WINTER_5A_718411602_A_T","unknown","not evaluated: AS 3' mismatch base pair; Top-ranked pairing failed genome-level checks; kept the next clean one (18 of
+55 screened).
+ℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats
+  are screened here.",41.5
+"WINTER_4A_56948916_C_G","pass",NA,25.5
+"WINTER_4A_612080723_A_T","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); not evaluated: AS 3' mismatch base pair; The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",177.3
+"WINTER_4A_731871223_C_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",41.9
+"WINTER_3B_43293045_A_G","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",36.4
+"WINTER_3A_730850815_T_C","warn","Top-ranked pairing failed genome-level checks; kept the next clean one (17 of
+43 screened).
+ℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats
+  are screened here.",65
+"WINTER_2D_37541379_G_C","pass",NA,24.7
+"WINTER_2D_608411409_C_G","warn","off-target exact primer hits (n); Top-ranked pairing failed genome-level checks; kept the next clean one (2 of 3
+screened).
+ℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats
+  are screened here.; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",27.4
+"WINTER_2B_795238489_T_C","warn","No assay cleared every hard constraint; returned the least-bad after relaxing
+some.
+• COM Tm below the AS Tm",31.4
+"WINTER_2A_14307489_G_C","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",37.2
+"WINTER_2A_605816479_C_A","warn","off-target exact primer hits (n); not evaluated: AS 3' mismatch base pair; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",32
+"WINTER_2A_720281868_G_A","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",50.9
+"WINTER_2A_769109662_A_C","warn","off-target exact primer hits (n); not evaluated: AS 3' mismatch base pair; The chosen assay fails structural/specificity checks: off-target exact primer
+hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",84.2
+"WINTER_2A_772046155_A_G","warn","in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /
+ALT 0); off-target exact primer hits (n).
+ℹ Selection does not gate these yet - inspect assay$evaluation and consider a
+  trade-off.",29.9
+"WINTER_1B_458921297_G_T","unknown","not evaluated: AS 3' mismatch base pair",33.6
+"WINTER_1B_514954603_T_C","warn","COM Tm >= AS Tm",22.3

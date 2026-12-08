@@ -212,9 +212,16 @@ specificity_bowtie <- function(primers, index, max_mismatches = 0L, nthreads = 4
   # only thing a set is told by: two or more basenames are summed
   index <- as.character(index)
   hits <- if (length(index) > 1L) {
-    rows <- lapply(unname(index), function(one) {
-      bowtie_primer_hits(primers, one, max_mismatches, nthreads, max_hits)
-    })
+    workers <- bowtie_index_workers(length(index))
+    rows <- if (workers > 1L) {
+      parallel::mclapply(unname(index), function(one) {
+        bowtie_primer_hits(primers, one, max_mismatches, 1L, max_hits)
+      }, mc.cores = workers, mc.preschedule = FALSE)
+    } else {
+      lapply(unname(index), function(one) {
+        bowtie_primer_hits(primers, one, max_mismatches, nthreads, max_hits)
+      })
+    }
     Reduce(`+`, rows)
   } else {
     bowtie_primer_hits(primers, index, max_mismatches, nthreads, max_hits)
@@ -298,26 +305,56 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
   if (is.null(idx) || !length(pats)) {
     return(out)
   }
+  # The same primer at the same radius is asked again by the next screen of the
+  # locus (the leading batch, then the widened survivor batch), and each answer
+  # is a whole per-chromosome set of index loads.  Cache the per-pattern answer,
+  # keyed by the index set and the radius.  A pathological hit count is not
+  # cached: the entry would cost more memory than the rescan.
+  idx_sig <- paste0(as.character(idx), collapse = "|")
+  cache <- .marker_state$pattern_hits
+  key_of <- function(p) paste(idx_sig, max_mismatch, max_hits, p, sep = "\r")
+  cached <- stats::setNames(
+    lapply(pats, function(p) get0(key_of(p), envir = cache, inherits = FALSE)),
+    pats
+  )
+  out <- stats::setNames(lapply(pats, function(p) {
+    if (!is.null(cached[[p]])) {
+      return(cached[[p]])
+    }
+    stats::setNames(lapply(chroms, function(ch) IRanges::IRanges()), chroms)
+  }), pats)
+  miss <- pats[vapply(cached, is.null, logical(1))]
+  if (!length(miss)) {
+    return(out)
+  }
+  pats <- miss
   rlang::check_installed("Rbowtie", reason = gettext("for the bowtie genome scan"))
-  store <- new.env(parent = emptyenv())
-  store$out <- out
+  # A per-chromosome set is 21 index loads of ~0.75 GB each; the loads are
+  # independent files, so a bounded fork pool cuts the wall time of one scan
+  # without changing a single hit (measured, see
+  # docs/metrics/t-pcr-gate-perf-2026-12-08.md).  One thread per child: the
+  # parallelism is across indexes, not inside one query.
+  idx_chr <- as.character(idx)
+  labels <- names(idx) %||% attr(idx, "chroms")
+  if (is.null(labels) && length(idx_chr) > 1L) {
+    labels <- chroms[seq_along(idx_chr)]
+  }
+  queries <- lapply(seq_along(idx_chr), function(i) {
+    list(index = idx_chr[[i]], label = if (length(idx_chr) > 1L) labels[[i]] else NULL)
+  })
+  workers <- bowtie_index_workers(length(queries))
   td <- as.character(withr::local_tempdir())
   fa <- file.path(td, "patterns.fa")
   ids <- paste0("p", seq_along(pats))
   Biostrings::writeXStringSet(
     Biostrings::DNAStringSet(rlang::set_names(pats, ids)), fa
   )
-  idx_chr <- as.character(idx)
-  labels <- names(idx) %||% attr(idx, "chroms")
-  if (is.null(labels) && length(idx_chr) > 1L) {
-    labels <- chroms[seq_along(idx_chr)]
-  }
-  add_sam <- function(index, label) {
+  query_one <- function(q) {
     sam <- tempfile(tmpdir = td, fileext = ".sam")
     args <- list(
-      sequences = fa, index = index,
+      sequences = fa, index = q$index,
       f = TRUE, v = max_mismatch, a = !is.finite(max_hits),
-      y = TRUE, S = TRUE, p = nthreads, type = "single",
+      y = TRUE, S = TRUE, p = 1L, type = "single",
       norc = TRUE, outfile = sam, force = TRUE
     )
     if (is.finite(max_hits)) {
@@ -327,33 +364,86 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
     lines <- readLines(sam, warn = FALSE)
     lines <- lines[!startsWith(lines, "@")]
     if (!length(lines)) {
-      return(invisible(NULL))
+      return(list())
     }
     fields <- strsplit(lines, "\t", fixed = TRUE)
-    qname <- vapply(fields, `[`, character(1), 1L)
     flag <- as.integer(vapply(fields, `[`, character(1), 2L))
-    rname <- vapply(fields, `[`, character(1), 3L)
-    pos <- as.integer(vapply(fields, `[`, character(1), 4L))
-    keep <- bitwAnd(flag, 4L) == 0L & !is.na(pos)
-    for (i in which(keep)) {
-      p <- pats[as.integer(sub("^p", "", qname[[i]]))]
-      # a monolithic index reports the raw defline; the result is keyed by the
-      # normalized chromosome of `genome_chroms()`
-      ch <- if (is.null(label)) {
-        raw <- sub("[[:space:]].*$", "", as.character(genome$seqnames))
-        names(genome$seqnames)[match(rname[[i]], raw)]
-      } else {
-        label
-      }
-      if (is.na(ch) || is.null(store$out[[p]][[ch]])) next
-      store$out[[p]][[ch]] <- c(store$out[[p]][[ch]], IRanges::IRanges(pos[[i]], width = nchar(p)))
-    }
-    invisible(NULL)
+    rows <- data.frame(
+      qname = vapply(fields, `[`, character(1), 1L),
+      rname = vapply(fields, `[`, character(1), 3L),
+      pos = as.integer(vapply(fields, `[`, character(1), 4L)),
+      stringsAsFactors = FALSE
+    )
+    # an unaligned read still appears in SAM with FLAG 4 and POS 0; a POS-0
+    # range is not a hit (and scanFa rejects it as "start 0")
+    rows[bitwAnd(flag, 4L) == 0L, , drop = FALSE]
   }
-  if (length(idx_chr) > 1L) {
-    for (i in seq_along(idx_chr)) add_sam(idx_chr[[i]], labels[[i]])
+  # `mclapply` forks: the 16 Gb genome is copy-on-write, so this does not
+  # duplicate it, and the child only writes its own SAM
+  sams <- if (workers > 1L) {
+    parallel::mclapply(queries, query_one, mc.cores = workers, mc.preschedule = FALSE)
   } else {
-    add_sam(idx_chr[[1L]], NULL)
+    lapply(queries, query_one)
   }
-  store$out
+  for (i in seq_along(sams)) {
+    rows <- sams[[i]]
+    if (inherits(rows, "try-error") || is.null(rows)) {
+      # a failed index query is not "no hits": that would silently pass a
+      # specificity gate
+      abort_msg(
+        "The bowtie query of index {.path {queries[[i]]$index}} failed: {conditionMessage(attr(rows, 'condition'))}."
+      )
+    }
+    if (!is.data.frame(rows) || !nrow(rows)) next
+    label <- queries[[i]]$label
+    # a monolithic index reports the raw defline; the result is keyed by the
+    # normalized chromosome of `genome_chroms()`
+    ch <- rep(NA_character_, nrow(rows))
+    ch[] <- if (is.null(label)) {
+      raw <- sub("[[:space:]].*$", "", as.character(genome$seqnames))
+      names(genome$seqnames)[match(rows$rname, raw)]
+    } else {
+      label
+    }
+    keep <- !is.na(ch) & !is.na(rows$pos)
+    for (j in which(keep)) {
+      p <- pats[as.integer(sub("^p", "", rows$qname[[j]]))]
+      if (is.null(out[[p]][[ch[[j]]]])) next
+      out[[p]][[ch[[j]]]] <- c(
+        out[[p]][[ch[[j]]]],
+        IRanges::IRanges(rows$pos[[j]], width = nchar(p))
+      )
+    }
+  }
+  hits_n <- sum(vapply(pats, function(p) {
+    sum(vapply(out[[p]], length, integer(1)))
+  }, integer(1)))
+  if (hits_n <= HIT_CACHE_MAX) {
+    keys <- ls(cache, all.names = TRUE)
+    if (length(keys) >= HIT_CACHE_SLOTS) {
+      rm(list = keys[seq_len(length(keys) %/% 2L)], envir = cache)
+    }
+    for (p in pats) {
+      assign(key_of(p), out[[p]], envir = cache)
+    }
+  }
+  out
+}
+
+# How many per-chromosome index queries to run at once.  Four is the knee on
+# this host: page-cache reads of 0.75 GB index files are memory-bandwidth bound,
+# and more workers start to compete with the pairing step.  `1` keeps the old
+# serial behaviour (and is what a non-forking platform gets).
+bowtie_index_workers <- function(n, workers = getOption("tidymarkers.bowtie_workers")) {
+  if (is.null(workers)) {
+    env <- Sys.getenv("TIDYMARKERS_BOWTIE_WORKERS", "")
+    workers <- if (nzchar(env)) suppressWarnings(as.integer(env)) else 4L
+  }
+  if (!is.numeric(workers) || length(workers) != 1L || is.na(workers) || workers < 1L) {
+    workers <- 4L
+  }
+  if (.Platform$OS.type != "unix") {
+    return(1L)
+  }
+  as.integer(max(1L, min(workers, n)))
 }

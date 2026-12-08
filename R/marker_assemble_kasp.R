@@ -72,8 +72,8 @@ as_stab_grid <- function(as_lengths) {
 #'   3'-seed genome-wide uniqueness when breaking ties (mirrors
 #'   [pick_target_snp()]; `0` disables the screen).
 #' @param pair_screen how many leading pairings (by the genome-free ranking) to
-#'   genome-screen for off-target exact primer hits, a second in-silico PCR
-#'   product and an inverted repeat; the first clean one wins.  These need a
+#'   genome-screen for a second tolerated in-silico PCR product and an inverted
+#'   repeat; the first clean one wins.  These need a
 #'   genome/PCR pass, so only the leaders are screened (`0` disables; the ranked
 #'   winner is then kept).
 #' @param on_offtarget the specificity policy (roadmap Y3): `"doom"` - a pairing
@@ -566,11 +566,10 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   assays$rank <- seq_len(nrow(assays))
   warn_relaxed(pick$violated)
 
-  # The ladder ranks on genome-free margins, so a second in-silico PCR product, an
-  # off-target exact primer hit or an inverted repeat can still sit on the winner.
-  # Those cost a genome/PCR pass, so only the leading `pair_screen` pairings are
-  # screened; the first clean one wins.  An exact multi-copy primer dooms when no
-  # pairing is free of one; a PCR-only failure is kept for the checks to warn on.
+  # The ladder ranks on genome-free margins, so a second tolerated in-silico PCR
+  # product or an inverted repeat can still sit on the winner.  Those cost a
+  # genome/PCR pass, so only the leading `pair_screen` pairings are screened; the
+  # first clean one wins.  A PCR-only failure is kept for the checks to warn on.
   # Only gate-passing survivors are screenable: the ladder's winner cleared the
   # gate bars, so swapping it for a lower-ranked row that did not would trade a
   # genome-clean pairing for a failed gate.
@@ -582,47 +581,19 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     }
     screen_table <- if (is.null(pick$survivors)) assays else pick$survivors
     n_screen <- min(as.integer(pair_screen), length(screen_rows))
-    # An exact multi-copy primer is an off-target risk for all three primers: an
-    # AS primer with a second exact match can prime elsewhere, and a COM primer
-    # shared by every assay must not be assumed harmless without its own scan.
-    # Every distinct sequence (plus the reverse complement, because a primer binds
-    # either strand) is scanned once; `exact_bad()` reads a whole candidate row.
-    rc_pattern <- function(p) {
-      as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
-    }
-    exact_batch <- unique(c(assays$as_ref, assays$as_alt, assays$com))
-    exact_screen_hits <- tryCatch(
-      pattern_hits_batch(
-        c(exact_batch, vapply(exact_batch, rc_pattern, character(1))), genome, 0L
-      ),
-      error = function(e) NULL
-    )
-    exact_bad <- function(row) {
-      if (is.null(exact_screen_hits)) {
-        return(FALSE)
-      }
-      n_hit <- vapply(c(row$as_ref, row$as_alt, row$com), function(p) {
-        rcp <- rc_pattern(p)
-        n <- sum(lengths(exact_screen_hits[[p]]))
-        if (!identical(rcp, p)) {
-          n <- n + sum(lengths(exact_screen_hits[[rcp]]))
-        }
-        n
-      }, integer(1))
-      any(n_hit > 1L)
-    }
-    # Specificity is decided by the virtual PCR of the *pair*, not by exact
-    # single-primer hits: in a hexaploid a COM primer that also matches a
-    # homoeolog is harmless when the AS primer still gives one REF product and
-    # no ALT product.  The pooled PCR below is therefore the screen.
+    # Specificity is decided by the mismatch-tolerant virtual PCR of the *pair*
+    # ([pcr_gate()]'s rule), not by exact single-primer hits: in a hexaploid a
+    # COM primer that also matches a homoeolog is harmless when the AS primer
+    # still gives one REF product and no ALT product.  A middle mismatch can
+    # still amplify, so the pooled PCR below scans at `PCR_GATE_RADIUS` and
+    # counts only the products the chemistry tolerates.
     run_screen <- function(idx) {
       screened <- screen_table[idx, , drop = FALSE]
       n <- length(idx)
       # the virtual PCR of every screened pairing is one scan of their pooled
-      # patterns (`in_silico_pcr_pool()`), not one per pairing.  the pool is scanned
-      # exactly: `near = TRUE` adds a radius-1 pass (pooled near call: 130.05 s
-      # on TAIR10 before the `PDict` fix, 1.99 s after; 193 s on a differently
-      # loaded machine) for a warning this screen does not need
+      # patterns (`in_silico_pcr_pool()`), not one per pairing.  The pool scans
+      # at the gate radius: a middle mismatch is a product the chemistry may
+      # tolerate, so the verdict must count it, not hide it as an exact-mode miss.
       screen_pcr <- tryCatch(
         lapply(seq_len(n), function(i) {
           list(assay = screened[i, ], template = tmpl, snp = snp)
@@ -630,7 +601,10 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           lapply(as_pcr_pairs) |>
           unlist(recursive = FALSE) |>
           stats::setNames(paste0(rep(c("AS_ref", "AS_alt"), n), "_", rep(seq_len(n), each = 2L))) |>
-          in_silico_pcr_pool(genome),
+          in_silico_pcr_pool(genome,
+            max_mismatch = PCR_GATE_RADIUS, scheme = "pcr",
+            product_range = limits$amplicon
+          ),
         error = function(e) NULL
       )
       # a screen verdict, not a bare pass/fail: an inverted repeat is an
@@ -639,11 +613,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       # is not.
       screen_pair <- function(i) {
         row <- screened[i, ]
-        if (exact_bad(row)) {
-          return("exact")
-        }
         # the pool names each pair's products by its pool position; rename the slice
-        # back to the AS primers `assay_amplicon_counts()` reports
+        # back to the AS primers
         prod <- if (is.null(screen_pcr)) {
           NULL
         } else {
@@ -653,10 +624,14 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           )
         }
         if (!is.null(prod) && !any(vapply(prod, is.null, logical(1)))) {
-          cnt <- assay_amplicon_counts(prod)
-          ref <- cnt$n_products[cnt$primer == "AS_ref"]
-          alt <- cnt$n_products[cnt$primer == "AS_alt"]
-          if (!(length(ref) == 1L && length(alt) == 1L && ref == 1L && alt == 0L)) {
+          # a product outside the designer's window would never be a marker
+          # amplicon, tolerated or not
+          in_window <- function(p) {
+            p$tolerated & p$width >= limits$amplicon[[1L]] & p$width <= limits$amplicon[[2L]]
+          }
+          ref <- sum(in_window(prod$AS_ref))
+          alt <- sum(in_window(prod$AS_alt))
+          if (!(ref == 1L && alt == 0L)) {
             return("pcr")
           }
         }
@@ -679,16 +654,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       n_screen <- length(screen)
     }
     if (is.na(win)) {
-      # An exact multi-copy primer is not a warning: no pairing carrying one can
-      # be returned as a usable design.  An inverted repeat is still an
-      # acceptance row, so a pairing whose only failure is that one is kept for
-      # the checks to name.
-      if (all(screen == "exact")) {
-        return(marker_doomed(
-          gettext("Every screened pairing has a primer with more than one exact genome match."),
-          "pair", snp, tmpl, as_cand
-        ))
-      }
+      # An inverted repeat is still an acceptance row, so a pairing whose only
+      # failure is that one is kept for the checks to name.
       win <- which(screen == "inverted")[1L]
     }
     if (is.na(win) && identical(on_offtarget, "doom")) {
@@ -698,8 +665,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       ))
     }
     if (is.na(win)) {
-      # exact-clean but PCR-dirty: keep it so the checks name the second product;
-      # it can be warn, never pass.
+      # PCR-dirty: keep it so the checks name the second product; it can be
+      # warn, never pass.
       win <- which(screen == "pcr")[1L]
     }
     if (!is.na(win) && win > 1L) {
