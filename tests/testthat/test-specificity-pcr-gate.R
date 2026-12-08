@@ -99,3 +99,30 @@ test_that("a pooled scan drops products wider than `product_range` and nothing e
     wide[wide$width <= 150L, c("chrom", "start", "end", "width")]
   )
 })
+
+test_that("a hit-capped pool answers off-target before building products", {
+  skip_if_not_installed("Rbowtie")
+  # three tandem copies: both primers have more hits on chr1 than the cap
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">chr1", paste(rep(gate_chr(), 3L), collapse = "")), fa)
+  genome <- marker_genome(fa)
+  genome$bowtie_index <- marker_bowtie_index(
+    genome,
+    basename = fs::path(withr::local_tempdir(), "bw"), threads = 1L
+  )
+  pair <- list(P = c(F = gate_f, R = gate_r))
+  uncapped <- in_silico_pcr_pool(pair, genome)[[1L]]
+  capped <- in_silico_pcr_pool(pair, genome, max_hits = 2L)[[1L]]
+  expect_false(isTRUE(attr(uncapped, "capped")))
+  expect_gt(nrow(uncapped), 0L)
+  expect_true(isTRUE(attr(capped, "capped")))
+  expect_equal(nrow(capped), 0L)
+  # the sequence path reports every hit, so a cap cannot be honoured there
+  expect_error(
+    in_silico_pcr_pool(
+      pair, Biostrings::DNAStringSet(c(chr1 = gate_chr())),
+      max_hits = 2L
+    ),
+    "bowtie index"
+  )
+})

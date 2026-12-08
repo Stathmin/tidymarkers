@@ -238,11 +238,18 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
 #'   will keep.  Products wider than `max` are never built, which is what makes
 #'   a repetitive primer's pooled scan linear instead of quadratic; `NULL`
 #'   builds every product.
+#' @param max_hits optional per-pattern, per-chromosome hit cap for the indexed
+#'   scan.  A pair whose forward or reverse primer reaches the cap is not a
+#'   genome-specific pairing: its product table is empty and carries
+#'   `attr(, "capped") = TRUE`, so the caller can read "suppressed as
+#'   off-target" instead of "no product" (a capped pattern's positions are
+#'   truncated, so a product built from them would be incomplete).  `Inf`
+#'   (the default) scans every hit, which is what a kept marker needs.
 #' @return a named list per pair, each an `in_silico_pcr()` product table.
 #' @keywords internal
 #' @noRd
 in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, near = FALSE,
-                               BPPARAM = NULL, product_range = NULL) {
+                               BPPARAM = NULL, product_range = NULL, max_hits = Inf) {
   if (!length(pairs)) {
     return(list())
   }
@@ -255,7 +262,18 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
   rev <- vapply(pairs, function(x) x[["R"]], character(1)) |>
     lapply(function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))) |>
     unlist(use.names = FALSE)
-  hits <- pattern_hits_batch(c(fwd, rev), genome, radius)
+  hits <- pattern_hits_batch(c(fwd, rev), genome, radius, max_hits = max_hits)
+  # A pattern that reaches the cap has at least `max_hits` near-matches on one
+  # chromosome (the index reports the first `max_hits` per read per
+  # chromosome).  Its ranges are a truncated report, so no product may be built
+  # from them; the pair is answered as an off-target screen, explicitly.
+  capped <- if (is.finite(max_hits)) {
+    vapply(names(hits), function(p) {
+      any(vapply(hits[[p]], function(r) length(r) >= max_hits, logical(1)))
+    }, logical(1))
+  } else {
+    NULL
+  }
   # one hit table per *unique* primer, then the per-pair slice is its own
   tables <- new.env(parent = emptyenv())
   primer_table <- function(pattern, side) {
@@ -269,6 +287,13 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
   chroms <- genome_chroms(genome)
   out <- stats::setNames(
     lapply(seq_along(pairs), function(i) {
+      is_capped <- !is.null(capped) &&
+        (isTRUE(capped[[fwd[[i]]]]) || isTRUE(capped[[rev[[i]]]]))
+      if (is_capped) {
+        res <- finish_pcr_products(NULL, policy)
+        attr(res, "capped") <- TRUE
+        return(res)
+      }
       fh <- primer_table(fwd[[i]], "f")
       rh <- primer_table(rev[[i]], "r")
       out <- pcr_products_from_hits(
@@ -320,6 +345,16 @@ finish_pcr_products <- function(out, policy) {
 # is the fastest indexed setting that reaches the 3'-weighted cases without
 # paying bowtie1's 3-mismatch repeat storm on a 16 Gb genome.
 PCR_GATE_RADIUS <- 2L
+
+# The widened screen (all gate-passing survivors, after the leading batch found
+# no clean pairing) only needs to know whether a pairing is genome-specific,
+# not where every hit is.  A primer with this many near-matches on one
+# chromosome already fails the screen; capping there keeps the SAM report
+# bounded (a repetitive primer reported 40 290 alignments for a 39-pattern
+# batch, see docs/metrics/t-pcr-tail-fix-2026-12-08.md) while the positions of
+# the hits it does report stay real.  The kept pairing is still scanned without
+# a cap, so its checks and plots see every hit.
+PCR_SCREEN_HIT_CAP <- 100L
 
 #' Mismatch-tolerant indexed in-silico PCR gate
 #'
