@@ -192,6 +192,11 @@ Other vignettes:
   `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,
   and the `allow_linked_targets` fallback screens the linked target's own traps
   before accepting it (ADR 0226).
+- [One gate-fix row for 4b709046](metrics/t-gate-repair-row-2026-12-08.md)
+  — T-GATE-REPAIR-ROW: the newest shift commit had no `self-repair-log` row and
+  `dev/repair.R` defaulted its metric to the deleted `data/metrics`, so the row
+  and its MTTR are written by one run again; `dev/check-repair-row.R` and
+  `dev/check.R --quick --no-render` are green.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries

@@ -1103,6 +1103,29 @@ baseline раннера, T1 упирается в измеренный пото�
       репетитивный праймер (858 с), не число схем.
     - отчёт: `docs/metrics/t-pcr-gate-perf-2026-12-08.md`.
 
+- [x] **T-GATE-REPAIR-ROW. Строка self-repair для коммита `4b709046`.**
+      `Rscript dev/check.R --quick --no-render` падал ровно на
+      `dev/check-repair-row.R`: `4b709046` (`fix(dev): keep the api marker in
+      ROADMAP ...`) — самый новый shift-коммит, а строки, которая его
+      называет, в `docs/plans/self-repair-log.md` не было. Вторая половина
+      дефекта — дефолт `dev/repair.R --dir` указывал на удалённый
+      `data/metrics`, поэтому штатный писатель падал уже после записи строки:
+      строка в журнале есть, а MTTR-метрики нет.
+    - правка: `dev/repair.R` (`--dir` по умолчанию `dev/runlogs`, тот же
+      каталог, что у `dev/metrics.R`); строка для `4b709046` дописана
+      `dev/repair.R` с реальными `--start`/`--end` этой починки.
+    - проверка: `Rscript dev/check-repair-row.R` — `ok`; `Rscript dev/check.R
+      --quick --no-render` — `all checks passed`; `grep -n 4b709046
+      docs/plans/self-repair-log.md` — одна строка, называющая коммит.
+    - блокер: нет.
+    - следствие: строка журнала и её MTTR пишутся одной командой; починка,
+      сделанная вручную, больше не оставляет журнал без строки, а строка — без
+      метрики.
+    - итог: `dev/check-repair-row.R` и `dev/check.R --quick --no-render`
+      зелёные; `dev/runlogs/2026-12-08-repair.jsonl` несёт измеренный MTTR
+      строки.
+    - отчёт: `docs/metrics/t-gate-repair-row-2026-12-08.md`.
+
 - [—] **T1. Выход KASP на случайных SNP GmHapMap — 80–90% без ослабления
       специфичности.** `dev/bench-kasp-success.R` на 50–100 случайных
       биаллельных SNP (MAF ≥ 0.05): pass / medium / fail, margin

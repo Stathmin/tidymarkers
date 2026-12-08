@@ -276,4 +276,4 @@ has no duration, so it is counted from the log and never as `0 ms`.
 | 2026-12-07T11:40Z | the Windows engine fix commit left no self-repair row | environment | append the missing row for the static-link commit; no code change | fixed: row names 0a4f8a61 | 0a4f8a61 | 1 | fixed | R-CMD-check on the pushed SHA |
 | 2026-12-07T13:45Z | the roadmap multi-copy count commit left no self-repair row | logic | append the missing row for d505ab99; no code change | fixed: row names d505ab99 | d505ab99 | 1 | fixed | T-COMPETITIVE-HOMOLOGS |
 | 2026-12-07T14:29Z | the competitive homolog traps commit left no self-repair row | logic | append the missing row for 216d203d; no code change | fixed: row names 216d203d | 216d203d | 1 | fixed | — |
-| 2026-12-08T14:55Z | the api-marker roadmap fix left no self-repair row | logic | append the missing row for 4b709046; no code change | fixed: row names 4b709046 | 4b709046 | 1 | fixed | T-TARGET-TRAPS execution |
+| 2026-12-08T16:00Z | the api-marker fix commit left no self-repair row | logic | append the missing row for 4b709046; no code change | fixed: row names 4b709046 | 4b709046 | 1 | fixed | T-GATE-REPAIR-ROW execution |

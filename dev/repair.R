@@ -51,7 +51,7 @@ next_task <- arg("--next", "—")
 start <- need("--start")
 end <- need("--end")
 log <- arg("--log", file.path("docs", "plans", "self-repair-log.md"))
-dir <- arg("--dir", file.path("data", "metrics"))
+dir <- arg("--dir", file.path("dev", "runlogs"))
 run <- arg("--run", "repair")
 
 if (!class %in% classes) {
