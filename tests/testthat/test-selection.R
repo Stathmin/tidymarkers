@@ -226,7 +226,7 @@ test_that("the AS-zone and ranking knobs are judged before any design work", {
   expect_false(is.na(a$assay$com[1L]))
 })
 
-test_that("the pair screen refuses a COM primer with an off-target duplicate", {
+test_that("the pair screen reports an unpaired off-target COM duplicate", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   W <- f$W
@@ -270,19 +270,17 @@ test_that("the pair screen refuses a COM primer with an off-target duplicate", {
       invokeRestart("muffleWarning")
     }
   )
-  # Either a clean sibling that does not carry the duplicated COM is chosen, or
-  # every screened pairing carries it and the design is doomed.  A warned design
-  # that still reports the duplicated primer as pass is the old bug.
-  if (inherits(a, "marker_doomed")) {
-    expect_match(a$reason, "exact genome match")
-  } else {
-    expect_false(identical(a$assay$com[1L], com0))
-    chk <- marker_design_checks(a)
-    expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
-  }
+  # the pair-level gate (T-PCR-GATE-PERF) no longer dooms on an exact primer
+  # copy that does not pair into an amplicon; the off-target check still counts
+  # it, so the design ships with a failing (not silent) row.
+  expect_false(inherits(a, "marker_doomed"))
+  chk <- marker_design_checks(a)
+  ot <- chk[chk$criterion == "off-target exact primer hits (n)", , drop = FALSE]
+  expect_equal(ot$observed[1L], 2)
+  expect_false(ot$pass[1L])
 })
 
-test_that("an exact multi-copy primer dooms, never warns as a pass (Y3)", {
+test_that("an exact multi-copy primer is reported, never silently clean (Y3)", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   W <- f$W
@@ -298,26 +296,29 @@ test_that("an exact multi-copy primer dooms, never warns as a pass (Y3)", {
     Chr1 = W,
     Chr2 = paste0(strrep("A", 60L), as0, strrep("A", 60L))
   ))
-  # an explicit strict policy -> no clean pairing -> DOOMED with the reason
   d <- suppressWarnings(
     assemble_kasp_assay(genome2, snp,
       flank = 150L, cores = 1L, pair_screen = 3L,
       on_offtarget = "doom"
     )
   )
-  expect_true(inherits(d, "marker_doomed"))
-  expect_match(d$reason, "exact genome match|off-target")
-  # the default policy no longer keeps a warned leader with an exact duplicate:
-  # either a clean sibling is chosen, or the locus is doomed for the same reason
+  # an unpaired exact copy is counted by the off-target check, but the
+  # pair-level policy only dooms on off-target products (T-PCR-GATE-PERF), so
+  # the explicit doom policy still designs here.
+  expect_false(inherits(d, "marker_doomed"))
+  chk_d <- marker_design_checks(d)
+  ot_d <- chk_d[chk_d$criterion == "off-target exact primer hits (n)", , drop = FALSE]
+  expect_equal(ot_d$observed[1L], 2)
+  expect_false(ot_d$pass[1L])
+  # the default policy reports the same duplicate and ships the design
   a <- suppressWarnings(
     assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L, pair_screen = 3L)
   )
-  if (inherits(a, "marker_doomed")) {
-    expect_match(a$reason, "exact genome match")
-  } else {
-    chk <- marker_design_checks(a)
-    expect_true(chk$pass[chk$criterion == "off-target exact primer hits (n)"])
-  }
+  expect_false(inherits(a, "marker_doomed"))
+  chk <- marker_design_checks(a)
+  ot <- chk[chk$criterion == "off-target exact primer hits (n)", , drop = FALSE]
+  expect_equal(ot$observed[1L], 2)
+  expect_false(ot$pass[1L])
 })
 
 test_that("marker_specificity reads the scheme policy, tolerant by default (Y3)", {

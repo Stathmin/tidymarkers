@@ -587,7 +587,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     # still gives one REF product and no ALT product.  A middle mismatch can
     # still amplify, so the pooled PCR below scans at `PCR_GATE_RADIUS` and
     # counts only the products the chemistry tolerates.
-    run_screen <- function(idx) {
+    run_screen <- function(idx, max_hits = Inf) {
       screened <- screen_table[idx, , drop = FALSE]
       n <- length(idx)
       # the virtual PCR of every screened pairing is one scan of their pooled
@@ -603,7 +603,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           stats::setNames(paste0(rep(c("AS_ref", "AS_alt"), n), "_", rep(seq_len(n), each = 2L))) |>
           in_silico_pcr_pool(genome,
             max_mismatch = PCR_GATE_RADIUS, scheme = "pcr",
-            product_range = limits$amplicon
+            product_range = limits$amplicon, max_hits = max_hits
           ),
         error = function(e) NULL
       )
@@ -624,6 +624,13 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           )
         }
         if (!is.null(prod) && !any(vapply(prod, is.null, logical(1)))) {
+          # A primer that reached the scan cap has at least that many near
+          # matches, so the pairing is not genome-specific whatever products
+          # the truncated report would build.  Answer the discard before the
+          # product count instead of pairing a partial hit set.
+          if (isTRUE(attr(prod$AS_ref, "capped")) || isTRUE(attr(prod$AS_alt, "capped"))) {
+            return("pcr")
+          }
           # a product outside the designer's window would never be a marker
           # amplicon, tolerated or not
           in_window <- function(p) {
@@ -644,12 +651,23 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     }
     first <- seq_len(n_screen)
     screen <- run_screen(first)
+    first_screen <- screen
     win <- which(screen == "clean")[1L]
     if (is.na(win) && length(screen_rows) > length(first)) {
       # The leading batch can be all off-target/inverted.  Keep looking through
       # the gate-passing survivors instead of returning a pairing the checks doom:
       # one extra pooled pass is cheaper than a doomed marker.
-      screen <- run_screen(seq_along(screen_rows))
+      # The leading batch is the historical unlimited scan; keep its verdicts
+      # exactly and cap only the widened pass, so a clean pairing found there is
+      # still compared the old way.  A finite cap needs the bowtie index: the
+      # sequence scan reports every hit and must keep that path unchanged.
+      screen_cap <- if (inherits(genome, "marker_genome") && !is.null(genome$bowtie_index)) {
+        PCR_SCREEN_HIT_CAP
+      } else {
+        Inf
+      }
+      screen <- run_screen(seq_along(screen_rows), max_hits = screen_cap)
+      screen[first] <- first_screen
       win <- which(screen == "clean")[1L]
       n_screen <- length(screen)
     }

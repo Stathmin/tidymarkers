@@ -451,6 +451,13 @@ bowtie_index_workers <- function(n, workers = getOption("tidymarkers.bowtie_work
   if (!is.numeric(workers) || length(workers) != 1L || is.na(workers) || workers < 1L) {
     workers <- 4L
   }
+  # `R CMD check` sets `_R_CHECK_LIMIT_CORES_` and `parallel::mclapply()`
+  # refuses more than two children under it, so a check run must not turn the
+  # parallel scan into an error.
+  limit <- tolower(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))
+  if (nzchar(limit) && limit != "false") {
+    workers <- min(workers, 2L)
+  }
   if (.Platform$OS.type != "unix") {
     return(1L)
   }
