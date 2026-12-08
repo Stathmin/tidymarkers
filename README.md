@@ -12,9 +12,11 @@ Design and quality control of genetic markers in pure R.
 
 ## What it is
 
-The package is three things at once: a tool for one researcher, a grammar across
-chemistries, and the record layer that makes a meta-analysis of successful and
-failed designs possible.
+tidymarkers is three things at once: a marker design tool for a single
+researcher (Level 1), a unified grammar for marker design across chemistries
+(Level 2), and infrastructure for community-wide method refinement through
+aggregated design traces (Level 3). Each level stands on its own; together they
+define a new way to work.
 
 A marker is a decision, not an oligo. `tidymarkers` takes a reference and a
 variant table, designs allele-specific and common primers, and returns the
@@ -88,7 +90,16 @@ see `docs/architecture.md` §3 and §7.
 | Omsk 51 SNP, full 14.7 Gb indexed screen: 51/51 finished, 8 pass / 34 warn / 6 unknown / 3 fail | `docs/metrics/wave-omsk-2026-12-04.md` |
 | KASP marker-level success 50/60 = 83.3% (CAPS/dCAPS opt-in; KASP-only 20/60) | `docs/metrics/kasp-final-2026-12-05.md` |
 | Exact off-target is a selection filter: 0 pass assays with >1 exact hit (was 5) | `docs/metrics/t-offtarget-filter-2026-12-07.md` |
-| 134 literature sources with DOI and access level | `inst/extdata/scientific_sources.csv` |
+| 134 registered literature sources | `inst/extdata/scientific_sources.csv` |
+| 230 ledger `test_file` links across 377 ledger rows | `inst/extdata/science_ledger.csv` |
+| 216 criterion rows, 0 fitted here | `docs/decision-audit.md` |
+
+The thermodynamic engines are compared, not blended. Against the 4096 measured
+19-mer Tm values the ranking is intact while the level sits low; three recorded
+steps account for it (-16.9 °C from the default salt term, -9.6 °C after the
+NN-consistent `SantaLucia1998-2` correction, ≈ -5.4 °C after matching the set's
+own 1 µM strand), and the offset is recorded, not corrected away
+([`VALIDATION.md`](VALIDATION.md#cross-tool-comparison)).
 
 ## Quick start
 
@@ -120,6 +131,10 @@ a `DNAStringSet`, or a Bioconductor `BSgenome` (`vignette("custom-genome")`).
   specificity, virtual PCR, homolog traps.
 - `R/marker_crate.R`, `R/marker_panel.R` — many-locus plans, panel design and
   reproducible artefacts.
+
+Two rendered views ship with the package:
+[`decision-tree.svg`](man/figures/decision-tree.svg) and
+[`decision-multiplex.svg`](man/figures/decision-multiplex.svg).
 
 Design decisions live in `docs/adr/`; the layer map, the meta-analysis loop and
 the open gaps are in `docs/architecture.md`; the idea inventory from the paper
