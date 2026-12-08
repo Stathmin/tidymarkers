@@ -139,8 +139,12 @@ Rscript dev/test.R panel-from-gwas
   изменён, поэтому эти падения не связаны с `panel_from_gwas()`.
 - Те же падения повторились в CI на merge `1e2deefc` (macOS и Windows) и
   исправлены коммитом `2ad409b0` (T-PCR-TAIL-FIX) в `main`; ветка влила
-  `origin/main` merge-коммитом `6b89050e`, после чего default-гейт снова
-  зелёный (`all checks passed`). `--as-cran` вердикт остаётся за CI на `main`.
+  `origin/main` merge-коммитом `6b89050e`.
+- `Rscript dev/check.R --full` на влитой ветке (2026-12-09) — exit 0,
+  `all checks passed`: полный `dev/test.R --full` плюс BiocCheck, плюс
+  `R CMD build` и `R CMD check --as-cran` на тарболе. Сам check идёт с
+  `--no-tests` по устройству гейта (тесты уже прогнаны шагом 7, CI повторяет
+  их внутри check).
 - `lintr` по `R/panel_from_gwas.R` — без замечаний; `styler` диффа не даёт.
 
-Ветка `t-panel-gwas`, коммит `409f35a2`; merge делает steward.
+Ветка `t-panel-gwas` @ `8a4975e8`, PR #5; merge делает steward.
