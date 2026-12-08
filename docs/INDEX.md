@@ -206,6 +206,12 @@ Other vignettes:
   `orch/merge-f2-f4` merged and retired, the last nested worktree moved
   beside the repo with its 1582 files verified by checksum, and `.worktrees/`
   git-ignored.
+- [Chore: prune worktrees and reclaim junk](metrics/t-chore-2026-12-08.md)
+  — T-CHORE: 24 merged, clean worktrees removed and 24 merged local branches
+  plus 3 merged remote branches deleted (branch debt 0 except backup); six
+  worktrees with unique uncommitted files detached and kept; `.tmp` −504 MB,
+  `graphify-out` −46 MB, `dev/logs` −22 MB, none of it referenced by a
+  tracked file.
 - [Housekeeping: graph, duplicates, dead code, sprawl](metrics/t-housekeeping-2026-12-07.md)
   — the T-HOUSEKEEPING pass: 58 internal helpers stopped being exported
   (57 after `snp_template` stayed for the documented assembly example), the
