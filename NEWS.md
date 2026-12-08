@@ -6,6 +6,24 @@
 
 ## 0.4.1 (в работе)
 
+### GWAS handoff читается в панель-кандидат (2026-12-08)
+
+- **Класс изменения: новый ingest-интерфейс.** `panel_from_gwas()` читает
+  G-KASP-EXPORT (`tidymarkers/g-kasp-export@1`) из TSV/CSV или data frame,
+  проверяет обязательные поля и возвращает `marker_panel_candidates`:
+  `candidates`, `excluded`, `filters`, `provenance` (путь, SHA-256, байты,
+  счётчики) и `schema`.
+- **Схема:** обязательны `locus`, `trait`, `chrom`, `pos`, `ref`, `alt`, `maf`,
+  `effect`, `se`, `build`, `provenance`; `index_snp`, `p`, `nearest_gene`,
+  `tier` опциональны. Строка с плохой позицией/аллелем, MAF вне `[0, 0.5]`,
+  неположительным `se`, дублем локуса или `index_snp`, спорящим с
+  `pos`/`ref`/`alt`, отклоняется с номером строки и полем.
+- **Фильтры:** `min_maf`, `min_effect` (по модулю), `loci`, `chrom`; ни одна
+  отброшенная строка не теряется — она попадает в `excluded` с причиной.
+- **Фикстура:** 53 локуса из `GWASILIY/results/tables/gwas-loci.tsv`; тест
+  `test-panel-from-gwas.R` (62 проверки). Метрики:
+  `docs/metrics/t-panel-gwas-2026-12-08.md`.
+
 ### Ловушки привязаны к цели, linkage fallback их проверяет (2026-12-08)
 
 - **Класс изменения: поведение отбора + схема отчёта.** `marker_traps()`

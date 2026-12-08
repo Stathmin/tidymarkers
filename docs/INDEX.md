@@ -188,6 +188,10 @@ Other vignettes:
   indexes through a bounded fork pool, keep a per-pattern hit cache, and the
   gate decides on the target chromosome first; the 51 Omsk loci are re-run on
   four shards with byte-identical verdicts.
+- [GWAS handoff candidate panel](metrics/t-panel-gwas-2026-12-08.md)
+  — T-PANEL-GWAS: `panel_from_gwas()` fixes the G-KASP-EXPORT contract,
+  refuses every row that cannot name one variant, and returns the 53-locus
+  candidate panel with its filters and provenance.
 - [Target-scoped traps and trap-aware linkage fallback](metrics/t-target-traps-2026-12-08.md)
   — T-TARGET-TRAPS: `marker_traps()` stores one set per target plus an optional
   `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,
