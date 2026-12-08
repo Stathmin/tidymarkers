@@ -131,12 +131,16 @@ Rscript dev/test.R panel-from-gwas
 
 - `Rscript dev/test.R panel-from-gwas` — 62/62, 0 fail, 0 error, 0 skip.
 - `Rscript dev/check.R` (default, с install smoke) — exit 0, `all checks passed`.
-- `Rscript dev/check.R --full` — exit 1 по двум причинам, обе вне этого
-  изменения: BiocCheck не скачал `meat-index.dcf` с bioconductor.org
-  (Connection timed out), а полный `dev/test.R --full` падает на уже
+- `Rscript dev/check.R --full` (2026-12-08) — exit 1 по двум причинам, обе вне
+  этого изменения: BiocCheck не скачал `meat-index.dcf` с bioconductor.org
+  (Connection timed out), а полный `dev/test.R --full` падал на уже
   существующих `test-selection.R:279/281/308/309` и
   `test-invariants.R:318/323`. Ни один файл `R/` вне нового reader'а не
   изменён, поэтому эти падения не связаны с `panel_from_gwas()`.
+- Те же падения повторились в CI на merge `1e2deefc` (macOS и Windows) и
+  исправлены коммитом `2ad409b0` (T-PCR-TAIL-FIX) в `main`; ветка влила
+  `origin/main` merge-коммитом `6b89050e`, после чего default-гейт снова
+  зелёный (`all checks passed`). `--as-cran` вердикт остаётся за CI на `main`.
 - `lintr` по `R/panel_from_gwas.R` — без замечаний; `styler` диффа не даёт.
 
 Ветка `t-panel-gwas`, коммит `409f35a2`; merge делает steward.
