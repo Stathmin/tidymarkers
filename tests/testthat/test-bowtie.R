@@ -229,3 +229,18 @@ test_that("a degenerate pattern expands to variants instead of per-pattern scan"
   # over the expansion cap the explicit sequence fallback is the honest answer
   expect_null(iupac_variants(strrep("N", 20L)))
 })
+
+test_that("the fork pool respects the R CMD check core limit", {
+  withr::local_options(tidymarkers.bowtie_workers = NULL)
+  withr::local_envvar(
+    TIDYMARKERS_BOWTIE_WORKERS = NA,
+    `_R_CHECK_LIMIT_CORES_` = "TRUE"
+  )
+  # the fork pool errors above two children under the check limit
+  expect_lte(bowtie_index_workers(8L), 2L)
+  withr::local_envvar(`_R_CHECK_LIMIT_CORES_` = "false")
+  expect_identical(
+    bowtie_index_workers(8L),
+    if (.Platform$OS.type == "unix") 4L else 1L
+  )
+})

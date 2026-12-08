@@ -659,8 +659,14 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
       # one extra pooled pass is cheaper than a doomed marker.
       # The leading batch is the historical unlimited scan; keep its verdicts
       # exactly and cap only the widened pass, so a clean pairing found there is
-      # still compared the old way.
-      screen <- run_screen(seq_along(screen_rows), max_hits = PCR_SCREEN_HIT_CAP)
+      # still compared the old way.  A finite cap needs the bowtie index: the
+      # sequence scan reports every hit and must keep that path unchanged.
+      screen_cap <- if (inherits(genome, "marker_genome") && !is.null(genome$bowtie_index)) {
+        PCR_SCREEN_HIT_CAP
+      } else {
+        Inf
+      }
+      screen <- run_screen(seq_along(screen_rows), max_hits = screen_cap)
       screen[first] <- first_screen
       win <- which(screen == "clean")[1L]
       n_screen <- length(screen)

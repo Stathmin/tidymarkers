@@ -24,6 +24,23 @@
 - **Тесты:** `test-specificity-pcr-gate.R` — capped-пара и отказ
   неиндексированного пути.
 
+### CI-хвост T-PCR-TAIL-FIX: неиндексированный путь и лимит ядер (2026-12-09)
+
+- **Класс изменения: исправление регрессии узкого пути.** Cap расширенного
+  скрина применяется только при наличии bowtie-индекса; на
+  `Biostrings::DNAStringSet` скрин остаётся `Inf`. Иначе
+  `pattern_hits_batch()` падал на конечном cap, `run_screen()` глотал ошибку,
+  и каждая пара расширенного прохода читалась как `"clean"`.
+- **Лимит ядер:** `bowtie_index_workers()` уважает `_R_CHECK_LIMIT_CORES_`
+  (≤2 форка), иначе `R CMD check` падает на `3 simultaneous processes spawned`.
+- **Тесты выровнены с pair-level семантикой T-PCR-GATE-PERF:**
+  `test-selection.R` — точная копия праймера без продукта считается в строке
+  off-target, но не doom-ит пару; M5 invariant пинит измеренный COM `102` bp
+  (24-mer), прежний `77` bp был до гейта. На `309f8c13` старые ожидания падали
+  так же — это не регрессия cap.
+- **Проверки:** invariants 152 pass / 1 skip (13 мин 41 с), selection 376
+  pass, genome-index 100 pass под `_R_CHECK_LIMIT_CORES_=TRUE`.
+
 ### Ловушки привязаны к цели, linkage fallback их проверяет (2026-12-08)
 
 - **Класс изменения: поведение отбора + схема отчёта.** `marker_traps()`
