@@ -101,10 +101,15 @@ and is excluded from the tarball by `.Rbuildignore`:
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `R/`, `man/`, `vignettes/`, `tests/` | the package                                                                                                                               |
 | `data-raw/`                          | generators for `inst/extdata/` and the source reads behind the rules (e.g. `polymarker-source.R`)                                         |
+| `data/metrics/`                      | machine run logs (`dev/metrics.R`) and merge markers; not package data, excluded from the build                                            |
 | `dev/`                               | the gate (`check.R`, `test.R`), renderers, benchmarks, `dev/lecture/` slides, and the vendored ELK/libavoid layout engine in `.tools/elk` |
-| `docs/`                              | `INDEX.md`, `artifacts.yml` (figure manifest), generated artifact graph, `decision-audit.md`                                              |
-| `.agents/`, `.cursor/`               | agent instructions and repo skills; not part of the product                                                                               |
+| `docs/`                              | `INDEX.md`, `artifacts.yml` (figure manifest), generated artifact graph, `decision-audit.md`, ADRs, metrics reports, plans                 |
+| `.agents/`                           | the canonical repo skills (`r-profiling`); `.cursor/` is a symlink view                                                                   |
+| `docker/`, `po/`, `revdep/`          | container build, Russian translation catalogue, CRAN reverse-dependency notes                                                              |
 | `VALIDATION.md`                      | the evidence accounting behind the design rules                                                                                           |
+
+The full top-level map, including the three metrics homes and the rules for
+adding a file, is [`docs/layout.md`](docs/layout.md).
 
 ## Contributing a trace (opt-in)
 

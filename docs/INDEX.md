@@ -9,6 +9,8 @@ link resolves; `dev/check-artifacts.R` verifies the artifact graph.
 - [README](../README.md) — what the package is, install, quick start, decision trees.
 - [docs/architecture](architecture.md) — layers, record, meta-analysis loop, open gaps.
 - [docs/ideas](ideas.md) — what the paper drafts propose, built / partial / open.
+- [docs/layout](layout.md) — the top-level map, the three metrics homes and the rules for adding a file.
+- [docs/debug](debug.md) — the debugging log.
 - [AGENTS](../AGENTS.md) — agent instructions and the environment to run in.
 - [CONTRIBUTING](../CONTRIBUTING.md) — conventions, scope and the merge gate.
 - [CREDITS](../CREDITS.md) — contributor record and how work is ranked here.
