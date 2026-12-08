@@ -15,7 +15,9 @@ link resolves; `dev/check-artifacts.R` verifies the artifact graph.
 - [CONTRIBUTING](../CONTRIBUTING.md) — conventions, scope and the merge gate.
 - [CREDITS](../CREDITS.md) — contributor record and how work is ranked here.
 - [ROADMAP](../ROADMAP.md) — the open queue (ZA8 is this docs/artifacts layer).
+- [docs/roadmap-archive-2026](roadmap-archive-2026.md) — closed ROADMAP sections, moved verbatim.
 - [NEWS](../NEWS.md) — changelog.
+- [docs/news-archive-2026](news-archive-2026.md) — closed NEWS entries, moved verbatim.
 - [VALIDATION](../VALIDATION.md) — what is checked against external evidence,
   what is not, and where the gaps are.
 
