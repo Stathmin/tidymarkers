@@ -295,12 +295,12 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
   nthreads <- check_worker_count(nthreads, "nthreads")
   pats <- unique(as.character(patterns))
   chroms <- genome_chroms(genome)
-  out <- stats::setNames(
-    lapply(pats, function(p) {
-      stats::setNames(lapply(chroms, function(ch) IRanges::IRanges()), chroms)
-    }),
-    pats
-  )
+  # one empty range shared by every empty cell: constructing an `IRanges` per
+  # (pattern, chromosome) is a validity check each, and a 39-pattern pool over
+  # 21 chromosomes built 1638 of them for nothing
+  empty <- IRanges::IRanges()
+  fresh <- function() stats::setNames(rep(list(empty), length(chroms)), chroms)
+  out <- stats::setNames(lapply(pats, function(p) fresh()), pats)
   idx <- genome$bowtie_index
   if (is.null(idx) || !length(pats)) {
     return(out)
@@ -321,7 +321,7 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
     if (!is.null(cached[[p]])) {
       return(cached[[p]])
     }
-    stats::setNames(lapply(chroms, function(ch) IRanges::IRanges()), chroms)
+    fresh()
   }), pats)
   miss <- pats[vapply(cached, is.null, logical(1))]
   if (!length(miss)) {
@@ -406,13 +406,22 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
       label
     }
     keep <- !is.na(ch) & !is.na(rows$pos)
-    for (j in which(keep)) {
-      p <- pats[as.integer(sub("^p", "", rows$qname[[j]]))]
-      if (is.null(out[[p]][[ch[[j]]]])) next
-      out[[p]][[ch[[j]]]] <- c(
-        out[[p]][[ch[[j]]]],
-        IRanges::IRanges(rows$pos[[j]], width = nchar(p))
-      )
+    if (any(keep)) {
+      # One `IRanges` per (pattern, chromosome) built from that cell's starts:
+      # appending hit by hit is quadratic in a repetitive primer's hit count
+      # and paid 438 of the 808 s a repetitive-primer locus took (54%; with the
+      # 244 s of per-cell empties, 84% — see
+      # docs/metrics/t-pcr-tail-audit-2026-12-08.md).  `split()` keeps the SAM
+      # row order inside a cell, so the ranges are the ones the append loop
+      # produced, in the same order.
+      pat_of <- pats[as.integer(sub("^p", "", rows$qname[keep]))]
+      ch_of <- ch[keep]
+      pos_of <- rows$pos[keep]
+      cells <- split(seq_along(pos_of), paste(pat_of, ch_of, sep = "\r"))
+      for (ids in cells) {
+        p <- pat_of[ids[[1L]]]
+        out[[p]][[ch_of[ids[[1L]]]]] <- IRanges::IRanges(pos_of[ids], width = nchar(p))
+      }
     }
   }
   hits_n <- sum(vapply(pats, function(p) {

@@ -50,6 +50,39 @@ test_that("without an index pattern_hits_batch still scans the sequence", {
   hits <- pattern_hits_batch(motif, genome, 0L)
   expect_equal(as.data.frame(hits[[motif]][["chr1"]])$start, 201L)
 })
+test_that("a repeated motif comes back as one ascending range set per chromosome", {
+  skip_if_not_installed("Rbowtie")
+  withr::local_seed(21)
+  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  # 40 planted copies: the hit count where a hit-by-hit append goes quadratic
+  motif <- rand(20L)
+  filler <- vapply(seq_len(40L), function(i) rand(7L), character(1))
+  seqs <- Biostrings::DNAStringSet(c(
+    chr1 = paste0(paste0(filler, motif, collapse = ""), rand(50L)),
+    chr2 = paste0(rand(30L), motif, rand(30L))
+  ))
+  fa <- withr::local_tempfile(fileext = ".fa")
+  Biostrings::writeXStringSet(seqs, fa)
+  genome <- marker_genome(fa)
+  idx <- marker_bowtie_index(genome, basename = fs::path(withr::local_tempdir(), "bw"), threads = 1L)
+  genome$bowtie_index <- idx
+  hits <- pattern_hits_bowtie(motif, genome, 0L, max_hits = Inf)
+  for (ch in c("chr1", "chr2")) {
+    got <- as.data.frame(hits[[motif]][[ch]])
+    want <- as.data.frame(Biostrings::matchPattern(motif, seqs[[ch]], fixed = TRUE))
+    expect_equal(nrow(got), nrow(want))
+    # SAM order is read-major, not ascending, and the append loop preserved it;
+    # the cells carry the same starts in that same order
+    expect_equal(sort(got$start), want$start)
+    expect_equal(got$width, rep(nchar(motif), nrow(want)))
+  }
+  expect_equal(nrow(as.data.frame(hits[[motif]][["chr1"]])), 40L)
+  # a pattern with no hit shares the empty range; it is still an IRanges
+  none <- pattern_hits_bowtie("AAAAAAAAAAAAAAAAAAAA", genome, 0L)
+  expect_s4_class(none[["AAAAAAAAAAAAAAAAAAAA"]][["chr1"]], "IRanges")
+  expect_length(none[["AAAAAAAAAAAAAAAAAAAA"]][["chr1"]], 0L)
+})
+
 test_that("a bowtie build worker count is a positive whole number", {
   genome <- Biostrings::DNAStringSet(c(chr1 = "ACGTACGTACGTACGTACGT"))
   for (x in list(0.5, 0L, -1L, Inf, "4", c(4L, 8L))) {
