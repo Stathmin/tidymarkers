@@ -145,6 +145,11 @@ Rscript dev/test.R genome-index  # FAIL 0 | PASS 100 | 12.0 s
 Rscript dev/test.R invariants    # FAIL 0 | WARN 0 | SKIP 1 | PASS 152 | 13m 41s
 ```
 
+**CI на исправлении:** PR #4, head `2ad409b0`, прогон
+[48172618691](https://github.com/Stathmin/tidymarkers/actions/runs/48172618691) —
+`success` (ubuntu release/devel, macOS, windows). Ветка `t-pcr-tail-fix`;
+после него идут только правки docs (эта секция, ROADMAP, NEWS), код не меняется.
+
 ## 6. Риски
 
 - Cap 100 доказан на 51 локусе; локус, у которого «чистая» пара держится на
