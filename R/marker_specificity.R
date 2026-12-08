@@ -788,12 +788,19 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #' @param chroms optional chromosome subset to scan (default: every chromosome).
 #'   A caller that can decide on one chromosome first (the PCR gate's target
 #'   chromosome) scans it alone and only pays the rest on a pass.
+#' @param max_hits optional per-pattern, per-chromosome cap on the *indexed*
+#'   path.  A capped pattern keeps the positions it reports; the cap only
+#'   bounds the report, it is not a filter that drops a read.  A caller that
+#'   treats "too many hits" as a failed screen can ask for a small cap and read
+#'   the truncation, instead of paying for a repetitive primer's whole hit set
+#'   (`Inf`, the default, reports every hit).  The sequence path has no cap and
+#'   errors when asked for one.
 #' @return a named list per *unique* pattern, each a list named by chromosome
 #'   holding the `IRanges` of hits in that chromosome's coordinates, so a caller
 #'   reads `hits[[pattern]][[chrom]]`.
 #' @keywords internal
 #' @noRd
-pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL) {
+pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, max_hits = Inf) {
   pats <- unique(patterns)
   all_chroms <- genome_chroms(genome)
   chroms <- chroms %||% all_chroms
@@ -817,6 +824,9 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL) {
     }
   }
   indexed <- inherits(genome, "marker_genome") && !is.null(genome$bowtie_index)
+  if (is.finite(max_hits) && !indexed) {
+    abort_msg("A finite `max_hits` needs a bowtie index; the sequence scan reports every hit.")
+  }
   # An indexed genome answers the same question from the FM index: no
   # `genome_seq()` read, no Biostrings block scan.  A degenerate pattern is
   # expanded to its concrete ACGT variants first (bounded by IUPAC_MAX_VARIANTS)
@@ -825,7 +835,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL) {
     variants <- lapply(pats, iupac_variants)
     if (all(lengths(variants) > 0L)) {
       allv <- unique(unlist(variants, use.names = FALSE))
-      hits <- pattern_hits_bowtie(allv, genome, 0L, nthreads = 1L, max_hits = Inf)
+      hits <- pattern_hits_bowtie(allv, genome, 0L, nthreads = 1L, max_hits = max_hits)
       out <- empty_out()
       for (i in seq_along(pats)) {
         p <- pats[[i]]
@@ -843,7 +853,7 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL) {
     }
   }
   if (indexed && length(pats) && all(grepl("^[ACGT]+$", toupper(pats))) && max_mismatch <= 3L) {
-    out <- pattern_hits_bowtie(pats, genome, max_mismatch, nthreads = 1L, max_hits = Inf)
+    out <- pattern_hits_bowtie(pats, genome, max_mismatch, nthreads = 1L, max_hits = max_hits)
     attr(out, "scan") <- "bowtie"
     return(out)
   }
