@@ -65,7 +65,7 @@ no error.
 
 - `--check` refuses a row whose duration, retries, token counts or queue depth
   is fractional, a GPU load outside `0`–`1`, and a non-finite `cost_usd`.
-- Every row in `data/metrics/*.jsonl` (all `gpu_util` are `null`) still
+- Every row in `dev/runlogs/*.jsonl` (all `gpu_util` are `null`) still
   validates; no report number moves.
 - The writer is unchanged; `as_int()` remains the single coercion at the
   production edge.

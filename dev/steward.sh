@@ -6,7 +6,7 @@
 #   dev/steward.sh merge   at 00:05: merge the work branch into main when the
 #                          previous day's marker is on it, then drop merged lanes
 #
-# The marker is `data/metrics/gate-green-YYYY-MM-DD` on the work branch.  A merge
+# The marker is `dev/runlogs/gate-green-YYYY-MM-DD` on the work branch.  A merge
 # without yesterday's marker is refused: the gate is a report, the marker is the
 # permission.
 set -eu
@@ -48,8 +48,8 @@ gate)
   Rscript dev/check-user-api.R
   Rscript dev/check-mcp-parity.R
   git checkout "$work"
-  mkdir -p data/metrics
-  marker="data/metrics/gate-green-$(date +%F)"
+  mkdir -p dev/runlogs
+  marker="dev/runlogs/gate-green-$(date +%F)"
   touch "$marker"
   git add "$marker"
   git commit -m "gate(day $day): marker for the merge steward"
@@ -57,7 +57,7 @@ gate)
   ;;
 merge)
   day=${2:-$(date -d yesterday +%F)}
-  marker="data/metrics/gate-green-$day"
+  marker="dev/runlogs/gate-green-$day"
   if ! git cat-file -e "origin/$work:$marker" 2>/dev/null; then
     echo "steward: no $marker on origin/$work; main stays where it is"
     exit 0

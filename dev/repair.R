@@ -110,7 +110,7 @@ path <- file.path(dir, paste0(date, "-", run, ".jsonl"))
 env$append_row(metric, path)
 cat("ok repair ", path, " (", round(ms), " ms)\n", sep = "")
 
-# The row is the day's data; `data/metrics/metrics-<date>.md` is a committed
+# The row is the day's data; `dev/runlogs/metrics-<date>.md` is a committed
 # claim about that data, and `metrics.R --check` compares the two.  A row
 # appended without a rerender leaves the report stale and the next gate run red
 # for a repair that was logged correctly (ZV239), so the writer that grows the

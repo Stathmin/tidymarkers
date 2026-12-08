@@ -123,8 +123,8 @@ rmdir .worktrees
 `shift repair row`: коммит `fix(ci)…` — это шифт, и у него не было строки в
 `docs/plans/self-repair-log.md`. Строка добавлена `dev/repair.R` (класс
 `logic`, статус `fixed`, коммит `4ca2d16a`) вместе с
-`data/metrics/2026-12-07-t-debt-clean-20261207.jsonl` и перерендеренным
-`data/metrics/metrics-2026-12-07.md`. Пока чинился гейт, в `main` лёг чужой
+`dev/runlogs/2026-12-07-t-debt-clean-20261207.jsonl` и перерендеренным
+`dev/runlogs/metrics-2026-12-07.md`. Пока чинился гейт, в `main` лёг чужой
 коммит `464e78d6` (R2-T.12), и его `docs/metrics/roadmap-2026-12-07.md`
 оказался сиротой: гейт `docs/artifacts` краснел на «not linked from
 docs/INDEX.md». Файл связан из `docs/INDEX.md` (`de851443`), содержимое

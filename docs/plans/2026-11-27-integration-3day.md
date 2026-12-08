@@ -349,7 +349,7 @@ GUI, CRAN-сабмит, Python-клиент MCP, второй диалект с�
 снимается на `main` **до** первой правки кода; каждый следующий прогон пишет
 тот же формат. Прогон без строки метрик не считается прогоном.
 
-**Файл:** `data/metrics/<date>-<run>.jsonl` — один JSON-объект на строку, одна
+**Файл:** `dev/runlogs/<date>-<run>.jsonl` — один JSON-объект на строку, одна
 строка на стадию. Поля фиксированы:
 
 | Поле | Тип | Смысл |
@@ -379,7 +379,7 @@ GUI, CRAN-сабмит, Python-клиент MCP, второй диалект с�
 схема.
 
 **Дневной срез.** `Rscript dev/metrics.R --report <date>` пишет
-`data/metrics/metrics-<date>.md`:
+`dev/runlogs/metrics-<date>.md`:
 
 - p50/p95 `duration_ms` по стадиям (nearest-rank); стадия с `n < 20` —
   `insufficient_n`, не процентиль;
@@ -389,7 +389,7 @@ GUI, CRAN-сабмит, Python-клиент MCP, второй диалект с�
 - cache-hit rate и p95 `queue_depth`;
 - самопочинка: блокеров/час, MTTR, доля авто-решённых, задач на блокер.
 
-Итоговый отчёт программы — `data/metrics/metrics-<date>.md` с дельтой к
+Итоговый отчёт программы — `dev/runlogs/metrics-<date>.md` с дельтой к
 baseline по каждой стадии и маршруту.
 
 **Гейты метрик:**
@@ -518,7 +518,7 @@ blockers/hour и доля quarantine > 30% — сигнал процесса, н
 
 `main` двигается только по маркеру, а не по настроению.
 
-- Дневной гейт прошёл → `touch data/metrics/gate-green-$(date +%F)`, коммит и
+- Дневной гейт прошёл → `touch dev/runlogs/gate-green-$(date +%F)`, коммит и
   пуш `program/3day-20261127`. Маркер — разрешение на мерж, отчёт гейта — его
   объяснение.
 - Steward каждые 4 часа: `dev/steward.sh sync` — мержит `origin/main` в
@@ -550,7 +550,7 @@ blockers/hour и доля quarantine > 30% — сигнал процесса, н
 | **A. Контракт** | ZV1 | J1/J2 тесты, фикстуры сценариев, статическая проверка шагов в `check-user-api.R`, ADR 0008 | `tests/testthat/test-scenario-j{1,2}.R`, `tests/testthat/fixtures/scenarios/`, `dev/check-user-api.R` | сразу |
 | **B. Типизированный выход** | ZV2, ZV3 | `as_marker_solved(report)`; `primer_candidates`/`primer_set` + `as_primer_set()` | `R/marker_batch.R`, `R/marker_strategy.R`, `R/marker_primers.R`, `R/marker_tubes.R`, `R/marker_assemble*.R` | сразу; мерж после A |
 | **C. Вход и реестры** | ZV4, ZV5 | мост `marker_schemes()`/`marker_criteria()` в дизайн; `read_variant_genotypes()`, `as_variant_row()` | `R/marker_io.R`, `R/marker_decision.R`, `R/marker_technology.R`, `R/marker_priors.R`, `R/marker_checks.R` | сразу |
-| **D. Метрики** | ZV1 (часть) | `dev/metrics.R` (writer, validator, report), baseline на `main`, JSONL с первого прогона | `dev/metrics.R`, `data/metrics/` | **до A/B/C** |
+| **D. Метрики** | ZV1 (часть) | `dev/metrics.R` (writer, validator, report), baseline на `main`, JSONL с первого прогона | `dev/metrics.R`, `dev/runlogs/` | **до A/B/C** |
 
 D — общий слой, а не четвёртая фича: A, B и C не начинают прогоны, пока
 writer и baseline не готовы. Иначе первый день даёт код без базовой линии, и
@@ -654,7 +654,7 @@ ST.26, replay) и J7 (MCP `tools/list` → `tools/call`, read-only и
 `solved.rds` сравнивают байтами; `scenario`/`contract.version` отсутствуют;
 parity-гейт не ловит удалённый инструмент или незадекларированный аргумент;
 `R CMD check` красный; `docs/check-docs.R` находит сироту; `check-user-api.R`
-находит stale DOT; нет `data/metrics/metrics-<date>.md`; p95 или стоимость на
+находит stale DOT; нет `dev/runlogs/metrics-<date>.md`; p95 или стоимость на
 маршрут выросли, а отчёт этого не показал. Каждый пункт получает repair-задачу;
 день продолжается.
 
@@ -737,7 +737,7 @@ Repair-lane идёт параллельно всем трём дням и не �
 6. Закрытый ZV не имеет теста и гейта; закрытие сделано ссылкой на ADR.
 7. `dev/check.R --full`, `check-user-api.R` и `check-mcp-parity.R` не все
    зелёные на одном коммите.
-8. Нет итогового `data/metrics/metrics-<date>.md` с p50/p95, стоимостью на
+8. Нет итогового `dev/runlogs/metrics-<date>.md` с p50/p95, стоимостью на
    маршрут, долей провалов и дельтой к baseline; или baseline снят не на
    `main` до первой правки.
 9. Хотя бы один маршрут J1–J7 не имеет ни одного JSONL-прогона за три дня.
@@ -778,7 +778,7 @@ Repair-lane идёт параллельно всем трём дням и не �
   названным блокером. Статус в `docs/adr/README.md` совпадает.
 - `check-user-api.R` и `check-mcp-parity.R` зелёные; DOT не stale; 213/52
   обновлены, если экспорт добавлен.
-- `data/metrics/` содержит baseline, JSONL каждого прогона и итоговый
+- `dev/runlogs/` содержит baseline, JSONL каждого прогона и итоговый
   `metrics-<date>.md`; p95 не хуже baseline, стоимость на маршрут не выросла,
   повторный прогон байт-идентичен.
 - `docs/plans/self-repair-log.md` содержит каждый блокер с классом, действием,
@@ -868,7 +868,7 @@ near-pass: `near_products()` и `warn_near_pool()` считали пару в н
 
 Там же базовый прогон гейта (а не обход кода) назвал ZV239: `dev/repair.R`
 рос данные дня — строку журнала и строку метрики, — а отчёт
-`data/metrics/metrics-<date>.md` оставлял на числах прошлой смены, которые
+`dev/runlogs/metrics-<date>.md` оставлял на числах прошлой смены, которые
 `dev/metrics.R --check` сравнивает с рендером; каждая правильно занесённая
 починка оставляла тот же красный (158/155 на диске против 160/156 из данных).
 Теперь тот же прогон перерисовывает отчёт после добавления строк и падает на
