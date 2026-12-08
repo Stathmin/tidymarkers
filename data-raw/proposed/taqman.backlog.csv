@@ -1,4 +1,0 @@
-"key","family","what_it_would_anchor","identifier","status","verified","verified_on"
-"wheat2019","taqman","link-level TaqMan call rate and concordance on a crop SNP panel","doi:10.1371/journal.pone.0217222","landed: open access, extract in inst/extdata/taqman_*","TRUE","2026-10-21"
-"citrus2020","taqman","probe-length and SNP-position composition of a TaqMan-MGB crop assay set","doi:10.1270/jsbbs.19142","landed: open access, extract in inst/extdata/taqman_*","TRUE","2026-10-21"
-"apol1_2019","taqman","failure mode of a predesigned TaqMan assay on a deletion haplotype","doi:10.1016/j.ekir.2018.09.018","landed: open access, extract in inst/extdata/taqman_*","TRUE","2026-10-21"

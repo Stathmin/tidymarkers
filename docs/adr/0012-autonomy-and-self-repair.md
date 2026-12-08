@@ -183,7 +183,7 @@ declared route; none is allowed to stop the lane.
    the watchdog line names the task switched to.
 4. The repair lane never consumes the only main-lane slot.
 5. `blockers/hour`, `MTTR`, `auto-resolved share` and `tasks per blocker` are in
-   `data/metrics/metrics-<date>.md`.
+   `dev/runlogs/metrics-<date>.md`.
 6. No repair commit reaches `main` without `dev/check.R`,
    `check-user-api.R`, `check-mcp-parity.R` and the metrics gates.
 7. No test was weakened, skipped without a quarantine line, or deleted to make

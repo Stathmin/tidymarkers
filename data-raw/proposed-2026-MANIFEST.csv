@@ -1,0 +1,126 @@
+path,status,sha256,bytes,reason
+data-raw/proposed/arms_mismatch_position.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/arms_mismatch_position.proposal.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/crispr_seed_rule.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/crisprbase_registry.csv,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/gen-criterion-provenance.R,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/hrm_resolvability.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/kasp_z8_scope.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/kasp_z8_scope.proposal.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/lamp_status.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/lamp_status.proposal.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/rpa_anchor_rule.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/snapshot2026_failure_claims.rows.csv,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/snapshot2026_specificity_claims.rows.csv,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/taqman_status.decision.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/tm_oracle_status.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/u-snapshot-absent.csv,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/u-snapshot-priors.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/v-readout-conditions.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/z5.2-family-magnitudes.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/zw4.6-sources.md,kept,,,"read by R/, tests/, man/ or a specific data-raw generator"
+data-raw/proposed/a1.ledger.csv,archived,b9edb1de7c2828d796c2cfa07c41af4d30790fb77f078c97677ff453adceb6da,1265,unreferenced by code
+data-raw/proposed/a1.sources.csv,archived,c2a8f5222cda7f8180a34235df66e44b390f8a35f74de6a23743425f3be3248b,2168,unreferenced by code
+data-raw/proposed/a2.ledger.csv,archived,3a246be3efb4873af6c139162e31928af09e64016d649e3e3302a69c5bbdae1f,2674,unreferenced by code
+data-raw/proposed/a2.sources.csv,archived,0b98130f94d95f608657ec413edfffec52aeb1ce1c59039ab509856d2e33a8b2,5821,unreferenced by code
+data-raw/proposed/a3.ledger.csv,archived,59df6aaa262966c705e8f0e167e1cce6824cf39c9515d6d1617953a024eb0d08,374,unreferenced by code
+data-raw/proposed/a3.sources.csv,archived,89ea0f3f9b3d82075b2a544e41575311cf50842721bc3cbd8caba1af916a8743,1379,unreferenced by code
+data-raw/proposed/a4.ledger.csv,archived,8eb7289371b1be3fd014c924f410f068a5891ee2e0b50c9d9dce32bd0ce05956,1540,unreferenced by code
+data-raw/proposed/a4.sources.csv,archived,f2dff270ecc74799dd768eb5a410be513defa521af2913c1beedf22bbab854b9,2525,unreferenced by code
+data-raw/proposed/a5.ledger.csv,archived,cb6346c70828c014549f58938841141e2d75d58a9869d6fda30f19445bd52ded,3278,unreferenced by code
+data-raw/proposed/a5.sources.csv,archived,032cf70a7f0757f43250f105118d024795fe6a0a5870349e59df3875fd36c771,6623,unreferenced by code
+data-raw/proposed/a6.ledger.csv,archived,7a64f7dc11132f8cb84d9c5387f42903c7e173a3737ac232306590a5f5e7bb82,1210,unreferenced by code
+data-raw/proposed/a6.sources.csv,archived,642b9916e8b6b5b37d500b645b413875ede518ace87823e4cb0fff83fb69ce99,2404,unreferenced by code
+data-raw/proposed/arms2.rows.csv,archived,f1a341e3ab0fd1b4c587df37ec7aa2e304a81c5d8806c876d39cb3310a368b0c,4714,unreferenced by code
+data-raw/proposed/ayyadevara2000.backlog.csv,archived,9f3763eb46a8831df0e6a25a93191a5fcca465b583e1b763d45f56af4f1999e5,406,unreferenced by code
+data-raw/proposed/ayyadevara2000.sources.csv,archived,e89384ae85b106e8ad58c9cae6a450565158cab84f07efa69239375c6936b099,503,unreferenced by code
+data-raw/proposed/celegans2018.backlog.csv,archived,d2d861fba4ddb7461e16ce8020713705b315dd8024f87e636cfb02c7746c6eb2,339,unreferenced by code
+data-raw/proposed/celegans2018.ledger.csv,archived,3769c6875fd7978823d33da1a36313180508ab1c6ea6d5b0c562072e7fda0d76,318,unreferenced by code
+data-raw/proposed/celegans2018.sources.csv,archived,adc9088187c65987349067af1af31350b55f853dac5f2ef13b9bed951603a07b,938,unreferenced by code
+data-raw/proposed/crispr-dx.rows.csv,archived,a020c812ca5578a815a536c958e57fbe595f79420dfc94616f68ab34fab65d17,3655,unreferenced by code
+data-raw/proposed/crispr_seed_rule.proposal.md,archived,a17ed1aa40e0d8f6682ab8bfe3cddce716dc713a34c8172906a357151102dbd8,5200,unreferenced by code
+data-raw/proposed/dpcr-readout.backlog.csv,archived,2a23c732f8f99a5252a2525d2ce4ae6484c22cf306102fd8079957d2b79bedef,1223,unreferenced by code
+data-raw/proposed/dpcr-readout.ledger.csv,archived,35231761722761e494495b0787d5bb68a03a864007ca2f941326b229139938e6,1782,unreferenced by code
+data-raw/proposed/ecosystem-reuse.md,archived,0457ddc552fa0e6aa6f16c8fa33544f5615306c9867c8cecab6a9d5c4734e718,10935,unreferenced by code
+data-raw/proposed/faasa2026.backlog.csv,archived,013d47d0b06774b7f7afd92a842dc2a2c702fd506c3e7dae2f056aba760ff680,326,unreferenced by code
+data-raw/proposed/family_coverage.csv,archived,35264e7137b6403f7ab4be95553109f1f03542289a340ec6b6fea22906bfcc69,3020,unreferenced by code
+data-raw/proposed/hrm_resolvability.proposal.md,archived,1d12d79c473d09e2e370deb4ef4111379240d98f27eefe2b1e6be6454da3aef1,3487,unreferenced by code
+data-raw/proposed/hrmplant.rows.csv,archived,630b4d17108ddc7c18027d8419b11b7dac1560254d8ca072a7036054b5c18015,1651,unreferenced by code
+data-raw/proposed/kasp_platforms.backlog.csv,archived,c9b44bf1b285efaecbbbb5fac4d32e911eb0758d2dc53e1795437e6144e2b645,1478,unreferenced by code
+data-raw/proposed/kasp_platforms.ledger.csv,archived,ab02b36beeb5bd9ba00c2fe72239f7cb98b82b0b7130450216a1cd19f2aa27f8,2569,unreferenced by code
+data-raw/proposed/kasp_platforms.rows.csv,archived,d98fd60d21e623cbd71787b7c87cc435c341fb58385a4be9098921950b67ee16,3487,unreferenced by code
+data-raw/proposed/kutyavin2000.ledger.csv,archived,1516bb32ab2fd0693c8cce73ece03bd9c2a72bc6b961ca03fda694ed84c05b49,221,unreferenced by code
+data-raw/proposed/lamp.backlog.csv,archived,8da0da2324cd011fe56d07b166fbda71956cbcb48ff97923cf3205e17e8957cc,1211,unreferenced by code
+data-raw/proposed/lamp.ledger.csv,archived,70495660bc275198e38ffdeabcf35cbb7fe02e901bb4d1bff03f6259cedf3a2b,1523,unreferenced by code
+data-raw/proposed/lamp.rows.csv,archived,0fcf7f1cce288b322573a49dc381dceede0676df276de2b00822b3f2b7303233,3925,unreferenced by code
+data-raw/proposed/ledger-accounting.ledger.csv,archived,81641e37f36e060bada5bce06beea4a56f39dc8bc42df5388713938c763cacb3,2493,unreferenced by code
+data-raw/proposed/ledger-gap.ledger.csv,archived,530bd317986073590e1daecbda05514a18ad19b1c14405b44157f91cb70abd72,17582,unreferenced by code
+data-raw/proposed/ledger-gap.sources.csv,archived,b4ce560f7b7903b1967e2d1165a5507c3a510b62b06743fe59fbff3ca8f2e332,1167,unreferenced by code
+data-raw/proposed/liu2012_arms.backlog.csv,archived,0a8de5dd599b62b8cc18b86524a4430af4640bd7a33c16b3e5a89888d333203a,305,unreferenced by code
+data-raw/proposed/liu2012_arms.ledger.csv,archived,6df4fec26b66883d48d01d6b84d87a49aa72c56118a5c717c651956fc6532cb1,353,unreferenced by code
+data-raw/proposed/lna2004.backlog.csv,archived,9b2d7a60507f6c005259cf0f9be07a79f2c229722a9819c90abad4dd90b451eb,314,unreferenced by code
+data-raw/proposed/lna2004.sources.csv,archived,23ac5dbf6949a1294c4344cfe916baa4cb9b4a95d5a0a7bc654989671e35955f,511,unreferenced by code
+data-raw/proposed/polyploid.ledger.csv,archived,ab5f7a02af944bbdfa9fdab12c9f5ab7685291f79cb3a207e868447fa0cff383,1187,unreferenced by code
+data-raw/proposed/polyploid.sources.csv,archived,2e9922dad23f4f302d9e3c01955dd9007c04a484c86655be596e24a072b53050,4840,unreferenced by code
+data-raw/proposed/polyploid_scope.proposal.md,archived,799652e6393b98a23b9e21922a25094211cf6b26de9b038f1a52ff6ae54a165b,4915,unreferenced by code
+data-raw/proposed/readout.rows.csv,archived,0f1b8544c6e53e52e0e6e560decdad34046869053684dd86a60c677fb269e4d7,3623,unreferenced by code
+data-raw/proposed/rice2018.backlog.csv,archived,31207ae5b228d39d873d38e55d907033371a32e2f5c99a1bd5818f98b43a8017,340,unreferenced by code
+data-raw/proposed/rice2018.ledger.csv,archived,eab4f3104cdba3a589901f6935627412c7ec8b671d4605d3005c60c78266436c,646,unreferenced by code
+data-raw/proposed/rice2018.sources.csv,archived,e670ce6f64d9cb8d26f758a77263c447d6f2b3613e68cc14896d8fb04af70274,1098,unreferenced by code
+data-raw/proposed/rice2024.backlog.csv,archived,0e5cbb46095e61c07223bc5dcb9f548a47779953c45eb55a54c5e16d84261e0e,363,unreferenced by code
+data-raw/proposed/rice2024.ledger.csv,archived,c0253046faa9f7d750b3032bc219bf8b89ed6ef2f14c61366cd5ac71a981a05b,361,unreferenced by code
+data-raw/proposed/rice2024.sources.csv,archived,caec27166c6544c006287d43e8c34b0abb26034e11fa2a841a2ab2155347b5cf,836,unreferenced by code
+data-raw/proposed/rnaseq2023.backlog.csv,archived,f2022796feba1e62c4fbd62eb8f7db5d771356eae85f093bf6034735328fa9d1,307,unreferenced by code
+data-raw/proposed/rpa_anchor_rule.proposal.md,archived,e2cc8d0019cee3983971fec633d9760af1789e0d65b3db8e00e7e15a50c51e10,6579,unreferenced by code
+data-raw/proposed/sars2022.backlog.csv,archived,701a3df73577d0ed2336cb94810d6c2264542fed5c917ecadd596ec525ecf547,355,unreferenced by code
+data-raw/proposed/sars2022.ledger.csv,archived,66b5eab1bd5d414d521a3f17ea986e86dd8790fb4a1480ee34846d8f24ed7c7f,556,unreferenced by code
+data-raw/proposed/sars2022.sources.csv,archived,c661d6feaeb79091e02d1e88b6edf579cfe087969f6f454912811ee3b0e22c62,852,unreferenced by code
+data-raw/proposed/science_ledger.rpa.rows.csv,archived,61bf57195a7d8d179dc38ee069babff970d8a1203544bec777ffbf12f781ccd6,1131,unreferenced by code
+data-raw/proposed/scientific_sources.rpa.rows.csv,archived,32d3addf8308cde29245fbb9651c253ad673002b32145968001c3c801962aac8,2974,unreferenced by code
+data-raw/proposed/stadhouders2010.backlog.csv,archived,185abcc4547c2132f755550a5ac2810c722b4c77742df8c7899d8bf8ffef3145,415,unreferenced by code
+data-raw/proposed/stadhouders2010.sources.csv,archived,38a24aeddd8d14b9f55ef31c0167facce7e1403c246b79ea3cdbee871edd1506,515,unreferenced by code
+data-raw/proposed/taqman.backlog.csv,archived,45f4945a20b0b5facabbe70824af0f9e2a20d66c3b8450ee2bf403a2f7dfad36,682,unreferenced by code
+data-raw/proposed/taqman.rows.csv,archived,ac9237921082c2352ed6813aa152a0574cf661e761f5ea3abd09eaaeb4702e8d,2025,unreferenced by code
+data-raw/proposed/taqman_status.proposal.md,archived,4a69003ed9e68e0172905bbc3670a0522d1ff43a08b7d7a742046c8627c29ec2,4179,unreferenced by code
+data-raw/proposed/tm_oracle.sources.rows.csv,archived,4c345df52c794da00396cd535d68ce93745b210155171d20551ff7aa8a4509a4,1897,unreferenced by code
+data-raw/proposed/typing_sources.resolution.csv,archived,01a7d5dfce732343060e83c3bd68376beef7192b9e160f8d4f455247bf2f4263,3507,unreferenced by code
+data-raw/proposed/typing_sources.rows.csv,archived,00dec3acebc1c2715a67d31acbfadbcdb23e70638bc7709c7079fa22ae914d35,2606,unreferenced by code
+data-raw/proposed/typing_sources.sources.csv,archived,e0f3182b3345038fb91a265ea12e761075babcdc0e9f410d6cf0abdc04ce2993,996,unreferenced by code
+data-raw/proposed/v-readout-pass2.md,archived,af3fe7f55bbcfb6d9e3f134a1834c14a619ff2bd3afbbfcccd4499988da7a281,6848,unreferenced by code
+data-raw/proposed/v-readout-sources.md,archived,79e89494d894789eb941671999ee5822e303028293f0d03ef4cc6e5fc13cc57d,18269,unreferenced by code
+data-raw/proposed/vcf2caps2021.rows.csv,archived,9e9f78577b142b70a7a46942fff06e976fe6a806a51c4b22e142399773f2cb26,587,unreferenced by code
+data-raw/proposed/yao2006.backlog.csv,archived,404fe6f99df88ccf057cb5ab83ca2faa42ec44ce33c0557ff29a8325a43f5b1e,307,unreferenced by code
+data-raw/proposed/yao2006.sources.csv,archived,5b1611607cf470c8e778bcbcdb7ebb307036d310d5a750402f40350e3e8c9e33,494,unreferenced by code
+data-raw/proposed/ye2001.backlog.csv,archived,95925f41eabc2194cda762da11adbd553e20220884024c415b7e6e96e56d280b,353,unreferenced by code
+data-raw/proposed/ye2001.sources.csv,archived,e587bf997ce37e19df5d70dac2fedfab44ec7eaabff6d5753da5daad57815f17,484,unreferenced by code
+data-raw/proposed/z0.2-dpcr-tm-anchor.candidates.csv,archived,11870c1dc6e18be0e512a385ef45c1d3714dda3caf48eb6ddf70de75c2dc8f22,2915,unreferenced by code
+data-raw/proposed/z0.2-dpcr-tm-anchor.md,archived,0c258c4905fda45a9a28866d4a500c065ace0e7eaeb8b8ea17f9e07b98ce5589,4100,unreferenced by code
+data-raw/proposed/z0.2-dpcr-tm-pass4.md,archived,aa866cd5facd1afb55de87a3db526625b03b44fc21b85eb8903cdcddbaf213d0,1679,unreferenced by code
+data-raw/proposed/z0.2-dpcr-tm.md,archived,c1124ec077ce52be0a10e93f5f714fc9f4088b7491cd74d681db42ea92c1e221,12686,unreferenced by code
+data-raw/proposed/z5.2-cas13a-seed-kinetics.rows.csv,archived,151a21ce32d0070df043f72aa157700c8bd56e655edb9a8ad80c0483c5764951,3898,unreferenced by code
+data-raw/proposed/z5.2-cas13a-seed.md,archived,cf5de7a034d86f1b2471badcbcd15226cd5b5dd95ec0dbfc12b8c15e155c7acd,3430,unreferenced by code
+data-raw/proposed/z5.2-crispr-seed-magnitude.md,archived,cd872b4a2c0d9fe9b955678d6af06958dd926f87a9d4066703e3fb31daf1a74e,15672,unreferenced by code
+data-raw/proposed/z5.2-crispr-seed.rows.csv,archived,781add45da9b925dd85bad4d11e8f43226095116b20cdc56bdb0531e403f904a,13363,unreferenced by code
+data-raw/proposed/z5.2.ledger.csv,archived,2d5b7cb26e601a5a41bf8f91223bdef8fcb8a6c5cea044bd36cdfaa9dba2f36a,696,unreferenced by code
+data-raw/proposed/z5.2.proposal.md,archived,1799ef3ee3fa4b53954816e9b98556fffa8a41a81b19438cb353aa9929c14a63,7661,unreferenced by code
+data-raw/proposed/z7_priors.rows.csv,archived,d74bf3ffeedaec1b80c7431d1c40e8f659baf3b39f168c46532d0ce6f4cf2817,809,unreferenced by code
+data-raw/proposed/z8.1-negative-examples.md,archived,71409f49274415f479869a7bd4df465886b1a0ce271b6005614ce774e0374cef,15410,unreferenced by code
+data-raw/proposed/z8.1.conversion.ledger.csv,archived,18c9472f7ae95382851a03c80b59630870c93d1879b5172945c0fd05593158f3,532,unreferenced by code
+data-raw/proposed/z8.2-soybean-outcome-gap.md,archived,ac3cdc021a5c495c992a8428ee7805a942baeb5517b8d6b2d0afd268b9f4b8b5,9846,unreferenced by code
+data-raw/proposed/z8.2-soybean-outcomes-new.md,archived,6aa49b32e1357c0880131470ec6c7253563e194fdf34599f9e91d3daac3d7424,9503,unreferenced by code
+data-raw/proposed/z9.6-guide-activity-kinetics.md,archived,8cc5d688d97f1bcd73538ecf0eafb3d166f57e615222056295de2352db417ab6,11080,unreferenced by code
+data-raw/proposed/z9.6-guide-activity.rows.csv,archived,fa61647a51a413b1e9a369195e22b0915cf0c960eaec90e2e00520092f1928c1,8253,unreferenced by code
+data-raw/proposed/znavsmgb2014.backlog.csv,archived,c21e208c7b19abd8bb2fc7bdfe1548b747688000806236f350e9410b6fc0e670,352,unreferenced by code
+data-raw/proposed/znavsmgb2014.sources.csv,archived,3e53cbc4d1e2f0a15707c3e5f54024c33605916c80993a81a439453ca1c4eb8a,727,unreferenced by code
+data-raw/proposed/zw0.1-zw11.1-audit.md,archived,18048010dec298190cbe3b3c4275c808d0c4bef7280cb76ab9d84a6a0cd8815e,6001,unreferenced by code
+data-raw/proposed/zw3.4-anchor-pass3.md,archived,2a91053fb475376c23e72e83a03ae7d49e6728a475ec4da0664d903421694471,4677,unreferenced by code
+data-raw/proposed/zw3.4-anchor-pass4.md,archived,2f0f0480e38217773a47409b89b80e2dd929ccc3cf796abffdea75171be9bf11,1996,unreferenced by code
+data-raw/proposed/zw3.4-anchor.md,archived,8526ab581306597660c75559d3437dc0ee197e36bf9534d9ce1c36d0b1b4da76,10811,unreferenced by code
+data-raw/proposed/zw4.6-round3.md,archived,c642350c4b30ce50d52891ff449453882b55dfc7fbe6b5793311310bb586446f,5711,unreferenced by code
+data-raw/proposed/zw4.6-sourced-rows-round3.csv,archived,242b2d0d131be402a055c79a39abf58cf8c17de1280978f15985cd71327d3a1e,1566,unreferenced by code
+data-raw/proposed/zw4.6-sourced-rows.csv,archived,484b7753b52909114a73891cd5a85152b23749e25eb16d4b5c38488dfd38f99a,7447,unreferenced by code
+data-raw/proposed/zw4.6-tier-framework.proposal.md,archived,21d14e6ab9fedcfeb4814bcb1e15bca5f26ca432bcd2e2fc42ffea796f98f12d,38325,unreferenced by code
+data-raw/proposed/dpcr-readout.sources.csv,deleted-malformed,adceb58bd588015888306749df5b9057ee3ddbed48434de62c698c6eb0107f24,3237,CSV row wider than header; not read by code
+data-raw/proposed/readout-lamp-zhang2026.conditions.csv,deleted-malformed,e1ea40a75abc08d53874a45906f5629b08ef7e3164287c24e05ffbeb0faa3643,4601,CSV row wider than header; not read by code
+data-raw/proposed/readout_crispr_nalefski2024_pass2.conditions.csv,deleted-malformed,40bbbbee3c9a552e82ae7c664085f5bba157269cd52cb838dd846abd5a2eb7b7,12963,CSV row wider than header; not read by code
+data-raw/proposed/z8.1-new-rows.csv,deleted-malformed,429825d44e56e75484d28b5e1220ce2a1a62e3c091e474d4a1553ab86ee66403,5152,CSV row wider than header; not read by code

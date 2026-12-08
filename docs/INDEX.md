@@ -45,6 +45,7 @@ Other vignettes:
 ## Developer docs
 
 - [dev/README](../dev/README.md) — the internal checks, renderers and benchmarks.
+- [dev/INDEX](../dev/INDEX.md) — which script is gate, bench, data prep or archive.
 - [dev/dag-rebuild-plan](../dev/dag-rebuild-plan.md) — the decision-DAG rebuild
   (closed 2026-11-19, §8): plan, invariants (C1–C14), agent scopes.
 - [dev/bench-kasp-success-2026-11-30](../dev/bench-kasp-success-2026-11-30.md)
@@ -227,7 +228,7 @@ Other vignettes:
 - [docs/presentation-claims-2026-11-30](presentation-claims-2026-11-30.md) —
   the T4 number audit: each presentation claim, the artefact behind it, the
   value measured today and the four claims that no longer match.
-- [data/metrics/metrics-2026-11-27](../data/metrics/metrics-2026-11-27.md) —
+- [dev/runlogs/metrics-2026-11-27](../dev/runlogs/metrics-2026-11-27.md) —
   the generated run report: stage latencies, J1–J7 cost, failure share and the
   delta to the baseline.
 - [dev/lang_purity](../dev/lang_purity.md) — the prose-tic audit: measured
@@ -1073,7 +1074,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0179](adr/0179-a-writer-that-grows-a-reports-data-rerenders-the-report.md) —
   a writer that grows a report's data rerenders the report: `dev/repair.R`
   appended the journal row and the timed metric row but left
-  `data/metrics/metrics-<date>.md` at the previous shift's numbers, so
+  `dev/runlogs/metrics-<date>.md` at the previous shift's numbers, so
   `metrics.R --check` (which compares the committed report with a render of the
   data) went red on a repair that was logged correctly; the same run now
   rerenders the report after the append and fails if a comparable cell is above

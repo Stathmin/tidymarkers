@@ -165,7 +165,7 @@ baseline is `not_run` with a reason, not a green gate.
 **File and format.** One JSONL file per run:
 
 ```
-data/metrics/<date>-<run>.jsonl
+dev/runlogs/<date>-<run>.jsonl
 ```
 
 One JSON object per line, one line per stage event. The fields are fixed:
@@ -196,7 +196,7 @@ that drives the programme writes the same fields with real numbers. A route
 that mixes both keeps one file and one schema.
 
 **Daily slices.** `dev/metrics.R --report <date>` writes
-`data/metrics/metrics-<date>.md` with:
+`dev/runlogs/metrics-<date>.md` with:
 
 - p50 and p95 of `duration_ms` per stage, nearest-rank; a stage with fewer than
   20 samples is reported as `insufficient_n`, not as a percentile;
@@ -206,7 +206,7 @@ that mixes both keeps one file and one schema.
 - failure share: `(fail + error) / total` per stage and per route;
 - cache-hit rate and p95 `queue_depth`.
 
-The final report of the programme is `data/metrics/metrics-<date>.md`, with the
+The final report of the programme is `dev/runlogs/metrics-<date>.md`, with the
 baseline delta for every stage and route.
 
 **Gates.**
@@ -247,7 +247,7 @@ baseline delta for every stage and route.
    commands are green on a clean tree; the tarball builds and installs.
 6. **Metrics.** `Rscript dev/metrics.R --check <date>` validates the day's
    JSONL against the schema and rejects content fields; `--report <date>`
-   writes `data/metrics/metrics-<date>.md`. The p95, cost and rerun gates of §5
+   writes `dev/runlogs/metrics-<date>.md`. The p95, cost and rerun gates of §5
    are green, or `not_run` with the sample count and the reason.
 
 ## Consequences
@@ -295,7 +295,7 @@ since this ADR was written. Gate 5 needs `dev/check.R --full`, which runs
 `R CMD check --as-cran`; the 2026-11-28 night shift may not run the full suite.
 Gate 6 was run on 2026-11-28: the day's JSONL passes
 `dev/metrics.R --check 2026-11-28` (29 rows) and `--report` writes
-`data/metrics/metrics-2026-11-28.md`. Its §5 comparison cells are `not_run`
+`dev/runlogs/metrics-2026-11-28.md`. Its §5 comparison cells are `not_run`
 with n = 0 and the reason "no current rows", because no J1–J7 route ran that
 day; the day's rows are all `stage = "repair"`. That is the named-`not_run`
 form gate 6 allows, not a green p95 or cost claim. Gates 1–4 are green:

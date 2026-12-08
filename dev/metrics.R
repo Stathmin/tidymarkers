@@ -36,7 +36,7 @@ root_dir <- function() {
   getwd()
 }
 
-metrics_dir <- function(root = root_dir()) file.path(root, "data", "metrics")
+metrics_dir <- function(root = root_dir()) file.path(root, "dev", "runlogs")
 
 arg_value <- function(args, key, default = NULL) {
   i <- match(key, args)

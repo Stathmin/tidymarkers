@@ -9,7 +9,7 @@
 
 ## Context
 
-`data/metrics/metrics-<date>.md` is the day's report: the rows its JSONL holds,
+`dev/runlogs/metrics-<date>.md` is the day's report: the rows its JSONL holds,
 the p50/p95 and cost per route, and the self-repair line that says how much the
 lane had to repair that day. That last line came from `repair_stats()`, which
 read `docs/plans/self-repair-log.md` whole and counted every row it had ever

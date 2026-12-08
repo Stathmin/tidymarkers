@@ -14,7 +14,7 @@ where the existing ones live.
 | `vignettes/` | the articles and their figures | yes |
 | `inst/` | `inst/extdata/` evidence tables, MCP registry, Python helpers | yes |
 | `data-raw/` | generators for `inst/extdata/`, source reads behind the rules | no |
-| `data/metrics/` | machine run logs (JSONL) and the daily report; **not** package data | no |
+| `dev/runlogs/` | machine run logs (JSONL) and the daily report; **not** package data | no |
 | `docs/` | ADR, decisions, metrics reports, plans, generated artifacts, architecture, ideas, this page | no |
 | `dev/` | the gate (`check.R`, `test.R`), benchmarks, renderers, `dev/lecture/`, `dev/logs/` (ignored) | no |
 | `results/` | git-ignored benchmark outputs from `dev/` scripts; regenerable | no |
@@ -40,7 +40,7 @@ where the existing ones live.
 
 ## Rules
 
-- **Three kinds of metrics, three homes.** Machine logs go to `data/metrics/`;
+- **Three kinds of metrics, three homes.** Machine logs go to `dev/runlogs/`;
   human reports go to `docs/metrics/`; test and gate logs go to `dev/logs/`
   (ignored). Never put a run log in `inst/extdata/`.
 - **Evidence vs generation.** A file a test reads lives in `inst/extdata/`; the
@@ -49,8 +49,8 @@ where the existing ones live.
   `vignettes/figures/`; never the repository root.
 - **Scratch** goes to `/tmp/opencode` or a worktree, never into the repository.
 - **Dated reports** are `YYYY-MM-DD-topic.md` under `docs/metrics/`.
-- **ADRs** are `NNNN-slug.md` under `docs/adr/` and are not rewritten when a
-  path moves; the ADR records the decision as it was made.
-- `data/metrics/` is the one non-standard directory: it is run logs, not
-  `data/*.rda`. It stays because `dev/metrics.R`, `dev/steward.sh` and the
-  historical ADRs name it; moving it is a separate decision, not a rename.
+- **ADRs** are `NNNN-slug.md` under `docs/adr/`; a path move updates a link,
+  never the decision text.
+- `dev/runlogs/` holds machine run logs, not `data/*.rda`; `data/` is reserved
+  for real package datasets. The 2026-12-08 move from `data/metrics/` updated
+  the writer, the steward markers and the historical links.

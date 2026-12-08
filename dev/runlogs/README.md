@@ -1,4 +1,4 @@
-# data/metrics — run logs, not package data
+# dev/runlogs — run logs, not package data
 
 This directory holds the machine-readable run log written by `dev/metrics.R`
 and the day marker written by `dev/steward.sh`:

@@ -119,7 +119,7 @@ run" is not an acceptable report.
 4. `Rscript dev/check-docs.R` stays green: the scenario table in this ADR and
    the plan link from `docs/INDEX.md` resolve.
 5. `Rscript dev/metrics.R --check <date>` accepts that day's JSONL and
-   `--report <date>` writes `data/metrics/metrics-<date>.md`; a scenario run
+   `--report <date>` writes `dev/runlogs/metrics-<date>.md`; a scenario run
    without a metrics file fails the daily gate.
 
 ## Consequences

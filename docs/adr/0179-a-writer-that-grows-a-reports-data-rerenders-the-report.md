@@ -8,11 +8,11 @@
 
 ## Context
 
-`dev/metrics.R --check` compares the committed `data/metrics/metrics-<date>.md`
+`dev/metrics.R --check` compares the committed `dev/runlogs/metrics-<date>.md`
 with a render of the data beside it, so a report cannot claim numbers its JSONL
 rows and self-repair log no longer support. `dev/repair.R` is the writer that
 grows that data: it appends one journal row to `docs/plans/self-repair-log.md`
-and one timed row to `data/metrics/<date>-repair.jsonl`. It did not touch the
+and one timed row to `dev/runlogs/<date>-repair.jsonl`. It did not touch the
 report.
 
 Measured on `4073660b`, before any change in this shift: the baseline

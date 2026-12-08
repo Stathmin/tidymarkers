@@ -10,7 +10,7 @@
 contract: a row must carry an id-shaped `object_id` of at most 120 characters,
 a known stage and status, and integer durations and counts. Nothing in
 `dev/check.R` ran it. On 2026-11-28 three repair rows in
-`data/metrics/2026-11-28-repair.jsonl` carried prose `object_id`s of 128–153
+`dev/runlogs/2026-11-28-repair.jsonl` carried prose `object_id`s of 128–153
 characters, so `--check` refused the file, while the committed report still
 described 39 rows (the file had grown to 60). The invalid data and the stale
 report were found by hand.
