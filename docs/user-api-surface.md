@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (172 узлов, 911 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (173 узлов, 911 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,15 +23,15 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **171** |
-| S3-методов (включая `+.marker_plan`) | **54** |
-| Всего записей в CSV | **225** |
-| Пользовательских (`user_facing = TRUE`) | **144** |
+| Экспортов в `NAMESPACE` | **172** |
+| S3-методов (включая `+.marker_plan`) | **55** |
+| Всего записей в CSV | **227** |
+| Пользовательских (`user_facing = TRUE`) | **146** |
 | Служебных (`user_facing = FALSE`) | **81** |
 | Типизированных рёбер в графе | **911** |
-| Точек входа (нет типизированных входов) | **48** |
-| Листьев (нет типизированных потребителей) | **92** |
-| Изолятов (ни входа, ни выхода по классам) | **20** |
+| Точек входа (нет типизированных входов) | **49** |
+| Листьев (нет типизированных потребителей) | **93** |
+| Изолятов (ни входа, ни выхода по классам) | **21** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -42,7 +42,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 Полные аргументы — в CSV; таблица ниже обрезает длинные списки после восьми
 позиций. Колонка «Польз.» означает «предназначена пользователю», а не
-«экспортирована»: экспортированы все 171; остальные документированные функции — внутренние.
+«экспортирована»: экспортированы все 172; остальные документированные функции — внутренние.
 
 ### 1.1 Ingest — чтение и приведение данных
 
@@ -67,6 +67,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_ingest_literature()` | — | path | min_evidence, min_confidence, provenance_required | `path` → `queue` | Ingest an external literature corpus into a review queue |
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
 | `marker_txdb()` | да | — | package | `—` → `txdb` | Default Arabidopsis transcript annotation (TxDb) |
+| `panel_from_gwas()` | да | path | min_maf, min_effect, loci, chrom | `path + tibble` → `panel_candidates` | GWAS handoff → filtered candidate panel with provenance |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
 | `read_genome_fasta()` | да | path | chrom_map, seqids, use_index, build | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |

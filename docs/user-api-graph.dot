@@ -20,6 +20,7 @@ digraph user_api {
     "marker_genome" [label="marker_genome", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_locus_dossier" [label="marker_locus_dossier", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_txdb" [label="marker_txdb", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
+    "panel_from_gwas" [label="panel_from_gwas", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "read_genbank" [label="read_genbank", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "read_genome_fasta" [label="read_genome_fasta", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "read_transcripts" [label="read_transcripts", shape=invhouse, style="filled", fillcolor="#cfe8ff"];

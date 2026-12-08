@@ -192,6 +192,10 @@ Other vignettes:
   — T-PCR-TAIL-FIX: a primer at the 100-hit cap makes the pairing an explicit
   off-target screen before any product is built; 548,670 → 74,632 reported
   hits, 35/35 notes and 51/51 verdicts unchanged, longest shard 12.1 min.
+- [GWAS handoff candidate panel](metrics/t-panel-gwas-2026-12-08.md)
+  — T-PANEL-GWAS: `panel_from_gwas()` fixes the G-KASP-EXPORT contract,
+  refuses every row that cannot name one variant, and returns the 53-locus
+  candidate panel with its filters and provenance.
 - [Target-scoped traps and trap-aware linkage fallback](metrics/t-target-traps-2026-12-08.md)
   — T-TARGET-TRAPS: `marker_traps()` stores one set per target plus an optional
   `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,
