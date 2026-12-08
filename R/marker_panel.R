@@ -290,6 +290,16 @@ panel_targets <- function(solved) {
   attempts <- solved$attempts
   tibble::tibble(
     target = as.character(unname(report$label)),
+    target_id = if ("target_id" %in% names(report)) {
+      as.character(unname(report$target_id))
+    } else {
+      as.character(unname(report$label))
+    },
+    trap_scope = if ("trap_scope" %in% names(report)) {
+      as.character(unname(report$trap_scope))
+    } else {
+      rep(NA_character_, nrow(report))
+    },
     assay = unname(report$marker),
     scheme = unname(report$scheme),
     footprint_dropout = unname(vapply(report$marker, panel_footprint_dropout, numeric(1))),

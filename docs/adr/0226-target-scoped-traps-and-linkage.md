@@ -1,6 +1,6 @@
 # ADR 0226 — Traps are target-scoped; linkage fallback checks the linked target's own traps
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 - Builds on: ADR 0209 (a plan is a list of layers), ADR 0224 (traps are plan
   layers), ADR 0225 (the public API is the plan grammar)

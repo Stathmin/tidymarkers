@@ -192,7 +192,9 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
   cfg <- marker_plan(genome) +
     marker_traps(traps, trap_max_mismatch) +
     marker_trap_policy(trap_policy)
-  traps <- cfg$traps
+  # ADR 0226 keeps this entry point global: target-scoped sets are unioned and
+  # every locus sees the same screen, exactly like the historical `traps=`.
+  traps <- global_traps(cfg$traps)
   trap_policy <- cfg$trap_policy
   trap_max_mismatch <- cfg$trap_max_mismatch
   one <- function(ch, pos, ref, alt, cores) {
@@ -239,6 +241,11 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
             trap_hits <- homolog_trap_hits(a, traps, trap_max_mismatch)
             if (nrow(trap_hits)) {
               notes <- c(notes, homolog_trap_note(trap_hits))
+            }
+            if (!is.null(traps) && nrow(traps)) {
+              # the plan path ends its trap note with the same suffix, so the
+              # batch wrapper and a one-target plan stay byte-identical
+              notes <- c(notes, "trap_scope = plan")
             }
             verdict <- if (any(failed)) {
               "warn"

@@ -187,6 +187,11 @@ Other vignettes:
   indexes through a bounded fork pool, keep a per-pattern hit cache, and the
   gate decides on the target chromosome first; the 51 Omsk loci are re-run on
   four shards with byte-identical verdicts.
+- [Target-scoped traps and trap-aware linkage fallback](metrics/t-target-traps-2026-12-08.md)
+  — T-TARGET-TRAPS: `marker_traps()` stores one set per target plus an optional
+  `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,
+  and the `allow_linked_targets` fallback screens the linked target's own traps
+  before accepting it (ADR 0226).
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries

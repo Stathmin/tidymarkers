@@ -6,6 +6,24 @@
 
 ## 0.4.1 (в работе)
 
+### Ловушки привязаны к цели, linkage fallback их проверяет (2026-12-08)
+
+- **Класс изменения: поведение отбора + схема отчёта.** `marker_traps()`
+  принимает прежний общий `homolog_set` (ключ `"*"`) либо named list или
+  таблицу с `target_id`; `marker_apply_traps()` выбирает набор по id цели,
+  иначе `"*"`, и пишет `trap_scope = target|plan|unchecked`. Цель без набора
+  и без `"*"` видима как `unchecked`, а не как чистая.
+- **Linkage fallback:** `marker_crate_policy(allow_linked_targets = TRUE)`
+  проверяет ловушки именно linked-цели: `reject` блокирует замену с причиной
+  `linkage_trap_blocked`, `penalise` оставляет `warn`, `report` только
+  записывает попадание. Ловушка lead-цели не reject-ит linked и наоборот.
+- **Без нового слоя:** `region` остаётся строками целей и LD-границами
+  `marker_crate_policy()`; `design_kasp_markers(traps = ...)` — глобальная
+  обёртка, байт-в-байт совпадающая с одноцелевым планом по trap-условию.
+- **Метрики:** `docs/metrics/t-target-traps-2026-12-08.md`; тесты
+  `test-crate-traps.R` (27), `test-competitive-homologs.R` (55),
+  `test-crate*` (483).
+
 ### Гейт PCR по мисматчам вместо точного счёта (2026-12-08)
 
 - **Класс изменения: поведение отбора.** Второй проход

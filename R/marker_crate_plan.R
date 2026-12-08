@@ -342,6 +342,7 @@ crate_solve_and_write <- function(plan, dir, created, dots) {
     selection <- retry$selection
     reasons <- retry$reasons
   }
+  selection <- crate_selection_trap_scope(selection, panel)
   ctx$selection <- selection
   ctx$linked_reasons <- reasons
   plan$crate <- ctx
@@ -351,8 +352,16 @@ crate_solve_and_write <- function(plan, dir, created, dots) {
 crate_solve_panel <- function(plan, targets, ctx, design_variants, haplotypes,
                               schemes, dots, created) {
   solve_plan <- plan
+  tid <- if ("target_id" %in% names(targets)) {
+    as.character(targets$target_id)
+  } else {
+    rep(NA_character_, nrow(targets))
+  }
+  blank <- is.na(tid) | !nzchar(tid)
+  tid[blank] <- crate_target_key(targets)[blank]
   tg <- tibble::tibble(
     label = as.character(targets$label %||% targets$locus),
+    target_id = tid,
     chrom = as.character(targets$chrom),
     pos = as.integer(targets$pos),
     ref = toupper(as.character(targets$ref)),
@@ -371,6 +380,7 @@ crate_solve_panel <- function(plan, targets, ctx, design_variants, haplotypes,
 crate_selection_from_targets <- function(targets) {
   tibble::tibble(
     locus = as.character(targets$label),
+    target_id = crate_target_key(targets),
     chrom = as.character(targets$chrom),
     pos = as.integer(targets$pos),
     ref = toupper(as.character(targets$ref)),
@@ -382,7 +392,8 @@ crate_selection_from_targets <- function(targets) {
     maf = NA_real_,
     maf_source = "missing",
     rank = 1L,
-    status = "selected"
+    status = "selected",
+    trap_scope = NA_character_
   )
 }
 

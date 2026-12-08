@@ -7,8 +7,9 @@
 marker_traps(traps = NULL, max_mismatch = 1L)
 }
 \arguments{
-\item{traps}{optional \code{homolog_set} from \code{\link[=competitive_homologs]{competitive_homologs()}} (or any data
-frame with a \code{sequence} column); \code{NULL} disables the screen.}
+\item{traps}{optional \code{homolog_set} from \code{\link[=competitive_homologs]{competitive_homologs()}}, a named
+list of such sets, or a data frame with \code{target_id} and \code{sequence};
+\code{NULL} disables the screen.}
 
 \item{max_mismatch}{largest number of mismatches still counted as a trap hit
 (default \code{1}).}
@@ -25,6 +26,10 @@ policy is a separate layer, \code{\link[=marker_trap_policy]{marker_trap_policy(
 applies both.
 }
 \details{
+\code{traps} may be one plan-scoped \code{homolog_set} (the historical form, stored
+under \code{"*"}) or target-scoped sets: a named list keyed by target id, or a
+table with \code{target_id} and \code{sequence} (ADR 0226).  A target with its own set
+is screened only against that set; every other target falls back to \code{"*"}.
 \code{traps = NULL} (the default) leaves the screen off, so a plan without this
 layer keeps every earlier verdict.
 }

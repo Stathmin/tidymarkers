@@ -372,10 +372,12 @@ crate_candidates <- function(variants, gwas, haplotypes, maf_min, ld_min) {
 
   rows <- crate_apply_bounds(rows, maf_min, ld_min)
   rows <- crate_rank(rows, maf_min, ld_min)
+  rows$target_id <- crate_target_key(rows)
   selection <- rows[, c(
-    "locus", "chrom", "pos", "ref", "alt", "is_lead", "population",
-    "ld_r2", "ld_source", "maf", "maf_source", "rank", "status"
+    "locus", "target_id", "chrom", "pos", "ref", "alt", "is_lead",
+    "population", "ld_r2", "ld_source", "maf", "maf_source", "rank", "status"
   )]
+  selection$trap_scope <- NA_character_
   chosen <- rows[rows$status == "selected", , drop = FALSE]
   if (!nrow(chosen)) {
     abort_msg(
@@ -384,7 +386,8 @@ crate_candidates <- function(variants, gwas, haplotypes, maf_min, ld_min) {
     )
   }
   targets <- tibble::tibble(
-    label = chosen$locus, chrom = chosen$chrom, pos = chosen$pos,
+    label = chosen$locus, target_id = chosen$target_id,
+    chrom = chosen$chrom, pos = chosen$pos,
     ref = chosen$ref, alt = chosen$alt
   )
   for (nm in c("p", "beta", "se")) {
@@ -519,11 +522,54 @@ crate_usable <- function(assay) {
   }
 }
 
+# The trap state a designed target carries, whether it was accepted or blocked.
+crate_trap_state <- function(targets, i) {
+  assay <- targets$assay[[i]]
+  scope <- if ("trap_scope" %in% names(targets)) targets$trap_scope[[i]] else NA_character_
+  if (!is.null(assay) && !is.null(assay$trap_hits) && nrow(assay$trap_hits)) {
+    return(list(
+      scope = assay$trap_scope %||% scope,
+      policy = assay$trap_policy %||% "reject",
+      note = assay$trap_note %||% "homolog trap"
+    ))
+  }
+  cause <- unlist(targets$cause[[i]], use.names = FALSE)
+  hit <- grep("homolog trap", cause, value = TRUE)
+  if (length(hit)) {
+    return(list(scope = scope, policy = "reject", note = hit[[1L]]))
+  }
+  list(scope = scope, policy = NA_character_, note = NA_character_)
+}
+
+# A target is "linked" when its target id is not the lead row's id.
+crate_target_is_linked <- function(targets, selection, i) {
+  if (!"target_id" %in% names(targets)) {
+    return(FALSE)
+  }
+  tid <- targets$target_id[[i]]
+  if (is.null(tid) || is.na(tid) || !nzchar(tid)) {
+    return(FALSE)
+  }
+  lead <- selection[isTRUE(selection$is_lead), , drop = FALSE]
+  lead_ids <- if ("target_id" %in% names(lead)) {
+    as.character(lead$target_id)
+  } else {
+    crate_target_key(lead)
+  }
+  !(tid %in% lead_ids)
+}
+
 # Retry a failed or doomed target on the next-ranked candidate for its locus.
 # The panel is rebuilt because a linked target changes the design context; the
 # loop stops when every target is usable or no untried candidate remains.
 crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
                                design_panel) {
+  if (!"target_id" %in% names(selected)) {
+    selected$target_id <- crate_target_key(selected)
+  }
+  if (!"trap_scope" %in% names(selection)) {
+    selection$trap_scope <- NA_character_
+  }
   start <- selection[selection$status == "selected", , drop = FALSE]
   tried <- split(crate_target_key(start), start$locus)
   repeat {
@@ -542,7 +588,15 @@ crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
     for (i in bad) {
       locus <- panel$targets$target[[i]]
       reason <- crate_target_reason(panel$targets, i)
-      if (!locus %in% names(reasons) || !nzchar(reasons[[locus]])) {
+      trap <- crate_trap_state(panel$targets, i)
+      # A linked candidate blocked by its own trap gets the ADR 0226 reason;
+      # a lead blocked by its trap keeps the plain homolog-trap cause.
+      linked_blocked <- identical(trap$policy, "reject") &&
+        crate_target_is_linked(panel$targets, selection, i)
+      if (linked_blocked) {
+        reason <- paste0("linkage_trap_blocked: ", trap$note)
+      }
+      if (linked_blocked || !locus %in% names(reasons) || !nzchar(reasons[[locus]])) {
         reasons[[locus]] <- reason
       }
       pool <- selection[selection$locus == locus & !is.na(selection$rank), , drop = FALSE]
@@ -561,6 +615,7 @@ crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
       for (nm in c("chrom", "pos", "ref", "alt", "maf", "ld_r2")) {
         replacement[[nm]] <- pick[[nm]]
       }
+      replacement$target_id <- crate_target_key(pick)
       if (!is.null(offsets)) {
         replacement <- crate_shift(replacement, offsets, arg = "target")
       }
@@ -572,7 +627,42 @@ crate_retry_linked <- function(panel, selected, selection, offsets, reasons,
     }
     panel <- design_panel(selected)
   }
+  # A linked target accepted by `penalise` stays usable but carries the trap
+  # reason as its linkage warning; `report` only records the hit.
+  for (i in seq_len(nrow(panel$targets))) {
+    if (!crate_target_is_linked(panel$targets, selection, i)) {
+      next
+    }
+    trap <- crate_trap_state(panel$targets, i)
+    locus <- panel$targets$target[[i]]
+    if (identical(trap$policy, "penalise")) {
+      reasons[[locus]] <- paste0("linkage_trap_blocked: ", trap$note)
+    } else if (identical(trap$policy, "report") && (!locus %in% names(reasons) || !nzchar(reasons[[locus]]))) {
+      reasons[[locus]] <- paste0("homolog trap (report): ", trap$note)
+    }
+  }
+  selection <- crate_selection_trap_scope(selection, panel)
   list(panel = panel, selected = selected, selection = selection, reasons = reasons)
+}
+
+# Copy each selected target's trap scope into the selection ledger.
+crate_selection_trap_scope <- function(selection, panel) {
+  if (!"trap_scope" %in% names(selection)) {
+    selection$trap_scope <- NA_character_
+  }
+  if (!all(c("target_id", "trap_scope") %in% names(panel$targets))) {
+    return(selection)
+  }
+  keys <- if ("target_id" %in% names(selection)) {
+    as.character(selection$target_id)
+  } else {
+    rep(NA_character_, nrow(selection))
+  }
+  blank <- is.na(keys) | !nzchar(keys)
+  keys[blank] <- crate_target_key(selection)[blank]
+  hit <- match(keys, panel$targets$target_id)
+  selection$trap_scope <- unname(panel$targets$trap_scope[hit])
+  selection
 }
 
 crate_target_key <- function(x) {

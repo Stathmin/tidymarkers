@@ -557,6 +557,65 @@ check_trap_max_mismatch <- function(x) {
   as.integer(x)
 }
 
+#' Normalise a traps layer to one named set per target
+#'
+#' ADR 0226: the historical `homolog_set` (or any table with `sequence`) stays
+#' plan-scoped under `"*"`; a named list, or a table with `target_id`, is
+#' target-scoped.  Keeping the field a named list means [marker_apply_traps()]
+#' can resolve target first and `"*"` second without a second plan field.
+#' @keywords internal
+#' @noRd
+normalise_traps <- function(traps) {
+  if (is.null(traps)) {
+    return(NULL)
+  }
+  if (is.list(traps) && !is.data.frame(traps)) {
+    nms <- names(traps)
+    if (!length(traps)) {
+      return(list())
+    }
+    if (is.null(nms) || anyNA(nms) || any(!nzchar(nms))) {
+      abort_msg("`traps` given as a list must name every target id (names cannot be empty).")
+    }
+    if (anyDuplicated(nms)) {
+      abort_msg("`traps` repeats target id(s): {.val {unique(nms[duplicated(nms)])}}.")
+    }
+    for (nm in nms) {
+      need_cols(traps[[nm]], "sequence", arg = paste0("traps[[\"", nm, "\"]]"))
+    }
+    return(traps)
+  }
+  if (!is.data.frame(traps)) {
+    abort_msg("`traps` must be a data frame or a named list of data frames.")
+  }
+  if ("target_id" %in% names(traps)) {
+    need_cols(traps, c("target_id", "sequence"), arg = "traps")
+    ids <- as.character(traps$target_id)
+    if (anyNA(ids) || any(!nzchar(ids))) {
+      abort_msg("`traps$target_id` cannot be empty or `NA`.")
+    }
+    return(split(traps, ids))
+  }
+  need_cols(traps, "sequence", arg = "traps")
+  list("*" = traps)
+}
+
+#' Resolve a traps list to one set for the legacy global wrapper
+#' @keywords internal
+#' @noRd
+global_traps <- function(sets) {
+  if (is.null(sets) || !length(sets)) {
+    return(NULL)
+  }
+  if (!is.null(sets[["*"]])) {
+    return(sets[["*"]])
+  }
+  if (length(sets) == 1L) {
+    return(sets[[1L]])
+  }
+  dplyr::bind_rows(sets)
+}
+
 #' Screen the plan's primers against competitive homologs
 #'
 #' The traps layer.  A designed primer that anneals to a near-identical copy
@@ -566,10 +625,15 @@ check_trap_max_mismatch <- function(x) {
 #' policy is a separate layer, [marker_trap_policy()], and [marker_solve()]
 #' applies both.
 #'
+#' `traps` may be one plan-scoped `homolog_set` (the historical form, stored
+#' under `"*"`) or target-scoped sets: a named list keyed by target id, or a
+#' table with `target_id` and `sequence` (ADR 0226).  A target with its own set
+#' is screened only against that set; every other target falls back to `"*"`.
 #' `traps = NULL` (the default) leaves the screen off, so a plan without this
 #' layer keeps every earlier verdict.
-#' @param traps optional `homolog_set` from [competitive_homologs()] (or any data
-#'   frame with a `sequence` column); `NULL` disables the screen.
+#' @param traps optional `homolog_set` from [competitive_homologs()], a named
+#'   list of such sets, or a data frame with `target_id` and `sequence`;
+#'   `NULL` disables the screen.
 #' @param max_mismatch largest number of mismatches still counted as a trap hit
 #'   (default `1`).
 #' @return a plan layer (add it with `+`).
@@ -579,12 +643,16 @@ check_trap_max_mismatch <- function(x) {
 #' @family plan
 #' @export
 marker_traps <- function(traps = NULL, max_mismatch = 1L) {
-  if (!is.null(traps)) {
-    need_cols(traps, "sequence", arg = "traps")
-  }
+  traps <- normalise_traps(traps)
   max_mismatch <- check_trap_max_mismatch(max_mismatch)
   marker_layer(
     function(plan) {
+      if (!is.null(plan$traps) && !identical(plan$traps, traps)) {
+        abort_msg(
+          "A plan carries two `marker_traps()` layers with different sets; ",
+          "one target has one trap set (ADR 0226)."
+        )
+      }
       plan$traps <- traps
       plan$trap_max_mismatch <- max_mismatch
       plan

@@ -205,6 +205,8 @@ test_that("plan trap layers and the batch wrapper agree", {
   marker <- reported$report$marker[[1L]]
   expect_gt(nrow(marker$trap_hits), 0L)
   expect_match(marker$trap_note, "homolog trap")
+  # the wrapper's trap clause is the same bytes as the one-target plan's note
+  expect_true(endsWith(batch$note[[1L]], marker$trap_note))
 })
 
 test_that("an empty trap layer leaves the plan-native verdict unchanged", {

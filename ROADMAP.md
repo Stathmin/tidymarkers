@@ -1007,6 +1007,45 @@ baseline раннера, T1 упирается в измеренный пото�
       инварианта теперь `stop`); runtime 288.2 s wall на 4 потоках, медиана
       22.1 s/локус.
 
+- [x] **T-TARGET-TRAPS. Target-scoped traps and trap-aware linkage fallback
+      (ADR 0226).** `marker_traps()` принимает либо прежний общий `homolog_set`
+      (ключ `"*"`), либо named list/таблицу с `target_id`; `marker_apply_traps()`
+      выбирает набор по `target_id` цели (fallback `label`), иначе `"*"`, и
+      пишет `trap_scope = target|plan|unchecked`. `marker_crate_policy(
+      allow_linked_targets = TRUE)` проверяет ловушки именно linked-цели:
+      `reject` → отказ с причиной `linkage_trap_blocked`, `penalise` → `warn`,
+      `report` → заметка; цель без своего набора и без `"*"` получает
+      `trap_scope = unchecked` и не считается чистой. Новый слой `region` не
+      вводится; `design_kasp_markers(traps = ...)` — глобальная обёртка.
+    - правка: `R/marker_plan.R` (`marker_traps()`/нормализация),
+      `R/marker_solve.R` (`marker_apply_traps()`, `trap_scope` в отчёте),
+      `R/marker_object.R` (обёртка), `R/marker_crate.R` и
+      `R/marker_crate_plan.R` (target id, `crate_retry_linked()`), тесты
+      `tests/testthat/test-competitive-homologs.R` и
+      `tests/testthat/test-crate-traps.R`.
+    - проверка: инварианты ADR 0226 (один набор на цель; попадание A не меняет
+      вердикт B; linked fallback не принимает непроверенную цель; обёртка
+      byte-identical одноцелевому плану; multi-target только с `"*"` даёт
+      `trap_scope = plan`; два разных набора — ошибка); синтетика lead
+      clean/linked dirty и обратно; Omsk 51 и KASP 60 сохраняют вердикты при
+      одном наборе ловушек; `dev/check.R --quick` зелёный.
+    - следствие: multi-target план платит один `competitive_homologs()` на цель
+      (кэш по последовательности), отчёт и selection несут `trap_scope`;
+      единственная linkage-политика — `marker_crate_policy()`.
+    - отчёт: `docs/metrics/t-target-traps-2026-12-08.md`.
+    - итог 2026-12-08: ADR 0226 реализован. `marker_traps()` нормализует
+      общий набор в `"*"`, named list и таблицу с `target_id` — в наборы по
+      цели; `marker_apply_traps()` пишет `trap_scope = target|plan|unchecked`
+      и сохраняет его в `report`, `panel_targets()` и selection. Повторный
+      `marker_traps()` с другим набором — ошибка. `crate_retry_linked()`
+      блокирует linked-цель с `reject` (`linkage_trap_blocked`), принимает
+      `penalise` как `warn`, пишет `report`; lead и linked не влияют на
+      вердикты друг друга. Тесты: `test-crate-traps.R` 27/27,
+      `test-competitive-homologs.R` 55/55, `test-crate*` 483/483;
+      `dev/check.R --quick` — all checks passed. Omsk 51 и KASP 60 при одном
+      наборе дают прежние вердикты (дифференциал 51/60 в тесте; полный
+      пере-дизайн 14.7 Gb не повторялся).
+
 - [ ] **N-T02. Indexed mismatch-tolerant in-silico PCR как гейт отбора.**
       Текущий гейт второго прохода (`pair_screen_ok()`, `run_screen()` в
       `assemble_kasp_assay()`) ищет продукты точным сканом (`radius = 0`) и

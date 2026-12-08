@@ -213,5 +213,4 @@ the soybean worked panel. `VALIDATION.md` is the human-readable projection.
 - ADR 0225 — the public API is the plan grammar; a public entry takes at most
   eight arguments.
 - ADR 0220 — marker crate contract.
-- ADR 0226 (proposed, branch `adr/0226-target-traps`) — target-scoped traps and
-  linkage fallback.
+- ADR 0226 — target-scoped traps and trap-aware linkage fallback.
