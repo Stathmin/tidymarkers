@@ -42,11 +42,13 @@
 #'   going.  Each locus prints `locus i/n status=... reason=... s=...` so a slow
 #'   run leaves a progress trail.
 #' @examples
-#' \dontrun{
-#' candidates <- panel_from_gwas("g-kasp-export.tsv")
-#' genome <- marker_genome("Gmax.fa", chrom_map = c(NC_016091.4 = "4"))
-#' panel_design_primers(candidates, genome)$counts
-#' }
+#' genome <- read_genome_fasta(
+#'   system.file("extdata", "example_region.fa", package = "tidymarkers")
+#' )
+#' panel <- data.frame(
+#'   locus = "missing", chrom = "Chr9", pos = 100L, ref = "A", alt = "G"
+#' )
+#' panel_design_primers(panel, genome, flank = 300L, on_failure = "collect")$counts
 #' @family plan
 #' @export
 panel_design_primers <- function(panel, genome, flank = 300L,
