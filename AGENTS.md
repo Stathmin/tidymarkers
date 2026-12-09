@@ -188,10 +188,19 @@ artifact hashes. `--full` adds `R CMD check --as-cran` locally.
 
 ## Current work
 
-The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-11-29 that is
-`T11` (CI performance gate) and `ZV12` (CI timing baseline), both waiting on a CI
-runner, `ZV185` (where the RPA anchor score is reported), waiting on the
-operator's placement decision, and `ZV262` (six design examples reach
-OligoArrayAux and answer `NA`), waiting on the operator's choice between an
-engine-free example and `\dontrun{}`. The 2026-11-27 integration programme and
-the DAG rebuild (`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.
+The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-12-09 that is
+two rows:
+
+- `T-DEBT-CLEAN.3` — `marker_design_checks()` reads the scheme from the class
+  name, so a `marker_doomed` call dies with `Unknown marker scheme doomed`
+  instead of returning a row with the reason from the object. Waiting on an
+  explicit `doomed` verdict in the table, plus a test for it.
+- `T-DEBT-CLEAN.4` — the 2026-12-07 gates against old fixtures. The fixture
+  cell and `test-plan.R` are fixed; what remains is the owner's decision on
+  T-OFFTARGET-FILTER: keep the killed locus in the panel example, or change
+  the example.
+
+`ZV185` is not open work: it is deferred to the operator (decision of
+2026-12-01) on where the RPA anchor score is reported. The 2026-11-27
+integration programme and the DAG rebuild (`dev/dag-rebuild-plan.md`, §8 closed
+2026-11-19) are finished.
