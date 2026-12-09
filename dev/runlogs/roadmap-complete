@@ -3,7 +3,7 @@
 
 date: 2026-12-09
 branch: t-rd-mark-2026-12-09
-sha: e83282e3   # gate-certified content; only this file changes after it
+sha: 1773b81f   # gate-certified content; only this file changes after it
 open_items: 0
 open_partial: 0
 done_x: 175
@@ -28,7 +28,7 @@ checks:
   - cmd: Rscript dev/check.R --no-render
     result: pass (all checks passed, exit 0)
     ran_on: 9461df57 (tree committed as that sha)
-    log: /tmp/opencode/t-rd-mark-gate2.log
+    log: local gate output, not committed (dev/logs/ is ignored); rerun the cmd
     includes: namespace/roxygen sync, styler, lintr, prose, writers/casts/
       formals/rng/missing/empty-schema/case/idioms/dead/deps/unused guards,
       repair row, metrics, licenses, MCP parity, user API, criteria,
@@ -36,15 +36,21 @@ checks:
   - cmd: Rscript dev/check.R --no-render
     result: pass (all checks passed, exit 0)
     ran_on: 5024a1b (the marker commit itself)
-    log: /tmp/opencode/t-rd-mark-gate3.log
+    log: local gate output, not committed; rerun the cmd
+  - cmd: Rscript dev/check.R --no-render
+    result: pass (all checks passed, exit 0)
+    ran_on: e83282e3 (second marker commit)
+  - cmd: Rscript dev/check.R --no-render
+    result: pass (all checks passed, exit 0)
+    ran_on: 1773b81f (third marker commit)
   - cmd: Rscript dev/test.R 'risk|kasp-checks|plan'
     result: pass
     counts: 355 pass / 0 fail / 1 warn / 0 skip
-    log: dev/logs/test-filter-risk-kasp-checks-plan-20261209-221459.log
+    log: local test output, not committed (dev/logs/ is ignored)
   - cmd: Rscript dev/test.R criteria
     result: pass
     counts: 339 pass / 0 fail / 0 warn / 0 skip
-    log: dev/logs/test-filter-criteria-20261209-224249.log
+    log: local test output, not committed (dev/logs/ is ignored)
   - cmd: git rev-list --count main..HEAD
     result: branch descends from main (30747d9f); no merge into main made
   - not run: R CMD check --as-cran / BiocCheck locally; the CI workflow owns
@@ -55,9 +61,10 @@ checks:
 #   grep -c '^- \[x\]' ROADMAP.md -> 175
 #   grep -c '^- \[—\]' ROADMAP.md -> 23
 
-note: counts were taken at 9461df57 and did not change in the two marker-only
-commits. Gate runs: 9461df57 (content), 5024a1b (first marker), e83282e3
-(second marker, log /tmp/opencode/t-rd-mark-gate4.log); every run exited 0.
+note: counts were taken at 9461df57 and did not change in the three marker-only
+commits. Gate runs: 9461df57 (content), 5024a1b, e83282e3, 1773b81f (markers);
+every run exited 0. No log path is cited because dev/logs/ is ignored: rerun the
+cmd on the named commit to reproduce the result.
 
 rework: the verdicts replayed at 2026-12-09 22:49 and 22:59 quote the pre-fix
 tree (3 open rows at 858eb4df). On this branch every acceptance clause holds:
