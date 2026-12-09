@@ -136,11 +136,20 @@ variant_type <- function(ref, alt) {
 #' @param failed,unknown criterion labels from `evaluation_row_status()`.
 #' @param trap_hits a `homolog_trap_hits()` table, or `NULL`.
 #' @param verdict the verdict already decided by the checks and trap policy.
+#' @param trap_scope the resolved trap layer state; `"empty"` means a declared
+#'   layer screened zero copies and is the decisive reason.
 #' @return list with `reason` and `reason_kind`.
 #' @keywords internal
 #' @noRd
 verdict_cause <- function(failed = character(), unknown = character(),
-                          trap_hits = NULL, verdict = "pass") {
+                          trap_hits = NULL, verdict = "pass",
+                          trap_scope = "unchecked") {
+  if (identical(trap_scope, "empty") && !identical(verdict, "fail")) {
+    return(list(
+      reason = gettext("homolog trap: declared set is empty (0 copies); not screened"),
+      reason_kind = "trap_empty"
+    ))
+  }
   if (length(failed)) {
     kind <- if (all(grepl("off-target", failed, fixed = TRUE))) "offtarget" else "checks"
     return(list(
@@ -180,13 +189,16 @@ verdict_cause <- function(failed = character(), unknown = character(),
 #' The verdict carries its reason, so a report never has to guess why a row is
 #' not a pass: `reason_kind` is one of `"checks"` (a failed acceptance check),
 #' `"offtarget"` (the failed check is an off-target one), `"unevaluated"` (no
-#' check could run), `"trap"` (a homolog trap moved the verdict) or
-#' `"build_warning"` (the assembly warned; no check failed), and `reason` names
-#' that evidence in words.  The invariants are literal: `verdict != "pass"`
-#' implies a non-empty `reason`; `reason_kind = "checks"` implies `n_fail > 0`;
-#' `"build_warning"` implies `n_fail = 0` with the warning text in `reason`;
-#' `"unevaluated"` implies `n_unknown > 0`; `"trap"` implies a trap hit.
-#' [marker_design_summary()] projects exactly these columns.
+#' check could run), `"trap"` (a homolog trap moved the verdict),
+#' `"trap_empty"` (a declared trap layer held zero copies, so nothing was
+#' screened) or `"build_warning"` (the assembly warned; no check failed), and
+#' `reason` names that evidence in words.  The invariants are literal:
+#' `verdict != "pass"` implies a non-empty `reason`; `reason_kind = "checks"`
+#' implies `n_fail > 0`; `"build_warning"` implies `n_fail = 0` with the
+#' warning text in `reason`; `"unevaluated"` implies `n_unknown > 0`; `"trap"`
+#' implies a trap hit; `"trap_empty"` implies `trap_scope = "empty"` and
+#' `trap_n = 0`.
+#' [marker_design_summary()] projects these columns.
 #'
 #' This is the KASP batch: it runs the full KASP assembly and acceptance checks,
 #' so it returns the per-locus verdict columns (`type`, `strand`, `amplicon`,
@@ -204,6 +216,9 @@ verdict_cause <- function(failed = character(), unknown = character(),
 #' the locus `"fail"` with the reason in `note`, `"penalise"` downgrades a
 #' `"pass"` to `"warn"`, and `"report"` only records the hit.  The default
 #' `traps = NULL` leaves the mechanism off, so earlier results are unchanged.
+#' A declared set with zero copies is not a clean screen: `trap_scope` is
+#' `"empty"`, `trap_n` is `0`, and a non-error verdict becomes `"unknown"` with
+#' `reason_kind = "trap_empty"`.
 #' The same policy is available as plan layers, [marker_traps()] +
 #' [marker_trap_policy()]; the three arguments here are a compatibility wrapper
 #' over them and are soft-deprecated for new code (ADR 0224).
@@ -225,9 +240,10 @@ verdict_cause <- function(failed = character(), unknown = character(),
 #' @param trap_max_mismatch largest number of mismatches still counted as a
 #'   trap hit (default `1`).
 #' @return tidy tibble, one row per locus, with `reason` (character) and
-#'   `reason_kind` (character) beside the verdict.  `reason` is `NA` only on a
-#'   `"pass"` row; an `"error"` or doomed row is `"unevaluated"` with
-#'   `n_unknown = 1`.
+#'   `reason_kind` (character) beside the verdict, and `trap_scope`
+#'   (`unchecked`/`empty`/`plan`), `trap_n` (copies screened) and
+#'   `trap_hits_n`.  `reason` is `NA` only on a `"pass"` row; an `"error"` or
+#'   doomed row is `"unevaluated"` with `n_unknown = 1`.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
@@ -251,6 +267,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
   traps <- global_traps(cfg$traps)
   trap_policy <- cfg$trap_policy
   trap_max_mismatch <- cfg$trap_max_mismatch
+  trap_scope <- if (is.null(traps)) "unchecked" else if (!nrow(traps)) "empty" else "plan"
+  trap_n <- if (is.null(traps)) 0L else as.integer(nrow(traps))
   one <- function(ch, pos, ref, alt, cores) {
     # `locus_row()` judges the position, so a bad row becomes an error verdict
     # below instead of aborting the whole batch (ZV105).
@@ -259,7 +277,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
     row <- function(strand = NA_character_, amplicon = NA_integer_, discrimination = NA_real_,
                     n_fail = NA_integer_, n_unknown = NA_integer_,
                     verdict = "fail", note = NA_character_,
-                    reason = NA_character_, reason_kind = NA_character_) {
+                    reason = NA_character_, reason_kind = NA_character_,
+                    trap_hits_n = 0L) {
       chrom_v <- if (is.null(snp)) as.character(ch) else snp$chrom
       pos_v <- if (is.null(snp)) NA_integer_ else snp$pos
       ref_v <- if (is.null(snp)) as.character(ref) else snp$ref
@@ -268,7 +287,9 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
         chrom = chrom_v, pos = pos_v, ref = ref_v, alt = alt_v,
         type = variant_type(ref_v, alt_v),
         strand = strand, amplicon = amplicon, discrimination = discrimination,
-        n_fail = n_fail, n_unknown = n_unknown, verdict = verdict, note = note,
+        n_fail = n_fail, n_unknown = n_unknown,
+        trap_scope = trap_scope, trap_n = trap_n, trap_hits_n = as.integer(trap_hits_n),
+        verdict = verdict, note = note,
         reason = reason, reason_kind = reason_kind
       )
     }
@@ -313,7 +334,9 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
             if (nrow(trap_hits)) {
               notes <- c(notes, homolog_trap_note(trap_hits))
             }
-            if (!is.null(traps) && nrow(traps)) {
+            if (identical(trap_scope, "empty")) {
+              notes <- c(notes, gettext("homolog trap: declared set is empty (0 copies); not screened"))
+            } else if (!is.null(traps) && nrow(traps)) {
               # the plan path ends its trap note with the same suffix, so the
               # batch wrapper and a one-target plan stay byte-identical
               notes <- c(notes, "trap_scope = plan")
@@ -328,11 +351,17 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
             judged <- apply_trap_verdict(verdict, sum(failed), trap_hits, trap_policy)
             n_fail <- judged$n_fail
             verdict <- judged$verdict
+            # a declared but empty layer screened nothing: the verdict cannot
+            # stay a pass/warn and cannot claim a scope that ran
+            if (identical(trap_scope, "empty") && verdict %in% c("pass", "warn", "unknown")) {
+              verdict <- "unknown"
+            }
             cause <- verdict_cause(
               failed = chk$criterion[failed],
               unknown = chk$criterion[unevaluated],
               trap_hits = trap_hits,
-              verdict = verdict
+              verdict = verdict,
+              trap_scope = trap_scope
             )
             list(
               row = row(
@@ -342,7 +371,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
                 n_unknown = sum(unevaluated),
                 verdict = verdict,
                 note = if (length(notes)) paste(notes, collapse = "; ") else NA_character_,
-                reason = cause$reason, reason_kind = cause$reason_kind
+                reason = cause$reason, reason_kind = cause$reason_kind,
+                trap_hits_n = nrow(trap_hits)
               ),
               marker = a
             )
@@ -411,16 +441,17 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
 #' One row per locus: the verdict and its machine-readable reason
 #'
 #' A report prints the verdict, so it must print *why*: this projects
-#' [design_kasp_markers()] into the six columns that answer "why is this row
-#' not a pass?", without guessing from `n_fail` alone.  A build warning has
+#' [design_kasp_markers()] into the columns that answer "why is this row not a
+#' pass?", without guessing from `n_fail` alone.  A build warning has
 #' `reason_kind = "build_warning"` and `n_fail = 0`; a failed check has
-#' `"checks"` / `"offtarget"` and `n_fail > 0`; a trap hit has `"trap"`; an
-#' unevaluated row has `"unevaluated"` and `n_unknown > 0`.
+#' `"checks"` / `"offtarget"` and `n_fail > 0`; a trap hit has `"trap"`; a
+#' declared but empty trap layer has `"trap_empty"`, `trap_scope = "empty"` and
+#' `trap_n = 0`; an unevaluated row has `"unevaluated"` and `n_unknown > 0`.
 #'
 #' @param x a `marker_batch` report from [design_kasp_markers()].
 #' @return a tibble with `marker`, `verdict`, `n_fail`, `n_unknown`,
-#'   `reason_kind`, `reason`.  `marker` is `chrom:pos:ref>alt`, the same label
-#'   [as_marker_solved()] uses.
+#'   `trap_scope`, `trap_n`, `trap_hits_n`, `reason_kind`, `reason`.
+#'   `marker` is `chrom:pos:ref>alt`, the same label [as_marker_solved()] uses.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
@@ -434,7 +465,7 @@ marker_design_summary <- function(x) {
     x,
     c(
       "chrom", "pos", "ref", "alt", "verdict", "n_fail", "n_unknown",
-      "reason_kind", "reason"
+      "trap_scope", "trap_n", "trap_hits_n", "reason_kind", "reason"
     ),
     arg = "x"
   )
@@ -443,6 +474,9 @@ marker_design_summary <- function(x) {
     verdict = x$verdict,
     n_fail = x$n_fail,
     n_unknown = x$n_unknown,
+    trap_scope = x$trap_scope,
+    trap_n = x$trap_n,
+    trap_hits_n = x$trap_hits_n,
     reason_kind = x$reason_kind,
     reason = x$reason
   )

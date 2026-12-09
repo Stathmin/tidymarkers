@@ -21,7 +21,8 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
     names(report),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "n_unknown", "verdict", "note",
+      "discrimination", "n_fail", "n_unknown",
+      "trap_scope", "trap_n", "trap_hits_n", "verdict", "note",
       "reason", "reason_kind"
     )
   )

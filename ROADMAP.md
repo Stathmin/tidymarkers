@@ -5186,6 +5186,19 @@ if (is.null(traps) || !nrow(traps)) {
 возвращает `target` при `nrow(traps) == 0`; `dev/check.R --full` зелёный;
 числа 213/216 не меняются.
 
+**Сделано (2026-12-09).** `trap_layer_state()` решает слой один раз и отдаёт
+`unchecked`/`empty`/`target`/`plan`; `marker_apply_traps()` и
+`design_kasp_markers()` пишут `trap_scope`, `trap_n`, `trap_hits_n`. Пустой
+объявленный набор переводит `pass`/`warn` в `unknown` с
+`reason_kind = "trap_empty"`, уже проваленный дизайн остаётся `fail`.
+`marker_design_summary()` и `report` печатают все три колонки; при
+`nrow(traps) == 0` ни один путь не даёт `target`/`plan`. Тесты:
+`test-trap-empty.R` (23 проверки) плюс обновлённые схемы
+`test-batch.R`/`test-scenario-j2.R`/`test-verdict-reason.R` и пустые ветки
+`test-competitive-homologs.R`/`test-crate-traps.R`; targeted-прогоны 233/233 и
+348/348. Ветка `t-trap-empty-2026-12-09`; полный гейт — в CI после push.
+Метрики — `docs/metrics/t-trap-empty-2026-12-09.md`.
+
 ## Архив
 
 206 закрытых секций вынесены в

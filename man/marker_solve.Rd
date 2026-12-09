@@ -22,9 +22,10 @@ that designs (a full attempt matrix; slower).}
 }
 \value{
 a \code{marker_solved}: \code{report} (one row per target: \code{target_id}, \code{scheme},
-\code{cost}, \code{ok}, \code{tried}, \code{trap_scope}, \code{marker}), \code{attempts} (one row per
-target x tried scheme, with \code{cause} - why that scheme did not design the
-target, \code{NA} when it did), the \code{plan}/\code{schemes}/\code{cache}, \code{knobs} - the
+\code{cost}, \code{ok}, \code{tried}, \code{trap_scope} (\code{unchecked}/\code{empty}/\code{target}/\code{plan}),
+\code{trap_n} (copies screened), \code{trap_hits_n}, \code{marker}), \code{attempts} (one row
+per target x tried scheme, with \code{cause} - why that scheme did not design
+the target, \code{NA} when it did), the \code{plan}/\code{schemes}/\code{cache}, \code{knobs} - the
 \code{...} the design ran with, kept
 so \code{\link[=marker_artefact]{marker_artefact()}} can record them and \code{\link[=marker_replay]{marker_replay()}} can re-run the
 same design instead of a similar one - and, for a plan with a \code{region}, a
@@ -33,6 +34,9 @@ same design instead of a similar one - and, for a plan with a \code{region}, a
 A plan carrying \code{\link[=marker_traps]{marker_traps()}} screens every designed KASP assay against
 those competitive homologs; \code{\link[=marker_trap_policy]{marker_trap_policy()}} decides whether a hit
 rejects the scheme, downgrades it to \code{warn}, or is only recorded (ADR 0224).
+A declared set with zero copies is \code{trap_scope = "empty"} and moves a
+non-failing verdict to \code{"unknown"}: the screen did not run, so the target is
+not clean.
 }
 \description{
 Runs the plan's targets against the plan's allowed chemistries, cheapest-first

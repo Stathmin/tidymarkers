@@ -10,7 +10,7 @@ expect_verdict_invariants <- function(res) {
   expect_true(all(
     c("verdict", "n_fail", "n_unknown", "reason", "reason_kind") %in% names(res)
   ))
-  vocab <- c("checks", "unevaluated", "build_warning", "trap", "offtarget")
+  vocab <- c("checks", "unevaluated", "build_warning", "trap", "offtarget", "trap_empty")
   for (i in seq_len(nrow(res))) {
     verdict <- res$verdict[[i]]
     n_fail <- res$n_fail[[i]]
@@ -158,7 +158,10 @@ test_that("marker_design_summary prints the reason, not a guess", {
   expect_s3_class(summary, "tbl_df")
   expect_identical(
     names(summary),
-    c("marker", "verdict", "n_fail", "n_unknown", "reason_kind", "reason")
+    c(
+      "marker", "verdict", "n_fail", "n_unknown",
+      "trap_scope", "trap_n", "trap_hits_n", "reason_kind", "reason"
+    )
   )
   expect_equal(summary$marker, paste0(fx$snp$chrom, ":", fx$snp$pos, ":", fx$snp$ref, ">", fx$snp$alt))
   expect_equal(summary$verdict, res$verdict)

@@ -6,6 +6,20 @@
 
 ## 0.4.1 (в работе)
 
+### Пустой набор ловушек — «не проверено», а не «чисто» (2026-12-09)
+
+- **Класс изменения: контракт выхода.** `design_kasp_markers()` и отчёт
+  `marker_solve()` добавляют `trap_scope` (`unchecked` / `empty` / `target` /
+  `plan`), `trap_n` (число копий) и `trap_hits_n`. Объявленный набор из нуля
+  копий даёт `trap_scope = "empty"` и переводит `pass`/`warn` в `unknown` с
+  `reason_kind = "trap_empty"`; прежний `fail` сохраняется.
+- **Инвариант:** при `nrow(traps) == 0` ни один путь не возвращает `target`
+  или `plan`. `marker_design_summary()` печатает `trap_scope`, `trap_n` и
+  `trap_hits_n`, поэтому «0 попаданий» больше нельзя прочитать как «чисто».
+- **Тесты:** `test-trap-empty.R`; обновлены схемы отчёта и пустой ветки
+  `test-crate-traps.R`/`test-competitive-homologs.R`.
+- **Метрики:** `docs/metrics/t-trap-empty-2026-12-09.md`.
+
 ### Вердикт батча называет причину (2026-12-09)
 
 - **Класс изменения: контракт выхода.** `design_kasp_markers()` добавляет две
