@@ -148,3 +148,12 @@ Rscript dev/test.R panel-from-gwas
 - `lintr` по `R/panel_from_gwas.R` — без замечаний; `styler` диффа не даёт.
 
 Ветка `t-panel-gwas` @ `8a4975e8`, PR #5; merge делает steward.
+
+Повторная проверка worker'а `T-PANEL-GWAS` 2026-12-09: ветка
+`t-panel-gwas-2026-12-09` от `main` `5f95ef58`, реализация уже влита, код не
+менялся. Прогон с проектным окружением R 4.6.1:
+
+- `Rscript dev/test.R panel-from-gwas` — 62/62, 0 fail / 0 error / 0 skip;
+- `Rscript dev/check.R --full` — exit 0, `all checks passed`; `R CMD check
+  --as-cran` дал 2 NOTE (время примеров), тесты в check пропущены по
+  устройству гейта и прогнаны шагом 7.
