@@ -77,13 +77,15 @@ remain `checks`. No threshold or design class changed.
 
 ## Evidence 2: local deterministic fixtures
 
-`Rscript dev/test.R verdict-reason` (92 assertions, 0 failures) plus the
-15-fixture sweep on `snp_fixture(600, seed)` shows the same three-way split
-without the 14.7 Gb wheat genome:
+`Rscript dev/test.R 'verdict-reason|batch|scenario-j2'` (209 pass, 0 fail,
+1 external-cross-check skip) plus the 15-fixture sweep on
+`snp_fixture(600, seed)` shows the same three-way split without the 14.7 Gb
+wheat genome:
 
 | fixture | verdict | `n_fail` | `n_unknown` | `reason_kind` |
 |---|---|---|---|---|
 | seed 2, SNP at 300 | `warn` | 1 | 1 | `checks` (`COM Tm >= AS Tm`) |
+| seed 8 | `warn` | 1 | 0 | `checks` (`inverted repeat (arms>=4, loop<=6)`) |
 | seed 3, 7, 9, 11 | `warn` | 0 | 0 | `build_warning` (`No assay cleared every hard constraint; returned the least-bad...`) |
 | seed 4, 5, 13-15 | `unknown` | 0 | 1 | `unevaluated` (`AS 3' mismatch base pair`) |
 | seed 6, 10, 12 | `pass` | 0 | 0 | `NA` / `NA` |
