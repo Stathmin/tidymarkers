@@ -226,6 +226,11 @@ Other vignettes:
   `trap_n` and `trap_hits_n` say how many copies were screened and hit, and a
   declared empty layer makes a non-failing verdict `unknown` with
   `reason_kind = "trap_empty"`; no path calls a zero-row set `target`.
+- [Doomed locus stays as a negative example](metrics/t-rd-debt4-2026-12-10.md)
+  — T-RD-DEBT4: the AGP10 one-base indel at `Gm06:13283509` stays in the
+  soybean panel as the 529 bp Sanger amplicon; the KASP indel screen returns
+  `No indel AS primer passed the homopolymer/SSR filter.`, and the shipped
+  19,802 bp / r2 = 0.989 proxy is the rescue; 213 is unchanged.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries
@@ -587,6 +592,9 @@ Other vignettes:
 - [KASP design ceiling 2026-12-01](decisions/2026-12-01-kasp-design-ceiling.md) —
   random GmHapMap SNPs cap at 38.3% under six profiles; the 80–90% target moves
   to a designability-screened panel and no specificity gate is lowered.
+- [Doomed locus in the panel example 2026-12-10](decisions/2026-12-10-doomed-locus-in-panel-example.md) —
+  the AGP10 one-base indel stays as the negative example; the shipped KASP
+  proxy at 19,802 bp / r2 = 0.989 is the rescue, and 213 is unchanged.
 
 ## Docs and artifacts layer
 

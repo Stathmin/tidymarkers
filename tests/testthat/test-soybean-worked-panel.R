@@ -37,6 +37,28 @@ assays <- function() ext("soybean_worked_panel_assays.csv")
 primers <- function() ext("soybean_worked_panel_primers.csv")
 gates <- function() ext("soybean_worked_panel_kasp_gates.csv")
 
+# The Wm82.a4.v1 FASTA is cached, not committed: skip when it is cold rather
+# than download inside the suite.
+soybean_worked_genome <- local({
+  value <- NULL
+  function() {
+    if (is.null(value)) {
+      fai <- file.path(
+        tools::R_user_dir("tidymarkers", "cache"), "gm_v4",
+        "GCF_000004515.6_Glycine_max_v4.0_genomic.fna.fai"
+      )
+      if (!file.exists(fai)) {
+        return(NULL)
+      }
+      value <<- read_genome_fasta(
+        sub("[.]fai$", "", fai),
+        seqids = "NC_038242.2", build = "GCF_000004515.6"
+      )
+    }
+    value
+  }
+})
+
 test_that("soybean panel: the order list is 36 assays and 85 oligos", {
   a <- assays()
   p <- primers()
@@ -174,6 +196,61 @@ test_that("soybean panel: KASP product = gap + allele body + common", {
   expect_true(all(k$gap_bp > 0))
   expect_true(all(k$product_bp > k$gap_bp))
   expect_equal(nchar(k$body_a1), nchar(k$body_a2))
+})
+
+test_that("soybean panel: the AGP10 indel keeps its named LD proxy", {
+  a <- assays()
+  p <- primers()
+  # the peak is a one-base indel: the panel keeps the direct Sanger readout,
+  # not an allele-specific assay, because no 3' base names the indel
+  indel <- a[a$assay_id == "AMP_AGP10_branch_chr6_13.28Mb", ]
+  expect_equal(nrow(indel), 1L)
+  expect_equal(indel$target, "Gm06:13283509")
+  expect_equal(indel$allele1, "GT")
+  expect_equal(indel$allele2, "G")
+  expect_equal(indel$product_bp, 529L)
+  expect_equal(indel$genome_products, 1L)
+  expect_equal(indel$scheme, "sanger_amplicon")
+
+  # the rescue is a real shipped KASP set, not a hypothetical marker: the
+  # proxy SNP is 19 802 bp from the indel and the panel records r2 = 0.989
+  proxy <- a[a$assay_id == "KASP_AGP10_branch_chr6_13.303311Mb", ]
+  expect_equal(nrow(proxy), 1L)
+  expect_equal(proxy$target, "Gm06:13303311")
+  expect_equal(proxy$scheme, "kasp")
+  expect_match(proxy$locus, "proxy for the peak indel", fixed = TRUE)
+  expect_match(proxy$note, "r2 = 0.989", fixed = TRUE)
+  expect_match(proxy$note, "19.8 kb", fixed = TRUE)
+  expect_equal(
+    as.integer(sub("^Gm06:", "", proxy$target)) - 13283509L,
+    19802L
+  )
+  expect_setequal(
+    p$role[p$assay_id == proxy$assay_id],
+    c("allele1", "allele2", "common")
+  )
+})
+
+test_that("soybean panel: the AGP10 indel doom is the indel motif filter", {
+  genome <- soybean_worked_genome()
+  skip_if(is.null(genome), "Wm82.a4.v1 genome is not cached")
+  indel <- tibble::tibble(
+    chrom = "NC_038242.2", pos = 13283509L, ref = "GT", alt = "G"
+  )
+  k <- design_kasp_markers(genome, indel, cores = 1L)
+  expect_equal(k$verdict, "fail")
+  expect_equal(k$reason_kind, "unevaluated")
+  expect_match(k$reason, "No indel AS primer passed the homopolymer/SSR filter")
+  expect_message(
+    expect_null(design_arms_marker(genome, indel)),
+    "single-base substitutions only"
+  )
+  # the named rescue designs on the same assembly
+  proxy <- tibble::tibble(
+    chrom = "NC_038242.2", pos = 13303311L, ref = "G", alt = "A"
+  )
+  kp <- design_kasp_markers(genome, proxy, cores = 1L)
+  expect_equal(kp$verdict, "pass")
 })
 
 test_that("soybean panel: the GBS class counts keep their units", {
