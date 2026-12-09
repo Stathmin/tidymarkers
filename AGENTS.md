@@ -200,7 +200,8 @@ two rows:
   T-OFFTARGET-FILTER: keep the killed locus in the panel example, or change
   the example.
 
-`ZV185` is not open work: it is deferred to the operator (decision of
-2026-12-01) on where the RPA anchor score is reported. The 2026-11-27
-integration programme and the DAG rebuild (`dev/dag-rebuild-plan.md`, §8 closed
-2026-11-19) are finished.
+`N-T02` and `T-PCR-DOOMED-SCAN` are closed (`[x]` rows); they are named here
+only so a reader does not reopen them. `ZV185` is not open work either: it is
+deferred to the operator (decision of 2026-12-01) on where the RPA anchor
+score is reported. The 2026-11-27 integration programme and the DAG rebuild
+(`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.
