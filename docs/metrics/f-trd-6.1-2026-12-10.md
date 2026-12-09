@@ -94,7 +94,9 @@ move the anchor a third time, so this branch leaves it byte-identical.
 named, neither introduced by this branch:
 
 1. `shift repair row` — `0604ab7d` is the newest shift and no
-   `docs/plans/self-repair-log.md` row names it (task `F-TRD-6.3`).
+   `docs/plans/self-repair-log.md` row names it (task `F-TRD-6.3`). On this
+   branch the same check names the branch's own new commit instead, because the
+   row is still missing; the cause is unchanged.
 2. `docs/artifacts` — `docs/metrics/f-trd-1-2026-12-10.md` and
    `docs/metrics/f-trd-6-2026-12-10.md` are not linked from `docs/INDEX.md`
    (task `F-TRD-6.4`).
