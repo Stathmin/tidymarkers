@@ -296,6 +296,9 @@ Other vignettes:
   (`dev/audit-deps.R`): unused imports, duplicate names, dead internals.
 - [docs/ci-bench-baseline](ci-bench-baseline.md) — the runbook for capturing
   the `github-ubuntu-latest` timing baseline on CI and committing it.
+- [F-TRD-6.1 metrics](metrics/f-trd-6.1-2026-12-10.md) — the closure re-measured
+  after the F-TRD-1 merge: marker `f79d7947`, counts 0/175/23, and the two gate
+  reds left to their own tasks.
 
 ## Architecture decisions
 
