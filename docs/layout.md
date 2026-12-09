@@ -15,6 +15,7 @@ where the existing ones live.
 | `inst/` | `inst/extdata/` evidence tables, MCP registry, Python helpers | yes |
 | `data-raw/` | generators for `inst/extdata/`, source reads behind the rules | no |
 | `dev/runlogs/` | machine run logs (JSONL) and the daily report; **not** package data | no |
+| `data/metrics/` | ops gate markers read by the nightly KASP bench (`tidy-green`); **not** package data | no |
 | `docs/` | ADR, decisions, metrics reports, plans, generated artifacts, architecture, ideas, this page | no |
 | `dev/` | the gate (`check.R`, `test.R`), benchmarks, renderers, `dev/lecture/`, `dev/logs/` (ignored) | no |
 | `results/` | git-ignored benchmark outputs from `dev/` scripts; regenerable | no |
@@ -52,5 +53,7 @@ where the existing ones live.
 - **ADRs** are `NNNN-slug.md` under `docs/adr/`; a path move updates a link,
   never the decision text.
 - `dev/runlogs/` holds machine run logs, not `data/*.rda`; `data/` is reserved
-  for real package datasets. The 2026-12-08 move from `data/metrics/` updated
-  the writer, the steward markers and the historical links.
+  for real package datasets. The one exception is `data/metrics/`: the nightly
+  KASP bench reads its gate marker from that path (`.Rbuildignore` keeps it out
+  of the tarball). The 2026-12-08 move from `data/metrics/` updated the writer,
+  the steward markers and the historical links.
