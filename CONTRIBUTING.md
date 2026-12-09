@@ -87,6 +87,9 @@ CI does not render.
   group drives "See also" and pkgdown), `@examples` (heavy ones in `\dontrun{}`).
 - New behaviour → a new test in `tests/testthat/`.
 - A meaningful change → an entry in `NEWS.md` and in `ROADMAP.md`.
+- A change that adds a file under `docs/` must add its `docs/INDEX.md` row in
+  the same change. `dev/check-docs.R` fails an unlinked document, so a scope of
+  "the document plus one ROADMAP sentence" is not sufficient.
 
 All public-facing prose is English, except the changelog: `NEWS.md` is Russian
 by the repository convention (see `AGENTS.md`). `ROADMAP.md` and `dev/README.md`
