@@ -890,6 +890,11 @@ baseline раннера, T1 упирается в измеренный пото�
       номером строки и полем; `min_maf`/`min_effect`/`loci`/`chrom` пишут
       отброс в `excluded`; provenance — путь, SHA-256, байты и счётчики.
       `test-panel-from-gwas.R` — 62 проверки; `dev/check.R --quick` зелёный.
+    - повторная проверка (2026-12-09): ветка `t-panel-gwas-2026-12-09` от
+      `main` `5f95ef58`; `Rscript dev/test.R panel-from-gwas` — 62/62,
+      `Rscript dev/check.R --full` — exit 0, `all checks passed` (2 NOTE:
+      время примеров); артефакт `docs/metrics/t-panel-gwas-2026-12-08.md`
+      на месте.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
