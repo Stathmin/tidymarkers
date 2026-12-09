@@ -272,7 +272,8 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
     names(res),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "n_unknown", "verdict", "note",
+      "discrimination", "n_fail", "n_unknown",
+      "trap_scope", "trap_n", "trap_hits_n", "verdict", "note",
       "reason", "reason_kind"
     )
   )

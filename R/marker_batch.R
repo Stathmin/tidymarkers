@@ -231,6 +231,9 @@ as_marker_solved.marker_batch <- function(x) {
     cost = ifelse(ok, unname(KASP_TECH_COSTS[["snp"]]), NA_real_),
     ok = ok,
     tried = "snp",
+    trap_scope = x$trap_scope,
+    trap_n = x$trap_n,
+    trap_hits_n = x$trap_hits_n,
     marker = markers
   )
   attempts <- tibble::tibble(

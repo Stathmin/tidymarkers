@@ -11,16 +11,17 @@ marker_design_summary(x)
 }
 \value{
 a tibble with \code{marker}, \code{verdict}, \code{n_fail}, \code{n_unknown},
-\code{reason_kind}, \code{reason}.  \code{marker} is \code{chrom:pos:ref>alt}, the same label
-\code{\link[=as_marker_solved]{as_marker_solved()}} uses.
+\code{trap_scope}, \code{trap_n}, \code{trap_hits_n}, \code{reason_kind}, \code{reason}.
+\code{marker} is \code{chrom:pos:ref>alt}, the same label \code{\link[=as_marker_solved]{as_marker_solved()}} uses.
 }
 \description{
 A report prints the verdict, so it must print \emph{why}: this projects
-\code{\link[=design_kasp_markers]{design_kasp_markers()}} into the six columns that answer "why is this row
-not a pass?", without guessing from \code{n_fail} alone.  A build warning has
+\code{\link[=design_kasp_markers]{design_kasp_markers()}} into the columns that answer "why is this row not a
+pass?", without guessing from \code{n_fail} alone.  A build warning has
 \code{reason_kind = "build_warning"} and \code{n_fail = 0}; a failed check has
-\code{"checks"} / \code{"offtarget"} and \code{n_fail > 0}; a trap hit has \code{"trap"}; an
-unevaluated row has \code{"unevaluated"} and \code{n_unknown > 0}.
+\code{"checks"} / \code{"offtarget"} and \code{n_fail > 0}; a trap hit has \code{"trap"}; a
+declared but empty trap layer has \code{"trap_empty"}, \code{trap_scope = "empty"} and
+\code{trap_n = 0}; an unevaluated row has \code{"unevaluated"} and \code{n_unknown > 0}.
 }
 \examples{
 \dontrun{
