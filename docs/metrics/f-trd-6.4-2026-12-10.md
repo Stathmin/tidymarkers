@@ -65,16 +65,16 @@ follow the neighbouring `F-TRD-6.1`/`F-TRD-6.3` rows. The ROADMAP section
 grep -c 'f-trd' docs/INDEX.md
 # 5
 Rscript dev/check-docs.R; echo "exit=$?"
-#   ok   324 documents are all linked from docs/INDEX.md
+#   ok   325 documents are all linked from docs/INDEX.md
 #   ...
 # ok: docs graph is consistent
 # exit=0
 ```
 
-`324` is the gate's own count of documents in scope (`docs/**/*.md`,
+`325` is the gate's own count of documents in scope (`docs/**/*.md`,
 `vignettes/*.Rmd`, `dev/*.md` and the six top-level files) minus
-`docs/INDEX.md` itself, and it now reports every one of them linked. In the
-red run the same scope had two orphans, which is the whole difference.
+`docs/INDEX.md` itself, and it now reports every one of them linked. The red
+run above scanned `324`: the same set without this document, with two orphans.
 
 ## Scope
 
