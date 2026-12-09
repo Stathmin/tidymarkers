@@ -296,12 +296,20 @@ Other vignettes:
   (`dev/audit-deps.R`): unused imports, duplicate names, dead internals.
 - [docs/ci-bench-baseline](ci-bench-baseline.md) — the runbook for capturing
   the `github-ubuntu-latest` timing baseline on CI and committing it.
+- [F-TRD-1 metrics](metrics/f-trd-1-2026-12-10.md) — the closure marker is
+  certified against ROADMAP, not memory: `0/175/23` and the commits that closed
+  the open rows.
+- [F-TRD-6 metrics](metrics/f-trd-6-2026-12-10.md) — the marker moved after
+  certification, so `c7305623` is history and `f79d7947` is the anchor.
 - [F-TRD-6.1 metrics](metrics/f-trd-6.1-2026-12-10.md) — the closure re-measured
   after the F-TRD-1 merge: marker `f79d7947`, counts 0/175/23, and the two gate
   reds left to their own tasks.
 - [F-TRD-6.3 metrics](metrics/f-trd-6.3-2026-12-10.md) — the unlogged shift
   commits `0604ab7d` and `3e3b83f7` are journaled through `dev/repair.R`, and
   `check-repair-row.R` is green.
+- [F-TRD-6.4 metrics](metrics/f-trd-6.4-2026-12-10.md) — the two orphan metrics
+  docs F-TRD-1 and F-TRD-6 are linked from this index, so `check-docs.R` is
+  green on `origin/main`.
 
 ## Architecture decisions
 
