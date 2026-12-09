@@ -5303,6 +5303,28 @@ rework-строка, `sha:` и счётчики те же. Поэтому про
 повторно не правится: любая правка файла снова двигает якорь. Ветка
 `f-trd-6.1-2026-12-10`; метрики — `docs/metrics/f-trd-6.1-2026-12-10.md`.
 
+## F-TRD-6.3: newest shift commit без строки в self-repair log (2026-12-10)
+
+`dev/check-repair-row.R` красный на `origin/main` `557f14e1`: новейший shift
+`0604ab7d` (`fix(ci): remove the leftover cron line after dropping the weekly
+schedule`, 2026-12-09T19:29:59Z) — предок `557f14e1`, но не `9461df57`,
+поэтому прогон гейта `T-RD-MARK` его не видел, и ни одна строка
+`docs/plans/self-repair-log.md` его не называет. Пока задача шла, steward слил
+`f-trd-6.1-2026-12-10`, и на текущем `origin/main` `e33c5a73` новейший shift —
+`3e3b83f7` (`docs(roadmap): re-measure the closure marker after the F-TRD-1
+merge (F-TRD-6.1)`, 2026-12-09T20:52:22Z), тоже без строки. Гейт судит только
+новейший shift, поэтому закрытие требует строки и для `3e3b83f7`, и для
+`0604ab7d`, который остаётся незалогированным shift-ом дня.
+
+**Сделано (2026-12-10).** Строки добавлены `dev/repair.R`: `21:08Z` для
+`0604ab7d` и `21:10Z` для `3e3b83f7`; `dev/runlogs/2026-12-09-repair.jsonl`
+и `dev/runlogs/metrics-2026-12-09.md` перевыпущены тем же писателем. Строка
+для этой секции добавлена после её коммита. `Rscript
+dev/check-repair-row.R` → `ok newest shift ... has a log row; self-test
+passed`, exit 0. Ветка `f-trd-6.3-2026-12-10`; метрики —
+`docs/metrics/f-trd-6.3-2026-12-10.md`. Осиротевшие `f-trd-1`/`f-trd-6`
+docs остаются у `F-TRD-6.4`.
+
 ## Архив
 
 206 закрытых секций вынесены в

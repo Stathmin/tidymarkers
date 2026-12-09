@@ -299,6 +299,9 @@ Other vignettes:
 - [F-TRD-6.1 metrics](metrics/f-trd-6.1-2026-12-10.md) — the closure re-measured
   after the F-TRD-1 merge: marker `f79d7947`, counts 0/175/23, and the two gate
   reds left to their own tasks.
+- [F-TRD-6.3 metrics](metrics/f-trd-6.3-2026-12-10.md) — the unlogged shift
+  commits `0604ab7d` and `3e3b83f7` are journaled through `dev/repair.R`, and
+  `check-repair-row.R` is green.
 
 ## Architecture decisions
 
