@@ -705,6 +705,13 @@ step("BiocCheck", function() {
     "\"--no-build-vignettes\", ", shQuote(root), ")); ",
     "f <- Sys.glob(\"tidymarkers_*.tar.gz\"); ",
     "if (!length(f)) stop(\"R CMD build failed\"); ",
+    # The support-site check calls
+    # https://support.bioconductor.org/api/email/<maintainer>. That is an
+    # operator action (register the address once), not a package gate, and the
+    # endpoint answers HTTP 429 under load, which made a local --full run wait
+    # on the network. The real registration is checked when the package is
+    # submitted; the local gate skips only that one request.
+    "assignInNamespace(\"checkSupportReg\", function(email) TRUE, \"BiocCheck\"); ",
     "BiocCheck::BiocCheck(f[[1L]], checkDir = tempfile(), verbose = FALSE)"
   )
   out <- suppressWarnings(system2(
