@@ -109,7 +109,7 @@ test_that("a primer that lands on a homolog trap fails the locus", {
   expect_gte(rejected$n_fail[[1L]], 1L)
 })
 
-test_that("an empty trap set leaves the earlier verdict unchanged", {
+test_that("an empty declared trap set is unknown, not clean", {
   skip_if_no_oligoarrayaux()
   fx <- homolog_fixture()
   fa <- withr::local_tempfile(fileext = ".fa")
@@ -127,11 +127,16 @@ test_that("an empty trap set leaves the earlier verdict unchanged", {
     flank = 150L,
     traps = traps[0, , drop = FALSE], trap_policy = "reject"
   ))
-  expect_equal(same$verdict, base$verdict)
-  expect_equal(same$note, base$note)
+  # the design itself ran, so its coordinates survive ...
   expect_equal(same$strand, base$strand)
   expect_equal(same$amplicon, base$amplicon)
-  expect_equal(same$n_fail, base$n_fail)
+  # ... but nothing was screened, so the verdict cannot stay a pass/warn
+  expect_equal(same$verdict, "unknown")
+  expect_equal(same$reason_kind, "trap_empty")
+  expect_match(same$reason, "declared set is empty", fixed = TRUE)
+  expect_equal(same$trap_scope, "empty")
+  expect_equal(same$trap_n, 0L)
+  expect_equal(same$trap_hits_n, 0L)
 })
 
 test_that("the external engines find the same synthetic homologs", {

@@ -74,6 +74,7 @@ marker_decision_graph,export,decision,TRUE,,assay;scheme,marker,tbl_graph,decisi
 marker_decision_text,export,decision,TRUE,,scheme;evidence,character,character,character,TRUE,TRUE,"текст решения, не объект"
 marker_defensive_publication,export,export,TRUE,assay_or_solved,,marker;solved,files,files,FALSE,TRUE,defensive publication
 marker_design_checks,export,criteria,TRUE,assay,limits;scheme;engines,marker;limits;solved;criteria,checks,checks,FALSE,FALSE,KASP assay и не-KASP scheme; один evaluator
+marker_design_summary,export,design,TRUE,x,,report,report,report,FALSE,TRUE,"одна строка на локус: вердикт и машинная причина"
 marker_design_panel,export,design,FALSE,genome;chemistries,variants;haplotypes;targets;region;ld;costs;created;dir;...;scenario,genome;variants;haplotypes;targets;costs;character,marker_panel,panel,FALSE,TRUE,внутренний панельный оркестратор; публичный вход — marker_plan() + marker_solve()
 marker_engines,export,service,FALSE,,thermo,none,tibble,tibble,TRUE,TRUE,движки и возможности
 marker_ensdb,export,ingest,TRUE,,gtf;cache;release,path,txdb,txdb,TRUE,FALSE,EnsDb из GTF

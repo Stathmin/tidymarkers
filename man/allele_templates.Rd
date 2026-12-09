@@ -39,6 +39,7 @@ Other design:
 \code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
+\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

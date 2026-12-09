@@ -48,24 +48,32 @@ test_that("traps are resolved by target id before the plan-scoped star", {
   plan <- trap_plan(fx, list(lead = clean, linked = fx$traps))
   lead <- marker_apply_traps(assay, plan, target_id = "lead")
   linked <- marker_apply_traps(assay, plan, target_id = "linked")
-  expect_identical(lead$trap_scope, "target")
+  # a declared set with zero copies screened nothing: it is `empty`, not a
+  # target-scoped clean screen, and the verdict says so
+  expect_identical(lead$trap_scope, "empty")
+  expect_identical(lead$trap_n, 0L)
+  expect_identical(lead$verdict, "unknown")
   expect_null(lead$trap_hits)
   expect_identical(linked$trap_scope, "target")
+  expect_identical(linked$trap_n, nrow(fx$traps))
   expect_identical(linked$verdict, "fail")
   expect_match(linked$trap_note, "trap_scope = target", fixed = TRUE)
 
-  # reverse: the lead is dirty and the linked target is clean
+  # reverse: the lead is dirty and the linked target has the empty set
   plan <- trap_plan(fx, list(lead = fx$traps, linked = clean))
   lead <- marker_apply_traps(assay, plan, target_id = "lead")
   linked <- marker_apply_traps(assay, plan, target_id = "linked")
   expect_identical(lead$verdict, "fail")
   expect_null(linked$trap_hits)
-  expect_identical(linked$trap_scope, "target")
+  expect_identical(linked$trap_scope, "empty")
+  expect_identical(linked$trap_n, 0L)
+  expect_identical(linked$verdict, "unknown")
 
   # no target set, no "*": the target is visibly unchecked, not clean
   plan <- trap_plan(fx, list(lead = clean))
   other <- marker_apply_traps(assay, plan, target_id = "other")
   expect_identical(other$trap_scope, "unchecked")
+  expect_identical(other$trap_n, 0L)
   expect_null(other$trap_hits)
 })
 

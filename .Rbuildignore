@@ -43,3 +43,4 @@
 ^\.tools/bin$
 ^\.opencode$
 ^\.tmp-sdd$
+^data/metrics$

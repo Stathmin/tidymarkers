@@ -63,13 +63,42 @@ marker_ok <- function(m) {
   TRUE
 }
 
+#' Resolve one target's trap layer without screening it
+#'
+#' Four honest states, so an empty declared layer cannot pass for a screen that
+#' ran: `unchecked` (no layer), `empty` (a layer was declared but holds no
+#' copies), `target` (the target's own set) and `plan` (the shared `"*"` set).
+#' @keywords internal
+#' @noRd
+trap_layer_state <- function(sets, target_id = NULL) {
+  if (!length(sets)) {
+    return(list(traps = NULL, scope = "unchecked", n = 0L))
+  }
+  own <- !is.null(target_id) && length(target_id) == 1L
+  own <- own && !is.na(target_id) && nzchar(target_id)
+  if (own && !is.null(sets[[target_id]])) {
+    traps <- sets[[target_id]]
+    scope <- "target"
+  } else if (!is.null(sets[["*"]])) {
+    traps <- sets[["*"]]
+    scope <- "plan"
+  } else {
+    return(list(traps = NULL, scope = "unchecked", n = 0L))
+  }
+  if (is.null(traps) || !nrow(traps)) {
+    return(list(traps = traps, scope = "empty", n = 0L))
+  }
+  list(traps = traps, scope = scope, n = as.integer(nrow(traps)))
+}
+
 #' Apply a plan's trap layers to one designed marker
 #'
 #' The plan-native counterpart of the `traps=` wrapper on
 #' `design_kasp_markers()`: a KASP assay is screened with the same
 #' `homolog_trap_hits()` and the policy moves the marker's own `verdict`, which
 #' `marker_ok()` and `attempt_cause()` then read.  A plan without traps returns
-#' the marker untouched.
+#' the marker untouched.  A declared but empty set is `trap_scope = "empty"` and
+#' moves a non-failing verdict to `"unknown"`: no copy was screened.
 #' @keywords internal
 #' @noRd
 marker_apply_traps <- function(m, plan, target_id = NULL) {
@@ -81,28 +110,29 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   }
   sets <- plan$traps
   id <- target_id %||% m$target_id %||% m$label
-  traps <- NULL
-  scope <- "unchecked"
-  if (length(sets)) {
-    if (!is.null(id) && length(id) == 1L && !is.na(id) && nzchar(id) && !is.null(sets[[id]])) {
-      traps <- sets[[id]]
-      scope <- "target"
-    } else if (!is.null(sets[["*"]])) {
-      traps <- sets[["*"]]
-      scope <- "plan"
+  st <- trap_layer_state(sets, id)
+  m$trap_scope <- st$scope
+  m$trap_n <- st$n
+  if (identical(st$scope, "empty")) {
+    if (!identical(m$verdict, "fail")) {
+      m$verdict <- "unknown"
     }
-  }
-  m$trap_scope <- scope
-  if (is.null(traps) || !nrow(traps)) {
+    m$trap_note <- paste0(
+      gettext("homolog trap: declared set is empty (0 copies); not screened"),
+      "; trap_scope = empty"
+    )
     return(m)
   }
-  hits <- homolog_trap_hits(m, traps, plan$trap_max_mismatch %||% 1L)
+  if (is.null(st$traps)) {
+    return(m)
+  }
+  hits <- homolog_trap_hits(m, st$traps, plan$trap_max_mismatch %||% 1L)
   if (!nrow(hits)) {
     return(m)
   }
   policy <- plan$trap_policy %||% "reject"
   m$trap_hits <- hits
-  m$trap_note <- paste0(homolog_trap_note(hits), "; trap_scope = ", scope)
+  m$trap_note <- paste0(homolog_trap_note(hits), "; trap_scope = ", st$scope)
   m$trap_policy <- policy
   if (identical(policy, "reject")) {
     m$verdict <- "fail"
@@ -159,7 +189,12 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   attempts <- list()
   chosen <- NA_character_
   marker <- NULL
-  scope <- NA_character_
+  tid <- if ("target_id" %in% names(row)) row$target_id[[1L]] else NULL
+  if (is.null(tid) || is.na(tid) || !nzchar(tid)) tid <- row$label[[1L]]
+  state <- trap_layer_state(plan$traps, tid)
+  scope <- state$scope
+  trap_n <- state$n
+  trap_hits_n <- 0L
   for (sc in schemes) {
     ck <- paste(kk, sc, knobs_key(dots), sep = "||")
     # ZY2: a design that errored is cached as NULL, so its message is kept beside
@@ -193,14 +228,7 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     }
     # apply the plan's trap layers to a copy: the cache keeps the raw design, so
     # a later solve with a different policy screens it again
-    tid <- if ("target_id" %in% names(row)) row$target_id[[1L]] else NULL
-    if (is.null(tid) || is.na(tid) || !nzchar(tid)) tid <- row$label[[1L]]
     m <- marker_apply_traps(m, plan, target_id = tid)
-    # the report carries the resolved scope even when a trap rejects the only
-    # marker, so a failed target is not confused with an unscreened one
-    if (!is.null(m) && is.na(scope)) {
-      scope <- m$trap_scope %||% NA_character_
-    }
     ok <- marker_ok(m)
     if (is.null(cause)) cause <- attempt_cause(m, ok)
     attempts[[length(attempts) + 1L]] <- tibble::tibble(
@@ -213,9 +241,15 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     }
   }
   at <- purrr::list_rbind(attempts)
+  trap_hits_n <- if (!is.null(marker) && !is.null(marker[["trap_hits"]])) {
+    as.integer(nrow(marker[["trap_hits"]]))
+  } else {
+    as.integer(trap_hits_n)
+  }
   list(
     scheme = chosen, cost = scheme_cost(chosen, costs), ok = !is.na(chosen),
-    marker = marker, trap_scope = scope,
+    marker = marker, trap_scope = scope, trap_n = as.integer(trap_n),
+    trap_hits_n = as.integer(trap_hits_n),
     tried = paste(at$scheme, collapse = ", "), attempts = at
   )
 }
@@ -238,9 +272,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
 #'   that designs (a full attempt matrix; slower).
 #' @param progress show a progress bar (default: when interactive).
 #' @return a `marker_solved`: `report` (one row per target: `target_id`, `scheme`,
-#'   `cost`, `ok`, `tried`, `trap_scope`, `marker`), `attempts` (one row per
-#'   target x tried scheme, with `cause` - why that scheme did not design the
-#'   target, `NA` when it did), the `plan`/`schemes`/`cache`, `knobs` - the
+#'   `cost`, `ok`, `tried`, `trap_scope` (`unchecked`/`empty`/`target`/`plan`),
+#'   `trap_n` (copies screened), `trap_hits_n`, `marker`), `attempts` (one row
+#'   per target x tried scheme, with `cause` - why that scheme did not design
+#'   the target, `NA` when it did), the `plan`/`schemes`/`cache`, `knobs` - the
 #'   `...` the design ran with, kept
 #'   so [marker_artefact()] can record them and [marker_replay()] can re-run the
 #'   same design instead of a similar one - and, for a plan with a `region`, a
@@ -249,6 +284,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
 #' A plan carrying [marker_traps()] screens every designed KASP assay against
 #' those competitive homologs; [marker_trap_policy()] decides whether a hit
 #' rejects the scheme, downgrades it to `warn`, or is only recorded (ADR 0224).
+#' A declared set with zero copies is `trap_scope = "empty"` and moves a
+#' non-failing verdict to `"unknown"`: the screen did not run, so the target is
+#' not clean.
 #' @examples
 #' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
@@ -308,6 +346,12 @@ marker_solve <- function(plan, ..., cache = NULL, all = FALSE, progress = intera
     tried = unname(purrr::map_chr(recs, "tried")),
     trap_scope = unname(purrr::map_chr(recs, function(r) {
       r$trap_scope %||% NA_character_
+    })),
+    trap_n = unname(purrr::map_int(recs, function(r) {
+      r$trap_n %||% 0L
+    })),
+    trap_hits_n = unname(purrr::map_int(recs, function(r) {
+      r$trap_hits_n %||% 0L
     })),
     marker = purrr::map(recs, "marker")
   )

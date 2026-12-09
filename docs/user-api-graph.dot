@@ -65,6 +65,7 @@ digraph user_api {
     "marker_attach_haplotypes" [label="marker_attach_haplotypes", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_context" [label="marker_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_crate" [label="marker_crate", shape=box, style="filled", fillcolor="#d9f2d9"];
+    "marker_design_summary" [label="marker_design_summary", shape=box, style="filled", fillcolor="#d9f2d9"];
     "marker_design_panel" [label="marker_design_panel", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_locus_crate" [label="marker_locus_crate", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_run_context" [label="marker_run_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
@@ -526,6 +527,7 @@ digraph user_api {
   "design_indel_size_marker" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "design_indel_size_marker" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "design_kasp_markers" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
+  "design_kasp_markers" -> "marker_design_summary" [color="#c8c8c8", penwidth=0.6];
   "competitive_homologs" -> "design_kasp_markers" [color="#c8c8c8", penwidth=0.6];
   "competitive_homologs" -> "marker_traps" [color="#c8c8c8", penwidth=0.6];
   "design_lamp_marker" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
@@ -557,7 +559,9 @@ digraph user_api {
   "design_lax_marker" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "design_lax_marker" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "design_marker_batch" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
+  "design_marker_batch" -> "marker_design_summary" [color="#c8c8c8", penwidth=0.6];
   "design_markers" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
+  "design_markers" -> "marker_design_summary" [color="#c8c8c8", penwidth=0.6];
   "design_rpa_marker" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "design_rpa_marker" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "design_rpa_marker" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -814,6 +818,7 @@ digraph user_api {
   "marker_criteria" -> "as_limits" [color="#c8c8c8", penwidth=0.6];
   "marker_criteria" -> "marker_design_checks" [color="#c8c8c8", penwidth=0.6];
   "marker_design_checks" -> "marker_explain" [color="#222222", penwidth=2.2];
+  "marker_design_summary" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
   "marker_design_panel" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
   "marker_design_panel" -> "marker_pareto" [color="#c8c8c8", penwidth=0.6];
   "marker_design_panel" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];

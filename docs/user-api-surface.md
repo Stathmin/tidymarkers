@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (175 узлов, 921 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (176 узлов, 925 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,14 +23,14 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **174** |
+| Экспортов в `NAMESPACE` | **175** |
 | S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **231** |
-| Пользовательских (`user_facing = TRUE`) | **150** |
+| Всего записей в CSV | **232** |
+| Пользовательских (`user_facing = TRUE`) | **151** |
 | Служебных (`user_facing = FALSE`) | **81** |
-| Типизированных рёбер в графе | **921** |
+| Типизированных рёбер в графе | **925** |
 | Точек входа (нет типизированных входов) | **49** |
-| Листьев (нет типизированных потребителей) | **94** |
+| Листьев (нет типизированных потребителей) | **95** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -121,6 +121,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
 | `marker_crate()` | да | plan | run, dir, created | `plan + solved` → `crate directory` | Solved plan -> panel artefact + RO-Crate; the legacy data-and-policy signature builds a plan and warns |
 | `marker_design_panel()` | нет | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
+| `marker_design_summary()` | да | report | — | `report` → `report` | One row per locus: the verdict and its machine-readable reason (checks, unevaluated, build_warning, trap, offtarget) |
 | `marker_locus_crate()` | нет | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
 | `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, label, strand | `variants` → `targets` | Add target loci to a plan |
