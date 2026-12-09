@@ -9,8 +9,13 @@ set», но кросс-димерный скрин включается толь
 Итог: контракт `optimize_panel()` теперь называет `screen` и `n_primers`, а
 `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
 `panel_design_primers()` проектирует ARMS-праймеры по кандидатным локусам и
-кладёт их в list-column `primers`. Полный прогон отгружаемой панели из 53
-локусов: **22 designed, 31 failed, 0 no_sequence**. Структурный прогон даёт
+кладёт их в list-column `primers`. Таблица 53-локусного прогона под бюджетом
+внешнего драйвера: **22 designed, 31 failed, 0 no_sequence** — `superseded`,
+это не измерение панельного выхода (7 из 31 — `timeout` драйвера, файла
+прогона в дереве нет). Измеренный выход без таймаута — `n = 52`: 26 designed /
+26 failed / 0 no_sequence,
+`docs/metrics/panel-53-yield-unmeasured-2026-12-10.md`; сверка —
+`docs/metrics/panel-53-claim-reconcile-2026-12-10.md`. Структурный прогон даёт
 **6 реакций** (но упирается в `max_nodes`, `proven = FALSE`), кросс-димерный —
 **19 реакций** (`proven = TRUE`); цена в обеих моделях 88, потому что
 `optimize_panel()` суммирует стоимость ассеев, а не реакций. Все 30 пар,
@@ -102,6 +107,11 @@ Use `on_failure = "collect"` to continue.
 | `failed` | 31 |
 | `no_sequence` | 0 |
 
+Таблица — прогон под бюджетом внешнего драйвера 2026-12-09, `superseded`
+замером `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` (n = 52:
+26 designed / 26 failed / 0 no_sequence). Семь строк `design exceeded budget`
+— `timeout` драйвера, а не вердикт локуса.
+
 Причины отказов:
 
 - **24** — `no primer set cleared the arms gates`: ни одна внешняя/внутренняя
@@ -147,7 +157,9 @@ Use `on_failure = "collect"` to continue.
 ## 3. До и после: что меняет кросс-димер
 
 Один и тот же набор 22 спроектированных ассеев прогнан дважды: `structural` —
-без list-column `primers`, `cross_dimer` — с ней.
+без list-column `primers`, `cross_dimer` — с ней. С набором из 26 ассеев
+замер 2026-12-10 даёт `structural` 7 реакций и `cross_dimer` 23 при
+`cost = 104` (`docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` §4).
 
 | Прогон | Реакций | Цена | Покрытие | `proven` | Узлов | `screen` | `n_primers` | `one_pot_ready` |
 |---|---|---|---|---|---|---|---|---|

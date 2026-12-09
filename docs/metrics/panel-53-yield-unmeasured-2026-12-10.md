@@ -227,14 +227,18 @@ export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library
 export TMPDIR=/root/development/.tmp-epic
 
 OUT=/root/development/.tmp-panel53
-mkdir -p "$OUT"
-# 52 локуса: строка 46 вынесена, она не завершается (см. §3)
-seq 1 53 | grep -v '^46$' | xargs -P 8 -I{} bash -c \
-  "Rscript dev/panel-primers-shard.R {} {} '$OUT'/locus-{}.rds > '$OUT'/locus-{}.log 2>&1"
+# 52 среза уже лежат в $OUT (строки 1..53 без 46): 26 designed / 26 failed / 0 no_sequence
+ls "$OUT"/locus-*.rds | wc -l    # 52
+# недостающий срез повторяется по одному: Rscript dev/panel-primers-shard.R <i> <i> "$OUT/locus-<i>.rds"
 Rscript dev/panel-primers-collect.R "$OUT" /tmp/panel-52.csv
 Rscript dev/panel-primers-report.R /tmp/panel-52.rds
-# строка 46 отдельно, без таймаута: Rscript dev/panel-primers-shard.R 46 46 "$OUT/locus-46.rds"
+# единственный остаток, без таймаута:
+Rscript dev/panel-primers-shard.R 46 46 /root/development/.tmp-panel53/locus-46.rds
 ```
+
+Сборка стартует от существующих 52 срезов, а не от пустого каталога: заново
+проектировать уже измеренные локусы не нужно. Имена срезов — индексы строк
+`panel$candidates`; срез 46 отсутствует, пока не выполнена последняя команда.
 
 Прогон 2026-12-10: старт 01:12:10, 52 среза готовы к 01:45, сборка и отчёт —
 тем же вечером; процесс строки 46 на 02:05 шёл 53 минуты и не завершился.
