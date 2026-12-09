@@ -3,7 +3,7 @@
 
 date: 2026-12-09
 branch: t-rd-mark-2026-12-09
-sha: 9461df57   # content this marker closes; only this file is added after it
+sha: e83282e3   # gate-certified content; only this file changes after it
 open_items: 0
 open_partial: 0
 done_x: 175
@@ -55,10 +55,10 @@ checks:
 #   grep -c '^- \[x\]' ROADMAP.md -> 175
 #   grep -c '^- \[—\]' ROADMAP.md -> 23
 
-note: this marker is added after the green gate, so it is the only tree change
-not covered by the run; the gate-certified commit is 9461df57. A second green
-run then covered the marker commit 5024a1b itself.
+note: counts were taken at 9461df57 and did not change in the two marker-only
+commits. Gate runs: 9461df57 (content), 5024a1b (first marker), e83282e3
+(second marker, log /tmp/opencode/t-rd-mark-gate4.log); every run exited 0.
 
-rework: the verdict replayed at 2026-12-09 22:49 quotes the pre-fix tree
-(3 open rows at 858eb4df). On this branch 5024a1b the acceptance clauses hold:
+rework: the verdicts replayed at 2026-12-09 22:49 and 22:59 quote the pre-fix
+tree (3 open rows at 858eb4df). On this branch every acceptance clause holds:
 0 open rows, gate exit 0, and 9461df57 is an ancestor of HEAD.
