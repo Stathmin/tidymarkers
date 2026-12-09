@@ -6,6 +6,18 @@
 
 ## 0.4.1 (в работе)
 
+### `marker_design_checks()` отвечает на `marker_doomed` (2026-12-09)
+
+- **Класс изменения: контракт выхода.** `marker_design_checks()` читает
+  `marker_doomed` до выбора схемы и возвращает одну строку
+  `criterion = "doomed"`, `status = "fail"`, с `$reason` в `detail` и
+  `$stage` в `stage`. Раньше вызов падал с `Unknown marker scheme doomed`:
+  схема бралась из имени класса.
+- **Инвариант:** `evaluation_verdict(marker_design_checks(x))` для
+  `marker_doomed` — `"doomed"`, а не `"unknown"`.
+- **Тесты:** `test-criteria.R` — «a doomed target is one explicit row with
+  its reason, not an unknown scheme».
+
 ### Пустой набор ловушек — «не проверено», а не «чисто» (2026-12-09)
 
 - **Класс изменения: контракт выхода.** `design_kasp_markers()` и отчёт

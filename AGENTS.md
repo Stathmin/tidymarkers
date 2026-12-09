@@ -188,17 +188,12 @@ artifact hashes. `--full` adds `R CMD check --as-cran` locally.
 
 ## Current work
 
-The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-12-09 that is
-two rows:
-
-- `T-DEBT-CLEAN.3` — `marker_design_checks()` reads the scheme from the class
-  name, so a `marker_doomed` call dies with `Unknown marker scheme doomed`
-  instead of returning a row with the reason from the object. Waiting on an
-  explicit `doomed` verdict in the table, plus a test for it.
-- `T-DEBT-CLEAN.4` — the 2026-12-07 gates against old fixtures. The fixture
-  cell and `test-plan.R` are fixed; what remains is the owner's decision on
-  T-OFFTARGET-FILTER: keep the killed locus in the panel example, or change
-  the example.
+The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-12-09 it is
+empty: 0 open, 175 `[x]`, 23 `[—]` (each deferred row names its blocker and
+return gate). The closure marker is `dev/runlogs/roadmap-complete`.
+`T-DEBT-CLEAN.3` (a `marker_doomed` row in `marker_design_checks()`) and
+`T-DEBT-CLEAN.4` (keep the killed panel locus as the exact-off-target door's
+documented outcome) are closed `[x]` rows.
 
 `N-T02` and `T-PCR-DOOMED-SCAN` are closed (`[x]` rows); they are named here
 only so a reader does not reopen them. `ZV185` is not open work either: it is
