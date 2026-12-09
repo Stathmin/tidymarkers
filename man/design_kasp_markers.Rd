@@ -41,7 +41,10 @@ records the hit in \code{note}.}
 trap hit (default \code{1}).}
 }
 \value{
-tidy tibble, one row per locus.
+tidy tibble, one row per locus, with \code{reason} (character) and
+\code{reason_kind} (character) beside the verdict.  \code{reason} is \code{NA} only on a
+\code{"pass"} row; an \code{"error"} or doomed row is \code{"unevaluated"} with
+\code{n_unknown = 1}.
 }
 \description{
 Runs \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} independently over every row of \code{loci}, so one
@@ -55,11 +58,23 @@ in \code{note} instead of in \code{n_fail}.  \code{loci} needs columns
 \code{chrom}, \code{pos}, \code{ref}, \code{alt} (as in \code{\link[=read_variants_vcf]{read_variants_vcf()}}).
 }
 \details{
+The verdict carries its reason, so a report never has to guess why a row is
+not a pass: \code{reason_kind} is one of \code{"checks"} (a failed acceptance check),
+\code{"offtarget"} (the failed check is an off-target one), \code{"unevaluated"} (no
+check could run), \code{"trap"} (a homolog trap moved the verdict) or
+\code{"build_warning"} (the assembly warned; no check failed), and \code{reason} names
+that evidence in words.  The invariants are literal: \code{verdict != "pass"}
+implies a non-empty \code{reason}; \code{reason_kind = "checks"} implies \code{n_fail > 0};
+\code{"build_warning"} implies \code{n_fail = 0} with the warning text in \code{reason};
+\code{"unevaluated"} implies \code{n_unknown > 0}; \code{"trap"} implies a trap hit.
+\code{\link[=marker_design_summary]{marker_design_summary()}} projects exactly these columns.
+
 This is the KASP batch: it runs the full KASP assembly and acceptance checks,
 so it returns the per-locus verdict columns (\code{type}, \code{strand}, \code{amplicon},
-\code{discrimination}, \code{n_fail}, \code{n_unknown}, \code{verdict}, \code{note}).  For "which
-chemistry fits this locus", use \code{\link[=design_auto_marker]{design_auto_marker()}}; for a thin
-one-row-per-locus summary across any chemistry, use \code{\link[=design_markers]{design_markers()}}.
+\code{discrimination}, \code{n_fail}, \code{n_unknown}, \code{verdict}, \code{note}, \code{reason},
+\code{reason_kind}).  For "which chemistry fits this locus", use
+\code{\link[=design_auto_marker]{design_auto_marker()}}; for a thin one-row-per-locus summary across any
+chemistry, use \code{\link[=design_markers]{design_markers()}}.
 }
 \section{Homolog traps}{
 
@@ -99,6 +114,7 @@ Other design:
 \code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
+\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

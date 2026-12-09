@@ -21,7 +21,8 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
     names(report),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "n_unknown", "verdict", "note"
+      "discrimination", "n_fail", "n_unknown", "verdict", "note",
+      "reason", "reason_kind"
     )
   )
   expect_true(all(report$verdict %in% c("pass", "warn", "unknown")))
@@ -31,6 +32,8 @@ test_that("J2: VCF to a solved batch with checks and exported tables", {
   # ...but R2-T.7's multiplex-clean beam now picks a pairing whose COM Tm is
   # below the AS Tm at this locus, a real failing check: the verdict is `warn`.
   expect_equal(report$verdict[report$pos == 300L], "warn")
+  expect_equal(report$reason_kind[report$pos == 300L], "checks")
+  expect_match(report$reason[report$pos == 300L], "failed check", fixed = TRUE)
 
   solved <- scenario_step("J2", "design", "solved", as_marker_solved(report))
   expect_scenario_class(solved, "marker_solved")

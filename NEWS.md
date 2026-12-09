@@ -6,6 +6,27 @@
 
 ## 0.4.1 (в работе)
 
+### Вердикт батча называет причину (2026-12-09)
+
+- **Класс изменения: контракт выхода.** `design_kasp_markers()` добавляет две
+  колонки в конец отчёта: `reason` (строка) и `reason_kind` (`checks` /
+  `unevaluated` / `build_warning` / `trap` / `offtarget`). Предупреждение
+  сборки повышает `pass` до `warn`, но остаётся `build_warning` с
+  `n_fail = 0`, а не выглядит проваленной проверкой.
+- **Инвариант:** `verdict != "pass"` ⇒ непустой `reason`; `checks`/`offtarget`
+  ⇒ `n_fail > 0`; `build_warning` ⇒ `n_fail = 0` и текст предупреждения в
+  `reason`; `unevaluated` ⇒ `n_unknown > 0`; `trap` ⇒ в `reason` есть
+  `homolog trap`.
+- **Изменение для `error`/`doomed`:** раньше `n_fail`/`n_unknown` были `NA`,
+  теперь `0`/`1` и `reason_kind = "unevaluated"` — это одна невыполненная
+  проверка, а не провал.
+- **Новое:** `marker_design_summary(report)` — tidy-таблица `marker`, `verdict`,
+  `n_fail`, `n_unknown`, `reason_kind`, `reason` для отчётов.
+- **Тесты:** `test-verdict-reason.R` — предупреждение сборки, проваленная
+  проверка, ловушка, смешанный батч с `error`, `pass` без причины;
+  инвариант проверяется на каждой строке.
+- **Метрики:** `docs/metrics/t-verdict-reason-2026-12-09.md`.
+
 ### Минимальный one-pot набор и цена (2026-12-08)
 
 - **Класс изменения: новое решение панели.** `optimize_panel()` выбирает по

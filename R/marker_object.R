@@ -126,6 +126,45 @@ variant_type <- function(ref, alt) {
   )
 }
 
+#' The machine-readable reason a batch verdict is not a pass
+#'
+#' One place decides the `reason` / `reason_kind` pair, so the batch row and
+#' [marker_design_summary()] cannot disagree.  The order is the decisive cause:
+#' a failed check beats an unevaluated one, and a trap that changed the verdict
+#' beats a build warning.  A `"pass"` with nothing to report carries `NA` in
+#' both.
+#' @param failed,unknown criterion labels from `evaluation_row_status()`.
+#' @param trap_hits a `homolog_trap_hits()` table, or `NULL`.
+#' @param verdict the verdict already decided by the checks and trap policy.
+#' @return list with `reason` and `reason_kind`.
+#' @keywords internal
+#' @noRd
+verdict_cause <- function(failed = character(), unknown = character(),
+                          trap_hits = NULL, verdict = "pass") {
+  if (length(failed)) {
+    kind <- if (all(grepl("off-target", failed, fixed = TRUE))) "offtarget" else "checks"
+    return(list(
+      reason = paste0("failed check: ", paste(failed, collapse = "; ")),
+      reason_kind = kind
+    ))
+  }
+  if (identical(verdict, "fail") && !is.null(trap_hits) && nrow(trap_hits)) {
+    return(list(reason = homolog_trap_note(trap_hits), reason_kind = "trap"))
+  }
+  if (length(unknown)) {
+    return(list(
+      reason = paste0("not evaluated: ", paste(unknown, collapse = "; ")),
+      reason_kind = "unevaluated"
+    ))
+  }
+  # `"report"` records a hit without moving the verdict: a pass stays a pass
+  # and carries no reason
+  if (!identical(verdict, "pass") && !is.null(trap_hits) && nrow(trap_hits)) {
+    return(list(reason = homolog_trap_note(trap_hits), reason_kind = "trap"))
+  }
+  list(reason = NA_character_, reason_kind = NA_character_)
+}
+
 #' Design KASP markers for a table of loci, with a per-locus verdict
 #'
 #' Runs [assemble_kasp_assay()] independently over every row of `loci`, so one
@@ -138,11 +177,23 @@ variant_type <- function(ref, alt) {
 #' in `note` instead of in `n_fail`.  `loci` needs columns
 #' `chrom`, `pos`, `ref`, `alt` (as in [read_variants_vcf()]).
 #'
+#' The verdict carries its reason, so a report never has to guess why a row is
+#' not a pass: `reason_kind` is one of `"checks"` (a failed acceptance check),
+#' `"offtarget"` (the failed check is an off-target one), `"unevaluated"` (no
+#' check could run), `"trap"` (a homolog trap moved the verdict) or
+#' `"build_warning"` (the assembly warned; no check failed), and `reason` names
+#' that evidence in words.  The invariants are literal: `verdict != "pass"`
+#' implies a non-empty `reason`; `reason_kind = "checks"` implies `n_fail > 0`;
+#' `"build_warning"` implies `n_fail = 0` with the warning text in `reason`;
+#' `"unevaluated"` implies `n_unknown > 0`; `"trap"` implies a trap hit.
+#' [marker_design_summary()] projects exactly these columns.
+#'
 #' This is the KASP batch: it runs the full KASP assembly and acceptance checks,
 #' so it returns the per-locus verdict columns (`type`, `strand`, `amplicon`,
-#' `discrimination`, `n_fail`, `n_unknown`, `verdict`, `note`).  For "which
-#' chemistry fits this locus", use [design_auto_marker()]; for a thin
-#' one-row-per-locus summary across any chemistry, use [design_markers()].
+#' `discrimination`, `n_fail`, `n_unknown`, `verdict`, `note`, `reason`,
+#' `reason_kind`).  For "which chemistry fits this locus", use
+#' [design_auto_marker()]; for a thin one-row-per-locus summary across any
+#' chemistry, use [design_markers()].
 #'
 #' @section Homolog traps:
 #' In a polyploid, a near-identical copy (homeolog or paralog) can anneal a
@@ -173,7 +224,10 @@ variant_type <- function(ref, alt) {
 #'   records the hit in `note`.
 #' @param trap_max_mismatch largest number of mismatches still counted as a
 #'   trap hit (default `1`).
-#' @return tidy tibble, one row per locus.
+#' @return tidy tibble, one row per locus, with `reason` (character) and
+#'   `reason_kind` (character) beside the verdict.  `reason` is `NA` only on a
+#'   `"pass"` row; an `"error"` or doomed row is `"unevaluated"` with
+#'   `n_unknown = 1`.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
@@ -204,7 +258,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
     # one schema for every verdict, so the doomed/ok/error rows cannot drift
     row <- function(strand = NA_character_, amplicon = NA_integer_, discrimination = NA_real_,
                     n_fail = NA_integer_, n_unknown = NA_integer_,
-                    verdict = "fail", note = NA_character_) {
+                    verdict = "fail", note = NA_character_,
+                    reason = NA_character_, reason_kind = NA_character_) {
       chrom_v <- if (is.null(snp)) as.character(ch) else snp$chrom
       pos_v <- if (is.null(snp)) NA_integer_ else snp$pos
       ref_v <- if (is.null(snp)) as.character(ref) else snp$ref
@@ -213,7 +268,8 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
         chrom = chrom_v, pos = pos_v, ref = ref_v, alt = alt_v,
         type = variant_type(ref_v, alt_v),
         strand = strand, amplicon = amplicon, discrimination = discrimination,
-        n_fail = n_fail, n_unknown = n_unknown, verdict = verdict, note = note
+        n_fail = n_fail, n_unknown = n_unknown, verdict = verdict, note = note,
+        reason = reason, reason_kind = reason_kind
       )
     }
     cap <- new.env(parent = emptyenv())
@@ -226,7 +282,22 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
           snp <- locus_row(tibble::tibble(chrom = ch, pos = pos, ref = ref, alt = alt))
           a <- rlang::exec(assemble_kasp_assay, genome, snp, variants = variants, !!!dots)
           if (is_kasp_doomed(a)) {
-            list(row = row(note = a$reason), marker = NULL)
+            # a doomed design ran and produced no candidate: no acceptance
+            # check was evaluated, so it is one unevaluated unit with the
+            # assembly's own reason, not a failed check (T-VERDICT-REASON)
+            doomed_reason <- if (length(a$reason) && nzchar(a$reason[[1L]])) {
+              a$reason[[1L]]
+            } else {
+              "design doomed"
+            }
+            list(
+              row = row(
+                n_fail = 0L, n_unknown = 1L, verdict = "fail",
+                note = doomed_reason, reason = doomed_reason,
+                reason_kind = "unevaluated"
+              ),
+              marker = NULL
+            )
           } else {
             chk <- marker_design_checks(a)
             # the table is three-valued: an `unknown` row is a check nobody ran,
@@ -257,6 +328,12 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
             judged <- apply_trap_verdict(verdict, sum(failed), trap_hits, trap_policy)
             n_fail <- judged$n_fail
             verdict <- judged$verdict
+            cause <- verdict_cause(
+              failed = chk$criterion[failed],
+              unknown = chk$criterion[unevaluated],
+              trap_hits = trap_hits,
+              verdict = verdict
+            )
             list(
               row = row(
                 strand = a$strand, amplicon = a$assay$amplicon[1],
@@ -264,15 +341,22 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
                 n_fail = n_fail,
                 n_unknown = sum(unevaluated),
                 verdict = verdict,
-                note = if (length(notes)) paste(notes, collapse = "; ") else NA_character_
+                note = if (length(notes)) paste(notes, collapse = "; ") else NA_character_,
+                reason = cause$reason, reason_kind = cause$reason_kind
               ),
               marker = a
             )
           }
         },
         error = function(e) {
+          msg <- conditionMessage(e)
+          # the design threw before any check ran: one unevaluated unit, and
+          # the error message is the reason (T-VERDICT-REASON)
           list(
-            row = row(verdict = "error", note = conditionMessage(e)),
+            row = row(
+              n_fail = 0L, n_unknown = 1L, verdict = "error",
+              note = msg, reason = msg, reason_kind = "unevaluated"
+            ),
             marker = NULL
           )
         }
@@ -286,6 +370,14 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
     if (length(cap$warns) && res$row$verdict %in% c("pass", "warn", "unknown")) {
       res$row$verdict <- if (res$row$verdict == "pass") "warn" else res$row$verdict
       res$row$note <- paste(c(res$row$note[!is.na(res$row$note)], cap$warns), collapse = "; ")
+      # A warning is the reason only when no check, trap or unevaluated row
+      # already explains the verdict; otherwise it stays in `note` (the machine
+      # reason names the decisive cause).  `is.na(reason_kind)` here means the
+      # row was a pass, so a build warning always has `n_fail = 0`.
+      if (is.na(res$row$reason_kind)) {
+        res$row$reason_kind <- "build_warning"
+        res$row$reason <- paste(cap$warns, collapse = "; ")
+      }
     }
     res
   }
@@ -314,4 +406,44 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
   attr(out, "markers") <- lapply(parts, `[[`, "marker")
   class(out) <- c("marker_batch", class(out))
   out
+}
+
+#' One row per locus: the verdict and its machine-readable reason
+#'
+#' A report prints the verdict, so it must print *why*: this projects
+#' [design_kasp_markers()] into the six columns that answer "why is this row
+#' not a pass?", without guessing from `n_fail` alone.  A build warning has
+#' `reason_kind = "build_warning"` and `n_fail = 0`; a failed check has
+#' `"checks"` / `"offtarget"` and `n_fail > 0`; a trap hit has `"trap"`; an
+#' unevaluated row has `"unevaluated"` and `n_unknown > 0`.
+#'
+#' @param x a `marker_batch` report from [design_kasp_markers()].
+#' @return a tibble with `marker`, `verdict`, `n_fail`, `n_unknown`,
+#'   `reason_kind`, `reason`.  `marker` is `chrom:pos:ref>alt`, the same label
+#'   [as_marker_solved()] uses.
+#' @examples
+#' \dontrun{
+#' genome <- ath_genome()
+#' loci <- tibble::tibble(chrom = "Chr4", pos = 269090L, ref = "G", alt = "A")
+#' marker_design_summary(design_kasp_markers(genome, loci))
+#' }
+#' @family design
+#' @export
+marker_design_summary <- function(x) {
+  need_cols(
+    x,
+    c(
+      "chrom", "pos", "ref", "alt", "verdict", "n_fail", "n_unknown",
+      "reason_kind", "reason"
+    ),
+    arg = "x"
+  )
+  tibble::tibble(
+    marker = paste0(x$chrom, ":", x$pos, ":", x$ref, ">", x$alt),
+    verdict = x$verdict,
+    n_fail = x$n_fail,
+    n_unknown = x$n_unknown,
+    reason_kind = x$reason_kind,
+    reason = x$reason
+  )
 }

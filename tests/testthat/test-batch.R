@@ -265,14 +265,15 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
   skip_if_no_oligoarrayaux()
   fx <- snp_fixture()
   res <- suppressWarnings(design_kasp_markers(fx$genome, fx$snp, flank = 150L))
-  # the verdict table is the one HEAD returns: same columns in the same order,
-  # one row, and the same values -- the canonical row adds `alt2`/`strand` for
-  # the designer, but neither reaches this output
+  # one row, and the same columns in the same order as before, with the
+  # machine reason appended -- the canonical row adds `alt2`/`strand` for the
+  # designer, but neither reaches this output
   expect_identical(
     names(res),
     c(
       "chrom", "pos", "ref", "alt", "type", "strand", "amplicon",
-      "discrimination", "n_fail", "n_unknown", "verdict", "note"
+      "discrimination", "n_fail", "n_unknown", "verdict", "note",
+      "reason", "reason_kind"
     )
   )
   expect_equal(nrow(res), 1L)
@@ -288,6 +289,9 @@ test_that("design_kasp_markers' verdict schema does not see alt2/strand", {
   expect_equal(res$n_fail, 1L)
   # the 3' mismatch class is still not evaluated (ADR 0202)
   expect_equal(res$n_unknown, 1L)
+  # the warn names the failed check, so a report does not have to guess
+  expect_equal(res$reason_kind, "checks")
+  expect_match(res$reason, "COM Tm >= AS Tm", fixed = TRUE)
 })
 
 test_that("bp_lapply preserves order, groups chunks and can collect errors", {
