@@ -216,7 +216,9 @@ Use `on_failure = "collect"` to continue.
 - `Rscript dev/test.R 'optimize-panel|panel-primers'` — 72 проверки, 0 fail
   (53 + 19).
 - `Rscript dev/check.R --quick --no-artifacts` — all checks passed.
-- `Rscript dev/check.R --full` — GATE_RESULT_PLACEHOLDER.
+- `Rscript dev/check.R --full` — `all checks passed`, EXIT 0; `R CMD check`
+  чистый (3 NOTE: время примеров), BiocCheck чистый кроме разрешённой
+  проверки support-site; полный suite — 15219 pass, 0 fail.
 - `marker_criteria()` — 216 строк до и после; опубликованное в T4 число 213
   не менялось этой задачей, но уже не совпадало с измеренным baseline до неё
   (см. находку).
