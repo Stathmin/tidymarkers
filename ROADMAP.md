@@ -960,13 +960,14 @@ baseline раннера, T1 упирается в измеренный пото�
       статус one-pot заявки называет, был ли кросс-димерный скрин и сколько
       праймеров его прошло.
     - итог: контракт и мост реализованы; тест на фикстуре даёт 1 → 2 реакции
-      и проверяет `screen`/`n_primers`/`one_pot_ready`. Пилот на двух локусах
-      с бюджетом 90 с/попытку: 1 designed, 1 failed
-      (`An inner primer is missing on one strand.`), 0 no_sequence; у
-      спроектированного ассея `cross_dimer` даёт `n_primers = 4`,
-      `one_pot_ready = TRUE`. Полный прогон 53 локусов не выполнялся: пилот
-      показал стоимость и локус-специфичный отказ внутреннего праймера;
-      полный гейт — CI после push.
+      и проверяет `screen`/`n_primers`/`one_pot_ready`. Пилот на трёх локусах:
+      2 designed, 1 failed (`An inner primer is missing on one strand.`),
+      0 no_sequence; на двух спроектированных ассеях `cross_dimer` даёт
+      1 → 2 реакции, цена 8, `n_primers = 8`, `one_pot_ready = TRUE`.
+      `panel_design_primers()` теперь fail-fast: дефолт `on_failure = "stop"`
+      останавливается на первом локусе без ассея с причиной и счётчиками,
+      `"collect"` — только явно; каждый локус печатает строку прогресса.
+      Полный прогон 53 локусов не выполнялся; полный гейт — CI после push.
     - отчёт: `docs/metrics/t-panel-primers-2026-12-09.md`.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**

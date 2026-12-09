@@ -10,7 +10,7 @@ set», но кросс-димерный скрин включается толь
 `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
 `panel_design_primers()` проектирует ARMS-праймеры по кандидатным локусам и
 кладёт их в list-column `primers`, поэтому кросс-димерный скрин на отгружаемой
-панели действительно прогоняется. Пилот на двух локусах: **1 designed,
+панели действительно прогоняется. Пилот на трёх локусах: **2 designed,
 1 failed** (правило внутреннего праймера), **0 no_sequence**; полный прогон 53
 локусов не запускался — см. §2.
 
@@ -39,9 +39,10 @@ character без `NA`; половина набора не читается ка�
 
 ## 2. Данные: праймеры для отгружаемой панели
 
-`panel_design_primers(panel, genome, flank = 300L, ...)` принимает
-`marker_panel_candidates` или data frame с `locus/chrom/pos/ref/alt`, проверяет
-`build` против генома и по каждому локусу:
+`panel_design_primers(panel, genome, flank = 300L,
+on_failure = c("stop", "collect"), ...)` принимает `marker_panel_candidates`
+или data frame с `locus/chrom/pos/ref/alt`, проверяет `build` против генома и
+по каждому локусу:
 
 1. `genome_length(genome, chrom)` — нет хромосомы → `no_sequence`;
 2. фланк `pos - flank .. pos + flank` вне хромосомы → `no_sequence`;
@@ -55,30 +56,54 @@ character без `NA`; половина набора не читается ка�
 (`build`, `path`). Неспроектированный локус остаётся в `design` и в счётчиках,
 поэтому пропуск генома не выглядит чистой панелью.
 
-### Пилот на 2 локусах
+### Fail-fast, а не fail-slow
 
-Полный прогон 53 локусов вслепую занимал десятки минут без строк прогресса,
-поэтому здесь — пилот на первых двух локусах фикстуры с жёстким бюджетом
-**90 с на попытку** и печатью `locus: attempt k, reason`. Каждый локус
-проверен на двух фланках; это два параметрических кандидата на локус, а не
-перебор всех внутренних кандидатов `design_as_primers()`.
+Раньше `panel_design_primers()` ловил `NULL` от `design_arms_marker()` и шёл
+дальше. Систематическая невозможность (10/10 первых локусов) растворялась в
+таблице, и прогон 53 локусов × ~35 с ≈ 31 мин заканчивался отчётом, в котором
+всё уже было известно на первом локусе. Теперь:
 
-Вход: `tests/testthat/fixtures/gwas/g-kasp-export.tsv`, локусы `L01` и `L02`
-(`panel_from_gwas()`), геном Wm82.a4.v1.
+- `on_failure = "stop"` — дефолт: первый локус без ассея останавливает прогон.
+  Сообщение называет локус, `i/n`, статус, конкретную причину и счётчики на
+  этот момент;
+- `on_failure = "collect"` — только по явному запросу: продолжает и отдаёт
+  полную таблицу;
+- каждая попытка печатает
+  `locus i/n <locus> status=<designed|failed|no_sequence> reason=<...> s=<...>`,
+  поэтому лог показывает прогресс и стоимость каждого локуса;
+- причина `failed` — сообщение самого `design_arms_marker()`
+  (`An inner primer is missing on one strand.`, `No outer primer pair passed
+  the Tm/GC filters.`), а не общее «no primer set cleared the arms gates».
 
-| Локус | Попытка | `flank` | Время, с | Результат |
-|---|---|---|---|---|
-| `L01` | 1 | 300 | 72.8 | designed |
-| `L01` | 2 | 450 | 58.0 | designed |
-| `L02` | 1 | 300 | 1.1 | failed: `An inner primer is missing on one strand.` |
-| `L02` | 2 | 450 | 1.4 | failed: `An inner primer is missing on one strand.` |
+Пример остановки на одном невозможном локусе:
 
-Через публичный мост (`panel_design_primers()` на тех же двух локусах,
-`flank = 300`):
+```text
+locus 1/1 all:days_flowering_end_to_ripening_start:L02 status=failed reason=An inner primer is missing on one strand. s=1.1
+Error: `panel_design_primers()` stopped at locus 1/1
+(all:days_flowering_end_to_ripening_start:L02): failed - An inner primer is
+missing on one strand. Counts so far: designed=0, failed=1, no_sequence=0.
+Use `on_failure = "collect"` to continue.
+```
+
+### Пилот на 3 локусах
+
+Полный прогон 53 локусов не выполнялся. Вход:
+`tests/testthat/fixtures/gwas/g-kasp-export.tsv`, первые три локуса
+(`panel_from_gwas()`), геном Wm82.a4.v1, `flank = 300`,
+`on_failure = "collect"` — чтобы получить строку на каждый из трёх локусов.
+Чистый прогон, без параллельной нагрузки:
+
+| Локус | Время, с | Статус | Причина |
+|---|---|---|---|
+| `L01` | 46.4 | designed | — |
+| `L02` | 1.1 | failed | `An inner primer is missing on one strand.` |
+| `L03` | 36.7 | designed | — |
+
+Итого 84.2 с; счётчики:
 
 | Статус | Локусов |
 |---|---|
-| `designed` | 1 |
+| `designed` | 2 |
 | `failed` | 1 |
 | `no_sequence` | 0 |
 
@@ -90,33 +115,33 @@ allele-specific внутреннего праймера, проходящего 
 прогон всех 53 не выполнялся, поэтому полные `designed/failed/no_sequence`
 для отгружаемой панели здесь не заявлены.
 
+Операционный замер: первый прогон этих же трёх локусов дал `L01 = 1705.9 с`,
+потому что параллельно работал ещё один 53-локусный
+`dev/panel-primers-run.R` (PID 2870572, 51 мин). Оба процесса остановлены;
+чистый замер — в таблице выше. Это не свойство `design_arms_marker()`:
+скорость на локус совпадает с `origin/main` (42.8 / 1.1 / 33.5 с у оператора).
+
 ## 3. До и после: что меняет кросс-димер
 
-Один и тот же спроектированный ассей (`L01`, `scheme = "arms"`, Tm 58.2,
-ампликон 379 bp, цена 4) прогнан дважды: `structural` — без list-column
-`primers`, `cross_dimer` — с ней.
+Два спроектированных ассея (`L01` и `L03`, `scheme = "arms"`, цена 4 каждый)
+прогнаны дважды: `structural` — без list-column `primers`, `cross_dimer` — с
+ней.
 
 | Прогон | Реакций | Цена | Покрытие | `proven` | `screen` | `n_primers` | `one_pot_ready` |
 |---|---|---|---|---|---|---|---|
-| structural | 1 | 4 | 1/1 | TRUE | structural | 0 | FALSE |
-| cross_dimer | 1 | 4 | 1/1 | TRUE | cross_dimer | 4 | TRUE |
+| structural | 1 | 8 | 2/2 | TRUE | structural | 0 | FALSE |
+| cross_dimer | 2 | 8 | 2/2 | TRUE | cross_dimer | 8 | TRUE |
 
-Один ассей не может показать разведение по реакциям: обе реакции — это одна и
-та же реакция, меняется только статус скрина. Разведение проверяет
-синтетическая фикстура `tests/testthat/test-optimize-panel.R`: два ассея
-`a`/`b` структурно делят одну реакцию, а кросс-димер разводит их в две.
+Кросс-димер разводит `L01` и `L03` по разным реакциям. Пара:
+`worst_cross_run = 6 bp`, `dg = -4.59`; при `min_cross_run = 6` она перестаёт
+быть совместимой, и поиск добавляет вторую реакцию. Цена не меняется (8):
+обе реакции несут по одному ассею.
 
-| Фикстура | Реакций | `screen` | `n_primers` | `one_pot_ready` |
-|---|---|---|---|---|
-| structural | 1 | structural | 0 | FALSE |
-| cross_dimer | 2 | cross_dimer | 4 | TRUE |
-
-Пара `a`/`b` — та, которую разводит кросс-димер: её олиго дают
-комплементарный участок `run >= 6` при `min_cross_run = 6`, поэтому пара
-перестаёт быть совместимой и поиск добавляет вторую реакцию. Частично
-заполненная панель (`primers = list(set, NULL)`) остаётся `structural` с
-`n_primers = 2` и `one_pot_ready = FALSE`: половина набора не читается как
-пройденный скрин.
+Синтетическая фикстура `tests/testthat/test-optimize-panel.R` пинит тот же
+переход: структурно `a`/`b` делят одну реакцию, кросс-димер даёт две,
+`n_primers = 4`, `one_pot_ready = TRUE`. Частично заполненная панель
+(`primers = list(set, NULL)`) остаётся `structural` с `n_primers = 2` и
+`one_pot_ready = FALSE`: половина набора не читается как пройденный скрин.
 
 ## 4. Приёмка
 
@@ -126,10 +151,11 @@ allele-specific внутреннего праймера, проходящего 
   `structural`.
 - `tests/testthat/test-panel-primers.R`: дизайн на
   `inst/extdata/example_region.fa`, статусы `designed/no_sequence`, четыре
-  именованных олиго в `primers`, переход в `screen == "cross_dimer"`; отказ
-  при чужом `build`.
-- `Rscript dev/test.R 'optimize-panel|panel-primers'` — 68 проверок, 0 fail
-  (53 + 15), 18.3 с.
+  именованных олиго в `primers`, переход в `screen == "cross_dimer"`;
+  fail-fast на первом локусе без ассея (статус, причина, счётчики);
+  сохранение причины `design_arms_marker()`; отказ при чужом `build`.
+- `Rscript dev/test.R 'optimize-panel|panel-primers'` — 72 проверки, 0 fail
+  (53 + 19).
 - `Rscript dev/check.R --quick --no-artifacts` — all checks passed.
 - `marker_criteria()` — 216 строк до и после; опубликованное в T4 число 213
   уже не совпадало с baseline до этой задачи (см. находку).
@@ -162,11 +188,15 @@ allele-specific внутреннего праймера, проходящего 
 export PATH=/opt/R-4.6.1/bin:/root/development/tidymarkers/.tools/bin:$PATH
 export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library
 export UNAFOLDDAT=/root/development/tidymarkers/.tools/share/oligoarrayaux
-TMPDIR=/root/development/.tmp-epic Rscript /tmp/opencode/probe-panel-2loci.R
-TMPDIR=/root/development/.tmp-epic Rscript /tmp/opencode/probe-panel-2loci-assay.R
+TMPDIR=/root/development/.tmp-epic timeout 200s Rscript dev/panel-primers-run.R
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-primers-report.R \
+  /root/development/.tmp-epic/panel-primers-design.rds
 ```
 
-Пилот: `panel_from_gwas()` → два локуса → `design_arms_marker()` с бюджетом
-90 с на попытку и печатью `locus: attempt k, reason`. Второй скрипт:
-`panel_design_primers()` на тех же двух локусах → `optimize_panel()` без
-`primers` и с ними. Геном ищется по пути выше.
+`dev/panel-primers-run.R` берёт первые три локуса
+(`TIDYMARKERS_PANEL_LOCI`, по умолчанию 3), печатает строку прогресса на
+локус и сохраняет `design`; `on_failure = "collect"` здесь явный, потому что
+нужна полная таблица на трёх локусах. Тот же мост на одном `L02` с дефолтным
+`on_failure = "stop"` показывает остановку. Второй скрипт
+(`dev/panel-primers-report.R`) считает `optimize_panel()` до/после. Геном
+ищется по пути выше.

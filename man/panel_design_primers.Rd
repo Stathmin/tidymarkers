@@ -4,7 +4,13 @@
 \alias{panel_design_primers}
 \title{Design primers for a candidate panel}
 \usage{
-panel_design_primers(panel, genome, flank = 300L, ...)
+panel_design_primers(
+  panel,
+  genome,
+  flank = 300L,
+  on_failure = c("stop", "collect"),
+  ...
+)
 }
 \arguments{
 \item{panel}{A \code{marker_panel_candidates} (from \code{\link[=panel_from_gwas]{panel_from_gwas()}}) or a data
@@ -13,6 +19,11 @@ frame with \code{locus}, \code{chrom}, \code{pos}, \code{ref} and \code{alt}.}
 \item{genome}{A \code{marker_genome} (or \code{DNAStringSet}) covering every \code{chrom}.}
 
 \item{flank}{Flanking bases on each side handed to \code{\link[=design_arms_marker]{design_arms_marker()}}.}
+
+\item{on_failure}{What to do when the first locus cannot be designed
+(\code{failed} or \code{no_sequence}): \code{"stop"} (default) aborts with the locus,
+reason and counts so far; \code{"collect"} records it and continues, which is
+only appropriate when the caller wants the full table.}
 
 \item{...}{Further arguments passed to \code{\link[=design_arms_marker]{design_arms_marker()}}.}
 }
@@ -36,7 +47,11 @@ returns the \code{assays} data frame \code{\link[=optimize_panel]{optimize_panel
 \details{
 A locus whose chromosome or flank is absent is \code{no_sequence}, not a
 failed design: the difference says whether another genome could help.  A
-panel \code{build} that disagrees with \code{genome$build} is an error.
+panel \code{build} that disagrees with \code{genome$build} is an error.  The default
+\code{on_failure = "stop"} makes a systematic design failure fail fast instead of
+dissolving into a long \code{design} table; pass \code{"collect"} explicitly to keep
+going.  Each locus prints \verb{locus i/n status=... reason=... s=...} so a slow
+run leaves a progress trail.
 }
 \examples{
 \dontrun{

@@ -9,7 +9,10 @@ test_that("panel_design_primers designs arms assays and keeps unsequenceable loc
     ref = c("T", "A", "A"),
     alt = c("C", "G", "G")
   )
-  out <- panel_design_primers(panel, genome, flank = 300L)
+  lines <- capture.output(
+    out <- panel_design_primers(panel, genome, flank = 300L, on_failure = "collect")
+  )
+  expect_true(any(grepl("locus 1/3 .* status=designed", lines)))
 
   expect_s3_class(out, "marker_panel_assays")
   expect_equal(out$counts, c(designed = 1L, failed = 0L, no_sequence = 2L))
@@ -30,6 +33,43 @@ test_that("panel_design_primers designs arms assays and keeps unsequenceable loc
   expect_identical(fit$screen, "cross_dimer")
   expect_equal(fit$n_primers, 4L)
   expect_true(fit$one_pot_ready)
+})
+
+test_that("panel_design_primers stops at the first locus without an assay", {
+  genome <- read_genome_fasta(
+    system.file("extdata", "example_region.fa", package = "tidymarkers")
+  )
+  panel <- data.frame(
+    locus = "unknown", chrom = "Chr9", pos = 100L, ref = "A", alt = "G"
+  )
+  expect_error(
+    panel_design_primers(panel, genome),
+    "stopped at locus 1/1 \\(unknown\\): no_sequence - unknown sequence Chr9"
+  )
+  expect_error(
+    panel_design_primers(panel, genome),
+    "designed=0, failed=0, no_sequence=1"
+  )
+})
+
+test_that("panel_design_primers keeps the design reason when it stops", {
+  genome <- read_genome_fasta(
+    system.file("extdata", "example_region.fa", package = "tidymarkers")
+  )
+  panel <- data.frame(
+    locus = "mock", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C"
+  )
+  local_mocked_bindings(
+    design_arms_marker = function(...) {
+      message("An inner primer is missing on one strand.")
+      NULL
+    },
+    .package = "tidymarkers"
+  )
+  expect_error(
+    panel_design_primers(panel, genome),
+    "An inner primer is missing on one strand"
+  )
 })
 
 test_that("panel_design_primers refuses a panel from another build", {
