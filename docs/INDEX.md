@@ -211,6 +211,12 @@ Other vignettes:
   `dev/repair.R` defaulted its metric to the deleted `data/metrics`, so the row
   and its MTTR are written by one run again; `dev/check-repair-row.R` and
   `dev/check.R --quick --no-render` are green.
+- [A warn names its reason](metrics/t-verdict-reason-2026-12-09.md)
+  — T-VERDICT-REASON: `design_kasp_markers()` returns `reason` and
+  `reason_kind` (`checks`/`offtarget`/`build_warning`/`unevaluated`/`trap`);
+  `marker_design_summary()` prints them. The 12 Omsk warns with
+  `n_fail=0`/`n_unknown=0` are build warnings, not failed checks; 42/42 warns
+  classified, 0 unclassified.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries

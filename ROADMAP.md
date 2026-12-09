@@ -19,7 +19,7 @@
 падает при расхождении. Где такого утверждения построить нельзя — файл не
 пишется, причина записывается.
 
-<!-- api-counts: 173/56/229/148/914/49/94/21 -->
+<!-- api-counts: 174/56/230/149/918/49/95/21 -->
 
 ## Очередь
 
@@ -5138,6 +5138,16 @@ if (length(cap$warns) && res$row$verdict %in% c("pass", "warn", "unknown")) {
 
 7D-кластер (9 warn на `Dough_tenacity_mm`, discrimination 0.61–0.63) — отдельный
 научный вопрос, не часть этой задачи.
+
+**Сделано (2026-12-09).** `design_kasp_markers()` возвращает `reason` и
+`reason_kind`; `marker_design_summary()` печатает причину в tidy-таблице.
+Предупреждение сборки — `build_warning` при `n_fail = 0`; проваленная
+проверка — `checks` (или `offtarget`); невыполненная — `unevaluated` при
+`n_unknown > 0`; ловушка — `trap`. Строки `error` и `doomed` теперь
+`unevaluated` с `n_fail = 0`, `n_unknown = 1` (раньше `NA`), поэтому инвариант
+`unevaluated ⇒ n_unknown > 0` держится и для них. Ветка
+`t-verdict-reason-2026-12-09`; `Rscript dev/check.R --full` зелёный. Метрики —
+`docs/metrics/t-verdict-reason-2026-12-09.md`.
 
 ## T-TRAP-EMPTY: пустой набор ловушек — это «не проверено», а не «чисто» (2026-12-09)
 
