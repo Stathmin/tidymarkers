@@ -1634,11 +1634,21 @@ baseline раннера, T1 упирается в измеренный пото�
     - блокер: нет.
     - следствие: ветка — единица счёта долга, а не копия; merged-ветка
       удаляется сразу, worktree живёт только вне репозитория.
-- [ ] **T-DEBT-CLEAN.3. `marker_design_checks()` на `marker_doomed`**
-      (2026-12-07). Схема берётся из имени класса, поэтому вызов падает с
+- [x] **T-DEBT-CLEAN.3. `marker_design_checks()` на `marker_doomed`**
+      (2026-12-07). Схема бралась из имени класса, поэтому вызов падал с
       `Unknown marker scheme doomed` вместо строки с причиной из объекта.
-      Нужен явный вердикт `doomed` в таблице и тест на него.
-- [ ] **T-DEBT-CLEAN.4. Двери 2026-12-07 против старых фикстур**
+    - правка: `R/marker_checks.R` — `marker_design_checks()` читает
+      `marker_doomed` до выбора схемы и возвращает `marker_doomed_checks()`:
+      одна строка `criterion = "doomed"`, `status = "fail"`, причина в
+      `detail`, стадия из `$stage`.
+    - проверка: `tests/testthat/test-criteria.R` — «a doomed target is one
+      explicit row with its reason, not an unknown scheme»; `Rscript
+      dev/test.R criteria` — 339 pass / 0 fail, `evaluation_verdict()` даёт
+      `doomed`.
+    - блокер: нет.
+    - следствие: `marker_risk()` и `evaluation_verdict()` получают причину
+      добитого объекта, а не `NA`/`unknown`.
+- [x] **T-DEBT-CLEAN.4. Двери 2026-12-07 против старых фикстур**
       (2026-12-07). Прогон `47863521195` (`720ac2e3`): `test-plan.R`
       (`marker_solve()` на реальных примерах больше не даёт
       `all(report$ok)`, ноги с движком) и `test-invariants.R:290`
@@ -1653,9 +1663,18 @@ baseline раннера, T1 упирается в измеренный пото�
       screened pairing has a primer with more than one exact genome match.`,
       `duplex` не даёт объекта; `ENSVATH02162468` решается. Тест теперь
       ждёт `c(FALSE, TRUE)`, `marker_primers()` берёт решённый маркер, а
-      `marker_tubes()` — 0 пар. Остаётся решение владельца
-      T-OFFTARGET-FILTER: оставить добитый локус в примере панели или
-      сменить пример.
+      `marker_tubes()` — 0 пар. Вопрос владельца T-OFFTARGET-FILTER —
+      оставить добитый локус в примере панели или сменить пример — решён
+      ниже.
+    - решение: оставить `ENSVATH01332998` в примере панели. Добитый локус —
+      это исход двери exact-off-target (`0f60a5c3`), а тест ждёт
+      `c(FALSE, TRUE)` и берёт решённый маркер; смена примера спрятала бы
+      дверь, которую пункт и проверяет. Основание —
+      `docs/metrics/t-offtarget-filter-2026-12-07.md`: 16 pass / 1 warn /
+      5 unknown / 29 fail, ни одного pass с >1 точным попаданием.
+    - блокер: нет.
+    - следствие: пример панели сохраняет один добитый локус как
+      документированный исход двери, а не как дефект фикстуры.
 - [x] **T-DEBT-CLEAN.2. Тесты технологий не оставляют реестр грязным**
       (2026-12-07). `test-specificity.R` и `test-technology.R` ставили
       `on.exit(rm(list = id))` внутрь цикла: очистка выполнялась с последним
@@ -2143,6 +2162,10 @@ SKIP 43 | PASS 9843 ]`, оба `WARNING` — `replacing previous import
 | `kasp_z8_scope`          | конверсии не объединяются; `assay_x_sample` — не ассей          |
 
 ## Открытая работа — сводка
+
+Состояние на 2026-12-09: открытых `[ ]` — **0**, сделано `[x]` — **175**,
+отложено `[—]` — **23**. Очередь пуста; ниже — итог по секциям. Маркер
+завершения — `dev/runlogs/roadmap-complete`.
 
 ### §U. Другие PCR-маркеры и внешние приоры
 

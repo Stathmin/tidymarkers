@@ -246,6 +246,30 @@ marker_dosage_gate <- function(marker) {
   )
 }
 
+#' The acceptance table of a target no assay cleared
+#'
+#' A `marker_doomed` object carries the killing stage and the reason, not a
+#' partial evaluation.  Reading the scheme from the class name reported
+#' `"doomed"` as an unknown chemistry (T-DEBT-CLEAN.3), so the object's own
+#' verdict is written as one `fail` row: `evaluation_verdict()` then answers
+#' `"doomed"`, and the reason travels in `detail` instead of being lost.
+#' @keywords internal
+#' @noRd
+marker_doomed_checks <- function(assay) {
+  marker_evaluation_table(
+    stage = as.character(assay$stage %||% "doomed"),
+    criterion = "doomed",
+    observed = NA_real_,
+    limit = NA_character_,
+    pass = FALSE,
+    detail = as.character(assay$reason %||% NA_character_),
+    level = "site",
+    # the row's observation is the verdict word, not a number, so `NA` here is
+    # deliberate and must not be re-read as "not evaluated"
+    textual = "doomed"
+  )
+}
+
 #' Check an assembled assay against the criteria of its scheme
 #'
 #' Turns the prose design manual into a tidy pass/fail table so "good" and
@@ -310,6 +334,9 @@ marker_dosage_gate <- function(marker) {
 #' @export
 marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, engines = NULL) {
   check_assay_record(assay)
+  if (inherits(assay, "marker_doomed")) {
+    return(marker_doomed_checks(assay))
+  }
   limits <- as_limits(limits)
   if (inherits(assay, "marker_solved")) {
     return(marker_solved_checks(assay, limits = limits, scheme = scheme, engines = engines))

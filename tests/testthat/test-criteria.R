@@ -411,6 +411,23 @@ test_that("marker_design_checks refuses a value that is not an assay, by its arg
   expect_error(marker_design_checks(data.frame(a = 1)), "it is <data.frame>", fixed = TRUE)
 })
 
+test_that("a doomed target is one explicit row with its reason, not an unknown scheme", {
+  # T-DEBT-CLEAN.3: the scheme used to be read from the class name, so a
+  # `marker_doomed` object died with `Unknown marker scheme doomed` instead of
+  # reporting the reason it already carries.
+  snp <- tibble::tibble(chrom = "Chr1", pos = 100L, ref = "A", alt = "G")
+  reason <- "Every screened pairing has a primer with more than one exact genome match."
+  d <- marker_doomed(reason, "pair", snp, NULL)
+  ch <- marker_design_checks(d)
+  expect_equal(nrow(ch), 1L)
+  expect_equal(ch$criterion, "doomed")
+  expect_equal(as.character(ch$status), "fail")
+  expect_false(ch$pass)
+  expect_equal(ch$detail, reason)
+  expect_equal(ch$stage, "pair")
+  expect_identical(evaluation_verdict(ch), "doomed")
+})
+
 test_that("a lower-case primer set is measured, not filtered out (ZV212)", {
   # ADR 0122: a lower-case primer is the same primer.  The generic checklist
   # reads only `^[ACGT]+$`, so a hand-built or imported marker whose primers are

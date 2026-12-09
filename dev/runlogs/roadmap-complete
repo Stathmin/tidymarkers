@@ -1,51 +1,55 @@
-# roadmap-complete — every open ROADMAP item is closed
-# Written by worker R-T (sprint 2026-11-30), 2026-12-01.
+# roadmap-complete — every open ROADMAP item is closed or decided
+# Written by worker T-RD-MARK, 2026-12-09.
 
-date: 2026-12-01
-branch: main
-sha: e0afb1e4   # content this marker closes; only this file is added after it
+date: 2026-12-09
+branch: t-rd-mark-2026-12-09
+sha: 9461df57   # content this marker closes; only this file is added after it
 open_items: 0
 open_partial: 0
+done_x: 175
+deferred: 23
 
-# Six open items, each with its outcome.  [x] = done, [—] = checked and
-# deferred with a named cause (ROADMAP §"Спринт 2026-11-30").
+# The two rows that were still [ ] at the start of this shift.  Every other
+# [—] row already named its blocker and return gate; this shift changed no
+# deferral into a completion by wording alone.
 items:
-  - T1   [—]  random GmHapMap SNPs cap at 38.3% over six profiles (plant_m
-              15/60, selected designable 15/23); target moves to a
-              designability-screened panel; no specificity gate moved.
-              docs/decisions/2026-12-01-kasp-design-ceiling.md
-  - T1b  [x]  autopsy + counterfactual table committed (f94cffd0)
-  - T1c  [x]  beam over AS placements + profile COM GC window (3926f75b);
-              default 4/60, plant_m 15/60, oracle 23/60
-  - T11  [x]  github-ubuntu-latest baseline f6261427; gate ok against it
-  - ZV12 [x]  same baseline; CI step and per-runner --update in place
-  - ZV185 [—] deferred: marker_rpa carries no template and a new criteria row
-              changes the published 213-row surface; operator owns the place
+  - T-DEBT-CLEAN.3  [x]  marker_design_checks() now answers a marker_doomed
+                        object with one explicit doomed row carrying the
+                        object's stage and reason, instead of dying with
+                        "Unknown marker scheme doomed"; test added in
+                        tests/testthat/test-criteria.R, and
+                        evaluation_verdict() on the table is "doomed".
+  - T-DEBT-CLEAN.4  [x]  owner decision recorded: keep ENSVATH01332998 in the
+                        panel example as the documented exact-off-target
+                        outcome; changing the example would hide the door.
+                        Basis docs/metrics/t-offtarget-filter-2026-12-07.md.
 
 checks:
-  - cmd: Rscript dev/check.R --quick
+  - cmd: Rscript dev/check.R --no-render
     result: pass (all checks passed, exit 0)
-    ran_on: e0afb1e4
+    ran_on: 9461df57
     includes: namespace/roxygen sync, styler, lintr, prose, writers/casts/
       formals/rng/missing/empty-schema/case/idioms/dead/deps/unused guards,
       repair row, metrics, licenses, MCP parity, user API, criteria,
-      docs/artifacts, formal selftest
-  - cmd: Rscript dev/test.R 'rpa|batch|assemble'
+      audit-remainders, docs/artifacts, formal selftest, examples, install smoke
+    log: /tmp/opencode/t-rd-mark-gate2.log
+  - cmd: Rscript dev/test.R 'risk|kasp-checks|plan'
     result: pass
-    counts: 389 pass / 0 fail / 1 warn / 2 skip
-    log: dev/logs/test-filter-rpa-batch-assemble-20261201-180851.log
-  - cmd: TIDYMARKERS_BENCH_HOST=github-ubuntu-latest Rscript dev/bench.R --gate
-    result: pass — bench-gate: ok (every case within 2x)
-  - cmd: Rscript dev/check-repair-row.R
-    result: pass (the closure shift b66ed66f has its log row; e0afb1e4 is the
-      row-only commit)
-  - cmd: Rscript dev/metrics.R --check
-    result: pass (2026-12-01 rows present)
-  - cmd: GitHub Actions R-CMD-check run 46687292363
-    result: success — ubuntu-latest release, ubuntu-latest oldrel-1,
-      windows-latest release and macos-latest release all green
-    url: https://github.com/Stathmin/tidymarkers/actions/runs/46687292363
-  - not run: R CMD check --as-cran / BiocCheck locally; CI ran them green.
+    counts: 355 pass / 0 fail / 1 warn / 0 skip
+    log: dev/logs/test-filter-risk-kasp-checks-plan-20261209-221459.log
+  - cmd: Rscript dev/test.R criteria
+    result: pass
+    counts: 339 pass / 0 fail / 0 warn / 0 skip
+    log: dev/logs/test-filter-criteria-20261209-224249.log
+  - cmd: git rev-list --count main..HEAD
+    result: branch descends from main (30747d9f); no merge into main made
+  - not run: R CMD check --as-cran / BiocCheck locally; the CI workflow owns
+    them.
+
+# Counts are the marker's own evidence, taken on 9461df57:
+#   grep -c '^- \[ \]' ROADMAP.md -> 0
+#   grep -c '^- \[x\]' ROADMAP.md -> 175
+#   grep -c '^- \[—\]' ROADMAP.md -> 23
 
 note: this marker is added after the green gate, so it is the only tree change
-not covered by the run; the gate-certified commit is e0afb1e4.
+not covered by the run; the gate-certified commit is 9461df57.
