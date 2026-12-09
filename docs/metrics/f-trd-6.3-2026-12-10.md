@@ -3,7 +3,7 @@
 - Task: `F-TRD-6.3`, from the orchestrator finding on `F-TRD-6`.
 - Repo: `tidymarkers`; branch `f-trd-6.3-2026-12-10`, cut from `origin/main` at
   `e33c5a73` (`merge: f-trd-6.1-2026-12-10 into main (steward)`).
-- Run: 2026-12-10T00:0x +03:00 (`date -u` = 2026-12-09T21:0xZ), shift 2026-12-10.
+- Run: 2026-12-10T00:02 +03:00 (`date -u` = 2026-12-09T21:02Z), shift 2026-12-10.
 - Interpreter: `R version 4.6.1 (2026-06-24)`, `/opt/R-4.6.1/bin/Rscript`,
   with `PATH=/opt/R-4.6.1/bin:<repo>/.tools/bin:$PATH`,
   `UNAFOLDDAT=<repo>/.tools/share/oligoarrayaux`,
