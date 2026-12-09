@@ -89,6 +89,7 @@ Other plan:
 \code{\link[=marker_trap_policy]{marker_trap_policy()}},
 \code{\link[=marker_traps]{marker_traps()}},
 \code{\link[=marker_tubes]{marker_tubes()}},
+\code{\link[=panel_design_primers]{panel_design_primers()}},
 \code{\link[=write_marker_crate]{write_marker_crate()}}
 }
 \concept{plan}

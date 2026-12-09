@@ -134,6 +134,32 @@ test_that("primers turn on the cross-dimer screen", {
   screened <- optimize_panel(assays)
   expect_equal(structural$n_pots, 1L)
   expect_equal(screened$n_pots, 2L)
+
+  # a structural run is never a one-pot claim, even when `proven` is TRUE
+  expect_true(structural$proven)
+  expect_identical(structural$screen, "structural")
+  expect_equal(structural$n_primers, 0L)
+  expect_false(structural$one_pot_ready)
+
+  expect_identical(screened$screen, "cross_dimer")
+  expect_equal(screened$n_primers, 4L) # two assays x two oligos
+  expect_true(screened$one_pot_ready)
+})
+
+test_that("a partially primed panel stays structural", {
+  assays <- data.frame(
+    label = c("a", "b"),
+    locus = c("a", "b"),
+    scheme = "snp",
+    tm = c(60, 60),
+    amplicon = c(100, 120)
+  )
+  assays$primers <- list(c(AS_ref = "AAAAAA", COM = "CCCCCC"), NULL)
+  res <- optimize_panel(assays)
+  expect_identical(res$screen, "structural")
+  expect_equal(res$n_primers, 2L) # the one usable set's two oligos
+
+  expect_false(res$one_pot_ready)
 })
 
 test_that("the node cap reports an unproven result instead of overclaiming", {

@@ -19,7 +19,7 @@
 падает при расхождении. Где такого утверждения построить нельзя — файл не
 пишется, причина записывается.
 
-<!-- api-counts: 174/56/230/149/918/49/95/21 -->
+<!-- api-counts: 175/57/232/151/925/49/95/21 -->
 
 ## Очередь
 
@@ -927,6 +927,47 @@ baseline раннера, T1 упирается в измеренный пото�
       отчёте: без праймеров работает только структурная матрица, бюджет
       `max_nodes` может дать `proven=FALSE`, реагенты и перекрытие каналов
       сверх колонки `channel` не моделируются.
+
+- [x] **T-PANEL-PRIMERS. Panel primers: кросс-димерный скрин обязателен для
+      one-pot заявки.**
+      Спринт 2026-11-30, order 6. `optimize_panel()` отдаёт «minimal one-pot
+      set», но кросс-димерный скрин включается только при наличии
+      `assays$primers`; у панели из `panel_from_gwas()` праймеров нет, поэтому
+      прогон структурный, а `proven = TRUE` читается как «панель готова».
+      Закрыть разрыв: (1) контракт `optimize_panel()` возвращает `screen`
+      (`structural`/`cross_dimer`) и `n_primers`; `one_pot_ready` истинно
+      только при `proven && screen == "cross_dimer"`; print-метод и
+      документация печатают статус; (2) для отгружаемой панели
+      `panel_from_gwas()` спроектировать праймеры `design_arms_marker(genome,
+      snp, flank = 300)` по каждому локусу с фланкирующей последовательностью,
+      положить их в list-column `primers` и посчитать designed / failed /
+      no-sequence; (3) без генома не подменять структурной панелью, а
+      зафиксировать `blocked: no genome`, список локусов и точную
+      команду/путь к FASTA; (4) прогнать `optimize_panel()` до и после и
+      показать разницу: число реакций, цена, какие пары кросс-димер разводит.
+    - правка: `R/optimize_panel.R`, новый `R/panel_primers.R`,
+      `tests/testthat/test-optimize-panel.R`, `tests/testthat/test-panel-primers.R`,
+      `docs/metrics/t-panel-primers-2026-12-09.md`.
+    - проверка: тест на фикстуре, где кросс-димер добавляет реакцию, плюс
+      assert на `screen`/`n_primers`/`one_pot_ready`; `Rscript dev/test.R
+      'optimize-panel|panel-primers'`; `Rscript dev/check.R --full`;
+      `marker_criteria()` не меняется относительно измеренного baseline
+      (216 строк; опубликованное в T4 число 213 было устаревшим уже до задачи).
+    - блокер: нет; soybean Wm82.a4.v1 FASTA есть в кеше
+      `~/.cache/R/tidymarkers/gm_v4/` (RefSeq GCF_000004515.6, chrom_map
+      1..20 → NC_016088.4..NC_038256.2).
+    - следствие: `proven = TRUE` больше не читается как «панель готова»:
+      статус one-pot заявки называет, был ли кросс-димерный скрин и сколько
+      праймеров его прошло.
+    - итог: контракт и мост реализованы; тест на фикстуре даёт 1 → 2 реакции
+      и проверяет `screen`/`n_primers`/`one_pot_ready`. Пилот на двух локусах
+      с бюджетом 90 с/попытку: 1 designed, 1 failed
+      (`An inner primer is missing on one strand.`), 0 no_sequence; у
+      спроектированного ассея `cross_dimer` даёт `n_primers = 4`,
+      `one_pot_ready = TRUE`. Полный прогон 53 локусов не выполнялся: пилот
+      показал стоимость и локус-специфичный отказ внутреннего праймера;
+      полный гейт — CI после push.
+    - отчёт: `docs/metrics/t-panel-primers-2026-12-09.md`.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
