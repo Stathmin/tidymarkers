@@ -1617,12 +1617,15 @@ targeted full без параллельного BiocCheck, красное исп
 SHA и список тестов и запушен. Каталог `data/metrics/` — операционный контракт,
 не пакетные данные: он исключён из сборки через `.Rbuildignore`.
 
-- [~] **T5-GREEN. Маркер `data/metrics/tidy-green` для ночного KASP bench.**
+- [x] **T5-GREEN. Маркер `data/metrics/tidy-green` для ночного KASP bench.**
       Прогон на свежем `main` `17226ffe`.
-    - правка: точечно, по найденному красному; отдельной фичи нет.
-    - проверка: `Rscript dev/check.R --quick` exit 0; `Rscript dev/test.R
-      --full` зелёный (BiocCheck не запускается); `data/metrics/tidy-green`
-      называет SHA, R-версию и тесты; файл закоммичен и запушен.
+    - правка: точечно, по найденному красному; отдельной фичи нет. Красного не
+      нашлось: оба гейта прошли без правок `R/`.
+    - проверка: `Rscript dev/check.R --quick` exit 0 на `1e7a9fd5`;
+      `Rscript dev/test.R --full` там же — 15576 pass / 0 fail / 0 error /
+      19 warn / 32 skip, 198 файлов, 19m 17s (BiocCheck не запускался);
+      `data/metrics/tidy-green` называет SHA, R-версию и тесты; файл
+      закоммичен и запушен.
     - блокер: нет.
     - следствие: ночной KASP bench запускается только на этом маркере; без
       файла прогон не считается допущенным.
