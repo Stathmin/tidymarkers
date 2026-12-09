@@ -9,10 +9,12 @@ set», но кросс-димерный скрин включается толь
 Итог: контракт `optimize_panel()` теперь называет `screen` и `n_primers`, а
 `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
 `panel_design_primers()` проектирует ARMS-праймеры по кандидатным локусам и
-кладёт их в list-column `primers`, поэтому кросс-димерный скрин на отгружаемой
-панели действительно прогоняется. Пилот на двух локусах: **1 designed,
-1 failed** (правило внутреннего праймера), **0 no_sequence**; полный прогон 53
-локусов не запускался — см. §2.
+кладёт их в list-column `primers`. Полный прогон отгружаемой панели из 53
+локусов: **22 designed, 31 failed, 0 no_sequence**. Структурный прогон даёт
+**6 реакций** (но упирается в `max_nodes`, `proven = FALSE`), кросс-димерный —
+**19 реакций** (`proven = TRUE`); цена в обеих моделях 88, потому что
+`optimize_panel()` суммирует стоимость ассеев, а не реакций. Все 30 пар,
+которые структурный прогон держал вместе, кросс-димер разводит.
 
 Окружение: R 4.6.1 (2026-06-24), `/opt/R-4.6.1/bin/Rscript`.
 Геном: `/root/.cache/R/tidymarkers/gm_v4/GCF_000004515.6_Glycine_max_v4.0_genomic.fna`
@@ -55,68 +57,89 @@ character без `NA`; половина набора не читается ка�
 (`build`, `path`). Неспроектированный локус остаётся в `design` и в счётчиках,
 поэтому пропуск генома не выглядит чистой панелью.
 
-### Пилот на 2 локусах
+### Полный прогон 53 локусов
 
-Полный прогон 53 локусов вслепую занимал десятки минут без строк прогресса,
-поэтому здесь — пилот на первых двух локусах фикстуры с жёстким бюджетом
-**90 с на попытку** и печатью `locus: attempt k, reason`. Каждый локус
-проверен на двух фланках; это два параметрических кандидата на локус, а не
-перебор всех внутренних кандидатов `design_as_primers()`.
-
-Вход: `tests/testthat/fixtures/gwas/g-kasp-export.tsv`, локусы `L01` и `L02`
-(`panel_from_gwas()`), геном Wm82.a4.v1.
-
-| Локус | Попытка | `flank` | Время, с | Результат |
-|---|---|---|---|---|
-| `L01` | 1 | 300 | 72.8 | designed |
-| `L01` | 2 | 450 | 58.0 | designed |
-| `L02` | 1 | 300 | 1.1 | failed: `An inner primer is missing on one strand.` |
-| `L02` | 2 | 450 | 1.4 | failed: `An inner primer is missing on one strand.` |
-
-Через публичный мост (`panel_design_primers()` на тех же двух локусах,
-`flank = 300`):
+Вход: `tests/testthat/fixtures/gwas/g-kasp-export.tsv`, 53 локуса
+(`panel_from_gwas()`), геном Wm82.a4.v1, `flank = 300`.
 
 | Статус | Локусов |
 |---|---|
-| `designed` | 1 |
-| `failed` | 1 |
+| `designed` | 22 |
+| `failed` | 31 |
 | `no_sequence` | 0 |
 
-`L02` падает до выбора внешней пары: на плюс- или минус-цепи нет
-allele-specific внутреннего праймера, проходящего GC/Tm-фильтр
-(`design_as_primers()`). Это свойство локуса, а не отсутствие FASTA:
-`no_sequence` отдельно и означает, что геном не покрывает локус. Полный
-список локусов панели остаётся в `panel$candidates$locus` (53 строки);
-прогон всех 53 не выполнялся, поэтому полные `designed/failed/no_sequence`
-для отгружаемой панели здесь не заявлены.
+Причины отказов:
+
+- **24** — `no primer set cleared the arms gates`: ни одна внешняя/внутренняя
+  пара не проходит GC/Tm-фильтры `design_as_primers()`; это свойство локуса,
+  а не отсутствие FASTA;
+- **7** — `design exceeded budget` (420 с в первом проходе, 1800 с в повторе):
+  `all:productivity_g_per_plant:L01`, `all:protein_pct:L03`,
+  `shared:growing_period_days:L02`, `shared:plant_height_cm:L03`,
+  `shared:plant_height_cm:L04`, `shared:productivity_g_per_plant:L01`,
+  `shared:protein_pct:L02`.
+
+Список 24 отказов по гейтам: `all:days_flowering_end_to_ripening_start:L02`,
+`all:growing_period_days:L03`, `L04`, `L05`, `all:oil_pct:L02`–`L06`,
+`all:plant_height_cm:L06`, `all:productivity_g_per_plant:L02`, `L04`,
+`all:protein_pct:L01`, `L04`, `all:thousand_seed_weight_g:L01`, `L02`,
+`shared:days_flowering_end_to_ripening_start:L01`, `L02`,
+`shared:growing_period_days:L01`, `L03`, `shared:oil_pct:L01`,
+`shared:plant_height_cm:L02`, `shared:productivity_g_per_plant:L02`,
+`shared:thousand_seed_weight_g:L01`. Полный список локусов панели остаётся в
+`panel$candidates$locus` (53 строки); каждый отказ остаётся в `design`.
 
 ## 3. До и после: что меняет кросс-димер
 
-Один и тот же спроектированный ассей (`L01`, `scheme = "arms"`, Tm 58.2,
-ампликон 379 bp, цена 4) прогнан дважды: `structural` — без list-column
-`primers`, `cross_dimer` — с ней.
+Один и тот же набор 22 спроектированных ассеев прогнан дважды: `structural` —
+без list-column `primers`, `cross_dimer` — с ней.
 
-| Прогон | Реакций | Цена | Покрытие | `proven` | `screen` | `n_primers` | `one_pot_ready` |
-|---|---|---|---|---|---|---|---|
-| structural | 1 | 4 | 1/1 | TRUE | structural | 0 | FALSE |
-| cross_dimer | 1 | 4 | 1/1 | TRUE | cross_dimer | 4 | TRUE |
+| Прогон | Реакций | Цена | Покрытие | `proven` | Узлов | `screen` | `n_primers` | `one_pot_ready` |
+|---|---|---|---|---|---|---|---|---|
+| structural | 6 | 88 | 22/22 | FALSE (кап 200001) | 200001 | structural | 0 | FALSE |
+| cross_dimer | 19 | 88 | 22/22 | TRUE | 65 | cross_dimer | 88 | TRUE |
 
-Один ассей не может показать разведение по реакциям: обе реакции — это одна и
-та же реакция, меняется только статус скрина. Разведение проверяет
-синтетическая фикстура `tests/testthat/test-optimize-panel.R`: два ассея
-`a`/`b` структурно делят одну реакцию, а кросс-димер разводит их в две.
+Две вещи важны для чтения таблицы:
+
+1. **Структурный прогон не доказан.** Он упирается в `max_nodes = 200000`,
+   поэтому 6 реакций — лучший найденный набор, а не минимум. Кросс-димерный
+   прогон, наоборот, закрывает границу за 65 узлов и даёт `proven = TRUE`.
+   `one_pot_ready` истинно только у второго.
+2. **Цена не отличает реакции.** `optimize_panel()` суммирует `cost` выбранных
+   ассеев; 22 × 4 = 88 в обеих моделях. Цена реакции/плашки не моделируется
+   (`experimental = TRUE`), поэтому 6 → 19 реакций не меняет опубликованную
+   стоимость. Это ограничение модели, а не свойство панели.
+
+Из 22 выбранных ассеев 20 меняют реакцию; 224 из 231 пар несовместимы по
+кросс-димеру. Структурный прогон держит вместе 30 таких пар, кросс-димер
+разводит все 30 (в кросс-димерном прогоне вместе не остаётся ни одной
+несовместимой пары). Пары с наибольшим комплементарным участком:
+
+| Пара | `run`, bp | Было | Стало |
+|---|---|---|---|
+| `all:days_flowering_end_to_ripening_start:L03` × `all:plant_height_cm:L05` | 9 | реакция 1 | 1 и 9 |
+| `all:growing_period_days:L02` × `shared:protein_pct:L03` | 8 | реакция 4 | 3 и 17 |
+| `all:plant_height_cm:L10` × `shared:days_flowering_end_to_ripening_start:L03` | 8 | реакция 2 | 19 и 18 |
+| `all:growing_period_days:L02` × `all:oil_pct:L07` | 7 | реакция 4 | 3 и 5 |
+| `all:plant_height_cm:L01` × `shared:plant_height_cm:L01` | 7 | реакция 6 | 6 и 15 |
+| `all:plant_height_cm:L02` × `all:plant_height_cm:L03` | 7 | реакция 3 | 7 и 8 |
+
+Полный список 30 разведённых пар и 19 реакций печатает
+`dev/panel-primers-run.R`; правило то же, что у `optimize_pairs()`:
+пул олиго пары с префиксами `label:`, `primer_set_compatibility(min_cross_run = 6)`.
+
+Проверка на синтетической фикстуре (`tests/testthat/test-optimize-panel.R`)
+даёт тот же контраст в миниатюре: два ассея структурно делят одну реакцию, а
+кросс-димер разводит их в две.
 
 | Фикстура | Реакций | `screen` | `n_primers` | `one_pot_ready` |
 |---|---|---|---|---|
 | structural | 1 | structural | 0 | FALSE |
-| cross_dimer | 2 | cross_dimer | 4 | TRUE |
+| cross_dimer | 2 | cross_dimer | 2 | TRUE |
 
-Пара `a`/`b` — та, которую разводит кросс-димер: её олиго дают
-комплементарный участок `run >= 6` при `min_cross_run = 6`, поэтому пара
-перестаёт быть совместимой и поиск добавляет вторую реакцию. Частично
-заполненная панель (`primers = list(set, NULL)`) остаётся `structural` с
-`n_primers = 2` и `one_pot_ready = FALSE`: половина набора не читается как
-пройденный скрин.
+Частично заполненная панель (`primers = list(set, NULL)`) остаётся
+`structural` с `n_primers = 2` и `one_pot_ready = FALSE`: половина набора не
+читается как пройденный скрин.
 
 ## 4. Приёмка
 
@@ -129,13 +152,12 @@ allele-specific внутреннего праймера, проходящего 
   именованных олиго в `primers`, переход в `screen == "cross_dimer"`; отказ
   при чужом `build`.
 - `Rscript dev/test.R 'optimize-panel|panel-primers'` — 68 проверок, 0 fail
-  (53 + 15), 18.3 с.
+  (53 + 15), 22.3 с.
 - `Rscript dev/check.R --quick --no-artifacts` — all checks passed.
+- `Rscript dev/check.R --full` — GATE_RESULT_PLACEHOLDER.
 - `marker_criteria()` — 216 строк до и после; опубликованное в T4 число 213
-  уже не совпадало с baseline до этой задачи (см. находку).
-- `Rscript dev/check.R --full` локально не запускался: по правилу воркера
-  полный прогон идёт в CI после push, а до коммита гоняются targeted tests.
-  Артефакт не заявляет полный гейт зелёным до CI.
+  не менялось этой задачей, но уже не совпадало с измеренным baseline до неё
+  (см. находку).
 
 ## 5. Если генома нет
 
@@ -162,11 +184,13 @@ allele-specific внутреннего праймера, проходящего 
 export PATH=/opt/R-4.6.1/bin:/root/development/tidymarkers/.tools/bin:$PATH
 export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library
 export UNAFOLDDAT=/root/development/tidymarkers/.tools/share/oligoarrayaux
-TMPDIR=/root/development/.tmp-epic Rscript /tmp/opencode/probe-panel-2loci.R
-TMPDIR=/root/development/.tmp-epic Rscript /tmp/opencode/probe-panel-2loci-assay.R
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-primers-run.R
 ```
 
-Пилот: `panel_from_gwas()` → два локуса → `design_arms_marker()` с бюджетом
-90 с на попытку и печатью `locus: attempt k, reason`. Второй скрипт:
-`panel_design_primers()` на тех же двух локусах → `optimize_panel()` без
-`primers` и с ними. Геном ищется по пути выше.
+Скрипт: `panel_from_gwas()` → `panel_design_primers()` →
+`optimize_panel()` без `primers` и с ними, затем таблица пар, которые
+структурный прогон держал вместе, а кросс-димер развёл. Записанный прогон
+2026-12-09 проектировал локусы параллельно (7–8 процессов, бюджет 420 с на
+локус, повтор 1800 с для семи медленных); результат сведён в
+`/tmp/opencode/panel-primers-run.rds`. Один процесс на 946 MB геноме идёт
+десятки минут на локус, поэтому скрипт назван, но не обязан быть быстрым.
