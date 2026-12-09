@@ -27,12 +27,16 @@ items:
 checks:
   - cmd: Rscript dev/check.R --no-render
     result: pass (all checks passed, exit 0)
-    ran_on: 9461df57
+    ran_on: 9461df57 (tree committed as that sha)
+    log: /tmp/opencode/t-rd-mark-gate2.log
     includes: namespace/roxygen sync, styler, lintr, prose, writers/casts/
       formals/rng/missing/empty-schema/case/idioms/dead/deps/unused guards,
       repair row, metrics, licenses, MCP parity, user API, criteria,
       audit-remainders, docs/artifacts, formal selftest, examples, install smoke
-    log: /tmp/opencode/t-rd-mark-gate2.log
+  - cmd: Rscript dev/check.R --no-render
+    result: pass (all checks passed, exit 0)
+    ran_on: 5024a1b (the marker commit itself)
+    log: /tmp/opencode/t-rd-mark-gate3.log
   - cmd: Rscript dev/test.R 'risk|kasp-checks|plan'
     result: pass
     counts: 355 pass / 0 fail / 1 warn / 0 skip
@@ -52,4 +56,9 @@ checks:
 #   grep -c '^- \[—\]' ROADMAP.md -> 23
 
 note: this marker is added after the green gate, so it is the only tree change
-not covered by the run; the gate-certified commit is 9461df57.
+not covered by the run; the gate-certified commit is 9461df57. A second green
+run then covered the marker commit 5024a1b itself.
+
+rework: the verdict replayed at 2026-12-09 22:49 quotes the pre-fix tree
+(3 open rows at 858eb4df). On this branch 5024a1b the acceptance clauses hold:
+0 open rows, gate exit 0, and 9461df57 is an ancestor of HEAD.
