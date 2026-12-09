@@ -56,7 +56,8 @@
   (24-mer), прежний `77` bp был до гейта. На `309f8c13` старые ожидания падали
   так же — это не регрессия cap.
 - **Проверки:** invariants 152 pass / 1 skip (13 мин 41 с), selection 376
-  pass, genome-index 100 pass под `_R_CHECK_LIMIT_CORES_=TRUE`.
+  pass, genome-index 100 pass под `_R_CHECK_LIMIT_CORES_=TRUE`. CI на
+  `2ad409b0` — run 48172618691, `success` (PR #4).
 
 ### Ловушки привязаны к цели, linkage fallback их проверяет (2026-12-08)
 

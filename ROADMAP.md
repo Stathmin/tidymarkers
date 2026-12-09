@@ -954,7 +954,8 @@ baseline раннера, T1 упирается в измеренный пото�
         путь идёт без cap, `Inf`), `bowtie_index_workers()` ≤2 под
         `_R_CHECK_LIMIT_CORES_`, `test-selection.R` и M5 выровнены с
         pair-level гейтом T-PCR-GATE-PERF. Разбор CI-падений 48133657714 —
-        в отчёте, §5.
+        в отчёте, §5. CI на `2ad409b0` — 48172618691, `success` (PR #4,
+        merge за steward'ом).
 
 - [x] **T-PCR-DOOMED-SCAN. Не запускать неограниченный скан продуктов на
       заведомо проваленном праймере.**
