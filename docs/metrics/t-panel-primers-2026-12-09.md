@@ -15,6 +15,8 @@ set», но кросс-димерный скрин включается толь
 **19 реакций** (`proven = TRUE`); цена в обеих моделях 88, потому что
 `optimize_panel()` суммирует стоимость ассеев, а не реакций. Все 30 пар,
 которые структурный прогон держал вместе, кросс-димер разводит.
+`panel_design_primers()` по умолчанию fail-fast (`on_failure = "stop"`), полный
+прогон идёт с `on_failure = "collect"` — см. §2.
 
 Окружение: R 4.6.1 (2026-06-24), `/opt/R-4.6.1/bin/Rscript`.
 Геном: `/root/.cache/R/tidymarkers/gm_v4/GCF_000004515.6_Glycine_max_v4.0_genomic.fna`
@@ -41,9 +43,10 @@ character без `NA`; половина набора не читается ка�
 
 ## 2. Данные: праймеры для отгружаемой панели
 
-`panel_design_primers(panel, genome, flank = 300L, ...)` принимает
-`marker_panel_candidates` или data frame с `locus/chrom/pos/ref/alt`, проверяет
-`build` против генома и по каждому локусу:
+`panel_design_primers(panel, genome, flank = 300L,
+on_failure = c("stop", "collect"), ...)` принимает `marker_panel_candidates`
+или data frame с `locus/chrom/pos/ref/alt`, проверяет `build` против генома и
+по каждому локусу:
 
 1. `genome_length(genome, chrom)` — нет хромосомы → `no_sequence`;
 2. фланк `pos - flank .. pos + flank` вне хромосомы → `no_sequence`;
@@ -57,10 +60,41 @@ character без `NA`; половина набора не читается ка�
 (`build`, `path`). Неспроектированный локус остаётся в `design` и в счётчиках,
 поэтому пропуск генома не выглядит чистой панелью.
 
+### Fail-fast, а не fail-slow
+
+Раньше `panel_design_primers()` ловил `NULL` от `design_arms_marker()` и шёл
+дальше. Систематическая невозможность (10/10 первых локусов) растворялась в
+таблице, и прогон 53 локусов × ~35 с ≈ 31 мин заканчивался отчётом, в котором
+всё уже было известно на первом локусе. Теперь:
+
+- `on_failure = "stop"` — дефолт: первый локус без ассея останавливает прогон.
+  Сообщение называет локус, `i/n`, статус, конкретную причину и счётчики на
+  этот момент;
+- `on_failure = "collect"` — только по явному запросу: продолжает и отдаёт
+  полную таблицу;
+- каждая попытка печатает
+  `locus i/n <locus> status=<designed|failed|no_sequence> reason=<...> s=<...>`,
+  поэтому лог показывает прогресс и стоимость каждого локуса;
+- причина `failed` — сообщение самого `design_arms_marker()`
+  (`An inner primer is missing on one strand.`, `No outer primer pair passed
+  the Tm/GC filters.`), а не общее «no primer set cleared the arms gates».
+
+Пример остановки на одном невозможном локусе:
+
+```text
+locus 1/1 all:days_flowering_end_to_ripening_start:L02 status=failed reason=An inner primer is missing on one strand. s=1.1
+Error: `panel_design_primers()` stopped at locus 1/1
+(all:days_flowering_end_to_ripening_start:L02): failed - An inner primer is
+missing on one strand. Counts so far: designed=0, failed=1, no_sequence=0.
+Use `on_failure = "collect"` to continue.
+```
+
 ### Полный прогон 53 локусов
 
 Вход: `tests/testthat/fixtures/gwas/g-kasp-export.tsv`, 53 локуса
-(`panel_from_gwas()`), геном Wm82.a4.v1, `flank = 300`.
+(`panel_from_gwas()`), геном Wm82.a4.v1, `flank = 300`,
+`on_failure = "collect"` — дефолт `"stop"` отключён явно, потому что нужен
+полный `design` на всю панель.
 
 | Статус | Локусов |
 |---|---|
@@ -88,6 +122,27 @@ character без `NA`; половина набора не читается ка�
 `shared:plant_height_cm:L02`, `shared:productivity_g_per_plant:L02`,
 `shared:thousand_seed_weight_g:L01`. Полный список локусов панели остаётся в
 `panel$candidates$locus` (53 строки); каждый отказ остаётся в `design`.
+
+### Пилот на 3 локусах
+
+Первые три локуса фикстуры, `on_failure = "collect"`, чистый прогон без
+параллельной нагрузки:
+
+| Локус | Время, с | Статус | Причина |
+|---|---|---|---|
+| `L01` | 46.4 | designed | — |
+| `L02` | 1.1 | failed | `An inner primer is missing on one strand.` |
+| `L03` | 36.7 | designed | — |
+
+Итого 84.2 с; счётчики — 2 designed, 1 failed, 0 no_sequence. На двух
+спроектированных ассеях `cross_dimer` даёт 1 → 2 реакции, цена 8,
+`n_primers = 8`, `one_pot_ready = TRUE` (см. §3).
+
+Операционный замер: первый прогон этих же трёх локусов дал `L01 = 1705.9 с`,
+потому что параллельно работал ещё один 53-локусный
+`dev/panel-primers-run.R` (PID 2870572, 51 мин). Оба процесса остановлены;
+чистый замер — в таблице пилота. Это не свойство `design_arms_marker()`:
+скорость на локус совпадает с `origin/main` (42.8 / 1.1 / 33.5 с у оператора).
 
 ## 3. До и после: что меняет кросс-димер
 
@@ -125,8 +180,14 @@ character без `NA`; половина набора не читается ка�
 | `all:plant_height_cm:L02` × `all:plant_height_cm:L03` | 7 | реакция 3 | 7 и 8 |
 
 Полный список 30 разведённых пар и 19 реакций печатает
-`dev/panel-primers-run.R`; правило то же, что у `optimize_pairs()`:
+`dev/panel-primers-report.R`; правило то же, что у `optimize_pairs()`:
 пул олиго пары с префиксами `label:`, `primer_set_compatibility(min_cross_run = 6)`.
+
+Пилот на двух спроектированных ассеях (`L01` и `L03`, `scheme = "arms"`, цена 4
+каждый) даёт тот же переход в миниатюре: `structural` — 1 реакция, `cross_dimer`
+— 2, `n_primers = 8` при цене 8; пара `L01`×`L03` имеет
+`worst_cross_run = 6 bp`, `dg = -4.59` и при `min_cross_run = 6` перестаёт быть
+совместимой.
 
 Проверка на синтетической фикстуре (`tests/testthat/test-optimize-panel.R`)
 даёт тот же контраст в миниатюре: два ассея структурно делят одну реакцию, а
@@ -135,7 +196,7 @@ character без `NA`; половина набора не читается ка�
 | Фикстура | Реакций | `screen` | `n_primers` | `one_pot_ready` |
 |---|---|---|---|---|
 | structural | 1 | structural | 0 | FALSE |
-| cross_dimer | 2 | cross_dimer | 2 | TRUE |
+| cross_dimer | 2 | cross_dimer | 4 | TRUE |
 
 Частично заполненная панель (`primers = list(set, NULL)`) остаётся
 `structural` с `n_primers = 2` и `one_pot_ready = FALSE`: половина набора не
@@ -149,10 +210,11 @@ character без `NA`; половина набора не читается ка�
   `structural`.
 - `tests/testthat/test-panel-primers.R`: дизайн на
   `inst/extdata/example_region.fa`, статусы `designed/no_sequence`, четыре
-  именованных олиго в `primers`, переход в `screen == "cross_dimer"`; отказ
-  при чужом `build`.
-- `Rscript dev/test.R 'optimize-panel|panel-primers'` — 68 проверок, 0 fail
-  (53 + 15), 22.3 с.
+  именованных олиго в `primers`, переход в `screen == "cross_dimer"`;
+  fail-fast на первом локусе без ассея (статус, причина, счётчики);
+  сохранение причины `design_arms_marker()`; отказ при чужом `build`.
+- `Rscript dev/test.R 'optimize-panel|panel-primers'` — 72 проверки, 0 fail
+  (53 + 19).
 - `Rscript dev/check.R --quick --no-artifacts` — all checks passed.
 - `Rscript dev/check.R --full` — GATE_RESULT_PLACEHOLDER.
 - `marker_criteria()` — 216 строк до и после; опубликованное в T4 число 213
@@ -185,12 +247,16 @@ export PATH=/opt/R-4.6.1/bin:/root/development/tidymarkers/.tools/bin:$PATH
 export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library
 export UNAFOLDDAT=/root/development/tidymarkers/.tools/share/oligoarrayaux
 TMPDIR=/root/development/.tmp-epic Rscript dev/panel-primers-run.R
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-primers-report.R \
+  /root/development/.tmp-epic/panel-primers-design.rds
 ```
 
-Скрипт: `panel_from_gwas()` → `panel_design_primers()` →
-`optimize_panel()` без `primers` и с ними, затем таблица пар, которые
-структурный прогон держал вместе, а кросс-димер развёл. Записанный прогон
-2026-12-09 проектировал локусы параллельно (7–8 процессов, бюджет 420 с на
-локус, повтор 1800 с для семи медленных); результат сведён в
-`/tmp/opencode/panel-primers-run.rds`. Один процесс на 946 MB геноме идёт
-десятки минут на локус, поэтому скрипт назван, но не обязан быть быстрым.
+Скрипт: `panel_from_gwas()` → `panel_design_primers(on_failure = "collect")` →
+`/root/development/.tmp-epic/panel-primers-design.rds`; второй скрипт считает
+`optimize_panel()` без `primers` и с ними, затем таблицу пар, которые
+структурный прогон держал вместе, а кросс-димер развёл.
+`TIDYMARKERS_PANEL_LOCI` ограничивает число локусов (по умолчанию — вся
+панель). Записанный прогон 2026-12-09 проектировал локусы параллельно (7–8
+процессов, бюджет 420 с на локус, повтор 1800 с для семи медленных); результат
+сведён в `/tmp/opencode/panel-primers-run.rds`. Один процесс на 946 MB геноме
+идёт десятки минут на локус, поэтому скрипт назван, но не обязан быть быстрым.

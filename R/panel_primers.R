@@ -21,6 +21,10 @@
 #'   frame with `locus`, `chrom`, `pos`, `ref` and `alt`.
 #' @param genome A `marker_genome` (or `DNAStringSet`) covering every `chrom`.
 #' @param flank Flanking bases on each side handed to [design_arms_marker()].
+#' @param on_failure What to do when the first locus cannot be designed
+#'   (`failed` or `no_sequence`): `"stop"` (default) aborts with the locus,
+#'   reason and counts so far; `"collect"` records it and continues, which is
+#'   only appropriate when the caller wants the full table.
 #' @param ... Further arguments passed to [design_arms_marker()].
 #' @return An S3 `marker_panel_assays` list:
 #' * `assays` - one row per designed locus: `label`, `locus`, `chrom`, `pos`,
@@ -32,7 +36,11 @@
 #' * `genome` - the genome `build` and `path` when known.
 #' @details A locus whose chromosome or flank is absent is `no_sequence`, not a
 #'   failed design: the difference says whether another genome could help.  A
-#'   panel `build` that disagrees with `genome$build` is an error.
+#'   panel `build` that disagrees with `genome$build` is an error.  The default
+#'   `on_failure = "stop"` makes a systematic design failure fail fast instead of
+#'   dissolving into a long `design` table; pass `"collect"` explicitly to keep
+#'   going.  Each locus prints `locus i/n status=... reason=... s=...` so a slow
+#'   run leaves a progress trail.
 #' @examples
 #' \dontrun{
 #' candidates <- panel_from_gwas("g-kasp-export.tsv")
@@ -41,7 +49,9 @@
 #' }
 #' @family plan
 #' @export
-panel_design_primers <- function(panel, genome, flank = 300L, ...) {
+panel_design_primers <- function(panel, genome, flank = 300L,
+                                 on_failure = c("stop", "collect"), ...) {
+  on_failure <- match.arg(on_failure)
   if (inherits(panel, "marker_panel_candidates")) {
     panel <- panel$candidates
   }
@@ -77,6 +87,7 @@ panel_design_primers <- function(panel, genome, flank = 300L, ...) {
   reason <- rep(NA_character_, n)
 
   for (i in seq_len(n)) {
+    t0 <- proc.time()[["elapsed"]]
     row <- panel[i, , drop = FALSE]
     locus <- as.character(row$locus)
     chrom <- as.character(row$chrom)
@@ -85,48 +96,81 @@ panel_design_primers <- function(panel, genome, flank = 300L, ...) {
     if (is.null(len)) {
       status[[i]] <- "no_sequence"
       reason[[i]] <- paste0("unknown sequence ", chrom)
-      next
-    }
-    if (pos - flank < 1L || pos + flank > len) {
+    } else if (pos - flank < 1L || pos + flank > len) {
       status[[i]] <- "no_sequence"
       reason[[i]] <- paste0("flank ", flank, " outside ", chrom, " (", len, " bp)")
-      next
-    }
-    snp <- data.frame(
-      chrom = chrom, pos = pos,
-      ref = as.character(row$ref), alt = as.character(row$alt)
-    )
-    marker <- tryCatch(
-      design_arms_marker(genome, snp, flank = flank, ...),
-      error = function(e) e
-    )
-    if (is.null(marker) || inherits(marker, "error")) {
-      status[[i]] <- "failed"
-      reason[[i]] <- if (inherits(marker, "error")) conditionMessage(marker) else "no primer set cleared the arms gates"
-      next
-    }
-    designed_row <- tryCatch(
-      {
-        primers <- marker_primers(marker)
-        tibble::tibble(
-          label = locus, locus = locus, chrom = chrom, pos = pos,
-          ref = as.character(row$ref), alt = as.character(row$alt),
-          scheme = "arms",
-          tm = mean(primer_tm(primers, conditions = scheme_conditions("arms"))),
-          amplicon = as.numeric(marker$outer$product),
-          cost = unname(KASP_TECH_COSTS[["arms"]]),
-          primers = list(primers)
+    } else {
+      snp <- data.frame(
+        chrom = chrom, pos = pos,
+        ref = as.character(row$ref), alt = as.character(row$alt)
+      )
+      design_msgs <- character()
+      marker <- tryCatch(
+        withCallingHandlers(
+          design_arms_marker(genome, snp, flank = flank, ...),
+          message = function(m) {
+            design_msgs <<- c(design_msgs, conditionMessage(m))
+            invokeRestart("muffleMessage")
+          }
+        ),
+        error = function(e) e
+      )
+      if (is.null(marker) || inherits(marker, "error")) {
+        status[[i]] <- "failed"
+        reason[[i]] <- if (inherits(marker, "error")) {
+          conditionMessage(marker)
+        } else if (length(design_msgs)) {
+          paste(unique(trimws(design_msgs)), collapse = "; ")
+        } else {
+          "no primer set cleared the arms gates"
+        }
+      } else {
+        designed_row <- tryCatch(
+          {
+            primers <- marker_primers(marker)
+            tibble::tibble(
+              label = locus, locus = locus, chrom = chrom, pos = pos,
+              ref = as.character(row$ref), alt = as.character(row$alt),
+              scheme = "arms",
+              tm = mean(primer_tm(primers, conditions = scheme_conditions("arms"))),
+              amplicon = as.numeric(marker$outer$product),
+              cost = unname(KASP_TECH_COSTS[["arms"]]),
+              primers = list(primers)
+            )
+          },
+          error = function(e) e
         )
-      },
-      error = function(e) e
-    )
-    if (inherits(designed_row, "error")) {
-      status[[i]] <- "failed"
-      reason[[i]] <- conditionMessage(designed_row)
-      next
+        if (inherits(designed_row, "error")) {
+          status[[i]] <- "failed"
+          reason[[i]] <- conditionMessage(designed_row)
+        } else {
+          assays[[i]] <- designed_row
+          status[[i]] <- "designed"
+        }
+      }
     }
-    assays[[i]] <- designed_row
-    status[[i]] <- "designed"
+    elapsed <- round(proc.time()[["elapsed"]] - t0, 1)
+    cat(sprintf(
+      "locus %d/%d %s status=%s reason=%s s=%.1f\n",
+      i, n, locus, status[[i]],
+      if (is.na(reason[[i]])) "-" else reason[[i]], elapsed
+    ))
+    if (!identical(status[[i]], "designed") && identical(on_failure, "stop")) {
+      counts <- c(
+        designed = sum(status[seq_len(i)] == "designed"),
+        failed = sum(status[seq_len(i)] == "failed"),
+        no_sequence = sum(status[seq_len(i)] == "no_sequence")
+      )
+      abort_msg(sprintf(
+        paste0(
+          "`panel_design_primers()` stopped at locus %d/%d (%s): %s - %s. ",
+          "Counts so far: designed=%d, failed=%d, no_sequence=%d. ",
+          "Use `on_failure = \"collect\"` to continue."
+        ),
+        i, n, locus, status[[i]], sub("[.]+$", "", reason[[i]]),
+        counts[["designed"]], counts[["failed"]], counts[["no_sequence"]]
+      ))
+    }
   }
 
   designed <- status == "designed"

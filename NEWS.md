@@ -48,11 +48,17 @@
   `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
   Структурный прогон больше не читается как готовая панель, даже когда
   `proven = TRUE`.
-- **Мост к скрину:** `panel_design_primers(panel, genome, flank = 300)`
-  проектирует `design_arms_marker()` по каждому локусу кандидатной панели и
-  возвращает `assays` с list-column `primers`, плюс `design` со статусами
-  `designed`/`failed`/`no_sequence` и их счётчики. Локус без хромосомы или
-  фланка — `no_sequence`, а не «чистая панель».
+- **Мост к скрину:** `panel_design_primers(panel, genome, flank = 300,
+  on_failure = c("stop", "collect"))` проектирует `design_arms_marker()` по
+  каждому локусу кандидатной панели и возвращает `assays` с list-column
+  `primers`, плюс `design` со статусами `designed`/`failed`/`no_sequence` и их
+  счётчики. Локус без хромосомы или фланка — `no_sequence`, а не «чистая
+  панель».
+- **Fail-fast:** дефолт `on_failure = "stop"` останавливает прогон на первом
+  локусе без ассея, с локусом, конкретной причиной и счётчиками; `"collect"`
+  продолжает только по явному запросу. Каждый локус печатает строку
+  `locus i/n status=... reason=... s=...`, поэтому систематическая
+  невозможность видна на первом локусе, а не через 53 × ~35 с.
 - **Метрики:** `docs/metrics/t-panel-primers-2026-12-09.md` — прогон
   `optimize_panel()` до (structural) и после (cross_dimer) на панели
   `panel_from_gwas()`; число реакций, цена и пары, которые разводит
