@@ -52,6 +52,12 @@
 #'   failing rule(s);
 #' * `cost` - total assay cost of `selected`, `n_pots`, `coverage`, `proven`
 #'   and `nodes`;
+#' * `screen` - `"cross_dimer"` when every selected assay contributed a usable
+#'   primer set and the cross-dimer screen ran, `"structural"` otherwise;
+#' * `n_primers` - number of primers (oligos) the selected assays contributed to
+#'   the screen;
+#' * `one_pot_ready` - `TRUE` only when `proven` and `screen == "cross_dimer"`;
+#'   a structural run is never a one-pot claim;
 #' * `experimental` - `TRUE`: reagent compatibility and channel overlap beyond
 #'   the declared `channel` are not modelled.
 #'
@@ -168,6 +174,24 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
   }, character(1))
   infeasible <- tibble::tibble(label = labels[!self_ok], reason = reasons)
 
+  # `screen` describes the panel actually returned: a cross-dimer claim needs a
+  # usable primer set on every selected assay.  A missing or unusable set keeps
+  # the run structural and `one_pot_ready` FALSE, so `proven` alone is never a
+  # "panel is ready" claim.
+  screened <- if (is.null(primers)) {
+    rep(FALSE, nrow(std))
+  } else {
+    primer_set_usable(primers)
+  }
+  selected_screened <- screened[selected_idx]
+  screen <- if (length(selected_idx) && all(selected_screened)) "cross_dimer" else "structural"
+  n_primers <- if (is.null(primers)) {
+    0L
+  } else {
+    sum(lengths(primers[selected_idx][selected_screened]))
+  }
+  one_pot_ready <- isTRUE(fit$proven) && identical(screen, "cross_dimer")
+
   structure(
     list(
       selected = selected,
@@ -180,6 +204,9 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
       coverage = c(covered = length(active), total = length(loci)),
       proven = fit$proven,
       nodes = fit$nodes,
+      screen = screen,
+      n_primers = n_primers,
+      one_pot_ready = one_pot_ready,
       experimental = TRUE
     ),
     class = "marker_panel_optim"
@@ -198,6 +225,13 @@ print.marker_panel_optim <- function(x, ...) {
   }
   if (length(x$uncovered)) {
     cat(glue::glue("  uncovered: {paste(x$uncovered, collapse = ', ')}\n"))
+  }
+  cat(glue::glue(
+    "  screen: {x$screen}; n_primers: {x$n_primers}; ",
+    "one_pot_ready: {x$one_pot_ready}\n"
+  ))
+  if (!isTRUE(x$one_pot_ready) && identical(x$screen, "structural")) {
+    cat("  cross-dimer screen: not run (no usable primers on every selected assay)\n")
   }
   if (isTRUE(x$experimental)) {
     cat("  experimental: reagent compatibility and channel overlap are not modelled\n")
@@ -263,6 +297,15 @@ optimize_cost <- function(assays, costs, labels) {
   cost
 }
 
+# A primer set is screened only when it is a named, non-empty, non-NA oligo
+# vector: a half-filled row must not read as "screened".
+primer_set_usable <- function(primers) {
+  vapply(primers, function(p) {
+    is.character(p) && length(p) && !anyNA(p) && all(nzchar(p)) &&
+      !is.null(names(p)) && all(nzchar(names(p)))
+  }, logical(1))
+}
+
 # Every rule in one_pot_matrix() is pairwise, so a set passes iff every pair and
 # every singleton passes.  Precomputing the pair matrix keeps the search cheap.
 optimize_pairs <- function(std, matrix, primers, min_cross_run) {
@@ -281,10 +324,7 @@ optimize_pairs <- function(std, matrix, primers, min_cross_run) {
   if (!is.list(primers)) {
     abort_msg("`assays$primers` must be a list-column of named oligo vectors.")
   }
-  usable <- vapply(primers, function(p) {
-    is.character(p) && length(p) && !anyNA(p) && all(nzchar(p)) &&
-      !is.null(names(p)) && all(nzchar(names(p)))
-  }, logical(1))
+  usable <- primer_set_usable(primers)
   for (i in seq_len(n)) {
     for (j in seq_len(n)) {
       if (i >= j) next

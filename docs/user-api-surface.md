@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (175 узлов, 918 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (176 узлов, 925 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **174** |
-| S3-методов (включая `+.marker_plan`) | **56** |
-| Всего записей в CSV | **230** |
-| Пользовательских (`user_facing = TRUE`) | **149** |
+| Экспортов в `NAMESPACE` | **175** |
+| S3-методов (включая `+.marker_plan`) | **57** |
+| Всего записей в CSV | **232** |
+| Пользовательских (`user_facing = TRUE`) | **151** |
 | Служебных (`user_facing = FALSE`) | **81** |
-| Типизированных рёбер в графе | **918** |
+| Типизированных рёбер в графе | **925** |
 | Точек входа (нет типизированных входов) | **49** |
 | Листьев (нет типизированных потребителей) | **95** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
@@ -68,6 +68,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
 | `marker_txdb()` | да | — | package | `—` → `txdb` | Default Arabidopsis transcript annotation (TxDb) |
 | `panel_from_gwas()` | да | path | min_maf, min_effect, loci, chrom | `path + tibble` → `panel_candidates` | GWAS handoff → filtered candidate panel with provenance |
+| `panel_design_primers()` | да | panel, genome | flank, … | `panel + genome` → `assays` | Candidate panel → ARMS assays with primers, ready for the cross-dimer screen |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
 | `read_genome_fasta()` | да | path | chrom_map, seqids, use_index, build | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |
@@ -159,7 +160,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `assemble_primer_assay()` | нет | genome, snp, primers | variants, flank, scheme, salt_method, cores, BPPARAM, diagnostic_positions, engines | `genome + variant + primers` → `assay` | Assemble an assay from fixed (already given) primers |
 | `marker_one_pot()` | да | assays | matrix, max_markers | `marker + matrix` → `one_pot` | Group assays into one-pot multiplexes |
 | `one_pot_compatible()` | да | assays | matrix, require | `marker + matrix` → `logical` | Can these assays share one reaction mix? |
-| `optimize_panel()` | да | assays | loci, max_markers, costs, min_cross_run, max_nodes | `assay` → `panel_optim` | Minimal one-pot set and cost, with alternatives |
+| `optimize_panel()` | да | assays | loci, max_markers, costs, min_cross_run, max_nodes | `assay` → `panel_optim` | Minimal one-pot set and cost, with alternatives and screen status |
 | `one_pot_matrix()` | — | — | — | `—` → `matrix` | One-pot compatibility matrix |
 
 ### 1.5 Criteria — проверки, пороги и QC
