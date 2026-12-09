@@ -96,6 +96,7 @@ digraph user_api {
     "assemble_primer_assay" [label="assemble_primer_assay", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
     "marker_one_pot" [label="marker_one_pot", shape=box, style="filled", fillcolor="#e6d9f2"];
     "one_pot_compatible" [label="one_pot_compatible", shape=box, style="filled", fillcolor="#e6d9f2"];
+    "optimize_panel" [label="optimize_panel", shape=box, style="filled", fillcolor="#e6d9f2"];
   }
   subgraph cluster_criteria {
     label="criteria"; style="rounded,dashed"; color="#cccccc";
@@ -297,6 +298,7 @@ digraph user_api {
   "assemble_kasp_assay" -> "marker_reprex" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "marker_risk" [color="#222222", penwidth=2.2];
   "assemble_kasp_assay" -> "one_pot_compatible" [color="#c8c8c8", penwidth=0.6];
+  "assemble_kasp_assay" -> "optimize_panel" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "passes_all" [color="#222222", penwidth=2.2];
   "assemble_kasp_assay" -> "plot_checks" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "plot_decision_tree" [color="#c8c8c8", penwidth=0.6];
@@ -322,6 +324,7 @@ digraph user_api {
   "assemble_primer_assay" -> "marker_reprex" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "marker_risk" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "one_pot_compatible" [color="#c8c8c8", penwidth=0.6];
+  "assemble_primer_assay" -> "optimize_panel" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "plot_checks" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "plot_decision_tree" [color="#c8c8c8", penwidth=0.6];
@@ -411,6 +414,7 @@ digraph user_api {
   "design_asq_marker" -> "marker_reprex" [color="#c8c8c8", penwidth=0.6];
   "design_asq_marker" -> "marker_risk" [color="#c8c8c8", penwidth=0.6];
   "design_asq_marker" -> "one_pot_compatible" [color="#c8c8c8", penwidth=0.6];
+  "design_asq_marker" -> "optimize_panel" [color="#c8c8c8", penwidth=0.6];
   "design_asq_marker" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "design_asq_marker" -> "plot_checks" [color="#c8c8c8", penwidth=0.6];
   "design_asq_marker" -> "plot_decision_tree" [color="#c8c8c8", penwidth=0.6];

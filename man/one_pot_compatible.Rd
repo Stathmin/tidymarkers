@@ -40,6 +40,7 @@ one_pot_compatible(assays, require = "any")
 \seealso{
 Other multiplex:
 \code{\link[=marker_one_pot]{marker_one_pot()}},
-\code{\link[=one_pot_matrix]{one_pot_matrix()}}
+\code{\link[=one_pot_matrix]{one_pot_matrix()}},
+\code{\link[=optimize_panel]{optimize_panel()}}
 }
 \concept{multiplex}
