@@ -321,6 +321,11 @@ Other vignettes:
 - [F-DOCS-ORPHAN-SCOPE metrics](metrics/f-docs-orphan-scope-2026-12-10.md) —
   a scope limited to the document plus one ROADMAP sentence cannot add the
   index row the gate requires, so every such landing leaves an orphan.
+- [Panel yield without a timeout](metrics/panel-53-yield-unmeasured-2026-12-10.md)
+  — PANEL-53-YIELD: 52 of 53 loci designed as separate processes with no
+  timeout give 26 designed / 26 failed / 0 no_sequence, the cross-dimer screen
+  keeps 26 assays in 23 reactions (`one_pot_ready`), and row 46
+  `shared:plant_height_cm:L03` does not terminate.
 
 ## Architecture decisions
 
