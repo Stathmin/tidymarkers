@@ -70,6 +70,7 @@ digraph user_api {
     "marker_run_context" [label="marker_run_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_targets" [label="marker_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_crate_policy" [label="marker_crate_policy", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "panel_design_primers" [label="panel_design_primers", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "pick_target_snp" [label="pick_target_snp", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "screen_snp_targets" [label="screen_snp_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
   }
@@ -376,6 +377,7 @@ digraph user_api {
   "ath_genome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];
@@ -696,6 +698,7 @@ digraph user_api {
   "genome_index" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];
@@ -796,6 +799,7 @@ digraph user_api {
   "marker_bsgenome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];
@@ -812,6 +816,7 @@ digraph user_api {
   "marker_design_checks" -> "marker_explain" [color="#222222", penwidth=2.2];
   "marker_design_panel" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
   "marker_design_panel" -> "marker_pareto" [color="#c8c8c8", penwidth=0.6];
+  "marker_design_panel" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_ensdb" -> "annotate_variants" [color="#c8c8c8", penwidth=0.6];
   "marker_example" -> "annotate_variants" [color="#c8c8c8", penwidth=0.6];
   "marker_example" -> "as_variant_row" [color="#c8c8c8", penwidth=0.6];
@@ -875,6 +880,7 @@ digraph user_api {
   "marker_genome" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];
@@ -1010,6 +1016,7 @@ digraph user_api {
   "read_genome_fasta" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "read_genome_fasta" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "read_genome_fasta" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];
@@ -1098,6 +1105,7 @@ digraph user_api {
   "marker_genome_index" -> "marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome_index" -> "panel_design_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "pick_target_snp" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "screen_snp_targets" [color="#c8c8c8", penwidth=0.6];

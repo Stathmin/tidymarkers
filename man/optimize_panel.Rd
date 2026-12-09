@@ -53,6 +53,12 @@ its \code{delta_cost}, \code{same_pot} verdict and \code{delta_pots};
 failing rule(s);
 \item \code{cost} - total assay cost of \code{selected}, \code{n_pots}, \code{coverage}, \code{proven}
 and \code{nodes};
+\item \code{screen} - \code{"cross_dimer"} when every selected assay contributed a usable
+primer set and the cross-dimer screen ran, \code{"structural"} otherwise;
+\item \code{n_primers} - number of primers (oligos) the selected assays contributed to
+the screen;
+\item \code{one_pot_ready} - \code{TRUE} only when \code{proven} and \code{screen == "cross_dimer"};
+a structural run is never a one-pot claim;
 \item \code{experimental} - \code{TRUE}: reagent compatibility and channel overlap beyond
 the declared \code{channel} are not modelled.
 }

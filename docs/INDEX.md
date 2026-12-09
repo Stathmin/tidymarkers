@@ -201,6 +201,10 @@ Other vignettes:
   them by `one_pot_matrix()`, and minimises reactions, then cost; the
   synthetic optimum matches brute force and Omsk covers 14/51 loci in 9
   reactions for cost 14.
+- [Panel primers and the cross-dimer screen](metrics/t-panel-primers-2026-12-09.md)
+  — T-PANEL-PRIMERS: `optimize_panel()` reports `screen`/`n_primers` and sets
+  `one_pot_ready` only after a real cross-dimer run; `panel_design_primers()`
+  designs the ARMS primers that `panel_from_gwas()` deliberately leaves out.
 - [Target-scoped traps and trap-aware linkage fallback](metrics/t-target-traps-2026-12-08.md)
   — T-TARGET-TRAPS: `marker_traps()` stores one set per target plus an optional
   `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,

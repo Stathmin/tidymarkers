@@ -6,6 +6,23 @@
 
 ## 0.4.1 (в работе)
 
+### Панель без праймеров: one-pot статус и дизайн праймеров (2026-12-09)
+
+- **Класс изменения: контракт и новые данные.** `optimize_panel()` теперь
+  возвращает `screen` (`"structural"`/`"cross_dimer"`) и `n_primers`;
+  `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
+  Структурный прогон больше не читается как готовая панель, даже когда
+  `proven = TRUE`.
+- **Мост к скрину:** `panel_design_primers(panel, genome, flank = 300)`
+  проектирует `design_arms_marker()` по каждому локусу кандидатной панели и
+  возвращает `assays` с list-column `primers`, плюс `design` со статусами
+  `designed`/`failed`/`no_sequence` и их счётчики. Локус без хромосомы или
+  фланка — `no_sequence`, а не «чистая панель».
+- **Метрики:** `docs/metrics/t-panel-primers-2026-12-09.md` — прогон
+  `optimize_panel()` до (structural) и после (cross_dimer) на панели
+  `panel_from_gwas()`; число реакций, цена и пары, которые разводит
+  кросс-димер.
+
 ### Минимальный one-pot набор и цена (2026-12-08)
 
 - **Класс изменения: новое решение панели.** `optimize_panel()` выбирает по
