@@ -310,6 +310,9 @@ Other vignettes:
 - [F-TRD-6.4 metrics](metrics/f-trd-6.4-2026-12-10.md) — the two orphan metrics
   docs F-TRD-1 and F-TRD-6 are linked from this index, so `check-docs.R` is
   green on `origin/main`.
+- [F-DOCS-ORPHAN-SCOPE metrics](metrics/f-docs-orphan-scope-2026-12-10.md) —
+  a scope limited to the document plus one ROADMAP sentence cannot add the
+  index row the gate requires, so every such landing leaves an orphan.
 
 ## Architecture decisions
 
