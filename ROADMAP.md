@@ -5360,6 +5360,33 @@ docs/INDEX.md`, exit 0.
 входят в один change. Ветка `f-docs-orphan-scope-2026-12-10`; метрики —
 `docs/metrics/f-docs-orphan-scope-2026-12-10.md`.
 
+## F-TRD-5: маркер цитировал игнорируемые логи, поэтому чистый checkout не мог воспроизвести утверждение (2026-12-10)
+
+Разбор `T-RD-MARK` нашёл, что `dev/runlogs/roadmap-complete` вместо команд
+называл логи: `dev/logs/test-filter-*.log` и
+`/tmp/opencode/t-rd-mark-gate*.log`. `dev/logs/` стоит в `.gitignore:100`, а
+`/tmp` локален для машины, поэтому «cited evidence ... does not exist» —
+верный вывод для любого свежего checkout, независимо от счётчиков.
+
+**Измерено.** `git archive 1773b81f` (родитель исправляющего коммита
+`26e08869`) даёт дерево без `dev/logs/`: оба названных
+`dev/logs/test-filter-*.log` отсутствуют. На рабочей машине они лежат (`478`
+файлов в `dev/logs/`), но `git ls-files dev/logs` → 0, а
+`git check-ignore -v` называет `.gitignore:100`.
+
+**Фикс** `26e08869` заменяет каждый путь на команду и sha: четыре
+`cmd: Rscript dev/check.R --no-render` (`9461df57`, `5024a1b`, `e83282e3`,
+`1773b81f`), `sha: 1773b81f` объявлен gate-certified, а `log:`-строки говорят
+«local …, not committed». В дереве `origin/main` ни одна `log:`-строка не
+называет путь; `1773b81f` — предок `origin/main`; счётчики на нём `grep -c`
+дают 0/175/23.
+
+**Воспроизведено.** Обе названные тестовые команды дают те же числа:
+`Rscript dev/test.R 'risk|kasp-checks|plan'` → 355 pass / 0 fail / 1 warn /
+0 skip, `Rscript dev/test.R criteria` → 339 pass / 0 fail / 0 warn / 0 skip.
+Ветка `f-trd-5-2026-12-10`; метрики —
+`docs/metrics/f-trd-5-2026-12-10.md`.
+
 ## Архив
 
 206 закрытых секций вынесены в
