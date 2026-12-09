@@ -127,6 +127,7 @@ mask_positions,export,service,FALSE,seq;positions,,sequence;integer,sequence,seq
 offtarget_profile,export,specificity,TRUE,hits;genome,primers;scheme;seed_len,hits;genome,tibble,tibble,FALSE,TRUE,грейд офф-таргета
 oligo_dg,export,criteria,TRUE,seq1,seq2;na;temp,sequence,numeric,numeric,FALSE,TRUE,OligoArrayAux dG
 one_pot_compatible,export,assembly,TRUE,assays,matrix;require,marker;matrix,logical,logical,FALSE,TRUE,совместимость ассеев
+optimize_panel,export,assembly,TRUE,assays,loci;max_markers;costs;min_cross_run;max_nodes,assay,marker_panel_optim,panel_optim,FALSE,TRUE,минимальный one-pot набор и цена
 panel_from_gwas,export,ingest,TRUE,path,min_maf;min_effect;loci;chrom,path;tibble,panel_candidates,panel_candidates,TRUE,TRUE,GWAS handoff -> filtered candidate panel with provenance
 passes_all,export,criteria,TRUE,assay,limits,marker;limits,logical,logical,FALSE,TRUE,все проверки прошли
 pcr_efficiency,export,criteria,TRUE,primers;targets,temp;P;ions;cores,primers;targets,numeric,numeric,FALSE,TRUE,DECIPHER эффективность
@@ -206,6 +207,7 @@ print.marker_crispr_seed_evidence,s3method,export,TRUE,,,any,invisible(x),none,F
 print.marker_genome,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_hrm_resolvability,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_one_pot,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
+print.marker_panel_optim,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_panel,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_panel_candidates,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_plan,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print

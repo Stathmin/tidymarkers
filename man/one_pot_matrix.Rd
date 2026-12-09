@@ -40,6 +40,7 @@ the comparison's definition; only the threshold is data.
 \seealso{
 Other multiplex:
 \code{\link[=marker_one_pot]{marker_one_pot()}},
-\code{\link[=one_pot_compatible]{one_pot_compatible()}}
+\code{\link[=one_pot_compatible]{one_pot_compatible()}},
+\code{\link[=optimize_panel]{optimize_panel()}}
 }
 \concept{multiplex}

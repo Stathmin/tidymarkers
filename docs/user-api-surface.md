@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (173 узлов, 911 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (174 узлов, 914 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,14 +23,14 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **172** |
-| S3-методов (включая `+.marker_plan`) | **55** |
-| Всего записей в CSV | **227** |
-| Пользовательских (`user_facing = TRUE`) | **146** |
+| Экспортов в `NAMESPACE` | **173** |
+| S3-методов (включая `+.marker_plan`) | **56** |
+| Всего записей в CSV | **229** |
+| Пользовательских (`user_facing = TRUE`) | **148** |
 | Служебных (`user_facing = FALSE`) | **81** |
-| Типизированных рёбер в графе | **911** |
+| Типизированных рёбер в графе | **914** |
 | Точек входа (нет типизированных входов) | **49** |
-| Листьев (нет типизированных потребителей) | **93** |
+| Листьев (нет типизированных потребителей) | **94** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -158,6 +158,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `assemble_primer_assay()` | нет | genome, snp, primers | variants, flank, scheme, salt_method, cores, BPPARAM, diagnostic_positions, engines | `genome + variant + primers` → `assay` | Assemble an assay from fixed (already given) primers |
 | `marker_one_pot()` | да | assays | matrix, max_markers | `marker + matrix` → `one_pot` | Group assays into one-pot multiplexes |
 | `one_pot_compatible()` | да | assays | matrix, require | `marker + matrix` → `logical` | Can these assays share one reaction mix? |
+| `optimize_panel()` | да | assays | loci, max_markers, costs, min_cross_run, max_nodes | `assay` → `panel_optim` | Minimal one-pot set and cost, with alternatives |
 | `one_pot_matrix()` | — | — | — | `—` → `matrix` | One-pot compatibility matrix |
 
 ### 1.5 Criteria — проверки, пороги и QC
@@ -355,6 +356,7 @@ S3-методы не входят в граф как отдельные узлы
 | `print.marker_hrm_resolvability` | `print` | export | пользовательский |
 | `print.marker_one_pot` | `print` | export | пользовательский |
 | `print.marker_panel` | `print` | export | пользовательский |
+| `print.marker_panel_optim` | `print` | export | пользовательский |
 | `print.marker_plan` | `print` | export | пользовательский |
 | `print.marker_replay` | `print` | export | пользовательский |
 | `print.marker_solved` | `print` | export | пользовательский |

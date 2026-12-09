@@ -196,6 +196,11 @@ Other vignettes:
   — T-PANEL-GWAS: `panel_from_gwas()` fixes the G-KASP-EXPORT contract,
   refuses every row that cannot name one variant, and returns the 53-locus
   candidate panel with its filters and provenance.
+- [Minimal one-pot panel and cost](metrics/t-optimize-panel-2026-12-08.md)
+  — T-OPTIMIZE-PANEL: `optimize_panel()` chooses one assay per locus, packs
+  them by `one_pot_matrix()`, and minimises reactions, then cost; the
+  synthetic optimum matches brute force and Omsk covers 14/51 loci in 9
+  reactions for cost 14.
 - [Target-scoped traps and trap-aware linkage fallback](metrics/t-target-traps-2026-12-08.md)
   — T-TARGET-TRAPS: `marker_traps()` stores one set per target plus an optional
   `"*"`, `marker_apply_traps()` reports `trap_scope = target|plan|unchecked`,

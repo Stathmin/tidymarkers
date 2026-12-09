@@ -68,6 +68,7 @@ marker_one_pot(assays, max_markers = 2L)$n_groups
 \seealso{
 Other multiplex:
 \code{\link[=one_pot_compatible]{one_pot_compatible()}},
-\code{\link[=one_pot_matrix]{one_pot_matrix()}}
+\code{\link[=one_pot_matrix]{one_pot_matrix()}},
+\code{\link[=optimize_panel]{optimize_panel()}}
 }
 \concept{multiplex}
