@@ -1294,6 +1294,24 @@ baseline раннера, T1 упирается в измеренный пото�
     - следствие: бюджет режет работу до оплаты и не меняет ответ.
     - отчёт: `docs/metrics/fbud-1-2026-12-10.md`.
 
+- [x] **FBUD-2. `timeout` — отдельный статус, не `failed` и не `no_sequence`.**
+      Локус, пересекший свой бюджет, отчитывался так же, как локус, которому
+      отказала химия, поэтому две причины нельзя было различить.
+    - правка: пересёчённый бюджет — условие `marker_locus_timeout`;
+      `solve_one()` пропускает его наверх, панель пишет `status = "timeout"` с
+      сообщением дизайнера, `panel_counts()` считает
+      `designed / failed / timeout / no_sequence`; проекционный отказ ARMS уже
+      поднимает то же условие, поэтому `budget_projection` не заводился.
+    - проверка: `panel_design_primers(max_seconds_per_locus = 1)` на
+      `plant_height_cm-L03-flank300.fa` — `status=timeout`, сообщение
+      `crossed max_seconds_per_locus (1.0 s) while scoring primer efficiency.`,
+      конечный `elapsed = 3.1 s`, `counts` = `0 / 0 / 1 / 0`;
+      `grep -rn '"timeout"' R/` — 6 строк; `Rscript dev/test.R panel-primers` —
+      `79 pass / 0 fail`.
+    - следствие: часы и химия считаются разными статусами, и `failed` больше
+      не прячет пересечённый бюджет.
+    - отчёт: `docs/metrics/fbud-2-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
