@@ -467,6 +467,14 @@ Other vignettes:
   publishes `a test with a 2000 s budget returns ... as failed`; margins are
   12828.5 / 4000 = 3.2x, 1818.5 / 4000 = 0.455 (2.2x headroom), slowest designed
   318.6 s.
+- [F-F2-ROADMAP-2000S-1 metrics](metrics/f-f2-roadmap-2000s-1-2026-12-10.md) —
+  the agreement is measured on `origin/main` (`bdbae112`) instead of restated:
+  4/4 acceptance clauses match between the 494-byte roadmap blockquote and the
+  404-byte prompt assertion text, the blockquote has zero `2000` occurrences and
+  the prompt's two are prohibitions, and the blockquote is byte-identical to
+  `12ba039b` (sha256 `237e0891aa54a9c5`); the one asymmetry is the extra
+  `all:productivity_g_per_plant:L01` (1778.0 s) gate clause, which the prompt
+  keeps in its premise, not in item 4.
 
 - [F-F2-TEST-OWED metrics](metrics/f-f2-test-owed-2026-12-10.md) — the
   executable `F2` test is still owed to `T-PANEL-PRIMERS-F2`: `R/` has no
