@@ -450,7 +450,9 @@ Other vignettes:
   but not the prompt that dispatches `F2`; the live `T-PANEL-PRIMERS-F2` prompt
   was rewritten on 2026-12-10 to assert the verdict at the selection level and
   cut row 46 with a 4000 s budget, while the executable test stays owed because
-  `R/` has no per-locus budget and `select_flanking_pair()` has no time argument.
+  `R/` has no per-locus budget and `select_flanking_pair()` has no time argument;
+  a caller-level `timeout 2000` run reproduced both `failed` verdicts (1818.1
+  and 1834.3 s) and cut row 46 at 2001 s.
 
 ## Architecture decisions
 
