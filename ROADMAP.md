@@ -6139,16 +6139,25 @@ budget returns the 1818.5 s locus as designed (not timed out)». Оба утве
 
 Исправленная приёмка `F2`:
 
-> a test with a 2000 s budget returns `shared:productivity_g_per_plant:L01`
-> (1818.5 s) as `failed` with `No tetra-primer set cleared even the relaxed
-> constraints.` (not `timeout`), returns `all:productivity_g_per_plant:L01`
-> (1778.0 s) as `failed` on the same gate, and cuts the all-failed row 46
-> `shared:plant_height_cm:L03` as `timeout` within budget + 2 s.
+> A test with a 4000 s budget asserts the 1818.5 s verdict at the selection
+> level, never by elapsed time: `select_flanking_pair()` returns an empty `best`
+> and `design_arms_marker()` reports `failed` with `No tetra-primer set cleared
+> even the relaxed constraints.`; `all:productivity_g_per_plant:L01`
+> (1778.0 s) is `failed` on the same gate; the all-failed row 46
+> `shared:plant_height_cm:L03` is cut as `timeout` within budget + 2 s; and no
+> locus recorded `designed` in the 53-locus run times out.
 
 Только документация: эта секция, артефакт
 `docs/metrics/f-f2-premise-false-2026-12-10.md` и строка в `docs/INDEX.md`.
 `R/`, тесты и зависимости не меняются; сам бюджет остаётся работой
 `T-PANEL-PRIMERS-F2`.
+
+**Запас 2000 s снят из приёмки, а не записан в неё:** прежний предел 1818.5 s
+против 2000 s (181.3 s, 9%) больше не утверждение, а история — § 7.4
+[`docs/metrics/f-f2-premise-false-2026-12-10.md`](docs/metrics/f-f2-premise-false-2026-12-10.md)
+держит её, арифметику замены (12828.5 / 4000 = 3.2x, 1818.5 / 4000 = 0.455,
+2.2x запас, самый медленный designed 318.6 s) — разбор в
+[`docs/metrics/f-f2-premise-false-4-2026-12-10.md`](docs/metrics/f-f2-premise-false-4-2026-12-10.md).
 
 **Проверка.**
 

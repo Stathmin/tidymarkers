@@ -453,6 +453,13 @@ Other vignettes:
   `R/` has no per-locus budget and `select_flanking_pair()` has no time argument;
   a caller-level `timeout 2000` run reproduced both `failed` verdicts (1818.1
   and 1834.3 s) and cut row 46 at 2001 s.
+- [F-F2-PREMISE-FALSE-4 metrics](metrics/f-f2-premise-false-4-2026-12-10.md) —
+  the `2000 s` wall-clock acceptance is removed from `ROADMAP.md`, not merely
+  recorded: item 4 and the corrected blockquote now carry the prompt's `4000 s`
+  budget (row 46 3.2x over it, the 1818.5 s locus at 0.455 with 2.2x headroom,
+  slowest designed 318.6 s), because 1818.5 x 1.10 = 2000.4 s breaks the old
+  181.3 s (9%) margin on a machine 10% slower; `F-F2-PREMISE-FALSE-3` stays
+  retired because this artefact delivers its clause.
 
 ## Architecture decisions
 
