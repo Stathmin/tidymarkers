@@ -326,6 +326,12 @@ Other vignettes:
   timeout and give 26 designed / 27 failed / 0 no_sequence in 18616.6 s; the
   cross-dimer screen keeps 26 assays in 23 reactions (`one_pot_ready`), and the
   last locus `shared:plant_height_cm:L03` failed after 12828.5 s.
+- [Panel-yield ledger](metrics/panel-yield-ledger-2026-12-10.md) —
+  PANEL-YIELD-LEDGER: all 53 shipped loci measured once (48 designed /
+  5 failed / 0 no_sequence, 2072.4 s, worst 106.0 s), each row carrying the
+  driver reason, wall time and genome screens; `dev/panel-yield-ledger.R`
+  regenerates the table byte for byte from the committed CSV, and
+  `dev/check-panel-yield.R` refuses a stale published number.
 - [Panel 53 yield contract](metrics/panel-53-yield-contract-2026-12-10.md)
   — PANEL-53-YIELD-CONTRACT: `dev/check-panel-yield.R` is wired into
   `dev/check.R` and fails a document that publishes a panel-level yield without

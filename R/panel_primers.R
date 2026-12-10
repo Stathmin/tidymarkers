@@ -52,7 +52,8 @@
 #'   list-column, and `proxy`/`ld_r2`/`ld_distance` for a proxy design;
 #' * `design` - one row per input locus: `locus`, `status` (`designed`,
 #'   `failed`, `budget_exceeded`, `no_sequence`), `reason`, `scheme` (the
-#'   chemistry that designed it), `elapsed` seconds and the proxy columns;
+#'   chemistry that designed it), `elapsed` seconds, `screens` (genome-wide PCR
+#'   scans this locus paid, see `genome_screen_count()`) and the proxy columns;
 #' * `counts` - named counts of `designed`, `failed`, `budget_exceeded` and
 #'   `no_sequence`;
 #' * `by_scheme` - designed loci per chemistry;
@@ -155,6 +156,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
   reason <- rep(NA_character_, n)
   designed_by <- rep(NA_character_, n)
   elapsed_s <- rep(NA_real_, n)
+  screens_s <- rep(0L, n)
   proxy_s <- rep(FALSE, n)
   ld_r2_s <- rep(NA_real_, n)
   ld_distance_s <- rep(NA_real_, n)
@@ -162,6 +164,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
 
   for (i in seq_len(n)) {
     t0 <- proc.time()[["elapsed"]]
+    screens_before <- genome_screen_count(genome)
     row <- targets_tbl[i, , drop = FALSE]
     locus <- row$locus
     chrom <- row$chrom
@@ -248,6 +251,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
     }
     elapsed <- round(proc.time()[["elapsed"]] - t0, 1)
     elapsed_s[[i]] <- elapsed
+    screens_s[[i]] <- genome_screen_count(genome) - screens_before
     cat(sprintf(
       "locus %d/%d %s status=%s scheme=%s reason=%s s=%.1f\n",
       i, n, locus, status[[i]],
@@ -287,7 +291,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       assays = if (any(designed)) purrr::list_rbind(assays[designed]) else empty_panel_assays(),
       design = tibble::tibble(
         locus = targets_tbl$locus, status = status, reason = reason,
-        scheme = designed_by, elapsed = elapsed_s,
+        scheme = designed_by, elapsed = elapsed_s, screens = screens_s,
         proxy = proxy_s, ld_r2 = ld_r2_s, ld_distance = ld_distance_s
       ),
       counts = panel_counts(status),
