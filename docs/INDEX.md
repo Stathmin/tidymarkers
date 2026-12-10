@@ -334,6 +334,10 @@ Other vignettes:
   — the guard has a named owner: the `T-PANEL-PRIMERS` roadmap row and gate
   step `2b3m`, with the 53-row pass, the deleted-row and 3-row failures, and
   the accepted `n = 3` pilot re-measured on the tree.
+- [F-PANEL53-CONTRACT-1-OWNER metrics](metrics/f-panel53-contract-1-owner-2026-12-10.md)
+  — the owner task closed on its own path: the same four contract cases
+  re-measured at `6f13a6b5`, targeted tests 7/0, and the named limit that step
+  `2b3m` only checks the two publishing documents.
 - [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
   — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
   the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
