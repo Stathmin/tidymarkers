@@ -338,6 +338,10 @@ Other vignettes:
   — the owner task closed on its own path: the same four contract cases
   re-measured at `6f13a6b5`, targeted tests 7/0, and the named limit that step
   `2b3m` only checks the two publishing documents.
+- [F-PANEL53-OWNER-CLOSED metrics](metrics/f-panel53-owner-closed-2026-12-10.md)
+  — the owner and the guard re-measured on the merged tree `e1a17490`: the
+  53-row pass, the deleted-row and 3-row failures, the accepted `n = 3`
+  pilot, targeted tests 7/0, and the same named limit of step `2b3m`.
 - [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
   — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
   the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
