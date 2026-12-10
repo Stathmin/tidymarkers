@@ -361,6 +361,13 @@ Other vignettes:
   at 04:50:13, and an untracked `dev/runlogs` row (mtime 04:05:07) went with
   it. One run is recorded twice; every number agrees except the close time,
   and the `locus-46` mtime 04:48:35.187 explains the 3 s difference.
+- [F-PANEL53-2-1 metrics](metrics/f-panel53-2-1-2026-12-10.md) — confirms row
+  46 by measurement instead of re-reading the record: the real design path
+  walks exactly 384 genome screens (`6 × 8 × 8`) and ends with the recorded
+  `failed` message, and the six outer-pair screens of the locus cost 31.5–40.8 s
+  each (`64 × 207.94 = 13308.3 s`, ratio 1.037 to the recorded 12828.5 s). The
+  on-disk record, the 53-shard collect (`26 / 27`, 18616.6 s) and the absence of
+  `while`/`repeat` in the design path all check out.
 
 ## Architecture decisions
 
