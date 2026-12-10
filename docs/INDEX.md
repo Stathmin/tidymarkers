@@ -382,6 +382,12 @@ Other vignettes:
   later); the 8.5 s wall-time gap is 4.687 s of R startup and package load
   after the 01:14:42 reference plus that poll lag. Both records now name
   04:48:35.187 and label the two derived numbers.
+- [F-PANEL53-3 metrics](metrics/f-panel53-3-2026-12-10.md) — the 24
+  `no primer set cleared the arms gates` rows of the 2026-12-09 record are the
+  package fallback of that evening, not a driver verdict: `design_arms_marker()`
+  returned `NULL` with a message on 24 of 24 loci (23 inner, 1 outer), the
+  `3c36ad12` wrapper wrote the generic string 24 of 24 because its `tryCatch()`
+  did not listen, and `6b44f6f7` added the capture 15 min 52 s after the RDS.
 
 ## Architecture decisions
 
