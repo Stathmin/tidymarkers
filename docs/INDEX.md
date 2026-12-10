@@ -395,6 +395,12 @@ Other vignettes:
   column does not overstate arms-gate failures — both records name the same 24
   loci (23 inner, 1 outer). The summary's "2 tetra" is a miscount: 3 tetra rows
   came from old budget rows.
+- [F-PANEL53-3-ATTR-1 metrics](metrics/f-panel53-3-attr-1-2026-12-10.md) — the
+  `F-PANEL53-3-ATTR` attribution is confirmed by instrumenting the wrapper itself:
+  the `3c36ad12` body still wrote the generic string 24 of 24, and an outer
+  `withCallingHandlers()` recorded a message on 24 of 24 (23 inner, 1 outer) while
+  its `tryCatch(error = ...)` ignored it; `HEAD` returns that message 24 of 24,
+  and the driver still has no string for it.
 
 ## Architecture decisions
 
