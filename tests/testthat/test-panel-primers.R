@@ -20,7 +20,7 @@ test_that("panel_design_primers designs arms assays and keeps unsequenceable loc
   expect_s3_class(out, "marker_panel_assays")
   expect_equal(
     out$counts,
-    c(designed = 1L, failed = 0L, budget_exceeded = 0L, no_sequence = 2L)
+    c(designed = 1L, failed = 0L, timeout = 0L, no_sequence = 2L)
   )
   expect_identical(out$design$status, c("designed", "no_sequence", "no_sequence"))
   expect_match(out$design$reason[[2L]], "unknown sequence Chr9")
@@ -54,7 +54,7 @@ test_that("panel_design_primers stops at the first locus without an assay", {
   )
   expect_error(
     panel_design_primers(panel, genome),
-    "designed=0, failed=0, budget_exceeded=0, no_sequence=1"
+    "designed=0, failed=0, timeout=0, no_sequence=1"
   )
 })
 
@@ -142,7 +142,7 @@ test_that("the 1818.5 s locus fails on its own gates, not on a clock", {
   expect_null(selection$best)
 })
 
-test_that("a crossed budget is budget_exceeded, never failed", {
+test_that("a crossed budget is timeout, never failed", {
   genome <- arms_fixture("plant_height_cm-L03")
   panel <- data.frame(locus = "row46", chrom = "7", pos = 301L, ref = "A", alt = "G")
   local_mocked_bindings(
@@ -158,27 +158,61 @@ test_that("a crossed budget is budget_exceeded, never failed", {
     max_seconds_per_locus = 1
   ))
   wall <- proc.time()[["elapsed"]] - started
-  expect_identical(out$design$status, "budget_exceeded")
+  expect_identical(out$design$status, "timeout")
   expect_match(out$design$reason[[1L]], "max_seconds_per_locus")
+  expect_true(is.finite(out$design$elapsed[[1L]]))
   expect_identical(out$counts[["failed"]], 0L)
+  expect_identical(out$counts[["timeout"]], 1L)
   expect_lt(wall, 60)
 })
 
-test_that("a locus that can design is not cut by the screen budget", {
+test_that("the arms screen budget does not cut a locus that can design", {
+  # max_seconds is a projection budget for the candidate screen only: a design
+  # that passes the screen finishes even when the budget is one second.
   genome <- read_genome_fasta(
     system.file("extdata", "example_region.fa", package = "tidymarkers")
   )
-  panel <- data.frame(locus = "designed", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
+  snp <- data.frame(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
   local_mocked_bindings(
     pair_screen_ok = function(...) TRUE,
     .package = "tidymarkers"
   )
+  marker <- suppressMessages(
+    design_arms_marker(genome, snp, flank = 300L, max_seconds = 1)
+  )
+  expect_s3_class(marker, "marker_arms")
+})
+
+test_that("L02 is failed on an inner primer, and that is not a data gap", {
+  genome <- arms_fixture("days_flowering_to_ripening-L02")
+  panel <- data.frame(locus = "L02", chrom = "1", pos = 301L, ref = "A", alt = "G")
   out <- suppressMessages(panel_design_primers(
     panel, genome,
-    flank = 300L, on_failure = "collect",
-    max_seconds_per_locus = 1
+    flank = 300L, on_failure = "collect", schemes = "arms"
   ))
-  expect_identical(out$design$status, "designed")
+  expect_identical(out$design$status, "failed")
+  expect_identical(out$design$reason_code, "no_inner_primer")
+  expect_match(out$design$reason[[1L]], "inner primer")
+  expect_identical(out$counts[["no_sequence"]], 0L)
+  expect_identical(out$reason_counts[["no_inner_primer"]], 1L)
+  expect_identical(sum(out$reason_counts), 1L)
+})
+
+test_that("the 53 collected shards split into reason codes that sum to 53", {
+  shards <- utils::read.csv(
+    testthat::test_path("fixtures", "panel", "panel53-reasons.csv"),
+    stringsAsFactors = FALSE
+  )
+  codes <- table(shards$reason_code)
+  expect_identical(nrow(shards), 53L)
+  expect_identical(sum(codes), 53L)
+  expect_identical(as.integer(codes[["designed"]]), 26L)
+  expect_identical(as.integer(codes[["no_inner_primer"]]), 23L)
+  expect_identical(as.integer(codes[["no_tetra_set"]]), 3L)
+  expect_identical(as.integer(codes[["no_outer_pair"]]), 1L)
+  expect_false("no_sequence" %in% names(codes))
+  expect_identical(sum(shards$status == "designed"), 26L)
+  expect_true(all((shards$status == "designed") == (shards$reason_code == "designed")))
 })
 
 # --- PANEL-CHEMISTRY-LADDER: fail-fast default, sanity gate, ladder, proxy ----
@@ -201,7 +235,8 @@ test_that("a new caller inherits fail-fast: nothing clean means best = NULL", {
   grid$m <- -1
   calls <- 0L
   sel <- select_flanking_pair(
-    grid, gates = "m", relax = character(0), tiers = "m",
+    grid,
+    gates = "m", relax = character(0), tiers = "m",
     margins = c(m = "m"), floors = c(m = 0),
     confirm = function(b) {
       calls <<- calls + 1L
@@ -216,7 +251,8 @@ test_that("the confirmation walk is capped at 8, never Inf", {
   grid <- sane_grid(40L)
   calls <- 0L
   sel <- select_flanking_pair(
-    grid, gates = "m", relax = character(0), tiers = "m",
+    grid,
+    gates = "m", relax = character(0), tiers = "m",
     margins = c(m = "m"), floors = c(m = 0),
     confirm = function(b) {
       calls <<- calls + 1L
@@ -233,7 +269,8 @@ test_that("a Tm-99 candidate costs zero genome screens and names its gate", {
   grid$tm_f[[1L]] <- 99
   calls <- 0L
   sel <- select_flanking_pair(
-    grid, gates = "m", relax = character(0), tiers = "m",
+    grid,
+    gates = "m", relax = character(0), tiers = "m",
     margins = c(m = "m"), floors = c(m = 0),
     confirm = function(b) {
       calls <<- calls + 1L
@@ -252,7 +289,8 @@ test_that("a Tm-99 candidate costs zero genome screens and names its gate", {
   grid$tm_f <- 99
   calls <- 0L
   sel <- select_flanking_pair(
-    grid, gates = "m", relax = character(0), tiers = "m",
+    grid,
+    gates = "m", relax = character(0), tiers = "m",
     margins = c(m = "m"), floors = c(m = 0),
     confirm = function(b) {
       calls <<- calls + 1L
@@ -269,7 +307,8 @@ test_that("homopolymer and GC outside the physical window are rejected too", {
   grid$primer_f[[1L]] <- "AAAAAAAAAAAAAAAAAAAAC"
   grid$gc_f[[2L]] <- 0.02
   sel <- select_flanking_pair(
-    grid, gates = "m", relax = character(0), tiers = "m",
+    grid,
+    gates = "m", relax = character(0), tiers = "m",
     margins = c(m = "m"), floors = c(m = 0),
     confirm = function(b) TRUE
   )
