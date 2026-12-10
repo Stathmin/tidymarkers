@@ -497,6 +497,24 @@ Other vignettes:
   genome screen, and `failed` means every scheme and the LD proxy returned
   nothing.
 
+- [F-F2-MEMOISE metrics](metrics/f-f2-memoise-2026-12-10.md) — row 46's
+  `384`-candidate grid is keyed by the outer pair: `confirm()` memoises
+  `pair_screen_ok()`, the seam drops all 64 candidates of a rejected pair, and
+  the recorded `12828.5 s` (64 repeats of 6 screens) becomes `145.14 s` with
+  `4` distinct screens.
+
+- [F-LADDER-FAILFAST-CALLERS metrics](metrics/f-ladder-failfast-callers-2026-12-10.md) —
+  fail-fast is the seam's policy, not a caller's flag: `skip_on_failure` is
+  gone from `select_flanking_pair()` and `select_with_ladder()`,
+  `max_alternatives` is clamped to `KASP_CONFIRM_WALK = 8L` (`Inf` is not a
+  value), and the four overriding call sites are deleted.
+
+- [F-LADDER-NO-SANITY-GATE metrics](metrics/f-ladder-no-sanity-gate-2026-12-10.md) —
+  the physical primer gate (`length` 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+  `max_run 4`) runs before the scheme window and before any genome screen,
+  costs zero screens, and names itself in the message, in `res$sanity_gate`
+  and in the panel `reason`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

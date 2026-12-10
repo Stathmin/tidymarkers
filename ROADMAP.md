@@ -1024,6 +1024,74 @@ baseline раннера, T1 упирается в измеренный пото�
       локус спроектировал CAPS (`Tm 58.3`, `120 bp`) за `31.1 s`.
     - отчёт: `docs/metrics/panel-chemistry-ladder-2026-12-10.md`.
 
+- [x] **F-F2-MEMOISE. Строка 46 платила 384 геномных скрина за 6 внешних пар; мемоизация и отказ группой оставляют 4–6.**
+      Finding `T-PANEL-PRIMERS-F2`: `confirm()` получал одну внешнюю пару, но
+      вызывался на каждого кандидата, поэтому `8 × 8` кандидатов повторяли одни
+      и те же 6 скринов 64 раза (`64 × 207.94 = 13308 s` против записанных
+      `12828.5 s`, отношение 1.037). Сетка строки 46 — `384` кандидата =
+      6 внешних пар × 64; цена — повторная работа, а не время проектирования.
+    - правка: `R/marker_arms.R` ключует
+      `.screen_group = paste(outer_forward, outer_reverse)`; `confirm()`
+      мемоизирует `pair_screen_ok()` в локальном `screens`;
+      `select_flanking_pair(group = ".screen_group")` снимает все 64 кандидата
+      отвергнутой пары одним решением.
+    - проверка: `Rscript dev/panel-ladder-probe.R memoise` — `grid rows 384`,
+      `6` групп по `64`, вызовов `pair_screen_ok` — `4`, повторов `0`,
+      `failed` за `145.14 s` (перезамеры `151.47` и `152.09 s`) с тем же
+      терминальным сообщением
+      `No tetra-primer set cleared even the relaxed constraints.`;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: до мемоизации сетка стоила `384 × 33.4 ≈ 12828.5 s`; с
+      мемоизацией — 6 скринов (`206.4 s`, запись F2), после fail-fast — 4
+      (`136.75–152.09 s`). Цена локуса — цена решения, а не размер сетки.
+    - отчёт: `docs/metrics/f-f2-memoise-2026-12-10.md`.
+
+- [x] **F-LADDER-FAILFAST-CALLERS. Fail-fast — политика шва: четыре вызывающих больше не передают флаги.**
+      `select_flanking_pair()` уже был fail-fast по умолчанию, но
+      `R/marker_arms.R:363`, `R/marker_caps.R:682`,
+      `R/marker_indel_size.R:227` и `R/marker_sanger.R:597` переопределяли его
+      (`skip_on_failure = TRUE, max_alternatives = Inf`), превращая лестницу в
+      полный перебор и делая поведение нового вызывающего зависимым от копии
+      флага.
+    - правка: `skip_on_failure` удалён из `select_flanking_pair()` и
+      `select_with_ladder()`; `max_alternatives` ограничен
+      `clamp_confirm_walk()` до `KASP_CONFIRM_WALK = 8L` (`Inf` → 8); все
+      четыре переопределения удалены.
+    - проверка: `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/`
+      — только doc-комментарии, дефолт шва `max_alternatives = 8L` и один тест,
+      передающий `Inf`; `Rscript dev/panel-ladder-probe.R callers` — 10
+      формалов без флага, `Inf → 8`, `40 → 8`, `0 → 1`; тесты «a new caller
+      inherits fail-fast» (`best NULL`, 0 подтверждений) и «the confirmation
+      walk is capped at 8, never Inf» (40 строк, `Inf` → ≤ 8 подтверждений);
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: экранов ARMS на строке 46 — `6 → 4` (`206.4 → 136.75 s` в
+      прогоне лестницы, `145.14–152.09 s` при перезамере); новый вызывающий
+      наследует fail-fast, не копируя флаг.
+    - отчёт: `docs/metrics/f-ladder-failfast-callers-2026-12-10.md`.
+
+- [x] **F-LADDER-NO-SANITY-GATE. Физический гейт праймера стоит до геномного скрина и называет себя.**
+      `primer_candidates()` фильтровал только окно схемы, а гейты ARMS
+      (disc/bands/outer) не несли Tm-гейта вовсе, поэтому физически
+      невозможный кандидат (`Tm = 99 °C`) мог быть подтверждён по геному и
+      оплатить ~40 s скрина.
+    - правка: `PRIMER_SANITY` (длина 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+      `max_run 4`) и `primer_sanity_gate()` вызываются в `primer_candidates()`
+      до окна схемы и в `select_flanking_pair()` до лестницы, до
+      `pair_screen_ok()`; строки снимаются, имя гейта прикрепляется
+      (`res$sanity`, `res$sanity_gate`) и печатается
+      (`No candidate passed the physical primer sanity gate (homopolymer)` /
+      `(tm)`).
+    - проверка: тест «a Tm-99 candidate costs zero genome screens and names its
+      gate» (смешанная сетка → 1 скрин, вся `Tm-99` → 0 скринов, `best NULL`,
+      гейт `tm`); `Rscript dev/panel-ladder-probe.R sanity` — 11 из 53 локусов
+      сняты гейтом гомополимера за `1.61–2.55 s` и `0` скринов; локус
+      `all:days_flowering_end_to_ripening_start:L01` — ARMS снята за `1.73 s`,
+      CAPS проектирует (`Tm 58.3`, `120 bp`, цена 5) за `19.3 s`;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: гейт стоит ~0 с и ноль экранов, имя гейта остаётся в логе и в
+      `reason` исчерпанного локуса (`designer said: ... (homopolymer)`).
+    - отчёт: `docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
@@ -6333,6 +6401,155 @@ Rscript dev/check-docs.R
 Предел назван в артефакте: тест станет возможен только после того, как
 `T-PANEL-PRIMERS-F2` добавит аргумент, статус `timeout` и запись причины в
 таблицу.
+
+## F-F2-MEMOISE: строка 46 платила 384 геномных скрина за 6 внешних пар (2026-12-10)
+
+**Долг.** Finding `T-PANEL-PRIMERS-F2`: `confirm()` в `R/marker_arms.R`
+получал одну внешнюю пару, но вызывался на каждого кандидата. Сетка строки 46
+(`shared:plant_height_cm:L03`, хромосома 7, `14431727`, `A>G`) — `384` строки =
+`6` внешних пар × `64`, поэтому одни и те же `6` скринов прогонялись `64`
+раза. Записанные `12828.5 s` — это `384` скрина по `33.4 s`
+(`384 × 33.4 = 12825.6`, совпадение 0.02 %), а не время проектирования;
+`64 × 207.94 = 13308.3 s` против `12828.5 s` даёт отношение 1.037.
+
+**Измерено** (ветка `panel-chemistry-ladder-2026-12-10`, R 4.6.1, реальный
+геном Wm82.a4.v1):
+
+- строк сетки `384`, различных `.screen_group` `6`, строк на группу `64`;
+- `pair_screen_ok()` вызван `4` раза, все различны, повторов `0`;
+- старты экранов `2.69`, `42.31`, `75.44`, `108.20 s` — `33–40 s` на скрин;
+- статус `failed` за `145.14 s` (перезамеры `151.47` и `152.09 s`),
+  терминальное сообщение то же:
+  `No tetra-primer set cleared even the relaxed constraints.`;
+- та же сетка до мемоизации — `384` скрина и `12828.5 s`, с мемоизацией и
+  fail-slow — `6` скринов и `206.4 s`.
+
+**Правка.** Уже в `41d35972`: ключ
+`.screen_group <- paste(outer_forward, outer_reverse, sep = "\r")`,
+`screens <- new.env(parent = emptyenv())`, мемоизация `pair_screen_ok()` в
+`confirm()`, `group = ".screen_group"` в `select_flanking_pair()` снимает все
+`64` кандидата отвергнутой пары одним решением; бюджетная проекция считается
+по числу различных пар. Тест «a 384-candidate grid screens each outer pair
+once, not once per candidate» держит форму: `nrow(grid) == 384L`,
+`pair_screen_ok` вызван `<= 6` раз.
+
+**Проверка.**
+
+```sh
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-ladder-probe.R memoise
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт `docs/metrics/f-f2-memoise-2026-12-10.md` и
+строка в `docs/INDEX.md`. Числа перезамерены на текущем дереве пробником
+`dev/panel-ladder-probe.R memoise`; `4` вместо `6` — следствие fail-fast, а не
+мемоизации (`384 → 6` — мемоизация, `6 → 4` — потолок лестницы).
+
+## F-LADDER-FAILFAST-CALLERS: fail-fast был флагом у четырёх вызывающих (2026-12-10)
+
+**Долг.** `select_flanking_pair()` уже по умолчанию был fail-fast, но четыре
+вызывающих переопределяли его `max_alternatives = Inf, skip_on_failure = TRUE`:
+
+```text
+R/marker_arms.R:363       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_caps.R:682       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_indel_size.R:227 max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_sanger.R:597     max_alternatives = Inf, skip_on_failure = TRUE
+```
+
+Политика жила в четырёх копиях, а не в шве: новый вызывающий без флагов
+получал другое поведение, чем все существующие, и ошибка не была видна в
+диффе. `Inf` ещё и отключал верхнюю границу прогулки.
+
+**Измерено.**
+
+- `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/` — 8 строк,
+  и ни один вызывающий не передаёт флаг: `R/marker_select.R:511` (doc),
+  `R/marker_sanger.R:339,347,361,366,394,396` (doc, дефолт
+  `max_alternatives = 8L`, `clamp_confirm_walk()`, `KASP_CONFIRM_WALK`),
+  `tests/testthat/test-panel-primers.R:197,225` (два новых теста);
+- `formals(select_flanking_pair)` — 10 аргументов без флага: `grid gates
+  relax tiers margins floors ties confirm max_alternatives group`;
+- `formals(select_with_ladder)` — `data gates relax_order tiers ties
+  gate_margin gate_floor bncc`;
+- `clamp_confirm_walk()`: `Inf → 8`, `40 → 8`, `8 → 8`, `0 → 1`, `-3 → 1`,
+  `NA → 8`;
+- строка 46 ARMS: `6 → 4` экрана, `206.4 → 136.75 s` (перезамер
+  `145.14–152.09 s`), вердикт `failed` и сообщение те же.
+
+**Правка.** Уже в `36e42ebd`: `skip_on_failure` удалён из
+`select_flanking_pair()` и `select_with_ladder()`;
+`KASP_CONFIRM_WALK <- 8L`; `max_alternatives <- clamp_confirm_walk(...)` до
+цикла (нечисловое → 8); четыре переопределения удалены. Тесты «a new caller
+inherits fail-fast: nothing clean means best = NULL» (0 подтверждений) и «the
+confirmation walk is capped at 8, never Inf» (40 строк, `Inf` → `<= 8`).
+
+**Проверка.**
+
+```sh
+Rscript dev/panel-ladder-probe.R callers
+grep -rn 'skip_on_failure\|max_alternatives' R/ tests/testthat/
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-failfast-callers-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван в артефакте: `8` — потолок худшего случая, а не
+измеренный оптимум, и `KASP_CONFIRM_WALK` — историческое KASP-имя, общее для
+arms/caps/indel/hrm; переименование не делалось.
+
+## F-LADDER-NO-SANITY-GATE: физический гейт праймера стоял после геномного скрина (2026-12-10)
+
+**Долг.** `primer_candidates()` фильтровал только окно схемы (её `Tm`/`GC` и
+`run >= 4`), а гейты ARMS (`disc`/`bands`/`outer`) не несли `Tm`-гейта вовсе:
+кандидат с `Tm = 99 °C` доходил до `pair_screen_ok()` и оплачивал `~34–40 s`
+выравнивания по 946 MB геному, хотя физически не мог стать праймером. Отказ не
+называл себя: лог и `reason` говорили только «нет тетра-праймерного набора».
+
+**Измерено** (`dev/panel-ladder-probe.R sanity`, 53 локуса, бюджет `1 s`):
+
+- гейт `homopolymer` снял `11` локусов, `0` экранов у всех, `1.61–2.55 s` на
+  локус (перечень в артефакте); бюджет исчерпан у `5`, релаксированные гейты
+  у `2`, прочие вердикты у `35`; всего `16` экранов и `500.98 s` в пробе;
+- `all:days_flowering_end_to_ripening_start:L01`: ARMS — `1.73 s`, `0`
+  экранов, сообщение `No candidate passed the physical primer sanity gate
+  (homopolymer).`; CAPS — `19.3 s`, `design` с `Tm 58.3078`, ампликон `120 bp`,
+  цена `5` (в прогоне лестницы: ARMS `2.01 s`, CAPS `31.1 s`);
+- исчерпанный `all:plant_height_cm:L05` (`schemes = "arms"`) за `1.6 s`:
+  `reason` содержит `designer said: No candidate passed the physical primer
+  sanity gate (homopolymer).`; строка `attempts` несёт общую обёртку — та же
+  форма, что `F-PANEL53-3`, но имя гейта в `reason` переживает отказ;
+- тест «a Tm-99 candidate costs zero genome screens and names its gate»:
+  смешанная сетка → `1` экран, вся `Tm-99` → `0` экранов, `best NULL`,
+  `sanity_gate = "tm"`.
+
+**Правка.** Уже в `36e42ebd`: `PRIMER_SANITY = list(length = c(15L, 35L),
+tm = c(35, 75), gc = c(0.15, 0.85), max_run = 4L)` и
+`primer_sanity_gate(grid, window = PRIMER_SANITY)` (порядок
+`length → GC → Tm → homopolymer`; проверяет `primer_f`/`primer_r` и
+`tm_f`/`gc_f`, `primer`, `outer_forward`/`outer_reverse`/`ref_primer`/
+`alt_primer`) стоят в `primer_candidates()` до окна схемы и в
+`select_flanking_pair()` до лестницы и до `pair_screen_ok()`; имя печатается
+`(homopolymer)`/`(tm)`, поля `res$sanity`/`res$sanity_gate` заполняются.
+
+**Проверка.**
+
+```sh
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-ladder-probe.R sanity
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван: гейт отбрасывает физически невозможное, но не
+заменяет специфичность (`pair_screen_ok()` и схемы остаются), а
+`1.61–2.55 s` — цена отказа локуса целиком, не цена гейта.
 
 ## Архив
 
