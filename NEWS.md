@@ -6,6 +6,7 @@
 
 ## 0.4.1 (в работе)
 
+- **Цена панели по реакциям:** `optimize_panel()` возвращает `n_reactions` и `cost_components` (`assays` + `reactions`), а `cost` теперь `sum(selected$cost) + n_reactions * reaction_cost` (`reaction_cost = 1` по умолчанию), поэтому план из 19 лунок не может отчитаться ценой плана из 6; `n_pots` и нумерация pots не тронуты.
 - **Лестница химий на локус:** `panel_design_primers()` больше не считает локус провальным после ARMS. Каждый локус проходит `plan_schemes()`/`solve_one()` по всем схемам в порядке стоимости, статус `failed` теперь значит «все схемы вернули вердикт и LD-прокси на `ld_min` не найден», а новый статус `budget_exceeded` отделён от `failed` (`max_seconds_per_locus`, по умолчанию `21600 s`). Артефакт `docs/metrics/panel-chemistry-ladder-2026-12-10.md`.
 - **Fail-fast по умолчанию:** `select_flanking_pair()` объявляет fail-fast политикой (`max_alternatives` ограничен `KASP_CONFIRM_WALK` = 8, `Inf` не принимается), флаг `skip_on_failure` удалён, четыре вызывающих (`arms`, `caps`, `indel_size`, `sanger`) больше не передают переопределений — новый вызывающий наследует поведение без аргумента.
 - **Физический гейт до ПЦР:** `primer_sanity_gate()` (`PRIMER_SANITY`: длина 15–35, Tm 35–75 °C, GC 0.15–0.85, гомополимер ≥ `max_run` при `KASP_LIMITS$max_run`) отклоняет кандидата до `pair_screen_ok()` и до любого экрана генома и называет гейт; кандидат с Tm 99 стоит ноль экранов.

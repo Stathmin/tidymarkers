@@ -1226,6 +1226,24 @@ baseline раннера, T1 упирается в измеренный пото�
       бюджет по умолчанию ни один локус не режет.
     - отчёт: `docs/metrics/f-f2-total-2026-12-10.md`.
 
+- [x] **PANEL-COST-NOT-REACTION-AWARE. Цена панели считается по реакциям, а не по ассеям.**
+      `optimize_panel()` суммировал только `selected$cost`, поэтому 6-луночный
+      structural и 19-луночный cross-dimer план на одних 22 ассеях отдавали
+      `cost = 88`; по `cost` нельзя было увидеть, что split утроил реакции.
+    - правка: `optimize_panel(reaction_cost = 1)` возвращает `n_reactions` и
+      `cost_components` (`assays`, `reactions`, `total`); `cost` =
+      `sum(selected$cost) + n_reactions * reaction_cost`. `n_pots` и нумерация
+      pots не тронуты; `reaction_cost = 0` оставлен для сверки со старым
+      поведением.
+    - проверка: тест «a split plan pays per reaction, so 19 pots cost more than
+      6» — 22 ассея из `panel-22-assays.tsv`: structural 6 pots / 94 (88 + 6),
+      cross_dimer 19 pots / 107 (88 + 19), `cost(cross) > cost(structural)`,
+      `n_reactions == length(unique(selected$pot))`; `Rscript dev/test.R
+      optimize-panel` — `64 pass / 0 fail`.
+    - следствие: план с большим числом лунок не может отчитаться той же ценой;
+      синтез и расходники видны отдельно.
+    - отчёт: `docs/metrics/panel-cost-not-reaction-aware-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
