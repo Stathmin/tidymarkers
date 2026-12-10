@@ -14,12 +14,12 @@ column, e.g. the designed rows of a panel table.}
 \code{NULL} for "no laboratory run yet".}
 
 \item{truth}{a data frame with \code{sample}, \code{marker} and \code{genotype} (\code{REF},
-\code{HET} or \code{ALT}), or \code{NULL} when no truth genotypes exist.}
+\code{HET} or \code{ALT}), a CSV path, or \code{NULL} when no truth genotypes exist.}
 }
 \value{
 a tibble with \code{marker}, \code{plate}, \code{designed}, \code{wells}, \code{called},
-\code{call_rate}, \code{concordant}, \code{comparable}, \code{concordance}, \code{validated} and
-\code{missing_input}.
+\code{call_rate}, \code{concordant}, \code{comparable}, \code{concordance}, \code{validation},
+\code{validated} and \code{missing_input}.
 }
 \description{
 Joins the designed marker ids to a call ledger and, when supplied, to a
@@ -30,11 +30,15 @@ appears in the calls but not in \code{designed} is kept with \code{designed = FA
 so a stray marker is visible rather than silently dropped.
 }
 \details{
-\code{validated} is \code{TRUE} only when both a call rate and a concordance exist for
-that marker and plate.  A call rate without a truth genotype is not
-validation, and neither is a truth with no calls.  The counts stay visible
-(\code{wells}, \code{called}, \code{comparable}, \code{concordant}) so a reader can see the
-denominator behind the rate; no minimum sample size is invented here.
+\code{validated} is \code{TRUE} only when a call rate, a truth genotype and no
+discordant call exist for that marker and plate.  A call rate without truth
+is not validation, a truth with no calls is not validation, and one
+disagreeing call refuses validation rather than hiding behind a percentage.
+\code{validation} names the state (\code{no_call_rate}, \code{no_calls}, \code{no_truth},
+\code{discordant}, \code{validated}) so the boolean never travels without its reason.
+The counts stay visible (\code{wells}, \code{called}, \code{comparable}, \code{concordant}) so a
+reader can see the denominator behind the rate; no minimum sample size is
+invented here.
 }
 \examples{
 calls <- data.frame(

@@ -9,8 +9,9 @@
 - **Мокрые вызовы KASP импортируются, панель пока не валидирована:**
   `marker_calls_import()` читает `plate/sample/marker/call`, а
   `marker_validation_report()` даёт call rate и concordance на маркер и плату;
-  `validated` требует оба. Для 86 спроектированных ассов вызовов нет, поэтому
-  0 validated и назван точный missing input. Артефакт
+  `validated` требует call rate, truth и отсутствия расходящегося вызова;
+  `validation` называет состояние. Для 86 спроектированных ассов вызовов нет,
+  поэтому 0 validated и назван точный missing input. Артефакт
   `docs/metrics/t-wet-validation-2026-12-10.md`.
 
 ### `marker_design_checks()` отвечает на `marker_doomed` (2026-12-09)

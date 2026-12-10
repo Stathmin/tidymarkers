@@ -3,8 +3,8 @@
 # =============================================================================
 #  The report must keep the three quantities apart: how many wells were loaded
 #  (call rate), how many calls agree with a truth genotype (concordance), and
-#  whether both exist (validated).  A marker with no call rate is not
-#  validated, and a call rate without truth is not concordance.
+#  which state the marker is in (`validation`: no_call_rate, no_calls,
+#  no_truth, discordant, validated).
 
 write_calls <- function(x) {
   path <- tempfile(fileext = ".csv")
@@ -60,8 +60,11 @@ test_that("call rate counts every loaded well, not only the called ones", {
   expect_equal(m2$call_rate, 0)
   # no truth was supplied, so neither marker is validated
   expect_false(m1$validated)
-  expect_false(m2$validated)
+  expect_equal(m1$validation, "no_truth")
   expect_equal(m1$missing_input, "truth genotypes: sample, marker, genotype for the called samples")
+  # M2 produced only UNCALLED, so the missing input is a call, not truth
+  expect_equal(m2$validation, "no_calls")
+  expect_false(m2$validated)
 })
 
 test_that("concordance is measured only against a truth genotype", {
@@ -70,12 +73,48 @@ test_that("concordance is measured only against a truth genotype", {
   expect_equal(m1$comparable, 3L)
   expect_equal(m1$concordant, 2L) # S2 is HET against an ALT truth
   expect_equal(m1$concordance, 2 / 3)
-  expect_true(m1$validated)
+  # one discordant call refuses validation; the percentage stays visible
+  expect_equal(m1$validation, "discordant")
+  expect_false(m1$validated)
   # an uncalled well cannot be concordant, so M2 has no comparable call
   m2 <- report[report$marker == "M2", ]
   expect_equal(m2$comparable, 0L)
   expect_true(is.na(m2$concordance))
+  expect_equal(m2$validation, "no_calls")
   expect_false(m2$validated)
+  expect_equal(
+    m2$missing_input,
+    "genotype calls: plate, sample, marker, call (this marker produced only UNCALLED)"
+  )
+})
+
+test_that("a marker is validated only when every comparable call agrees", {
+  calls <- data.frame(
+    plate = "P1", sample = c("S1", "S2"), marker = "M1",
+    call = c("REF", "ALT"), stringsAsFactors = FALSE
+  )
+  truth <- data.frame(
+    sample = c("S1", "S2"), marker = "M1",
+    genotype = c("REF", "ALT"), stringsAsFactors = FALSE
+  )
+  clean <- marker_validation_report("M1", calls, truth)
+  expect_equal(clean$validation, "validated")
+  expect_true(clean$validated)
+  expect_equal(clean$concordance, 1)
+})
+
+test_that("truth can be a CSV path, so the documented command runs", {
+  calls_path <- write_calls(data.frame(
+    plate = "P1", sample = c("S1", "S2"), marker = "M1",
+    call = c("REF", "ALT"), stringsAsFactors = FALSE
+  ))
+  truth_path <- write_calls(data.frame(
+    sample = c("S1", "S2"), marker = "M1",
+    genotype = c("REF", "ALT"), stringsAsFactors = FALSE
+  ))
+  report <- marker_validation_report("M1", calls_path, truth_path)
+  expect_equal(report$validation, "validated")
+  expect_true(report$validated)
 })
 
 test_that("a designed marker with no call is reported as missing, not dropped", {
@@ -85,6 +124,7 @@ test_that("a designed marker with no call is reported as missing, not dropped", 
   expect_true(is.na(m3$plate))
   expect_equal(m3$wells, 0L)
   expect_true(is.na(m3$call_rate))
+  expect_equal(m3$validation, "no_call_rate")
   expect_false(m3$validated)
   expect_equal(m3$missing_input, "calls: plate, sample, marker, call")
 })
@@ -125,6 +165,7 @@ test_that("no laboratory run leaves every designed marker unvalidated", {
   expect_true(all(report$wells == 0L))
   expect_true(all(is.na(report$call_rate)))
   expect_false(any(report$validated))
+  expect_true(all(report$validation == "no_call_rate"))
   expect_true(all(grepl("^calls:", report$missing_input)))
 })
 
