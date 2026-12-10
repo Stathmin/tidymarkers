@@ -220,10 +220,11 @@ F2 (только ARMS):  26 designed / 27 failed / 0 timeout   1654.5 s
 секунды и ноль экранов, и это имя гейта стоит в причине локуса. Такой же
 отказ по гомополимеру ARMS получила на 11 из 53 локусов панели: отдельный
 ARMS-прогон с бюджетом `1 s` (`/tmp/opencode/arms-probe.log`,
-`arms-probe.csv`) снял её гейтом за `1.54–2.54 s` с нулём экранов. Десять
-из этих 11 локусов спроектированы другой химией в полной лестнице (hrm или
-caps), один — `all:plant_height_cm:L05` — исчерпал все 18 схем и остался
-`failed`. Без гейта эти 11 локусов платили бы за ARMS до `136.75 s` и
+`arms-probe.csv`) снял её гейтом за `1.54–2.54 s`; экранов ноль по
+устройству — гейт стоит в шве до `pair_screen_ok()`, поэтому сетка пустеет
+до первого подтверждения. Десять из этих 11 локусов спроектированы другой
+химией в полной лестнице (hrm или caps), один —
+`all:plant_height_cm:L05` — исчерпал все 18 схем и остался `failed`. Без гейта эти 11 локусов платили бы за ARMS до `136.75 s` и
 четырёх экранов, как строка 46.
 
 ## 5. Приёмка
@@ -267,6 +268,24 @@ Rscript dev/check-docs.R
 
 `/tmp/opencode/panel-53.rds` — это прогон F2 (только ARMS, `26 / 27`), а не
 результат лестницы: у лестницы свой файл `panel-53-ladder.rds`.
+
+Пересчёт сохранённого прогона, без повторного дизайна:
+
+```sh
+Rscript -e '
+d <- readRDS("/tmp/opencode/panel-53-ladder.rds")$design
+table(d$status)                            # designed 48, failed 5
+sum(d$elapsed); median(d$elapsed)          # 2331.7; 46.6
+max(d$elapsed)                             # 111.4
+table(d$scheme[d$status == "designed"])    # hrm 28, caps 12, arms 3, ...
+'
+grep -c "\"homopolymer\"" /tmp/opencode/arms-probe.csv   # 11
+```
+
+Каждое число §4 взято из своего файла: по-схемная цена строки 46 —
+`/tmp/opencode/measure-row46.log`, фикстура F2 — `/tmp/opencode/measure-f2.log`,
+53 локуса — `/tmp/opencode/panel-53-ladder.rds` (плюс `-design.csv`),
+гейт гомополимера — `/tmp/opencode/arms-probe.csv`.
 
 ## 7. Что этот замер не говорит
 
