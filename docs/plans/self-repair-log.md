@@ -282,3 +282,4 @@ has no duration, so it is counted from the log and never as `0 ms`.
 | 2026-12-09T21:02Z | the ci cron-line removal commit left no self-repair row | logic | append the missing row for 0604ab7d; no code change | fixed: row names 0604ab7d | 0604ab7d | 1 | fixed | F-TRD-6.3 |
 | 2026-12-09T21:02Z | the F-TRD-6.1 roadmap commit left no self-repair row | logic | append the missing row for 3e3b83f7; no code change | fixed: row names 3e3b83f7 | 3e3b83f7 | 1 | fixed | F-TRD-6.3 |
 | 2026-12-09T21:02Z | the F-TRD-6.3 roadmap section commit left no self-repair row | logic | append the missing row for 13ee3519; no code change | fixed: row names 13ee3519 | 13ee3519 | 1 | fixed | docs/INDEX link and the F-TRD-6.3 report |
+| 2026-12-10T03:13Z | the 2026-12-10 docs(roadmap) shift d328a038 left no self-repair row | logic | append the missing row for d328a038; no code change | fixed: row names d328a038 | d328a038 | 1 | fixed | PANEL-53-YIELD-CONTRACT |
