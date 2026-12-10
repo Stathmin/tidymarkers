@@ -344,7 +344,8 @@ Other vignettes:
   records.
 - [F-PANEL53-2 metrics](metrics/f-panel53-2-2026-12-10.md) — row 46
   `shared:plant_height_cm:L03` is finite, not hung: its design grid holds 384
-  candidates and each genome-wide `pair_screen_ok()` costs 36.5–44.0 s. The run
+  candidates and each genome-wide `pair_screen_ok()` costs about 33 s (three
+  probed screens: 36.5–44.0 s). The run
   returned `status=failed reason=No tetra-primer set cleared even the relaxed
   constraints.` after 12828.5 s; the 53-shard collect exits 0 with 26 designed /
   27 failed / 0 no_sequence and 18616.6 total locus seconds.
