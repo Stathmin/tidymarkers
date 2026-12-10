@@ -350,9 +350,10 @@ Other vignettes:
   constraints.` after 12828.5 s; the 53-shard collect exits 0 with 26 designed /
   27 failed / 0 no_sequence and 18616.6 total locus seconds.
 - [F-PANEL53-2-VERDICT-OWED metrics](metrics/f-panel53-2-verdict-owed-2026-12-10.md)
-  — closes the verdict `F-PANEL53-2` left in flight: PID 727160 exited on its
-  own at 04:48:39 MSK, its log holds `status=failed reason=No tetra-primer set
-  cleared even the relaxed constraints. s=12828.5`, and an independent
+  — closes the verdict `F-PANEL53-2` left in flight: PID 727160 wrote its two
+  files at 04:48:35.187 MSK and had exited by the first `ps` poll at 04:48:39,
+  its log holds `status=failed reason=No tetra-primer set cleared even the
+  relaxed constraints. s=12828.5`, and an independent
   53-shard collect gives 26 designed / 27 failed / 0 no_sequence and 18616.6
   total locus seconds, so row 46 is measured and no longer `unmeasured`.
 - [F-PANEL53-2-VERDICT-OWED-1 metrics](metrics/f-panel53-2-verdict-owed-1-2026-12-10.md)
@@ -374,6 +375,13 @@ Other vignettes:
   verdict branch's reflog, the F-PANEL53-2 tip was still `a7c82389` at 04:50:00
   and `235143bc` is not its ancestor. The page now names the branch where the
   commit was actually made and records the 04:50:13 reset separately.
+- [F-PANEL53-2-VERDICT-OWED-1-2 metrics](metrics/f-panel53-2-verdict-owed-1-2-2026-12-10.md)
+  — one run `727160`, one close instant: both `locus-46.log` and
+  `locus-46.rds` carry mtime 04:48:35.186942225, so `04:48:36` is that mtime
+  rounded up and `04:48:39` is the first `ps` poll without the PID (3.813 s
+  later); the 8.5 s wall-time gap is 4.687 s of R startup and package load
+  after the 01:14:42 reference plus that poll lag. Both records now name
+  04:48:35.187 and label the two derived numbers.
 
 ## Architecture decisions
 
