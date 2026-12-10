@@ -5522,7 +5522,7 @@ failed / 0 no_sequence как полный прогон 53 локусов. В з
 пересчитаны, приёмка прогнана; счётчики в таблице артефакта совпадают с
 командой.
 
-## F-PANEL53-2: строка 46 идёт, а не висит: 384 геномных скрина по ~38 s (2026-12-10)
+## F-PANEL53-2: строка 46 конечна — 384 геномных скрина, `failed` за 12828.5 s (2026-12-10)
 
 `PANEL-53-YIELD` записал строку 46 (`shared:plant_height_cm:L03`, хромосома 7,
 позиция 14431727) как `1 locus unmeasured`: процесс среза шёл 53 минуты на
@@ -5548,19 +5548,20 @@ Tm/GC-фильтров 6, внутренних праймеров 86, после
 меняется: зависания нет, `while`/`repeat` в пути дизайна нет, а ускорение
 (кэш скринов, предел `max_alternatives`) — отдельное изменение поведения.
 
-**Проверка.** Команда остатка —
-`Rscript dev/panel-primers-shard.R 46 46 /root/development/.tmp-panel53/locus-46.rds`;
-после появления `locus-46.rds` `dev/panel-primers-collect.R /root/development/.tmp-panel53`
-пересобирает 53-локусную таблицу, и счётчики становятся 53-локусными.
+**Проверка.** Прогон
+`Rscript dev/panel-primers-shard.R 46 46 /root/development/.tmp-panel53/locus-46.rds`
+закрылся сам в 04:48:36 MSK: `status=failed
+reason=No tetra-primer set cleared even the relaxed constraints. s=12828.5`
+(3 h 33 min 48 s, ≈ 33.4 s на скрин). Сборка
+`dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv`
+даёт `exit 0`, `designed 26 / failed 27 / no_sequence 0`, `total locus seconds
+18616.6` (= 5788.1 s на 52 локусах + 12828.5 s строки 46).
 
-**В полёте.** Строка 46 этим пунктом не закрыта: прогон `727160` идёт с
-2026-12-10 01:12:10, `ps -o etime,pcpu,rss -p 727160` на 04:04 MSK даёт
-`02:49:55`, `99.6 %`, `1569960 KB`, `locus-46.log` пуст (0 байт), а
-`locus-46.rds` ещё нет. Ожидаемое завершение — ≈ 4.0 ч от старта, около
-05:14 MSK. Вердикт `designed` / `failed` / `no_sequence` эта запись не
-выдаёт: его даёт follow-up `F-PANEL53-2-VERDICT`, а приёмка здесь — названный
-блокер и команды `ps -o etime,pcpu,rss -p 727160` и
-`wc -c /root/development/.tmp-panel53/locus-46.log` (`0`).
+**Сделано (2026-12-10).** Строка 46 измерена, а не оставлена блокером:
+вердикт `failed`, стоимость 3.57 ч. Бюджет на локус не добавлен: прежний
+бюджет 1800 s строка 46 превышает в семь раз, и та же сборка показывает
+`productivity_g_per_plant:L01` на 1818.5 s и 1778.0 s — это вход в
+`T-PANEL-PRIMERS-F2`, не в эту задачу.
 
 ## Архив
 
