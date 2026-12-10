@@ -555,6 +555,37 @@ Other vignettes:
   to `1654.5 s`; row 46 is `206.4 s` and 6 screens, and the chemistry ladder
   on the same input is `48 / 5` in `2331.7 s`, both below `6000 s`.
 
+- [PANEL-COST-NOT-REACTION-AWARE metrics](metrics/panel-cost-not-reaction-aware-2026-12-10.md) —
+  `optimize_panel(reaction_cost = 1)` reports `n_reactions` and
+  `cost_components`, so a 19-pot cross-dimer plan on the same 22 assays costs
+  `107` (88 + 19) against a 6-pot structural plan's `94` (88 + 6).
+
+- [PANEL-L02-INNER-PRIMER metrics](metrics/panel-l02-inner-primer-2026-12-10.md) —
+  the 27 failures are counted per gate (`26 designed / 23 no_inner_primer /
+  3 no_tetra_set / 1 no_outer_pair / 0 no_sequence`) instead of read out of 27
+  `reason` strings; `no_sequence` is reserved for a locus the fixture has no
+  sequence for.
+
+- [F-BUDGET-VOCAB metrics](metrics/f-budget-vocab-2026-12-10.md) —
+  `design_as_primers()` holds the per-locus deadline itself and raises
+  `marker_locus_timeout`; `design_as_primers(..., max_seconds_per_locus = 1)`
+  aborts in `2.12 s` instead of `unused argument`, and the unbounded and
+  `600 s` calls both return the same 182 rows.
+
+- [L02-1 metrics](metrics/l02-1-2026-12-10.md) — every panel row carries a
+  machine-readable `reason_code` and the result carries `reason_counts`; the
+  53 collected shards split `26 / 23 / 3 / 1 / 0`, summing to 53.
+
+- [L02-2 metrics](metrics/l02-2-2026-12-10.md) — status `no_sequence` splits
+  into code `no_sequence` (`unknown sequence <chrom>`) and `short_flank`
+  (`flank N outside <chrom>`), so a locus whose fixture exists is not a data
+  gap; the 53-shard collection yields 0 `no_sequence`.
+
+- [FBUD-1 metrics](metrics/fbud-1-2026-12-10.md) — the per-locus budget is a
+  deadline inside `design_as_primers()` (512-pair slices), not a measurement
+  after the call: `1 s` raises `marker_locus_timeout` in `1.68 s`, while
+  unbounded and `600 s` return the same 182 rows.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
