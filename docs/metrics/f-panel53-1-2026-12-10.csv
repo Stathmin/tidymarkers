@@ -1,0 +1,8 @@
+"locus","old_status_2026_12_09","old_reason_2026_12_09","new_status_2026_12_10","new_seconds_2026_12_10","new_reason_2026_12_10"
+"all:productivity_g_per_plant:L01","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","failed",1778,"No tetra-primer set cleared even the relaxed constraints."
+"all:protein_pct:L03","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","designed",318,NA
+"shared:growing_period_days:L02","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","designed",245.3,NA
+"shared:plant_height_cm:L03","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","unmeasured",NA,"no result after 53 min, 99% CPU"
+"shared:plant_height_cm:L04","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","designed",247.9,NA
+"shared:productivity_g_per_plant:L01","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","failed",1818.5,"No tetra-primer set cleared even the relaxed constraints."
+"shared:protein_pct:L02","failed","design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed","designed",318.6,NA

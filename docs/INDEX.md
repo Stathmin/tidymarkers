@@ -331,6 +331,11 @@ Other vignettes:
   the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
   marks the 22/31/0 driver-budget table `superseded`; the old and the new
   numbers are recorded with the command that produced each.
+- [F-PANEL53-1 metrics](metrics/f-panel53-1-2026-12-10.md) — the seven
+  `design exceeded budget` rows of the 2026-12-09 run are resolved locus by
+  locus against the 2026-12-10 no-timeout measurement: 4 designed, 2 failed on
+  their own gates, 1 unmeasured, so 22/31/0 counts driver timeouts, not locus
+  verdicts.
 
 ## Architecture decisions
 
