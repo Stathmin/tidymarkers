@@ -615,6 +615,12 @@ Other vignettes:
   `T-FIXTURE.2 is listed in AGENTS.md but not open`, and the empty queue gives
   `ok AGENTS.md §Current work lists the 0 open ROADMAP row(s)`.
 
+- [T4-213-STALE metrics](metrics/t4-213-stale-2026-12-10.md) — the
+  presentation-claims audit names 216 criteria (not 213) with the command that
+  prints it: 213 was the count at `0bd993e9`, and three commits on 2026-12-05/06
+  added `as:gate:gate_as_selfcomp`, `as:tier:tier0`, `pair:tier:tier0`; a test
+  parses the document and asserts its count equals `nrow(marker_criteria())`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

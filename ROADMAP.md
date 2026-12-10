@@ -1645,6 +1645,21 @@ baseline раннера, T1 упирается в измеренный пото�
       `342 pass / 0 fail`. Отчёт:
       `docs/metrics/nt02-close-f3-2026-12-10.md`.
 
+- [x] **T4-213-STALE. Публикуемый счёт критериев 213 против измеренного 216 —
+      сведён в документе и закрыт тестом.** `marker_criteria()` отдаёт 216
+      строк и отдавал их уже на `dd154835` (2026-12-06), пока
+      `docs/presentation-claims-2026-11-30.md` публиковал 213: 213 — счёт
+      дерева аудита `0bd993e9`, а не исключённые строки. Три коммита
+      2026-12-05/06 добавили `as:gate:gate_as_selfcomp`, `as:tier:tier0`,
+      `pair:tier:tier0`. Документ теперь называет 216 и печатающую его
+      команду; `grep -n "213"` в нём даёт только строки согласования.
+      Тест: `tests/testthat/test-criteria.R` — «the presentation claims doc
+      names the criteria count the code returns (T4-213-STALE)»: он парсит
+      документ и сверяет его число с `nrow(marker_criteria())` и с
+      provenance-CSV, 216 в тесте не захардкожено. `dev/test.R criteria` —
+      `346 pass / 0 fail`. Отчёт:
+      `docs/metrics/t4-213-stale-2026-12-10.md`.
+
 - [x] **T-PCR-GATE-PERF. Гейт mismatch-tolerant PCR ≤60 с/локус на 14.7 Gb.**
       `pcr_gate()`/`in_silico_pcr_pool()` на `ASM4025681v2` (14.7 Gb,
       21 хромосома, индекс per-chromosome) стоит 538.8 с/локус — блокер
