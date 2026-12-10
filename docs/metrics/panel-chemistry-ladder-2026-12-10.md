@@ -172,8 +172,9 @@ ARMS на том же локусе: было `206.4 s`, 6 экранов, `faile
 ### 4.3 Панель 53 локуса
 
 Тот же вход, что у записи F2 (`panel_candidates()`, 53 локуса, `flank = 300`,
-`max_seconds_per_locus = 21600`, `on_failure = "collect"`), 8 шардов, один
-процесс на `7` локусов (`dev/panel-primers-shard.R`):
+`max_seconds_per_locus = 21600`, `on_failure = "collect"`), 8 шардов — семь
+по `7` локусов и один на `4` (позиции 50-53), один процесс на шард
+(`dev/panel-primers-shard.R`):
 
 ```text
 F2 (только ARMS):  26 designed / 27 failed / 0 timeout   1654.5 s
@@ -255,9 +256,11 @@ Rscript dev/test.R panel-primers
 Rscript /tmp/opencode/ladder-measure.R row46      # по схеме, свежий кэш
 Rscript /tmp/opencode/arms-probe.R                # -> /tmp/opencode/arms-probe.csv
 
-# панель: 8 шардов по 7 локусов, затем сборка -> 48 / 5 / 0 / 0, 2331.7 s
+# панель: семь шардов по 7 локусов плюс один на 4 (позиции 50-53),
+# затем сборка -> 48 / 5 / 0 / 0, 2331.7 s
 for i in 1 2 3 4 5 6 7 8; do
   from=$(( (i - 1) * 7 + 1 )); to=$(( from + 6 ))
+  if [ "$to" -gt 53 ]; then to=53; fi
   Rscript dev/panel-primers-shard.R "$from" "$to" /tmp/opencode/ladder-shards/s$i.rds
 done
 Rscript /tmp/opencode/collect-shards.R            # -> /tmp/opencode/panel-53-ladder.rds
