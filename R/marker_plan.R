@@ -76,6 +76,26 @@ pair_failure_dooms <- function(scheme) {
 #'   repeatedly.
 #' @keywords internal
 #' @noRd
+genome_screen_count <- function(genome) {
+  cache <- if (is.list(genome) && is.environment(genome$cache)) genome$cache else NULL
+  if (is.null(cache)) {
+    return(0L)
+  }
+  as.integer(cache[[".screen_count"]] %||% 0L)
+}
+
+#' @keywords internal
+#' @noRd
+count_genome_screen <- function(genome) {
+  cache <- if (is.list(genome) && is.environment(genome$cache)) genome$cache else NULL
+  if (!is.null(cache)) {
+    cache[[".screen_count"]] <- genome_screen_count(genome) + 1L
+  }
+  invisible(NULL)
+}
+
+#' @keywords internal
+#' @noRd
 pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target = NULL) {
   if (is.null(genome)) {
     return(NULL)
@@ -93,6 +113,7 @@ pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target =
   if (!is.null(key) && exists(key, envir = cache, inherits = FALSE)) {
     return(get(key, envir = cache, inherits = FALSE))
   }
+  count_genome_screen(genome)
   gate <- tryCatch(
     pcr_gate(primer_f, primer_r, genome, family = family, target = target),
     error = function(e) NULL

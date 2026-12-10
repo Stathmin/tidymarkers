@@ -46,7 +46,10 @@ split_cells <- function(line) {
 }
 
 empty_rows <- function() {
-  data.frame(locus = character(), status = character(), seconds = numeric(), stringsAsFactors = FALSE)
+  data.frame(
+    locus = character(), status = character(), seconds = numeric(),
+    screens = numeric(), stringsAsFactors = FALSE
+  )
 }
 
 parse_md_rows <- function(text) {
@@ -82,11 +85,13 @@ parse_md_rows <- function(text) {
     }
     status_col <- which(tolower(header) %in% c("status", "статус"))
     seconds_col <- which(grepl("second|время", tolower(header)))
+    screens_col <- which(grepl("screen|скрин", tolower(header)))
     if (length(locus_col) != 1L || length(status_col) != 1L || length(seconds_col) != 1L) next
     out[[length(out) + 1L]] <- data.frame(
       locus = cells[, locus_col],
       status = cells[, status_col],
       seconds = cells[, seconds_col],
+      screens = if (length(screens_col) == 1L) cells[, screens_col] else NA_character_,
       stringsAsFactors = FALSE
     )
   }
@@ -110,6 +115,7 @@ parse_probe_rows <- function(text) {
     locus = vapply(hits, `[[`, character(1), 2L),
     status = vapply(hits, `[[`, character(1), 3L),
     seconds = as.numeric(vapply(hits, `[[`, character(1), 4L)),
+    screens = NA_real_,
     stringsAsFactors = FALSE
   )
 }
@@ -118,6 +124,7 @@ collect_rows <- function(text) {
   rows <- rbind(parse_md_rows(text), parse_probe_rows(text))
   rows <- rows[!duplicated(rows$locus), , drop = FALSE]
   rows$seconds <- suppressWarnings(as.numeric(rows$seconds))
+  rows$screens <- suppressWarnings(as.numeric(rows$screens))
   rows
 }
 
@@ -135,6 +142,68 @@ missing_message <- function(missing) {
     shown <- paste0(shown, " (+", length(missing) - 3L, " more)")
   }
   paste0("missing locus ", shown)
+}
+
+ledger_paths <- function(root) {
+  list(
+    csv = file.path(root, "docs", "metrics", "panel-yield-ledger-2026-12-10.csv"),
+    script = file.path(root, "dev", "panel-yield-ledger.R"),
+    fixture = file.path(root, "tests", "testthat", "fixtures", "gwas", "g-kasp-export.tsv")
+  )
+}
+
+recorded_sha <- function(text, label) {
+  pattern <- paste0(label, "[^0-9a-f]*([0-9a-f]{64})")
+  hit <- regmatches(text, regexpr(pattern, text))
+  if (!length(hit)) NA_character_ else sub(pattern, "\\1", hit)
+}
+
+# The table region is a pure function of the committed CSV: this is the check
+# that a hand-edited number cannot pass, and that a stale publisher is refused.
+check_ledger_region <- function(root, text) {
+  paths <- ledger_paths(root)
+  problems <- character()
+  recorded <- c(
+    fixture = recorded_sha(text, "fixture sha256"),
+    csv = recorded_sha(text, "ledger csv sha256")
+  )
+  for (kind in names(recorded)) {
+    path <- paths[[kind]]
+    if (!file.exists(path)) {
+      problems <- c(problems, paste0("cannot read ", path))
+      next
+    }
+    actual <- digest::digest(file = path, algo = "sha256")
+    if (is.na(recorded[[kind]])) {
+      problems <- c(problems, paste0("the artifact does not record the ", kind, " sha256"))
+    } else if (!identical(actual, recorded[[kind]])) {
+      problems <- c(problems, paste0(
+        "the recorded ", kind, " sha256 does not match the shipped file (", actual, ")"
+      ))
+    }
+  }
+
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  start <- which(lines == "<!-- ledger:start -->")
+  end <- which(lines == "<!-- ledger:end -->")
+  if (length(start) != 1L || length(end) != 1L || end <= start + 1L) {
+    return(c(problems, "the 53-row artifact has no `ledger:start` / `ledger:end` region"))
+  }
+  actual <- lines[(start + 1L):(end - 1L)]
+  expected <- suppressWarnings(system2(
+    file.path(R.home("bin"), "Rscript"), c("--vanilla", paths$script, "--table"),
+    stdout = TRUE, stderr = FALSE
+  ))
+  status <- attr(expected, "status")
+  if (!is.null(status) && status != 0L) {
+    return(c(problems, "`dev/panel-yield-ledger.R --table` failed; the table cannot be regenerated"))
+  }
+  if (!identical(actual, expected)) {
+    first <- which(actual != expected)[1L]
+    if (is.na(first)) first <- min(length(actual), length(expected)) + 1L
+    return(c(problems, paste0("the ledger table is not the committed measurement (line ", first, ")")))
+  }
+  problems
 }
 
 check_panel_yield <- function(artifact, panel, expected = character()) {
@@ -186,9 +255,24 @@ check_panel_yield <- function(artifact, panel, expected = character()) {
         problems <- c(problems, paste0("locus outside the fixture panel: ", paste(extra, collapse = ", ")))
       }
     }
+    if (any(is.na(rows$screens))) {
+      problems <- c(problems, "53 locus rows need a numeric `screens` column")
+    } else if (any(rows$screens < 0 | rows$screens != floor(rows$screens))) {
+      problems <- c(problems, "`screens` must be a non-negative integer")
+    } else if (any(rows$screens > 8)) {
+      problems <- c(problems, "a locus exceeds the 8-screen budget")
+    }
+    if (any(rows$seconds > 600)) {
+      problems <- c(problems, "a locus exceeds the 600 s per-locus budget")
+    }
+    problems <- c(problems, check_ledger_region(root, art_text))
     measured <- paste0(counts[["designed"]], " designed")
     if (!grepl(measured, panel_text, fixed = TRUE)) {
       problems <- c(problems, paste0("the panel report does not carry the measured `", measured, "`"))
+    }
+    measured_failed <- paste0(counts[["failed"]], " failed")
+    if (!grepl(measured_failed, panel_text, fixed = TRUE)) {
+      problems <- c(problems, paste0("the panel report does not carry the measured `", measured_failed, "`"))
     }
   } else {
     if (!grepl(paste0("n\\s*=\\s*", n, "\\b"), art_text)) {
@@ -212,7 +296,7 @@ main <- function(args) {
   artifact <- if (length(args) >= 1L) {
     args[[1L]]
   } else {
-    file.path(root, "docs", "metrics", "panel-53-yield-unmeasured-2026-12-10.md")
+    file.path(root, "docs", "metrics", "panel-yield-ledger-2026-12-10.md")
   }
   panel <- if (length(args) >= 2L) {
     args[[2L]]

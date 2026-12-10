@@ -9,9 +9,10 @@ set», но кросс-димерный скрин включается толь
 Итог: контракт `optimize_panel()` теперь называет `screen` и `n_primers`, а
 `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
 `panel_design_primers()` проектирует ARMS-праймеры по кандидатным локусам и
-кладёт их в list-column `primers`. Измеренный выход панели — **26 designed,
-27 failed, 0 no_sequence на `n = 53`** (один локус на процесс, без внешнего
-таймаута; `docs/metrics/f-panel53-5-2026-12-10.md`). Прогон 2026-12-09 под
+кладёт их в list-column `primers`. Измеренный выход панели — **48 designed,
+5 failed, 0 no_sequence на `n = 53`** (один локус на процесс, без внешнего
+таймаута; построчная таблица с временем и числом геномных скринов —
+`docs/metrics/panel-yield-ledger-2026-12-10.md`). Прогон 2026-12-09 под
 бюджетом внешнего драйвера:
 **22 designed, 31 failed, 0 no_sequence** — `superseded`;
 это не измерение панельного выхода (7 из 31 — `timeout` драйвера, файла
@@ -104,16 +105,15 @@ Use `on_failure = "collect"` to continue.
 
 | Статус | Локусов |
 |---|---|
-| `designed` | 22 |
-| `failed` | 31 |
+| `designed` | 48 |
+| `failed` | 5 |
 | `no_sequence` | 0 |
 
-Таблица — исторический прогон 2026-12-09 под бюджетом внешнего драйвера,
-`superseded`: семь строк `design exceeded budget` — `timeout` драйвера, а не
-вердикт локуса. Измеренный 53-локусный выход без таймаута — 26 designed /
-27 failed / 0 no_sequence (`docs/metrics/f-panel53-5-2026-12-10.md`;
-построчный замер — `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md`,
-вердикт строки 46 — `docs/metrics/f-panel53-2-2026-12-10.md`).
+Таблица — замер 2026-12-10 (53 процесса, без внешнего таймаута;
+`docs/metrics/panel-yield-ledger-2026-12-10.md`). Исторический прогон
+2026-12-09 под бюджетом внешнего драйвера дал 22 designed / 31 failed /
+0 no_sequence и остаётся `superseded`: семь строк `design exceeded budget` —
+`timeout` драйвера, а не вердикт локуса.
 
 Причины отказов:
 

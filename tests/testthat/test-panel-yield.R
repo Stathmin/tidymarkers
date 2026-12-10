@@ -5,7 +5,7 @@
 
 script <- testthat::test_path("..", "..", "dev", "check-panel-yield.R")
 artifact <- testthat::test_path(
-  "..", "..", "docs", "metrics", "panel-53-yield-unmeasured-2026-12-10.md"
+  "..", "..", "docs", "metrics", "panel-yield-ledger-2026-12-10.md"
 )
 panel <- testthat::test_path(
   "..", "..", "docs", "metrics", "t-panel-primers-2026-12-09.md"
@@ -32,7 +32,30 @@ test_that("a 53-row panel table passes and prints the split", {
   res <- run_gate()
   expect_identical(res$status, 0L)
   expect_match(res$output, "53 loci", fixed = TRUE)
-  expect_match(res$output, "designed=26 failed=27 no_sequence=0", fixed = TRUE)
+  expect_match(res$output, "designed=48 failed=5 no_sequence=0", fixed = TRUE)
+})
+
+test_that("a hand-edited ledger number fails against the committed measurement", {
+  testthat::skip_if_not(file.exists(script), "dev/check-panel-yield.R is not shipped")
+  testthat::skip_if_not(file.exists(artifact), "the ledger is not shipped")
+  lines <- readLines(artifact, warn = FALSE, encoding = "UTF-8")
+  line <- grep("shared:plant_height_cm:L03", lines, fixed = TRUE)[[1L]]
+  lines[[line]] <- sub("51.0", "51.1", lines[[line]], fixed = TRUE)
+  mutated <- withr::local_tempfile(fileext = ".md")
+  writeLines(lines, mutated, useBytes = TRUE)
+  res <- run_gate(mutated)
+  expect_false(identical(res$status, 0L))
+  expect_match(res$output, "not the committed measurement", fixed = TRUE)
+})
+
+test_that("a stale published panel number is refused", {
+  testthat::skip_if_not(file.exists(script), "dev/check-panel-yield.R is not shipped")
+  stale <- withr::local_tempfile(fileext = ".md")
+  text <- readLines(panel, warn = FALSE, encoding = "UTF-8")
+  writeLines(sub("48 designed,", "26 designed,", text, fixed = TRUE), stale, useBytes = TRUE)
+  res <- run_gate(artifact, stale)
+  expect_false(identical(res$status, 0L))
+  expect_match(res$output, "does not carry the measured `48 designed`", fixed = TRUE)
 })
 
 test_that("deleting one locus row fails naming the missing locus", {

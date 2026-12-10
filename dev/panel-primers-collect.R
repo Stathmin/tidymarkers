@@ -26,7 +26,10 @@ files <- files[order(idx)]
 parts <- lapply(files, readRDS)
 design <- do.call(rbind, lapply(parts, function(p) p$result$design))
 
-# One `s=` line per locus, naming the same status the design table holds.
+# One progress line per locus, naming the same status the design table holds.
+# A failed locus's reason carries embedded newlines, so the printed line spans
+# several physical lines: only its head is parsed here, and the wall time is
+# the `elapsed` the same run wrote into `design` (the value the print used).
 log_lines <- unlist(lapply(files, function(f) {
   log <- sub("\\.rds$", ".log", f)
   if (!file.exists(log)) {
@@ -36,21 +39,20 @@ log_lines <- unlist(lapply(files, function(f) {
 }))
 hits <- regmatches(
   log_lines,
-  regexec("^locus [0-9]+/[0-9]+ (\\S+) status=(\\S+) reason=.* s=([0-9.]+)$", log_lines)
+  regexec("^locus [0-9]+/[0-9]+ (\\S+) status=(\\S+)", log_lines)
 )
 hits <- hits[lengths(hits) > 0L]
 tab <- data.frame(
   locus = vapply(hits, `[[`, character(1), 2L),
   log_status = vapply(hits, `[[`, character(1), 3L),
-  seconds = as.numeric(vapply(hits, `[[`, character(1), 4L)),
   stringsAsFactors = FALSE
 )
 if (anyDuplicated(tab$locus) || nrow(tab) != nrow(design)) {
-  stop("log lines (", nrow(tab), ") do not match design rows (", nrow(design), ")")
+  stop("progress lines (", nrow(tab), ") do not match design rows (", nrow(design), ")")
 }
 tab <- tab[match(design$locus, tab$locus), ]
 if (anyNA(tab$locus)) {
-  stop("no log line for a designed locus")
+  stop("no progress line for a designed locus")
 }
 if (!identical(tab$log_status, design$status)) {
   stop("log status and design status disagree")
@@ -60,7 +62,8 @@ res <- data.frame(
   locus = design$locus,
   status = design$status,
   reason = design$reason,
-  seconds = tab$seconds,
+  seconds = design$elapsed,
+  screens = design$screens,
   stringsAsFactors = FALSE
 )
 utils::write.csv(res, out, row.names = FALSE)

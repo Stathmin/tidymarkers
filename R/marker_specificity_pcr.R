@@ -83,6 +83,7 @@ in_silico_pcr <- function(f_primer, r_primer, genome, max_mismatch = NULL, BPPAR
   # historical weights), so the bare call keeps its scoring
   scoring <- policy$mode %||% "pcr"
   chroms <- genome_chroms(genome)
+  count_genome_screen(genome)
   # The whole genome goes in once.  `primer_hit_table()` already loops over
   # `genome_chroms()`, so calling it inside the per-chromosome loop below
   # rescanned every chromosome n_chrom times AND paired hits from different
