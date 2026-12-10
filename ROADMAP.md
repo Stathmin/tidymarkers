@@ -1120,6 +1120,55 @@ baseline раннера, T1 упирается в измеренный пото�
       `reason` исчерпанного локуса (`designer said: ... (homopolymer)`).
     - отчёт: `docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md`.
 
+- [x] **F-LADDER-BUDGET-STATUS. Пересёчённый бюджет локуса — свой статус, а не таймаут и не failed.**
+      `timeout` описывал часы, а не химию, поэтому срезанный бюджет читался
+      как «этот локус нельзя спроектировать».
+    - правка: `panel_design_primers()` пишет `budget_exceeded` с причиной
+      `crossed max_seconds_per_locus (N s)`; `failed` требует вердикта каждой
+      схемы и промаха LD-прокси на `ld_min`; `dev/panel-primers-collect.R`
+      считает `budget_exceeded`, а не `timeout`.
+    - проверка: тест «a crossed budget is budget_exceeded, never failed» —
+      статус `budget_exceeded`, `failed = 0`, `2.9 s`; строка 46
+      (`schemes = "arms"`, бюджет `1 s`) — `budget_exceeded` за `42.1 s`,
+      1 скрин, `failed = 0`; исчерпанный `shared:plant_height_cm:L02` с
+      callset — `failed` за `22.1 s`, `failed = 1`,
+      `no proxy at r2 >= 0.8`; `Rscript dev/test.R panel-primers` —
+      `62 pass / 0 fail`.
+    - отчёт: `docs/metrics/f-ladder-budget-status-2026-12-10.md`.
+
+- [x] **F-LADDER-LD-PROXY. LD-прокси по merged callset: дизайнибельный сцепленный вариант больше не невидим.**
+      Объединённый callset уже использовали `panel_dosage()`/`crate_measure()`,
+      но панель его не спрашивала, поэтому локус с негодной химией падал, хотя
+      вариант в callset на `r2 >= 0.8` существовал.
+    - правка: `panel_ld_proxy()` требует, чтобы lead нёс callset, берёт
+      уникальные `(chrom,pos,ref,alt)` в `ld_window` той же хромосомы, считает
+      `r2` через `panel_dosage()^2`, оставляет `r2 >= ld_min` (0.8) лучший по
+      `r2`, затем по дистанции, и пишет `proxy`/`ld_r2`/`ld_distance` в assay.
+    - проверка: фикстура `haplotypes_ld.csv` — локус `Chr1:300` → прокси на
+      `500`, `r2 = 1.000`, дистанция `200`; локус `900` → `NULL`; `ld_min 0.9`
+      → `NULL`; тест «an exhausted locus is designed on its proxy» —
+      `designed`, `proxy TRUE`, `ld_r2 1`, `ld_distance 200`, `assay pos 500`;
+      в 53-локусном прогоне `0` локусов нуждались в прокси: `48` — свой
+      вариант, `5` исчерпанных не несут lead-строки в callset.
+    - отчёт: `docs/metrics/f-ladder-ld-proxy-2026-12-10.md`.
+
+- [x] **F-LADDER-MAX-SECONDS-LEAK. Бюджет локуса доезжает только до схемы, которая его объявляет.**
+      `marker_design_at()` пересылал `...` без фильтра, и ARMS-ручка
+      `max_seconds` доходила до схем, которые её не объявляют; лестница
+      панели делала путь достижимым на каждом локусе, и `lax` умирал до
+      дизайна с `unused argument (max_seconds = 600)`.
+    - правка: `marker_design_at()` снимает `max_seconds` для дизайнеров, у
+      которых его нет в формалах (включая `...`-форвардеры).
+    - проверка: прямой `design_lax_marker(..., max_seconds = 600)` —
+      `unused argument (max_seconds = 600)`; через шов
+      `marker_design_at(..., "lax", max_seconds = 600)` — свой вердикт
+      (нужен bowtie/BLAST индекс) за `2.15 s`; `panel_design_primers(...,
+      schemes = "lax", max_seconds_per_locus = 600)` — `failed` за `1.8 s` с
+      причиной схемы; тест «the per-locus budget reaches only the scheme that
+      declares it» проходит; `Rscript dev/test.R panel-primers` —
+      `62 pass / 0 fail`.
+    - отчёт: `docs/metrics/f-ladder-max-seconds-leak-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
@@ -6584,6 +6633,141 @@ Rscript dev/test.R panel-primers     # 62 pass / 0 fail
 `docs/INDEX.md`. Предел назван: гейт отбрасывает физически невозможное, но не
 заменяет специфичность (`pair_screen_ok()` и схемы остаются), а
 `1.75–2.58 s` — цена отказа локуса целиком, не цена гейта.
+
+## F-LADDER-BUDGET-STATUS: пересёчённый бюджет локуса — свой статус, а не таймаут (2026-12-10)
+
+**Долг.** `panel_design_primers()` записывал локус, пересёкший
+`max_seconds_per_locus`, как `timeout`. `timeout` описывал часы, а не химию:
+в отчёте 53 локусов срезанный бюджет читался как «этот локус нельзя
+спроектировать», хотя рецепт не был исчерпан. `failed` тоже был слишком широк:
+он не требовал ни вердикта каждой схемы, ни промаха LD-прокси.
+
+**Измерено** (R 4.6.1, Wm82.a4.v1, строка 46 `shared:plant_height_cm:L03`,
+chr7:14431727 `A>G`):
+
+- `schemes = "arms"`, `max_seconds_per_locus = 1`: статус
+  `budget_exceeded`, причина `crossed max_seconds_per_locus (1 s)`,
+  `42.1 s`, `1` геномный скрин, `failed = 0`, `budget_exceeded = 1`;
+- та же строка, полная лестница, бюджет `1 s`: `designed` (`hrm`), `51.9 s`,
+  `budget_exceeded = 0` — готовый дизайн бюджетом не срезается,
+  срезается только локус без ассей;
+- исчерпанный `shared:plant_height_cm:L02` (chr7:39326325, callset
+  `haplotypes_ld.csv`): `failed`, `failed = 1`, `budget_exceeded = 0`,
+  `22.1 s`, причина заканчивается `no proxy at r2 >= 0.8` — `failed`
+  действительно значит «каждая схема ответила и прокси нет»;
+- тест «a crossed budget is budget_exceeded, never failed»: `2.9 s`,
+  статус `budget_exceeded`, `failed = 0`, стена `< 60 s`;
+- 53-локусная запись: `0 budget_exceeded`, `5 failed` (у каждого в причине
+  `all 18 schemes exhausted`), `0 no_sequence`.
+
+**Правка.** Уже в `36e42ebd`: `panel_counts()` и `design$status` несут
+четвёртый статус `budget_exceeded`; причина —
+`crossed max_seconds_per_locus (N s)`; `print.marker_panel_assays()` печатает
+`budget exceeded: <локусы>`; `dev/panel-primers-collect.R` считает
+`budget_exceeded` вместо `timeout`. Строка `timeout` в исторических логах
+(`docs/metrics` до правки) — именно тот дефект.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+Rscript dev/panel-primers-collect.R <shard-dir> <out.csv>
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-budget-status-2026-12-10.md`. Предел назван: бюджет —
+стена часов процесса локуса, а не отмена дизайна; локус, спроектированный
+после пересечения, остаётся `designed`, потому что ассей уже есть.
+
+## F-LADDER-LD-PROXY: сцепленный вариант из callset делает локус дизайнибельным (2026-12-10)
+
+**Долг.** Объединённый callset (таблица гаплотипов) уже использовали
+`panel_dosage()` и `crate_measure()`, но `panel_design_primers()` его не
+спрашивал. Локус, у которого собственная химия не сработала, падал как
+`failed`, хотя в callset был вариант на `r2 >= 0.8`: дизайнибельный
+сцепленный вариант был невидим.
+
+**Измерено** (фикстура `tests/testthat/fixtures/panel/haplotypes_ld.csv`):
+
+- локус `Chr1:300 A>C` → прокси `Chr1:500 T>G`, `r2 = 1.000`,
+  дистанция `200`; в assay — `proxy TRUE`, `ld_r2 1`, `ld_distance 200`,
+  позиция `500`;
+- локус `Chr1:900`, которого callset не несёт → `NULL` (измеренного `r2`
+  нет, выдуманная связь хуже честного отказа);
+- тот же локус при `ld_min = 0.9`, окно `50 bp` → `NULL` (сосед на
+  `r2 = 0.5` ниже порога);
+- 53-локусный прогон: `48` спроектированы на своём варианте, `5`
+  исчерпанных (`all:plant_height_cm:L05`, `all:thousand_seed_weight_g:L02`,
+  `shared:growing_period_days:L03`, `shared:plant_height_cm:L02`,
+  `shared:thousand_seed_weight_g:L01`) не несут lead-строки в callset — для
+  каждого `panel_ld_proxy()` вернул `NULL`; `0` локусов нуждались в прокси;
+- end-to-end на `shared:plant_height_cm:L02` с тем же callset: `failed` за
+  `22.1 s`, причина заканчивается `no proxy at r2 >= 0.8` — прокси-шаг
+  действительно спрашивали, а не пропустили.
+
+**Правка.** Уже в `36e42ebd`: `panel_ld_proxy(locus, haplotypes, ld_min,
+ld_window)` — lead обязан быть в callset (`haplotype/chrom/pos/ref/alt`),
+уникальные `(chrom,pos,ref,alt)` в окне той же хромосомы, `r2` из
+`panel_dosage()^2`, `r2 >= ld_min`, лучший по `r2`, затем по дистанции;
+`panel_design_primers()` после исчерпания лестницы пробует прокси, пишет
+`proxy`/`ld_r2`/`ld_distance` в assay и `design`, и добавляет
+`no proxy at r2 >= <ld_min>` к причине.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-ld-proxy-2026-12-10.md`. Предел назван: прокси
+существует только при измеренной связи; GWAS-хендофф несёт lead-строки без
+гаплотипов, поэтому на нём шаг честно возвращает `NULL`, а не изобретает
+связь.
+
+## F-LADDER-MAX-SECONDS-LEAK: бюджет локуса не течёт в схемы, которые его не объявляют (2026-12-10)
+
+**Долг.** `marker_design_at()` пересылал `...` дизайнеру без фильтра.
+Лестница панели передаёт один `dots` каждой схеме, поэтому ARMS-ручка
+`max_seconds` доходила и до `lax`, чей внутренний хелпер её не объявляет:
+`lax` умирал до дизайна с `unused argument (max_seconds = 600)`, и панель на
+каждом локусе платила за ARMS-настройку ошибкой другой схемы.
+
+**Измерено** (строка 46 `shared:plant_height_cm:L03`):
+
+- прямой `design_lax_marker(genome, snp, flank = 600, max_seconds = 600)` →
+  `unused argument (max_seconds = 600)` — это и есть утечка;
+- через шов `marker_design_at(genome, snp, "lax", flank = 600,
+  max_seconds = 600)` — ошибка `unused argument` не возникает; приходит
+  собственный вердикт схемы (нужен bowtie/BLAST индекс) за `2.15 s`;
+- `panel_design_primers(..., schemes = "lax", max_seconds_per_locus = 600)`:
+  `failed` за `1.8 s`, причина называет индекс схемы; лестница 53 локусов
+  записывает `lax` за `1.83 s` с тем же вердиктом;
+- тест «the per-locus budget reaches only the scheme that declares it»:
+  `marker_design_at(genome, snp, "lax", flank = 150, max_seconds = 1)` не
+  падает.
+
+**Правка.** Уже в `36e42ebd`: в `marker_design_at()` `dots` фильтруются по
+формалам дизайнера; если у дизайнера нет `...`, остаются только объявленные
+имена; если `...` есть, но `max_seconds` не объявлен (форвардер), ручка
+снимается — бюджет остаётся у вызывающего.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-max-seconds-leak-2026-12-10.md`. Предел назван:
+фильтр знает только `max_seconds`; новая ручка, добавленная в `dots`,
+потребует такого же решения, иначе повторит утечку.
 
 ## PANEL-YIELD-LEDGER: одна таблица, одна команда, один гейт (2026-12-10)
 

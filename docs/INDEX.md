@@ -521,6 +521,22 @@ Other vignettes:
   costs zero screens, and names itself in the message, in `res$sanity_gate`
   and in the panel `reason`.
 
+- [F-LADDER-BUDGET-STATUS metrics](metrics/f-ladder-budget-status-2026-12-10.md) —
+  a locus that crosses `max_seconds_per_locus` is `budget_exceeded` with
+  reason `crossed max_seconds_per_locus (N s)`, never `timeout` and never
+  `failed`; `failed` requires every scheme's verdict and (with a callset) no
+  LD proxy at `ld_min`.
+
+- [F-LADDER-LD-PROXY metrics](metrics/f-ladder-ld-proxy-2026-12-10.md) —
+  an exhausted locus is retried on a callset variant at `r2 >= 0.8`,
+  measured from `panel_dosage()`; the assay records `proxy`, `ld_r2` and
+  `ld_distance`, and a lead the callset does not carry has no proxy.
+
+- [F-LADDER-MAX-SECONDS-LEAK metrics](metrics/f-ladder-max-seconds-leak-2026-12-10.md) —
+  `marker_design_at()` forwards only the arguments a designer declares, so
+  the ARMS-only `max_seconds` no longer reaches `lax` and kills it with
+  `unused argument (max_seconds = 600)`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
