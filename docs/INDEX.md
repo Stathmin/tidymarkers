@@ -342,6 +342,13 @@ Other vignettes:
   measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and mark
   22/31/0 `superseded`; both counters are re-measured from the machine-local
   records.
+- [F-PANEL53-2 metrics](metrics/f-panel53-2-2026-12-10.md) — row 46
+  `shared:plant_height_cm:L03` is finite, not hung: its design grid holds 384
+  candidates and each genome-wide `pair_screen_ok()` costs 36.5–44.0 s, so the
+  locus takes about 4 h; the path contains no `while`/`repeat`, and the
+  53-minute record is an observation boundary, not a non-terminating run. The
+  run (PID 727160) is still in flight and its verdict is deferred to
+  `F-PANEL53-2-VERDICT`.
 
 ## Architecture decisions
 
