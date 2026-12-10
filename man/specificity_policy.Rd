@@ -25,7 +25,9 @@ a \code{specificity_policy} list: \code{mode}, \code{max_mismatch}, \code{seed_l
 \code{seed_max}, \code{three_prime_max}, \code{three_prime_window}, \code{requires_pam}, \code{pam},
 \code{pfs}, \code{critical_from}/\code{critical_to} (CRISPR), the position ladder
 (\code{weight_middle}, \code{weight_seed}, \code{weight_three_prime}, \code{weight_terminal}),
-\code{priors} (the tolerance row as a one-row tibble) and \code{calibrated} (\code{FALSE}).
+\code{amplicon} (the same window the gate and the designer read: \code{c(50, 150)}
+for \code{"kasp"}), \code{priors} (the tolerance row as a one-row tibble) and
+\code{calibrated} (\code{FALSE}).
 A CRISPR policy given a \code{spacer_len} also carries \code{spacer_len},
 \code{spacer_len_known} and \code{spacer_len_central} (the intolerant middle window,
 or \code{NULL} when that length has none).

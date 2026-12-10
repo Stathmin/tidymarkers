@@ -490,3 +490,28 @@ test_that("a homopolymer is counted in any case, and unreadable input is unknown
   expect_true(is.na(run(NA_character_)))
   expect_warning(run("NNNN"), NA)
 })
+
+test_that("the KASP gate and designer share one amplicon window (NT02-CLOSE-F3)", {
+  designer_window <- eval(
+    formals(assemble_kasp_assay)$limits,
+    envir = asNamespace("tidymarkers")
+  )$amplicon
+  expect_identical(marker_amplicon_window("kasp"), c(50, 150))
+  expect_identical(marker_amplicon_window("kasp"), designer_window)
+  expect_identical(specificity_policy("kasp")$amplicon, designer_window)
+})
+
+test_that("the presentation claims doc names the criteria count the code returns (T4-213-STALE)", {
+  path <- testthat::test_path("..", "..", "docs", "presentation-claims-2026-11-30.md")
+  testthat::skip_if_not(file.exists(path), "docs/ is not shipped in the built package")
+  doc <- readLines(path, warn = FALSE, encoding = "UTF-8")
+  m <- regmatches(doc, gregexpr("[0-9]+ criteria", doc))
+  hit <- unlist(m, use.names = FALSE)
+  expect_gt(length(hit), 0L)
+  # one claim, so a stale number cannot hide behind a second one
+  expect_length(unique(hit), 1L)
+  named <- as.integer(sub(" criteria$", "", unique(hit)))
+  expect_identical(named, nrow(marker_criteria()))
+  prov <- utils::read.csv(tm_extdata("criterion_provenance.csv"), stringsAsFactors = FALSE)
+  expect_identical(named, nrow(prov))
+})

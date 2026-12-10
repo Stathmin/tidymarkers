@@ -67,5 +67,6 @@ every run exited 0. No log path is cited because dev/logs/ is ignored: rerun the
 cmd on the named commit to reproduce the result.
 
 rework: the verdicts replayed at 2026-12-09 22:49 and 22:59 quote the pre-fix
-tree (3 open rows at 858eb4df). On this branch every acceptance clause holds:
+tree (3 open rows at 191ff151^, where N-T02 was still open; 858eb4df has 2,
+both T-DEBT-CLEAN rows). On this branch every acceptance clause holds:
 0 open rows, gate exit 0, and 9461df57 is an ancestor of HEAD.

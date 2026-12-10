@@ -691,7 +691,21 @@ marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = 
   if ("engines" %in% fm) args$engines <- engines
   # only the KASP assembly takes the scheme id as an argument
   if ("scheme" %in% fm) args$scheme <- scheme
-  out <- rlang::exec(f, genome, snp, !!!args, ...)
+  # the panel ladder hands one `...` to every scheme (flank, max_seconds, ...);
+  # a designer accepts only the names it declares, so an all-scheme run does not
+  # die on the first scheme that lacks `max_seconds` (its budget is its caller's)
+  dots <- list(...)
+  if (length(dots)) {
+    if (!"..." %in% fm) {
+      dots <- dots[names(dots) %in% fm]
+    } else {
+      # a `...`-forwarding designer raises "unused argument" when a helper down
+      # the chain lacks the knob, so each travels only where it is declared
+      if (!"max_seconds" %in% fm) dots$max_seconds <- NULL
+      if (!"max_seconds_per_locus" %in% fm) dots$max_seconds_per_locus <- NULL
+    }
+  }
+  out <- rlang::exec(f, genome, snp, !!!args, !!!dots)
   # attach the population layer to every chemistry: haplotype-aware engines use
   # it during design; the rest use it for plotting and the check column
   if (!is.null(out) && !is.null(haplotypes)) {

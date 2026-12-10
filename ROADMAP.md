@@ -19,7 +19,7 @@
 падает при расхождении. Где такого утверждения построить нельзя — файл не
 пишется, причина записывается.
 
-<!-- api-counts: 177/57/234/153/928/49/97/21 -->
+<!-- api-counts: 177/57/234/152/928/49/97/21 -->
 
 ## Очередь
 
@@ -960,9 +960,17 @@ baseline раннера, T1 упирается в измеренный пото�
       статус one-pot заявки называет, был ли кросс-димерный скрин и сколько
       праймеров его прошло.
     - итог: контракт и мост реализованы; тест на фикстуре даёт 1 → 2 реакции
-      и проверяет `screen`/`n_primers`/`one_pot_ready`. Полный прогон 53
-      локусов: 22 designed, 31 failed (24 — гейты внутреннего праймера, 7 —
-      бюджет дизайна 1800 с), 0 no_sequence. На 22 ассеях: structural — 6
+      и проверяет `screen`/`n_primers`/`one_pot_ready`. История прогона под
+      бюджетом драйвера: 22 designed, 31 failed (superseded) — 24 гейта
+      внутреннего праймера, 7 бюджет 1800 с, 0 no_sequence; это не измерение
+      панельного выхода, файла прогона в дереве нет. Замер без таймаута —
+      `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` (n = 52:
+      26 designed, 26 failed, 0 no_sequence), сверка —
+      `docs/metrics/panel-53-claim-reconcile-2026-12-10.md`. Панельный выход
+      защищён исполняемым контрактом `dev/check-panel-yield.R` (шаг `2b3m` в
+      `dev/check.R`); владелец — эта строка и `F-PANEL53-CONTRACT-1`. На 22
+      ассеях:
+      structural — 6
       реакций, цена 88, `proven = FALSE` (кап 200001 узла); cross_dimer — 19
       реакций, цена 88, `proven = TRUE` (65 узлов), `n_primers = 88`,
       `one_pot_ready = TRUE`. Кросс-димер разводит все 30 пар, которые
@@ -973,6 +981,387 @@ baseline раннера, T1 упирается в измеренный пото�
       счётчиками, `"collect"` — только явно; каждый локус печатает строку
       прогресса. Записанный полный прогон шёл с `on_failure = "collect"`.
     - отчёт: `docs/metrics/t-panel-primers-2026-12-09.md`.
+
+- [x] **PANEL-CHEMISTRY-LADDER. Fail-fast — дефолт шва, и локус не `failed` до исчерпания химии.**
+      Политика отказа жила не в шве, а в четырёх вызывающих:
+      `select_flanking_pair()` (`R/marker_sanger.R:319`) имеет дефолты
+      `max_alternatives = 8L, skip_on_failure = FALSE`, но
+      `R/marker_arms.R:363`, `R/marker_caps.R:682`,
+      `R/marker_indel_size.R:227` и `R/marker_sanger.R:597` передавали
+      `max_alternatives = Inf, skip_on_failure = TRUE`, поэтому лестница
+      превращалась в полный перебор сетки, а новый вызывающий без флага
+      получал другое поведение. Физический гейт праймера стоял после экрана
+      генома: кандидат с `Tm = 99 °C` оплачивал ~40 s ПЦР, прежде чем быть
+      отвергнутым. `failed` в `panel_design_primers()` значил «ARMS не
+      смог», хотя HRM (цена 3) дешевле ARMS (4) и не пробовалась.
+    - правка: `skip_on_failure` удалён из шва и из
+      `select_with_ladder()`; `max_alternatives` ограничен
+      `KASP_CONFIRM_WALK = 8L` (`Inf` → 8); `PRIMER_SANITY` и
+      `primer_sanity_gate()` (длина 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+      гомополимер ≥ `max_run`) стоят в `primer_candidates()` и в шве до
+      лестницы, до `pair_screen_ok()` и до любого экрана генома, и называют
+      гейт; `pair_screen_ok()` мемоизирован в `genome$cache` по
+      `(family, forward, reverse, target)`; панельный дизайн идёт
+      `marker_plan()` → `marker_tech()` → `plan_schemes()` → `solve_one()`
+      по всем схемам в порядке `KASP_TECH_COSTS`, `failed` = все схемы
+      вернули вердикт и LD-прокси на `ld_min = 0.8` не найден, новый статус
+      `budget_exceeded` отделён от `failed`, LD-прокси берётся из
+      объединённого callset (`haplotypes`) с измеренными `r2` и расстоянием.
+    - проверка: `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`
+      (`Tm = 99` — ноль экранов и имя гейта; прогулка `Inf` — ≤ 8; новый
+      вызывающий без флага — `best = NULL`; другая химия после исчерпания
+      ARMS; прокси `r2 = 1` из callset); соседние схемы (`arms` 230, `caps`
+      199, `sanger` 173, `plan` 258, `target` 61, `indel` 134) — `exit 0`.
+    - следствие: строка 46 (`shared:plant_height_cm:L03`, chr7:14431727
+      `A>G`) в записи F2 была `failed` (ARMS, `206.4 s`, 6 экранов); теперь
+      ARMS даёт вердикт за `136.75 s` и 4 экрана, а локус проектирует HRM
+      на цене 3 за `55.1 s` (`Tm 60.3`, ампликон `71 bp`). Панель 53 локусов:
+      `48 designed / 5 failed / 0 budget_exceeded / 0 no_sequence` за
+      `2331.7 s` (в записи F2 при ARMS-only — `26 / 27 / 0` за `1654.5 s`);
+      спроектировали hrm 28, caps 12, arms 3, snapshot 2, crispr 1, dpcr 1,
+      taqman 1. Пример спасения: `all:days_flowering_end_to_ripening_start:L01`
+      — ARMS снята физическим гейтом гомополимера за `2.01 s` и 0 экранов,
+      локус спроектировал CAPS (`Tm 58.3`, `120 bp`) за `31.1 s`.
+    - отчёт: `docs/metrics/panel-chemistry-ladder-2026-12-10.md`.
+
+- [x] **F-F2-MEMOISE. Строка 46 платила 384 геномных скрина за 6 внешних пар; мемоизация и отказ группой оставляют 4–6.**
+      Finding `T-PANEL-PRIMERS-F2`: `confirm()` получал одну внешнюю пару, но
+      вызывался на каждого кандидата, поэтому `8 × 8` кандидатов повторяли одни
+      и те же 6 скринов 64 раза (`64 × 207.94 = 13308 s` против записанных
+      `12828.5 s`, отношение 1.037). Сетка строки 46 — `384` кандидата =
+      6 внешних пар × 64; цена — повторная работа, а не время проектирования.
+    - правка: `R/marker_arms.R` ключует
+      `.screen_group = paste(outer_forward, outer_reverse)`; `confirm()`
+      мемоизирует `pair_screen_ok()` в локальном `screens`;
+      `select_flanking_pair(group = ".screen_group")` снимает все 64 кандидата
+      отвергнутой пары одним решением.
+    - проверка: `Rscript dev/panel-ladder-probe.R memoise` — `grid rows 384`,
+      `6` групп по `64`, вызовов `pair_screen_ok` — `4`, повторов `0`,
+      `failed` за `145.14 s` (перезамеры `151.47` и `152.09 s`) с тем же
+      терминальным сообщением
+      `No tetra-primer set cleared even the relaxed constraints.`;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: до мемоизации сетка стоила `384 × 33.4 ≈ 12828.5 s`; с
+      мемоизацией — 6 скринов (`206.4 s`, запись F2), после fail-fast — 4
+      (`136.75–152.09 s`). Цена локуса — цена решения, а не размер сетки.
+    - отчёт: `docs/metrics/f-f2-memoise-2026-12-10.md`.
+
+- [x] **PANEL-YIELD-LEDGER. Одна таблица 53 локусов, одна команда, один гейт: цепочка F-PANEL53 и тайминговый F2 закрыты.**
+      Замер 2026-12-10: 53 процесса без внешнего таймаута, `48 designed /
+      5 failed / 0 no_sequence`, суммарно `2072.4 s`, медиана `40.8 s`,
+      худший локус `106.0 s`; строка 46 — `51.0 s` и 1 скрин вместо
+      `12828.5 s` и 384. Каждая строка несёт статус, причину драйвера,
+      секунды и число геномных скринов.
+    - артефакт: `docs/metrics/panel-yield-ledger-2026-12-10.md`; запись
+      замера `docs/metrics/panel-yield-ledger-2026-12-10.csv` (sha256
+      `40a3be57…`), вход — фикстура панели (sha256 `90012c93…`).
+    - команда: `Rscript dev/panel-yield-ledger.R` перезаписывает регион
+      `ledger:start`/`ledger:end` байт в байт из CSV; `--check` это
+      проверяет, `--table` печатает регион.
+    - гейт: `Rscript dev/check-panel-yield.R` — 53 строки, точное множество
+      фикстуры, сумма 53, sha256 CSV, байтовое совпадение таблицы, бюджеты
+      `600 s`/`8 скринов`; отчёт `T-PANEL-PRIMERS` обязан нести `48 designed`
+      и `5 failed`, устаревшие `26 designed` и `22/31/0` отвергаются.
+    - бюджет: `600 s` на локус (5.7× худшего замера) и `8` скринов (2.7×
+      максимума); дефолт `max_seconds_per_locus = 21600` — страховка, а не
+      бюджет, потому что пропускает исторические `12828.5 s`.
+    - закрыто: `F-PANEL53-1`/`-PROVENANCE`, `F-PANEL53-2`/`-VERDICT-OWED`
+      (и `-1`, `-1-1`, `-1-2`, `-2-1`), `F-PANEL53-3`/`-ATTR`/`-ATTR-1`,
+      `F-PANEL53-5`, F2 timing chain — `[x]`; `GATE-SCOPE-LIMIT` и
+      `RECONCILE-1-B` — `[—]` (меток нет в дереве, их область закрыта этим
+      гейтом). Разбор — §4 артефакта.
+    - проверка: `Rscript dev/test.R 'panel-yield|panel-primers'` —
+      `73 pass / 0 fail`; `Rscript dev/check-panel-yield.R` — exit 0;
+      устаревшее число в отчёте — exit 1.
+
+- [x] **T-FIXTURE-STRESS. 53-локусная фикстура: fail-fast, PRIMER_SANITY, лестница и LD-прокси end to end.**
+      53-локусный набор — фикстура из материала обсуждения для отладки на
+      большом геноме и проверок согласованности, **не программная панель**.
+      Прогон на Wm82.a4.v1 (946 МБ, 20 хромосом): `48 designed / 5 failed /
+      0 no_sequence`, суммарно `1865.8 s`, медиана `38.1 s`, худший
+      `shared:growing_period_days:L03` за `102.4 s`, `50` геномных скринов.
+      Лестница прошла `346` вердиктов `(локус, схема)`: спроектированный
+      локус несёт `4–15` вердиктов и останавливается на победителе, каждый
+      провальный — ровно `18`. `PRIMER_SANITY` снял `11` из `53` ARMS-сеток
+      на гомополимере за `1.75–2.58 s` и `0` скринов. LD-прокси: в основном
+      прогоне `0/53` (callset не передан); пять провальных локусов с
+      синтетическим callset дали `NULL` и причину `no proxy at r2 >= 0.8`,
+      положительный контроль — `Chr1:300 → Chr1:500`, `r2 = 1`, дистанция
+      `200`.
+    - артефакт: `docs/metrics/t-fixture-stress-2026-12-10.md`; записи —
+      `docs/metrics/t-fixture-stress-2026-12-10.csv` (53 строки, sha256
+      `0b737012…`), `-attempts.csv` (346, `5c9dfcd8…`), `-sanity.csv` (53,
+      `57d608ba…`); вход — фикстура (sha256 `90012c93…`).
+    - команда: `Rscript dev/fixture-stress-table.R` перезаписывает регион
+      `fixture-stress:start`/`:end` байт в байт из трёх CSV; `--check`
+      проверяет, `--table` печатает. Замер собирается
+      `dev/panel-primers-shard.R` (8 срезов),
+      `dev/fixture-stress-collect.R` и `dev/fixture-stress-ld-e2e.R`;
+      коллектор падает, если попытки локуса не префикс лестницы, у
+      провального локуса нет вердикта каждой схемы или отказ физического
+      гейта оплатил скрин.
+    - проверка: `Rscript dev/fixture-stress-table.R --check` — exit 0;
+      `Rscript dev/fixture-stress-ld-e2e.R` — 5 `failed`, `proxy FALSE`,
+      причина `no proxy at r2 >= 0.8`; `Rscript dev/test.R panel-primers` —
+      без изменений (код не тронут).
+    - отчёт: `docs/metrics/t-fixture-stress-2026-12-10.md`.
+
+- [x] **F-PANEL-YIELD-LEDGER-2. Причина отказа локуса называет недостающую
+      предпосылку, а не «дизайнер мог упасть».** Ledger копировал строку
+      драйвера дословно, и у четырёх-пяти схем из восемнадцати стояло
+      «the designer returned no marker object (it may have errored)»: 13 из 18
+      пунктов на каждый из пяти провальных локусов. Теперь `solve_one()`
+      сохраняет последнее сообщение дизайнера, вернувшего `NULL`, и передаёт
+      его в `attempt_cause()`; строка называет отсутствующий bowtie-индекс или
+      BLAST-базу. CSV получил колонку `reason_code`, у всех пяти провальных
+      локусов — `no_index`; таблица печатает код, 18 схемных пунктов остались
+      в Appendix A. Перезамер всех 53 локусов: `48 designed / 5 failed /
+      0 no_sequence`, `2345.6 s`, худший `110.2 s`; вхождений
+      «it may have errored» — `0`.
+    - артефакт: `docs/metrics/f-panel-yield-ledger-2-2026-12-10.md`; запись —
+      `docs/metrics/panel-yield-ledger-2026-12-10.csv` (sha256 `4eb6916f…`).
+    - тест: `tests/testthat/test-panel-primers.R` — «a genome without an index
+      names the missing index, not an error»; `dev/test.R 'panel-yield|
+      panel-primers|criteria'` — `436 pass / 0 fail`;
+      `Rscript dev/check-panel-yield.R` — exit 0.
+
+- [x] **F-LADDER-FAILFAST-CALLERS. Fail-fast — политика шва: четыре вызывающих больше не передают флаги.**
+      `select_flanking_pair()` уже был fail-fast по умолчанию, но
+      `R/marker_arms.R:363`, `R/marker_caps.R:682`,
+      `R/marker_indel_size.R:227` и `R/marker_sanger.R:597` переопределяли его
+      (`skip_on_failure = TRUE, max_alternatives = Inf`), превращая лестницу в
+      полный перебор и делая поведение нового вызывающего зависимым от копии
+      флага.
+    - правка: `skip_on_failure` удалён из `select_flanking_pair()` и
+      `select_with_ladder()`; `max_alternatives` ограничен
+      `clamp_confirm_walk()` до `KASP_CONFIRM_WALK = 8L` (`Inf` → 8); все
+      четыре переопределения удалены.
+    - проверка: `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/`
+      — только doc-комментарии, дефолт шва `max_alternatives = 8L` и один тест,
+      передающий `Inf`; `Rscript dev/panel-ladder-probe.R callers` — 10
+      формалов без флага, `Inf → 8`, `40 → 8`, `0 → 1`; тесты «a new caller
+      inherits fail-fast» (`best NULL`, 0 подтверждений) и «the confirmation
+      walk is capped at 8, never Inf» (40 строк, `Inf` → ≤ 8 подтверждений);
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: экранов ARMS на строке 46 — `6 → 4` (`206.4 → 136.75 s` в
+      прогоне лестницы, `145.14–152.09 s` при перезамере); новый вызывающий
+      наследует fail-fast, не копируя флаг.
+    - отчёт: `docs/metrics/f-ladder-failfast-callers-2026-12-10.md`.
+
+- [x] **F-LADDER-NO-SANITY-GATE. Физический гейт праймера стоит до геномного скрина и называет себя.**
+      `primer_candidates()` фильтровал только окно схемы, а гейты ARMS
+      (disc/bands/outer) не несли Tm-гейта вовсе, поэтому физически
+      невозможный кандидат (`Tm = 99 °C`) мог быть подтверждён по геному и
+      оплатить ~40 s скрина.
+    - правка: `PRIMER_SANITY` (длина 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+      `max_run 4`) и `primer_sanity_gate()` вызываются в `primer_candidates()`
+      до окна схемы и в `select_flanking_pair()` до лестницы, до
+      `pair_screen_ok()`; строки снимаются, имя гейта прикрепляется
+      (`res$sanity`, `res$sanity_gate`) и печатается
+      (`No candidate passed the physical primer sanity gate (homopolymer)` /
+      `(tm)`).
+    - проверка: тест «a Tm-99 candidate costs zero genome screens and names its
+      gate» (смешанная сетка → 1 скрин, вся `Tm-99` → 0 скринов, `best NULL`,
+      гейт `tm`); `Rscript dev/panel-ladder-probe.R sanity` — 11 из 53 локусов
+      сняты гейтом гомополимера за `1.75–2.58 s` и `0` скринов; локус
+      `all:days_flowering_end_to_ripening_start:L01` — ARMS снята за `1.73 s`,
+      CAPS проектирует (`Tm 58.3`, `120 bp`, цена 5) за `11.7 s`;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: гейт стоит ~0 с и ноль экранов, имя гейта сохраняется в логе и в
+      `reason` исчерпанного локуса (`designer said: ... (homopolymer)`).
+    - отчёт: `docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md`.
+
+- [x] **F-LADDER-BUDGET-STATUS. Пересёчённый бюджет локуса — свой статус, а не таймаут и не failed.**
+      `timeout` описывал часы, а не химию, поэтому срезанный бюджет читался
+      как «этот локус нельзя спроектировать».
+    - правка: `panel_design_primers()` пишет `budget_exceeded` с причиной
+      `crossed max_seconds_per_locus (N s)`; `failed` требует вердикта каждой
+      схемы и промаха LD-прокси на `ld_min`; `dev/panel-primers-collect.R`
+      считает `budget_exceeded`, а не `timeout`.
+    - проверка: тест «a crossed budget is budget_exceeded, never failed» —
+      статус `budget_exceeded`, `failed = 0`, `2.9 s`; строка 46
+      (`schemes = "arms"`, бюджет `1 s`) — `budget_exceeded` за `42.1 s`,
+      1 скрин, `failed = 0`; исчерпанный `shared:plant_height_cm:L02` с
+      callset — `failed` за `22.1 s`, `failed = 1`,
+      `no proxy at r2 >= 0.8`; `Rscript dev/test.R panel-primers` —
+      `62 pass / 0 fail`.
+    - отчёт: `docs/metrics/f-ladder-budget-status-2026-12-10.md`.
+
+- [x] **F-LADDER-LD-PROXY. LD-прокси по merged callset: дизайнибельный сцепленный вариант больше не невидим.**
+      Объединённый callset уже использовали `panel_dosage()`/`crate_measure()`,
+      но панель его не спрашивала, поэтому локус с негодной химией падал, хотя
+      вариант в callset на `r2 >= 0.8` существовал.
+    - правка: `panel_ld_proxy()` требует, чтобы lead нёс callset, берёт
+      уникальные `(chrom,pos,ref,alt)` в `ld_window` той же хромосомы, считает
+      `r2` через `panel_dosage()^2`, оставляет `r2 >= ld_min` (0.8) лучший по
+      `r2`, затем по дистанции, и пишет `proxy`/`ld_r2`/`ld_distance` в assay.
+    - проверка: фикстура `haplotypes_ld.csv` — локус `Chr1:300` → прокси на
+      `500`, `r2 = 1.000`, дистанция `200`; локус `900` → `NULL`; `ld_min 0.9`
+      → `NULL`; тест «an exhausted locus is designed on its proxy» —
+      `designed`, `proxy TRUE`, `ld_r2 1`, `ld_distance 200`, `assay pos 500`;
+      в 53-локусном прогоне `0` локусов нуждались в прокси: `48` — свой
+      вариант, `5` исчерпанных не несут lead-строки в callset.
+    - отчёт: `docs/metrics/f-ladder-ld-proxy-2026-12-10.md`.
+
+- [x] **F-LADDER-MAX-SECONDS-LEAK. Бюджет локуса доезжает только до схемы, которая его объявляет.**
+      `marker_design_at()` пересылал `...` без фильтра, и ARMS-ручка
+      `max_seconds` доходила до схем, которые её не объявляют; лестница
+      панели делала путь достижимым на каждом локусе, и `lax` умирал до
+      дизайна с `unused argument (max_seconds = 600)`.
+    - правка: `marker_design_at()` снимает `max_seconds` для дизайнеров, у
+      которых его нет в формалах (включая `...`-форвардеры).
+    - проверка: прямой `design_lax_marker(..., max_seconds = 600)` —
+      `unused argument (max_seconds = 600)`; через шов
+      `marker_design_at(..., "lax", max_seconds = 600)` — свой вердикт
+      (нужен bowtie/BLAST индекс) за `2.15 s`; `panel_design_primers(...,
+      schemes = "lax", max_seconds_per_locus = 600)` — `failed` за `1.8 s` с
+      причиной схемы; тест «the per-locus budget reaches only the scheme that
+      declares it» проходит; `Rscript dev/test.R panel-primers` —
+      `62 pass / 0 fail`.
+    - отчёт: `docs/metrics/f-ladder-max-seconds-leak-2026-12-10.md`.
+
+- [x] **F-LADDER-SCREEN-CACHE. Геномный скрин пары мемоизирован в `genome$cache`: другой вызывающий его не платит.**
+      Finding `PANEL-CHEMISTRY-LADDER`: ARMS-сетка мемоизировала скрин
+      внешней пары только в локальном `screens` своего вызывающего, поэтому
+      та же пара, встреченная другой схемой или другим локусом на том же
+      геноме, уходила в геном снова. Один скрин — около `40 s`, а лестница
+      панели проходит до 18 схем на локус.
+    - правка: `pair_screen_ok()` хранит вердикт в `genome$cache` по ключу
+      `(family, forward, reverse, target)`; локальный `screens` ARMS нужен
+      для заряда бюджета, а не как единственная память.
+    - проверка: холодный однолокусный прогон строки 46 —
+      `49.37 s`, `1` скрин; после свежего hrm-прохода (`42.22 s`, `1` скрин)
+      тот же прогон на том же геноме — `7.37 s`, `0` скринов, срез `85.1 %`;
+      юнит — та же пара дважды даёт один скрин, другая `family` — второй;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: цена локуса — цена нового решения, а не число вызывающих;
+      вердикт пары переживает границу схемы и локуса в пределах одного
+      `marker_genome()`.
+    - отчёт: `docs/metrics/f-ladder-screen-cache-2026-12-10.md`.
+
+- [x] **F-F2-BUDGET. Бюджет локуса заряжается проекцией сетки до работы: 4000 s режет all-failed сетку строки 46.**
+      Finding `T-PANEL-PRIMERS-F2`: плоский wall-clock бюджет переименовывает
+      вердикт и зависит от машины (`1818.5 s × 1.10 = 2000.4 s`), поэтому
+      порог `2000 s` падает на машине на 10 % медленнее и не спасает
+      `12828 s`. Бюджет обязан считаться от проекции работы, а не от часов.
+    - правка: `panel_design_primers(max_seconds_per_locus = 21600)` передаёт
+      бюджет в `design_arms_marker()`; на первом `FALSE`-скрине проекция
+      `nrow(cand) * ARMS_SCREEN_SECONDS` (`384 × 40 = 15360 s`) сравнивается
+      с бюджетом до оплаты, и `marker_locus_timeout` поднимается заранее.
+      Дефолт `21600 > 15360`, поэтому дизайнибельные локусы не режутся.
+    - проверка: бюджет `4000 s` — сетка `384`, `0` скринов, `3.03 s`,
+      причина `projected 15360.0 s of genome screens exceeds
+      max_seconds_per_locus (4000.0 s)`; на HEAD строка получает `failed`
+      (не `timeout`): `budget_exceeded` по F-LADDER-BUDGET-STATUS требует
+      `elapsed >` бюджета, а рез идёт до оплаты. Дефолт `21600 s` — тот же
+      ранний вердикт; локус, который проектируется, при бюджете `1 s` —
+      `designed`; локус `1818.5 s` — `best = NULL` и точное сообщение за
+      `2.37 s`, без утверждения о часах.
+    - следствие: бюджет — страховка от проекции, а не таймер; машина не
+      меняет вердикт, потому что цена скрина зафиксирована константой.
+    - отчёт: `docs/metrics/f-f2-budget-2026-12-10.md`.
+
+- [x] **F-F2-TOTAL. 53-локусный прогон на дефолтном бюджете: `1654.5 s` вместо `18616.6 s` при `26 designed / 27 failed / 0 timeout`.**
+      Приёмка `T-PANEL-PRIMERS-F2`: базой считается прогон 2026-12-10;
+      правка обязана сохранить счёт вердиктов и срезать суммарную работу
+      ниже `6000 s`.
+    - проверка: `Rscript dev/panel-primers-collect.R
+      /root/development/.tmp-panel53-f2 <out.csv>` печатает
+      `designed 26`, `failed 27`, `total locus seconds 1654.5`; худший локус
+      — строка 46 за `206.4 s`, худший спроектированный — `all:protein_pct:L03`
+      за `82.1 s`; счёт вердиктов совпадает с базой, срез `91.1 %` от
+      `18616.6 s`. Лестница химий на том же входе — `48 designed / 5 failed /
+      0 budget_exceeded` за `2331.7 s` (PANEL-CHEMISTRY-LADDER), тоже ниже
+      `6000 s`; `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: цена панели больше не определяется размером ARMS-сетки;
+      бюджет по умолчанию ни один локус не режет.
+    - отчёт: `docs/metrics/f-f2-total-2026-12-10.md`.
+
+- [x] **PANEL-COST-NOT-REACTION-AWARE. Цена панели считается по реакциям, а не по ассеям.**
+      `optimize_panel()` суммировал только `selected$cost`, поэтому 6-луночный
+      structural и 19-луночный cross-dimer план на одних 22 ассеях отдавали
+      `cost = 88`; по `cost` нельзя было увидеть, что split утроил реакции.
+    - правка: `optimize_panel(reaction_cost = 1)` возвращает `n_reactions` и
+      `cost_components` (`assays`, `reactions`, `total`); `cost` =
+      `sum(selected$cost) + n_reactions * reaction_cost`. `n_pots` и нумерация
+      pots не тронуты; `reaction_cost = 0` оставлен для сверки со старым
+      поведением.
+    - проверка: тест «a split plan pays per reaction, so 19 pots cost more than
+      6» — 22 ассея из `panel-22-assays.tsv`: structural 6 pots / 94 (88 + 6),
+      cross_dimer 19 pots / 107 (88 + 19), `cost(cross) > cost(structural)`,
+      `n_reactions == length(unique(selected$pot))`; `Rscript dev/test.R
+      optimize-panel` — `64 pass / 0 fail`.
+    - следствие: план с большим числом лунок не может отчитаться той же ценой;
+      синтез и расходники видны отдельно.
+    - отчёт: `docs/metrics/panel-cost-not-reaction-aware-2026-12-10.md`.
+
+- [x] **L02-1. Причина отказа локуса — машинный `reason_code`, счёт по гейтам.**
+      27 из 53 локусов падали, и разбивка читалась только по 27 строкам
+      `reason`; один счёт `failed` смешивал дыру в данных с отказом дизайна и
+      скрывал, какой гейт связывает.
+    - правка: `panel_design_primers(on_failure = "collect")` отдаёт
+      `reason_code` в каждой строке `design` (`designed`, `no_sequence`,
+      `short_flank`, `no_inner_primer`, `no_tetra_set`, `no_outer_pair`,
+      `budget_exceeded`, `error`) и `reason_counts` в результате; печать
+      добавляет строку `reason codes:`. Человеческое сообщение в `reason`
+      сохранено.
+    - проверка: сбор 53 шардов — 26 designed / 23 `no_inner_primer` /
+      3 `no_tetra_set` / 1 `no_outer_pair` / 0 `no_sequence`, сумма 53;
+      живой L02 (`days_flowering_to_ripening-L02-flank300.fa`) — `failed` /
+      `no_inner_primer` за 1.4 s; `Rscript dev/test.R panel-primers` —
+      `79 pass / 0 fail`.
+    - следствие: разбивка отказов считается, а не вычитывается.
+    - отчёт: `docs/metrics/l02-1-2026-12-10.md`.
+
+- [x] **L02-2. `no_sequence` — только локус, для которого в фикстуре нет последовательности.**
+      Фланк, выходящий за контиг, попадал в ту же корзину, что отсутствующая
+      хромосома, и делал имеющуюся последовательность похожей на дыру в данных.
+    - правка: `panel_reason_code()` делит статус `no_sequence` на код
+      `no_sequence` (`unknown sequence <chrom>`) и `short_flank`
+      (`flank N outside <chrom>`); статус сохранён, чтобы не переписывать
+      приёмку F-F2-TOTAL.
+    - проверка: локус с существующей последовательностью, но флангом за
+      контиг — `no_sequence` / `short_flank`; отсутствующая хромосома —
+      `no_sequence` / `no_sequence`; сбор 53 шардов — 0 `no_sequence`;
+      тест L02 утверждает `counts[["no_sequence"]] == 0`.
+    - следствие: `no_sequence` больше не завышает дыру в данных.
+    - отчёт: `docs/metrics/l02-2-2026-12-10.md`.
+
+- [x] **FBUD-1. Бюджет локуса — дедлайн внутри `design_as_primers()`, а не замер после вызова.**
+      `panel_design_primers()` мерил `elapsed` после вызова и записывал
+      `budget_exceeded`, поэтому бюджет мог оценить только уже оплаченную
+      работу; одинокий формал падал с `design_as_primers: unused argument
+      (max_seconds_per_locus = 4000)`, потому что `design_arms_marker()`
+      пробрасывает `...` в примитив, у которого формала не было.
+    - правка: `design_as_primers(..., max_seconds_per_locus = Inf)` держит
+      дедлайн (срезы по 512 пар, проверка перед картой 3'-стабильности) и
+      поднимает `marker_locus_timeout`; `solve_one()` пропускает условие
+      наверх, панель пишет статус `timeout`; `marker_design_at()` снимает
+      ручку, которую дизайнер не объявляет.
+    - проверка: бюджет `1 s` на `plant_height_cm-L03-flank300.fa` —
+      `marker_locus_timeout`, сообщение `crossed max_seconds_per_locus
+      (1.0 s) while scoring primer efficiency.` за 1.68 s; без бюджета —
+      182 строки за 2.92 s; бюджет `600 s` — те же 182 строки за 2.40 s.
+    - следствие: бюджет режет работу до оплаты и не меняет ответ.
+    - отчёт: `docs/metrics/fbud-1-2026-12-10.md`.
+
+- [x] **FBUD-2. `timeout` — отдельный статус, не `failed` и не `no_sequence`.**
+      Локус, пересекший свой бюджет, отчитывался так же, как локус, которому
+      отказала химия, поэтому две причины нельзя было различить.
+    - правка: пересёчённый бюджет — условие `marker_locus_timeout`;
+      `solve_one()` пропускает его наверх, панель пишет `status = "timeout"` с
+      сообщением дизайнера, `panel_counts()` считает
+      `designed / failed / timeout / no_sequence`; проекционный отказ ARMS уже
+      поднимает то же условие, поэтому `budget_projection` не заводился.
+    - проверка: `panel_design_primers(max_seconds_per_locus = 1)` на
+      `plant_height_cm-L03-flank300.fa` — `status=timeout`, сообщение
+      `crossed max_seconds_per_locus (1.0 s) while scoring primer efficiency.`,
+      конечный `elapsed = 3.1 s`, `counts` = `0 / 0 / 1 / 0`;
+      `grep -rn '"timeout"' R/` — 6 строк; `Rscript dev/test.R panel-primers` —
+      `79 pass / 0 fail`.
+    - следствие: часы и химия считаются разными статусами, и `failed` больше
+      не прячет пересечённый бюджет.
+    - отчёт: `docs/metrics/fbud-2-2026-12-10.md`.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
@@ -1261,6 +1650,60 @@ baseline раннера, T1 упирается в измеренный пото�
       решается парой продуктов с позиционным весом, а не точным совпадением
       каждого праймера.
     - отчёт: `docs/metrics/night-t02-pcr-2026-12-08.md`.
+
+- [x] **T-RD-NT02-CLOSE-R1. Таблица 51 Omsk-локусов в отчёте N-T02 заполнена.**
+      Раздел `### 51 Omsk loci` держал только HTML-комментарий-заглушку, хотя
+      вердикты прогона были в `docs/metrics/t-pcr-gate-perf-2026-12-08.csv`.
+      Теперь таблица называет все 51 `snp_id` с вердиктом и wall-временем
+      (35 `warn`, 8 `pass`, 4 `fail`, 4 `unknown`, 3030.7 с суммарно), Runtime
+      ссылается на неё и на §4 отчёта производительности; проверка сверяет
+      таблицу с CSV построчно. Отчёт:
+      `docs/metrics/t-rd-nt02-close-r1-2026-12-10.md`.
+- [x] **T-RD-NT02-CLOSE-R2. Reproduction в отчёте N-T02 не зависит от хостовых
+      путей.** Блок называл абсолютные пути прогона и плейсхолдер
+      `<comma-separated ids>`. Теперь входы берутся из
+      `GENOME`/`TSV_DIR`/`OUT`/`BOWTIE_BASE`/`IDS`, отсутствующий вход падает
+      на `${VAR:?}`, а хостовые пути помечены как локальные для 2026-12-08.
+      Отчёт: `docs/metrics/t-rd-nt02-close-r2-2026-12-10.md`.
+- [x] **NT02-CLOSE-F3. Одно окно ампликона KASP: гейт и дизайнер читают один
+      объект.** `marker_amplicon_window("kasp")` возвращал `KASP_LIMITS$amplicon`
+      (`50–100`), пока дизайнер строил к `KASP_SNP_LIMITS$amplicon` (`50–150`),
+      поэтому продукт `100–150 bp` дизайнер принимал, а гейт отвергал без
+      приватного списка лимитов. Теперь `kasp` в гейте и
+      `specificity_policy("kasp")$amplicon` — это `KASP_SNP_LIMITS$amplicon`,
+      то есть то же окно, что у дефолта `assemble_kasp_assay()`; `hrm`/`castpcr`
+      сохраняют `50–100`. Тест: `tests/testthat/test-criteria.R` — «the KASP
+      gate and designer share one amplicon window»; `dev/test.R criteria` —
+      `342 pass / 0 fail`. Отчёт:
+      `docs/metrics/nt02-close-f3-2026-12-10.md`.
+
+- [x] **T4-213-STALE. Публикуемый счёт критериев 213 против измеренного 216 —
+      сведён в документе и закрыт тестом.** `marker_criteria()` отдаёт 216
+      строк и отдавал их уже на `dd154835` (2026-12-06), пока
+      `docs/presentation-claims-2026-11-30.md` публиковал 213: 213 — счёт
+      дерева аудита `0bd993e9`, а не исключённые строки. Три коммита
+      2026-12-05/06 добавили `as:gate:gate_as_selfcomp`, `as:tier:tier0`,
+      `pair:tier:tier0`. Документ теперь называет 216 и печатающую его
+      команду; `grep -n "213"` в нём даёт только строки согласования.
+      Тест: `tests/testthat/test-criteria.R` — «the presentation claims doc
+      names the criteria count the code returns (T4-213-STALE)»: он парсит
+      документ и сверяет его число с `nrow(marker_criteria())` и с
+      provenance-CSV, 216 в тесте не захардкожено. `dev/test.R criteria` —
+      `346 pass / 0 fail`. Отчёт:
+      `docs/metrics/t4-213-stale-2026-12-10.md`.
+
+- [x] **NT02-CLOSE-F2. Omsk-таблица отчёта N-T02 — не заглушка, а 51 строка
+      из CSV.** Раздел `### 51 Omsk loci` в
+      `docs/metrics/night-t02-pcr-2026-12-08.md` заполнен ещё в
+      `T-RD-NT02-CLOSE-R1` (51 строка `locus | verdict | wall, s`, 35 `warn` /
+      8 `pass` / 4 `fail` / 4 `unknown`, 3030.7 с, Runtime — четыре шарда).
+      Работа F2 — проверка и снятие последнего литерала маркера-заглушки:
+      он цитировался дословно в отчёте R1 и в строке R1 этого файла, теперь
+      обе цитаты описаны, а номера строк и коммит `a310320f` сохранены.
+      Проверка: таблица сверена с `docs/metrics/t-pcr-gate-perf-2026-12-08.csv`
+      построчно (51 = 51, вердикты и секунды совпадают, сумма 3030.7 с),
+      `grep -rn` по маркеру в `docs/` и `R/` — пусто, `dev/check-docs.R` — 0.
+      Отчёт: `docs/metrics/nt02-close-f2-2026-12-10.md`.
 
 - [x] **T-PCR-GATE-PERF. Гейт mismatch-tolerant PCR ≤60 с/локус на 14.7 Gb.**
       `pcr_gate()`/`in_silico_pcr_pool()` на `ASM4025681v2` (14.7 Gb,
@@ -5117,31 +5560,48 @@ Tm неизвестного зонда 40 C настоящий гэп отриц
       которого не знает; вердиктов это не меняет — у функции нет
       производственного вызывающего, и это записано как ZV185.
 
-- [—] **ZV185. Оценка якоря сообщается рядом с гейтом варианта, а не живёт отдельно.**
-    - правка: вызывающий `rpa_variant_gate()` (`R/marker_checks_generic.R:205`)
+- [x] **ZV185. Оценка якоря остаётся отдельным read-only выходом и гейтом не становится.**
+    - предложенная правка (не принята): вызывающий `rpa_variant_gate()`
       получает строку с `penalty`/`mismatches`/`basis` из
       `rpa_anchor_score()` и читает `NA` как `unknown`, как уже делают
       ZV178–ZV181. Оценка **ранжирует и сообщается**, гейт не отвергает:
       `data-raw/proposed/rpa_anchor_rule.decision.md` (2026-10-21) прямо
       запрещает превращать её в порог отказа — веса не предсказывают частоту.
-    - проверка: пара с `N` в окне якоря даёт строку `unknown`, а не `pass` и
-      не `fail`; измеренная пара даёт тот же `penalty`, что ручной расчёт по
+    - проверка предложения (не выполнялась): пара с `N` в окне якоря даёт
+      строку `unknown`, а не `pass` и не `fail`; измеренная пара даёт тот же
+      `penalty`, что ручной расчёт по
       таблицам `inst/extdata/rpa_mismatch_*.csv`; вердикт
       `rpa_variant_gate()` не меняется ни на одном входе.
-    - блокер: нужно решение о месте строки (в `rpa_variant_gate()` или в
-      вызывающем слое проверок) и доступ к паре праймер–шаблон на этом
-      вызове; владелец — оператор.
-    - следствие: штраф якоря перестаёт быть библиотекой без потребителя;
-      неизвестный якорь печатается как `unknown`, а не исчезает из отчёта, и
-      при этом ни один дизайн не отбраковывается по непредсказательному весу.
-    - решение 2026-12-01: отложено, место строки остаётся операторским.
-      Причина измерена: `design_rpa_marker()` не хранит шаблон в `marker_rpa`
-      (`snp`, `primers`, `probe`, `gates`, `amplicon` — без
-      последовательности), поэтому слой проверок не может пересчитать якорь;
-      а новая строка в `marker_criteria()` меняет опубликованное число 213
-      (T4) и требует решения о поверхности отчёта. Считать якорь в дизайнере и
-      хранить его в объекте — подготовительный шаг, а не закрытие пункта;
-      порогом отказа он не становится ни в одном варианте.
+    - блокер снят решением 2026-12-10: место строки — вне гейта.
+    - следствие предложения (не принято): штраф якоря перестал бы быть
+      библиотекой без потребителя; неизвестный якорь печатался бы как `unknown`, а не исчезал бы из отчёта, и
+      при этом ни один дизайн не отбраковывался бы по непредсказательному весу.
+    - решение 2026-12-10 (оператор): оценка **не** переносится в
+      `rpa_variant_gate()` и не становится порогом. `rpa_anchor_score()`
+      остаётся внутренним helper'ом без производственного вызывающего;
+      `rpa_variant_gate()` сохраняет шесть формалов и логический ответ;
+      `marker_criteria()` не получает строку якоря. Решение — ADR 0227
+      (`docs/adr/0227-rpa-anchor-score-stays-read-only.md`).
+    - проверка: тест «the anchor score stays a separate read-only output,
+      never a criterion (T-ZV185-READONLY)» — 216 строк и десять колонок
+      `marker_criteria()` без изменений, ни одного `id` со словом `anchor`,
+      шесть формалов гейта, `TRUE`/`FALSE` на измеренной паре,
+      `penalty -3.40` и `NA` для `N` в окне; `Rscript dev/test.R rpa-anchor` —
+      `42 pass / 0 fail` (`dev/logs/test-filter-rpa-anchor-20261210-163702.log`).
+    - число: в задаче названо 213; это счёт дерева `0bd993e9`. Три поздних
+      критерия довели его до 216 (`dd154835`), и `T4-213-STALE` уже
+      опубликовал 216. Эта задача не меняет ни счёта, ни колонок; тест
+      фиксирует 216 как текущее число, а не переписывает историю.
+    - следствие: штраф якоря остаётся библиотечным ответом; ни один отчёт не
+      получает строку, ни одно опубликованное число критериев не двигается.
+    - пересмотр: измеренная калибровка, показывающая, что веса предсказывают
+      частоту вызова (а не только ранжируют), просьба оператора о строке на
+      именованной поверхности отчёта, или хранение пары праймер–шаблон в
+      `marker_rpa`, позволяющее пересчитать якорь в слое проверок.
+    - причина отсрочки (2026-12-01, всё ещё верна): `design_rpa_marker()` не
+      хранит шаблон в `marker_rpa` (`snp`, `primers`, `probe`, `gates`,
+      `amplicon` — без последовательности), поэтому слой проверок не может
+      пересчитать якорь без подготовительного шага.
 
 
 ## T-PANEL-PRIMERS: one-pot только после кросс-димеров (2026-12-09)
@@ -5268,6 +5728,1561 @@ if (is.null(traps) || !nrow(traps)) {
 348/348. Ветка `t-trap-empty-2026-12-09`; полный гейт — в CI после push.
 Метрики — `docs/metrics/t-trap-empty-2026-12-09.md`.
 
+## F-TRD-1: маркер закрытия сверяется с ROADMAP, а не с памятью (2026-12-10)
+
+Маркер `dev/runlogs/roadmap-complete` от 2026-12-01 называл `sha: e0afb1e4`,
+`open_items: 0` и шесть пунктов (T1, T1b, T1c, T11, ZV12, ZV185), пока в
+ROADMAP.md стояли открытыми N-T02, T-DEBT-CLEAN.3 и T-DEBT-CLEAN.4. Гейт был
+`Rscript dev/check.R --quick`, а тестовый лог
+`dev/logs/test-filter-rpa-batch-assemble-20261201-180851.log` не существует:
+`dev/logs/` в `.gitignore`, поэтому маркер ничего не удостоверял.
+
+Новый маркер удостоверяет измеренное состояние, а не память автора:
+
+- `sha:` называет контентный коммит, а `checks:` — коммит каждого прогона;
+- счётчики 0/175/23 получены `grep -c` по ROADMAP.md на этом коммите;
+- N-T02 закрыт в `191ff151`, T-DEBT-CLEAN.3/.4 — в `9461df57`;
+- цитируются воспроизводимые команды, а не игнорируемые логи.
+
+**Сделано (2026-12-10).** Маркер в `main` совпадает с ROADMAP (`0/175/23`,
+все названные sha — предки `main`; на ветке `t-rd-mark-2026-12-09` коммиты
+после контентного меняют только маркер). Ветка `f-trd-1-2026-12-10`; метрики —
+`docs/metrics/f-trd-1-2026-12-10.md`.
+
+## F-TRD-6.1: маркер закрытия перемерен на blob слияния F-TRD-1 (2026-12-10)
+
+Разбор `T-RD-MARK` привязал проверку 5 к blob `c7305623…` на `origin/main`
+`e08d7031` и запретил переписывать маркер. Steward слил `f-trd-1-2026-12-10`
+(`557f14e1`), и `628ad078` заменил маркер на `f79d7947…`: изменена одна
+rework-строка, `sha:` и счётчики те же. Поэтому проверка 5 в прежней
+формулировке на `origin/main` не воспроизводится, а закрытие — да.
+
+**Сделано (2026-12-10).** Закрытие перемерено на текущем `origin/main`
+`4b7d05d6`: маркер `f79d7947…`, счётчики 0/175/23, `1773b81f` и `9461df57` —
+предки `origin/main`; `c7305623…` — blob до слияния (`628ad078^`). Маркер
+повторно не правится: любая правка файла снова двигает якорь. Ветка
+`f-trd-6.1-2026-12-10`; метрики — `docs/metrics/f-trd-6.1-2026-12-10.md`.
+
+## F-TRD-6.3: newest shift commit без строки в self-repair log (2026-12-10)
+
+`dev/check-repair-row.R` красный на `origin/main` `557f14e1`: новейший shift
+`0604ab7d` (`fix(ci): remove the leftover cron line after dropping the weekly
+schedule`, 2026-12-09T19:29:59Z) — предок `557f14e1`, но не `9461df57`,
+поэтому прогон гейта `T-RD-MARK` его не видел, и ни одна строка
+`docs/plans/self-repair-log.md` его не называет. Пока задача шла, steward слил
+`f-trd-6.1-2026-12-10`, и на текущем `origin/main` `e33c5a73` новейший shift —
+`3e3b83f7` (`docs(roadmap): re-measure the closure marker after the F-TRD-1
+merge (F-TRD-6.1)`, 2026-12-09T20:52:22Z), тоже без строки. Гейт судит только
+новейший shift, поэтому закрытие требует строки и для `3e3b83f7`, и для
+`0604ab7d`, который остаётся незалогированным shift-ом дня.
+
+**Сделано (2026-12-10).** Строки добавлены `dev/repair.R`: `21:08Z` для
+`0604ab7d` и `21:10Z` для `3e3b83f7`; `dev/runlogs/2026-12-09-repair.jsonl`
+и `dev/runlogs/metrics-2026-12-09.md` перевыпущены тем же писателем. Строка
+для этой секции добавлена после её коммита. `Rscript
+dev/check-repair-row.R` → `ok newest shift ... has a log row; self-test
+passed`, exit 0. Ветка `f-trd-6.3-2026-12-10`; метрики —
+`docs/metrics/f-trd-6.3-2026-12-10.md`. Осиротевшие `f-trd-1`/`f-trd-6`
+docs остаются у `F-TRD-6.4`.
+
+## F-TRD-6.4: осиротевшие metrics-документы F-TRD-1 и F-TRD-6 (2026-12-10)
+
+`dev/check-docs.R` требует, чтобы каждый `docs/**/*.md` был слинкован из
+`docs/INDEX.md`. Слияние `F-TRD-1` (`557f14e1`) добавило
+`docs/metrics/f-trd-1-2026-12-10.md` без строки в индексе, поэтому гейт был
+красным на pristine `origin/main` (exit 1, `orphan doc`). Отчёт `F-TRD-6`
+(`f-trd-6-2026-12-10.md`) остался сиротой по той же причине: его задача
+разрешала только сам документ и одну строку ROADMAP. Пока задача шла, steward
+слил `f-trd-6.3`, и на `origin/main` `13c9d3b2` гейт называл ровно два
+файла — `f-trd-1-2026-12-10.md` и `f-trd-6-2026-12-10.md`.
+
+**Сделано (2026-12-10).** Три строки в `docs/INDEX.md` — `f-trd-1`, `f-trd-6`
+и метрики `f-trd-6.4`; `Rscript dev/check-docs.R` → `ok: docs graph is
+consistent`, exit 0. Ветка `f-trd-6.4-2026-12-10`; метрики —
+`docs/metrics/f-trd-6.4-2026-12-10.md`.
+
+## F-DOCS-ORPHAN-SCOPE: «документ + одна строка ROADMAP» не проходит dev/check-docs.R (2026-12-10)
+
+`dev/check-docs.R` считает осиротевшим каждый `docs/**/*.md`, которого нет
+среди целей ссылок `docs/INDEX.md`. Поэтому задача, чей scope разрешает только
+сам документ и одну строку ROADMAP, не может сделать гейт зелёным: индексная
+строка — третий файл, и без неё документ осиротевает по построению. Так вышло
+у `F-TRD-1` и `F-TRD-6`: на pristine `origin/main` `13c9d3b2` гейт называл
+ровно эти два файла, exit 1, а коммиты `628ad078` и `2ad23add` не трогали
+`docs/INDEX.md`. `F-TRD-6.1` и `F-TRD-6.3` избежали сироты только потому, что
+их scope включал индексную строку; `F-TRD-6.4` (`8f431233`) добавил три
+строки, и на `10cb1746` гейт зелёный: `ok 325 documents are all linked from
+docs/INDEX.md`, exit 0.
+
+**Сделано (2026-12-10).** Форма commit-а «документ плюс одна строка ROADMAP»
+воспроизведена на pristine `13c9d3b2`: третья сирота, exit 1. Правило
+записано в `CONTRIBUTING.md`: файл под `docs/` и его строка в `docs/INDEX.md`
+входят в один change. Ветка `f-docs-orphan-scope-2026-12-10`; метрики —
+`docs/metrics/f-docs-orphan-scope-2026-12-10.md`.
+
+## F-TRD-5: маркер цитировал игнорируемые логи, поэтому чистый checkout не мог воспроизвести утверждение (2026-12-10)
+
+Разбор `T-RD-MARK` нашёл, что `dev/runlogs/roadmap-complete` вместо команд
+называл логи: `dev/logs/test-filter-*.log` и
+`/tmp/opencode/t-rd-mark-gate*.log`. `dev/logs/` стоит в `.gitignore:100`, а
+`/tmp` локален для машины, поэтому «cited evidence ... does not exist» —
+верный вывод для любого свежего checkout, независимо от счётчиков.
+
+**Измерено.** `git archive 1773b81f` (родитель исправляющего коммита
+`26e08869`) даёт дерево без `dev/logs/`: оба названных
+`dev/logs/test-filter-*.log` отсутствуют. На рабочей машине они лежат (`478`
+файлов в `dev/logs/`), но `git ls-files dev/logs` → 0, а
+`git check-ignore -v` называет `.gitignore:100`.
+
+**Фикс** `26e08869` заменяет каждый путь на команду и sha: четыре
+`cmd: Rscript dev/check.R --no-render` (`9461df57`, `5024a1b`, `e83282e3`,
+`1773b81f`), `sha: 1773b81f` объявлен gate-certified, а `log:`-строки говорят
+«local …, not committed». В дереве `origin/main` ни одна `log:`-строка не
+называет путь; `1773b81f` — предок `origin/main`; счётчики на нём `grep -c`
+дают 0/175/23.
+
+**Воспроизведено.** Обе названные тестовые команды дают те же числа:
+`Rscript dev/test.R 'risk|kasp-checks|plan'` → 355 pass / 0 fail / 1 warn /
+0 skip, `Rscript dev/test.R criteria` → 339 pass / 0 fail / 0 warn / 0 skip.
+Ветка `f-trd-5-2026-12-10`; метрики —
+`docs/metrics/f-trd-5-2026-12-10.md`.
+
+## PANEL-53-YIELD: полный выход панели не измерен (2026-12-10)
+
+`T-PANEL-PRIMERS` публикует панельный итог
+«22 designed, 31 failed, 0 no_sequence» (superseded — это не измерение
+панельного выхода): файл прогона
+`/tmp/opencode/panel-primers-run.rds` в дереве отсутствует и не коммитится
+(`/tmp` локален), а `dev/panel-primers-run.R` — команда, а не запись. Отчёт
+сам оговаривает, что 53 локусный прогон «проектировал локусы параллельно
+(7–8 процессов, бюджет 420 с на локус, повтор 1800 с для семи медленных)»,
+то есть 7 из 31 отказа — это `timeout` внешнего драйвера, а не свойство локуса:
+`design_arms_marker()` бюджета не имеет и такого статуса не отдаёт.
+Единственный записанный замер в отчёте — пилот на трёх локусах: 2 designed,
+1 failed, 0 no_sequence. Панельный выход из него не следует, а переносить
+2/1/0 на 53 локуса — overclaim.
+
+**Правка.** `dev/panel-primers-shard.R` — проектирует один срез панели и
+пишет RDS на срез, поэтому 53 локуса можно измерить как 53 независимых
+процесса без внешнего `timeout` и без параллельного соседа на том же геноме.
+
+**Проверка.** Локусы `tests/testthat/fixtures/gwas/g-kasp-export.tsv`
+спроектированы против Wm82.a4.v1, `flank = 300`, `on_failure = "collect"`,
+один локус на процесс; бюджет на локус — область `T-PANEL-PRIMERS-F2`, здесь
+таймаут не ставится. Статусы и время каждого локуса сведены в
+`docs/metrics/panel-53-yield-unmeasured-2026-12-10.md`; сумма статусов по
+измеренным 52 строкам (26 + 26 + 0) совпадает с `counts` собранного
+`marker_panel_assays`.
+
+**Блокер.** Нет для 52 локусов; строка 46 (`shared:plant_height_cm:L03`)
+не завершается и остаётся не измеренной — это патология времени дизайна, а
+бюджет на локус есть область `T-PANEL-PRIMERS-F2`. Геном на месте
+(`/root/.cache/R/tidymarkers/gm_v4/GCF_000004515.6_Glycine_max_v4.0_genomic.fna`,
+`.fai` рядом), 32 ядра. Отдельный локус может идти дольше часа — это время
+дизайна, а не отсутствие ресурса: прогон не убивается по таймауту, иначе
+повторяется тот же дефект, ради которого заведён пункт.
+
+**Следствие.** Отчёт `T-PANEL-PRIMERS` §2 больше не читается как измеренный
+выход панели: его таблица 22/31/0 помечена `superseded`, а измеренный выход —
+26 designed / 26 failed / 0 no_sequence на `n = 52`. Число локусов, доходящих
+до one-pot, известно для 52 из 53; строка 46 не измерена. Сверка старого и
+нового чисел — `docs/metrics/panel-53-claim-reconcile-2026-12-10.md`.
+
+**Сделано (2026-12-10).** 52 локуса измерены без таймаута (8 процессов,
+33 минуты): 26 designed, 26 failed, 0 no_sequence; кросс-димерный скрин
+держит 26 ассеев в 23 реакциях (`one_pot_ready = TRUE`). Строка 46
+(`shared:plant_height_cm:L03`) не завершилась за 53 минуты и записана как
+`1 locus unmeasured`; 53-локусного сплита в отчёте нет. Четыре из семи
+«бюджетных» локусов 2026-12-09 проектируются здесь за 245–319 s, два
+`productivity_g_per_plant` отказывают за 1778.0 s и 1818.5 s.
+
+## F-PANEL53-1: 22/31/0 считает 7 таймаутов драйвера отказами локусов (2026-12-10)
+
+`docs/metrics/t-panel-primers-2026-12-09.md` §2 публикует 22 designed / 31
+failed / 0 no_sequence как полный прогон 53 локусов. В записанной колонке
+`reason` семь строк читаются
+`design exceeded budget (420 s first pass; 1800 s retry) or the worker crashed`.
+`panel_design_primers()` пишет только `designed`, `failed`, `no_sequence`
+(`R/panel_primers.R:99-151`), поэтому эти семь строк — таймаут драйвера
+2026-12-09, а не вердикт локуса. Таймаутящая обёртка не закоммичена:
+`git show 06d14310:dev/panel-primers-run.R | grep -c timeout` → `0`.
+
+**Измерено.** Семь бюджетных локусов разрешены замером без таймаута
+(`docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` §3): четыре
+проектируются (`all:protein_pct:L03` 318.0 s, `shared:protein_pct:L02`
+318.6 s, `shared:plant_height_cm:L04` 247.9 s,
+`shared:growing_period_days:L02` 245.3 s), два отказывают на собственных
+гейтах тетра-праймера (`all:productivity_g_per_plant:L01` 1778.0 s,
+`shared:productivity_g_per_plant:L01` 1818.5 s), один не измерен
+(`shared:plant_height_cm:L03`, строка 46). Множества сверены построчно:
+22 designed 2026-12-09 — подмножество 26 designed 2026-12-10, ни один
+тогда спроектированный локус не отказал теперь; четыре новых designed —
+ровно четыре бюджетные строки. Построчная таблица —
+`docs/metrics/f-panel53-1-2026-12-10.csv`.
+
+**Правка.** Только документация: артефакт
+`docs/metrics/f-panel53-1-2026-12-10.md` и CSV рядом. Код не меняется:
+таймаут в замер не добавляется, статус драйвера пакет не пишет.
+
+**Проверка.** `Rscript dev/check-docs.R` — новая строка в `docs/INDEX.md`
+и разрешимые ссылки; `Rscript dev/check.R --no-render` — гейт.
+
+**Блокер.** Для сверки семи строк нет: оба входа замерены (старый RDS
+машины 2026-12-09, sha256 `5527bd58…`; 52 среза 2026-12-10). Строка 46
+остаётся не измеренной — это `T-PANEL-PRIMERS-F2`, не эта задача.
+
+**Следствие.** 22/31/0 нельзя читать как 22 успеха и 31 отказ локусов:
+из 31 отказа 7 — бюджет драйвера, и без таймаута они дают 4 designed,
+2 failed, 1 unmeasured.
+
+**Сделано (2026-12-10).** Семь строк сопоставлены с замером, счётчики
+сверены (`22 ⊂ 26`, designed→failed `0`), артефакт и CSV в дереве,
+`Rscript dev/check-docs.R` — exit 0.
+
+## F-PANEL53-RECONCILE-1: все три публикации выхода панели называют замер n = 52 (2026-12-10)
+
+`PANEL-53-CLAIM-RECONCILE` пометил старые 22/31/0 как `superseded` в трёх
+местах, но его приёмка была записана утверждением, а не свежим замером.
+Эта задача проверяет три публикации по очереди и кладёт результат в артефакт.
+
+**Измерено.** Старая запись `/tmp/opencode/panel-primers-run.rds` (sha256
+`5527bd58…`) даёт `counts` 22 designed / 31 failed / 0 no_sequence на 53
+строках, из них 7 — `design exceeded budget`. Замер без таймаута
+(`/root/development/.tmp-panel53`, 52 среза) пересобран
+`dev/panel-primers-collect.R` → 26 designed / 26 failed / 0 no_sequence,
+`total locus seconds 5788.1`. Оба числа воспроизводятся с чистого checkout:
+входы машино-локальные, в дереве — только счётчики и команды.
+
+**Правка.** Только документация: секция ниже, артефакт
+`docs/metrics/f-panel53-reconcile-1-2026-12-10.md` и строка в
+`docs/INDEX.md`. Код, ROADMAP-числа и отчёты не меняются: три проверенные
+публикации уже называют `superseded` и `n = 52`.
+
+**Проверка.** Приёмка прогнана на этом дереве: старой формулировки о сумме
+53 строк в `ROADMAP.md` — `0`; исторического счётчика 22/31/0 без маркера
+`superseded` — `0`; перезапуска всех 53 локусов в
+отчёте о замере — `0`; команда остатка названа там же `3` раза; ссылка на
+`panel-53-claim-reconcile-2026-12-10.md` в `docs/INDEX.md` — `1`;
+`Rscript dev/check.R --no-render` → exit 0.
+
+**Блокер.** Нет: все три публикации измерены и названы. Строка 46
+(`shared:plant_height_cm:L03`) по-прежнему не измерена — это
+`T-PANEL-PRIMERS-F2`, и 53-локусного сплита эта задача не заявляет.
+
+**Следствие.** Пакет больше не публикует два несовместимых выхода панели:
+везде, где назван 22/31/0, он помечен историческим счётчиком драйвера, а
+измеренный выход — 26 designed / 26 failed / 0 no_sequence на `n = 52`.
+
+**Сделано (2026-12-10).** Три публикации сверены построчно, оба замера
+пересчитаны, приёмка прогнана; счётчики в таблице артефакта совпадают с
+командой.
+
+## F-PANEL53-2: строка 46 конечна — 384 геномных скрина, `failed` за 12828.5 s (2026-12-10)
+
+`PANEL-53-YIELD` записал строку 46 (`shared:plant_height_cm:L03`, хромосома 7,
+позиция 14431727) как `1 locus unmeasured`: процесс среза шёл 53 минуты на
+99 % одного ядра, лог пуст, RSS 1.7 GB, `design_arms_marker()` не вернул ни
+результата, ни сообщения. Вопрос пункта: прогон конечен или это зависание, и
+если конечен — чем он заканчивается. Замер — тот же
+`dev/panel-primers-shard.R 46 46`, без правок кода и без внешнего таймаута.
+Бюджет на локус остаётся областью `T-PANEL-PRIMERS-F2`; здесь таймаут не
+добавляется.
+
+**Измерено.** Дизайн-пространство локуса посчитано внутренними вызовами
+`design_arms_marker()`: шаблон 601 bp (`snp_i = 301`), внешних пар после
+Tm/GC-фильтров 6, внутренних праймеров 86, после отбора top-8 на цепь сетка
+`6 × 8 × 8 = 384` кандидата. `design_arms_marker()` идёт по всей сетке
+(`max_alternatives = Inf`), и каждый кандидат подтверждается геномным
+`pair_screen_ok()` — in-silico ПЦР по Wm82.a4.v1. Три подряд замера одного
+скрина: 43.95 s, 36.48 s, 37.47 s (медиана ≈ 37 s); 384 скрина дают ≈ 4.0 ч.
+Лог процесса пуст, потому что `panel_design_primers()` печатает строку `s=`
+только после возврата дизайна.
+
+**Правка.** Только документация: артефакт
+`docs/metrics/f-panel53-2-2026-12-10.md` и строка в `docs/INDEX.md`. Код не
+меняется: зависания нет, `while`/`repeat` в пути дизайна нет, а ускорение
+(кэш скринов, предел `max_alternatives`) — отдельное изменение поведения.
+
+**Проверка.** Прогон
+`Rscript dev/panel-primers-shard.R 46 46 /root/development/.tmp-panel53/locus-46.rds`
+закрылся сам в 04:48:35.187 MSK (mtime `locus-46.log` и `locus-46.rds`;
+04:48:36 — округление до секунды): `status=failed
+reason=No tetra-primer set cleared even the relaxed constraints. s=12828.5`
+(3 h 33 min 48 s, ≈ 33.4 s на скрин). Сборка
+`dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv`
+даёт `exit 0`, `designed 26 / failed 27 / no_sequence 0`, `total locus seconds
+18616.6` (= 5788.1 s на 52 локусах + 12828.5 s строки 46).
+
+**Сделано (2026-12-10).** Строка 46 измерена, а не оставлена блокером:
+вердикт `failed`, стоимость 3.57 ч. Бюджет на локус не добавлен: прежний
+бюджет 1800 s строка 46 превышает в семь раз, и та же сборка показывает
+`productivity_g_per_plant:L01` на 1818.5 s и 1778.0 s — это вход в
+`T-PANEL-PRIMERS-F2`, не в эту задачу.
+
+## F-PANEL53-2-VERDICT-OWED: строка 46 получила вердикт `failed` за 12828.5 s (2026-12-10)
+
+**Долг.** `F-PANEL53-2` измерил цену прогона и назвал блокер (PID 727160), но
+статус строки 46 (`shared:plant_height_cm:L03`) существует только после
+возврата `design_arms_marker()`. Пока follow-up не выполнен,
+[`panel-53-yield-unmeasured-2026-12-10.md`](docs/metrics/panel-53-yield-unmeasured-2026-12-10.md)
+§3 остаётся на `n = 52`, а строка 46 снова читается как `unmeasured`.
+
+**Измерено.** Процесс закрылся сам в 04:48:35.187 MSK 2026-12-10 (mtime
+`locus-46.log` и `locus-46.rds`; 04:48:39 — первый `ps` без PID; старт 01:14:42,
+внешнего таймаута не было) и напечатал `locus 1/1
+shared:plant_height_cm:L03 status=failed reason=No tetra-primer set cleared
+even the relaxed constraints. s=12828.5`, `shard 46 46 elapsed 12828.7 s`,
+`designed 0 / failed 1 / no_sequence 0`. `locus-46.log` — 230 байт,
+`locus-46.rds` — 538 байт, оба с меткой 04:48.
+
+**Проверка.** Сборка
+`Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv`
+даёт `designed 26 / failed 27 / no_sequence 0`, `total locus seconds 18616.6`
+(= `5788.1 s` на 52 локусах + `12828.5 s` строки 46). Строка 46 — самый
+дорогой локус панели: в семь раз дороже бюджета 1800 s и в семь раз дороже
+следующего по цене (`shared:productivity_g_per_plant:L01`, `1818.5 s`).
+
+**Следствие.** Панель на `n = 53` — 26/27/0. `failed` не добавляет ассей, то
+есть набор из 26 пар и его раскладка `structural` / `cross_dimer` не меняются,
+а строка 46 держит измеренный отказ с причиной вместо `unmeasured`. Бюджет на
+локус остаётся входом `T-PANEL-PRIMERS-F2`: здесь он не добавляется.
+
+**Замер один.** Числа того же прогона `727160` уже внесены в секцию
+`F-PANEL53-2` (commit `bb21c4e1`); эта секция закрывает долг вердикта и
+фиксирует `n = 53`, а не заменяет ту запись. Пересчёт счётчиков независим и
+совпадает.
+
+## F-PANEL53-2-VERDICT-OWED-1: два писателя на одном checkout — ветка переставлена, о строке 46 две записи (2026-12-10)
+
+**Долг.** Checkout объявлен one-writer, но между 04:22:35 и 04:50:42 MSK
+второй писатель внёс замер строки 46 в секцию `F-PANEL53-2`, переставил
+ветку `f-panel53-2-2026-12-10` на коммит, сделанный на ветке
+`f-panel53-2-verdict-2026-12-10`, и в том же коммите ушла строка
+`dev/runlogs`, лежавшая до этого неназванной. Steward видит два
+пересекающихся набора правок, а ветка, названная в артефакте
+`F-PANEL53-2`, — не та, где коммит сделан.
+
+**Измерено.** Reflog обеих веток даёт точную последовательность:
+`f-panel53-2-verdict-2026-12-10` создана от `origin/main` в 04:22:35
+(`a6ca302d`), на ней же в 04:49:50 лёг `235143bc` (5 путей, в том числе
+`docs/metrics/f-panel53-2-2026-12-10.md` — 91 строка, секция
+`F-PANEL53-2` в `ROADMAP.md` — 29 строк). В 04:50:13 reflog
+`f-panel53-2-2026-12-10` пишет `branch: Reset to 235143bc`: ветка ушла со
+своего коммита `a7c82389` на чужой, и `bb21c4e1` (04:50:42) стал его
+ребёнком, а `0161169c` (04:52:23) — ребёнком `bb21c4e1`. Строка
+`dev/runlogs/2026-12-10-f-panel53-2-2026-12-10.jsonl` имеет mtime
+04:05:07.393, в дереве `a7c82389` её нет, а первым её коммитит `235143bc`:
+44 минуты 43 секунды файл был untracked и пережил смену ветки в том же
+checkout.
+
+**Следствие.** Прогон `727160` описан дважды — в
+`docs/metrics/f-panel53-2-2026-12-10.md` и в
+`docs/metrics/f-panel53-2-verdict-owed-2026-12-10.md`; `12828.5` стоит на
+22 строках, `18616.6` — на 12. Числа совпадают (384, 1818.5, 1778.0,
+5788.1, 26/27/0), расходятся только время закрытия (`04:48:36` против
+`04:48:39`) и настенное время (3 h 33 min 48 s против 3 h 33 m 57 s):
+mtime `locus-46.log` и `locus-46.rds` — 04:48:35.187, значит первая запись
+округлила mtime, вторая взяла момент исчезновения PID. Ничего не потеряно:
+факты блокера (etime `02:49:55`, `99.6 %`, `1569960 KB`, пустой лог, нет
+`.rds`, ожидание ~05:14) стоят в §1 записи вердикта, до-коллизионный текст
+страницы жив в `a6ca302d`, дубля строк в `docs/INDEX.md` нет, а устаревшее
+имя follow-up `F-PANEL53-2-VERDICT` удалено из всех tracked файлов.
+
+**Проверка.**
+
+```sh
+git reflog show f-panel53-2-2026-12-10 --date=iso   # Reset to 235143bc, 04:50:13
+git reflog show f-panel53-2-verdict-2026-12-10 --date=iso
+git log --format='%h %p %cd %s' -4 --date=iso       # 235143bc <- bb21c4e1 <- 0161169c
+stat -c '%n %y' dev/runlogs/2026-12-10-f-panel53-2-2026-12-10.jsonl
+git log --oneline --all -- dev/runlogs/2026-12-10-f-panel53-2-2026-12-10.jsonl
+git grep -c "12828.5" -- docs ROADMAP.md
+```
+
+**Сделано (2026-12-10).** Коллизия измерена, а не пересказана: обе ветки
+содержат `235143bc`, ветка `F-PANEL53-2` держит его через reset, записей о
+прогоне две и они согласованы. Артефакт —
+`docs/metrics/f-panel53-2-verdict-owed-1-2026-12-10.md`. Код не менялся:
+это запись о checkout, а не о панели.
+
+## F-PANEL53-2-1: строка 46 — 384 скрина, `failed` за 12828.5 s, подтверждено (2026-12-10)
+
+**Долг.** `F-PANEL53-2` назвал строку 46 (`shared:plant_height_cm:L03`,
+хромосома 7, позиция 14431727) конечной: `design_arms_marker()` проходит всю
+внешнюю сетку с `confirm = pair_screen_ok()`, то есть один геномный in-silico
+ПЦР на кандидата, и строка кончается `failed` за 12828.5 s. Числа взяты из
+одного прогона 3.5 ч, поэтому приёмка требовала независимого замера или
+названного блокера с командой, доказывающей его.
+
+**Измерено.** Тот же путь дизайна прогнан с экраном, заменённым на константу
+`FALSE` (сетка, лестница и обход — настоящие): 384 экрана за 4.6 s, терминальное
+сообщение `No tetra-primer set cleared even the relaxed constraints.` — то же,
+что в записи прогона. Размер пространства: шаблон 601 bp, внешних пар 6,
+внутренних праймеров 86, top-8 на цепь, сетка `6 × 8 × 8 = 384`. Цена скрина
+измерена на собственных шести внешних парах локуса: 40.77, 33.40, 32.24, 31.45,
+34.68, 35.40 s (повтор первой пары 35.03 s), сумма 207.94 s, среднее 34.66 s.
+Каждую внешнюю пару переиспользуют `8 × 8 = 64` кандидата, значит полный прогон
+предсказан как `64 × 207.94 = 13308.3 s`; против записанных 12828.5 s это
+отношение 1.037, то есть записанное среднее 33.4 s на скрин.
+
+**Запись прогона цела.** `locus-46.rds` (538 байт, md5
+`716b3ce1aac14b2df5d87c0abdec2265`) держит `elapsed 12828.7`, счётчики
+`0 designed / 1 failed / 0 no_sequence`; `locus-46.log` (230 байт, mtime
+04:48) держит `s=12828.5` и `shard 46 46 elapsed 12828.7 s`. Сборка
+`dev/panel-primers-collect.R` по 53 срезам даёт `exit 0`, `designed 26 /
+failed 27` и `total locus seconds 18616.6`.
+
+**Следствие.** Зависания нет: `while`/`repeat` в пути дизайна — 0. Имя
+`R/marker_primers.R` из записи `F-PANEL53-2` в дереве отсутствует; проверены
+существующие файлы пути — `R/marker_arms.R`, `R/marker_sanger.R`,
+`R/marker_specificity_pcr.R`, `R/marker_plan.R`, `R/panel_primers.R`. Код не
+менялся: это подтверждающий замер, бюджет на локус остаётся входом
+`T-PANEL-PRIMERS-F2`.
+
+**Проверка.**
+
+```sh
+export PATH=/opt/R-4.6.1/bin:/root/development/tidymarkers/.tools/bin:$PATH
+export UNAFOLDDAT=/root/development/tidymarkers/.tools/share/oligoarrayaux
+export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library TMPDIR=/root/development/.tmp-epic
+Rscript dev/panel-53-row46-cost.R 46              # screens=384, grid=384, ratio 1.037
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv
+grep -nE "while \(|repeat \{|repeat\(" R/marker_arms.R R/marker_sanger.R \
+  R/marker_specificity_pcr.R R/marker_plan.R R/panel_primers.R   # 0
+```
+
+**Сделано (2026-12-10).** Приёмка выполнена замером, а не пересказом:
+счётчик экранов и их цена измерены на этом локусе, сходятся с записью прогона
+в пределах 3.7 %. Артефакт — `docs/metrics/f-panel53-2-1-2026-12-10.md`;
+повторный замер стоит ~4.5 мин вместо 3.5 ч.
+
+## F-PANEL53-2-VERDICT-OWED-1-1: страница `F-PANEL53-2` называла ветку, получившую коммит reset'ом (2026-12-10)
+
+**Долг.** `F-PANEL53-2-VERDICT-OWED-1` измерил коллизию двух писателей, но
+строку 3 артефакта `docs/metrics/f-panel53-2-2026-12-10.md` оставил как была:
+«задача `F-PANEL53-2`, ветка `f-panel53-2-2026-12-10` от `main`». Эту строку
+написал коммит `235143bc` (04:49:50) на ветке
+`f-panel53-2-verdict-2026-12-10`; ветка `f-panel53-2-2026-12-10` получила тот
+коммит только `Reset`'ом в 04:50:13. Имя верно постфактум и неверно по способу
+попадания: страница приписывала коммит ветке, которой он не принадлежал.
+
+**Измерено.** Reflog `f-panel53-2-2026-12-10`: `a7c82389` в 04:15:21,
+`235143bc` в 04:50:13 как `branch: Reset to 235143bc`, `bb21c4e1` в 04:50:42.
+Reflog `f-panel53-2-verdict-2026-12-10`: создана от `origin/main` (`a6ca302d`)
+в 04:22:35, `235143bc` в 04:49:50 как `commit`, `0161169c` в 04:52:23.
+В 04:20:00 и 04:50:00 (до reset) `git rev-parse
+'f-panel53-2-2026-12-10@{2026-12-10 04:20:00 +0300}'` и `...04:50:00...`
+дают `a7c82389`, а `git merge-base --is-ancestor 235143bc a7c82389` выходит с
+кодом 1: в истории ветки коммита нет. Цепочка родителей —
+`235143bc <- bb21c4e1 <- 0161169c`; `git branch -a --contains 235143bc`
+перечисляет обе локальные ветки, их remote-копии и `origin/main`;
+`git rev-parse a6ca302d^2` даёт `a7c82389`, значит reset не потерял прежнюю
+верхушку.
+
+**Правка.** Только документация: строка 3 страницы теперь говорит, что коммит
+записан на `f-panel53-2-verdict-2026-12-10`, а `f-panel53-2-2026-12-10`
+получила его reset'ом. Код не меняется.
+
+**Проверка.**
+
+```sh
+git reflog show f-panel53-2-2026-12-10 --date=iso   # Reset to 235143bc, 04:50:13
+git reflog show f-panel53-2-verdict-2026-12-10 --date=iso   # 235143bc commit, 04:49:50
+git rev-parse 'f-panel53-2-2026-12-10@{2026-12-10 04:20:00 +0300}'   # a7c82389
+git merge-base --is-ancestor 235143bc a7c82389; echo $?   # 1
+git log --format='%h %p' -3 0161169c   # 0161169c <- bb21c4e1 <- 235143bc
+git branch -a --contains 235143bc
+```
+
+**Сделано (2026-12-10).** Провенанс страницы приведён к reflog, а не к метке
+задачи: коммит назван по ветке, где он сделан, reset назван отдельно.
+Артефакт — `docs/metrics/f-panel53-2-verdict-owed-1-1-2026-12-10.md`.
+
+## F-PANEL53-2-VERDICT-OWED-1-2: у прогона 727160 одна метка закрытия — 04:48:35.187 (2026-12-10)
+
+**Долг.** `F-PANEL53-2-VERDICT-OWED-1` измерил, что прогон `727160` записан
+дважды: `docs/metrics/f-panel53-2-2026-12-10.md` называет закрытие
+`04:48:36`, `docs/metrics/f-panel53-2-verdict-owed-2026-12-10.md` — `04:48:39`,
+настенное время — 3 h 33 min 48 s против 3 h 33 m 57 s, хотя все остальные
+числа совпадают. Читатель видел два набора изменений для одного замера.
+
+**Измерено.** `stat` обоих файлов даёт одну метку
+`2026-12-10 04:48:35.186942225 +0300`: `locus-46.log` 230 B,
+`locus-46.rds` 538 B. `12828.5 s` назад от неё — `01:14:46.687`, то есть
+внутренний старт дизайна локуса (`t0` в `panel_design_primers()`);
+метка лога `01:14:42` на 4.687 s раньше, потому что R стартовал и загрузил
+пакеты после создания лога. `04:48:39` — первый `ps` без PID, на
+3.813 s позже файлов. Отсюда `04:48:36` — округление mtime вверх, `04:48:39` —
+верхняя граница выхода; 3 h 33 m 57 s = `01:14:42 → 04:48:39` = 12837 s, а
+`12828.5 s` = 3 h 33 m 48.5 s. Разница 8.5 s = 4.687 s запуска + 3.813 s
+опроса.
+
+**Правка.** Только документация: обе страницы и их секции `ROADMAP.md`
+теперь называют одну метку `04:48:35.187`, а `04:48:36` / `04:48:39` /
+48 s / 57 s помечены как производные. Код не менялся.
+
+**Проверка.**
+
+```sh
+stat -c '%n %s %y' /root/development/.tmp-panel53/locus-46.log /root/development/.tmp-panel53/locus-46.rds
+sha256sum /root/development/.tmp-panel53/locus-46.log /root/development/.tmp-panel53/locus-46.rds
+Rscript -e 'm <- as.POSIXct("2026-12-10 04:48:35.186942225", tz="Europe/Moscow"); format(m - 12828.5, "%H:%M:%OS6")'
+git grep -n '04:48:3[69]' -- docs ROADMAP.md
+```
+
+**Сделано (2026-12-10).** Две записи сведены к одной измеренной метке;
+расхождение объяснено арифметикой, а не пересказом. Артефакт —
+`docs/metrics/f-panel53-2-verdict-owed-1-2-2026-12-10.md`.
+
+## F-PANEL53-3: строка «no primer set cleared the arms gates» — fallback пакета 2026-12-09, а не вывод драйвера (2026-12-10)
+
+**Долг.** Оркестратор связал 24 старые строки `no primer set cleared the arms
+gates` с потерей сообщений у драйвера 2026-12-09: `design_arms_marker()`
+возвращает `NULL` без сообщения, поэтому срабатывает fallback
+`R/panel_primers.R:127`, а сами сообщения старше 2026-12-09 и до записи не
+дошли. Проверить, где именно потеряны 23 `An inner primer is missing on one
+strand.` и один `No outer primer pair passed the Tm/GC filters.`.
+
+**Измерено.** Те же 24 локуса прогнаны трижды: `design_arms_marker()` напрямую
+с перехватом сообщений, `panel_design_primers()` на `HEAD` и та же функция в
+редакции `6b44f6f7^` (`3c36ad12`), которой писался RDS. `design_arms_marker()`
+вернул `NULL` **с** сообщением в 24 случаях из 24 (по одному на локус: 23
+inner, 1 outer); `HEAD` воспроизводит это сообщение 24/24; редакция
+`6b44f6f7^` пишет `no primer set cleared the arms gates` 24/24. Значит
+сообщения не терялись у драйвера: `dev/design-one.R` (2026-12-09 18:41,
+`/tmp/opencode/design-one.R:22-30`) только сохранял `$design`, а строку писал
+`panel_design_primers()` той редакции — там `tryCatch` вокруг
+`design_arms_marker()` был без `withCallingHandlers`, и fallback
+(`3c36ad12:R/panel_primers.R:105`) срабатывал всегда, когда дизайн вернул
+`NULL`. `withCallingHandlers` появляется в `6b44f6f7` (2026-12-09 19:39:16),
+через 15 минут 52 s после RDS (19:23:24); `grep -c withCallingHandlers` —
+`0` на `3c36ad12`, `1` на `6b44f6f7`.
+
+**Правка.** Только документация: секция ниже, артефакт
+`docs/metrics/f-panel53-3-2026-12-10.md` и строка в `docs/INDEX.md`. Код не
+меняется: `HEAD` уже несёт перехват, а `design_arms_marker()` сообщения
+испускал с `840d7b45` (2026-10-06), то есть до 2026-12-09.
+
+**Проверка.** `Rscript /tmp/opencode/f-panel53-3-measure.R` (лог
+`/tmp/opencode/f-panel53-3-measure.log`, таблица
+`/tmp/opencode/f-panel53-3.csv`) печатает `A direct NULL, no message: 0 of 24`,
+`B head reason == direct message: 24 of 24`, `C pre-fix reason == generic:
+24 of 24`, `old generic set - new failed set: 0`, `new failed - old generic: 3`
+(два `productivity_g_per_plant` 1778.0 / 1818.5 s и строка 46 за 12828.5 s —
+ровно старые бюджетные строки). Сборка 53 срезов:
+`Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53
+/tmp/opencode/panel-53.csv` → `designed 26 / failed 27 / no_sequence 0`.
+`Rscript dev/check-docs.R` → exit 0.
+
+**Блокер.** Для сверки нет: оба входа на месте (старый RDS, sha256
+`5527bd58…`, mtime 19:23:24; 53 среза 2026-12-10). Оба входа машино-локальны,
+в дереве — команды, sha256 и счётчики.
+
+**Следствие.** Счёт 24 = 23 inner + 1 outer верен, и те же 24 локуса падают в
+обеих записях, но атрибуция другая: строку писал пакет, а не драйвер, и
+`design_arms_marker()` не возвращал `NULL` «без сообщения» — сообщения были,
+их никто не слушал. Число локусов, отказавших на гейтах, от этого не меняется
+(24 + 2 тетра), меняется только детализация причины: старая колонка не
+завышает счёт, она скрывает, какой именно гейт сработал.
+
+**Сделано (2026-12-10).** 24 строки воспроизведены в двух редакциях функции,
+причина потери названа коммитом и строкой, артефакт в дереве.
+
+## F-PANEL53-3-ATTR: потеря — в пакете, а число отказов на гейтах ARMS не менялось (2026-12-10)
+
+**Долг.** Сводка `F-PANEL53-3` несла две неверные посылки. Первая: generic-строка
+— это «только fallback-ветка `R/panel_primers.R:127`, взятая, когда
+`design_arms_marker()` вернул `NULL` без сообщения», а сами сообщения старше
+2026-12-09, значит потеря произошла у драйвера. Вторая: старую колонку можно
+читать как завышение числа локусов, отказавших на гейтах ARMS. Перепроверить обе
+против той же трёхпутевой пробы и новой записи, код не менять.
+
+**Измерено.** Ни одна из двух посылок не подтвердилась в своей атрибуции.
+
+| посылка сводки | замер |
+|---|---|
+| строка писалась fallback-веткой `HEAD` (`R/panel_primers.R:127`) и только при `NULL` без сообщения | строку писала та же ветка в редакции `3c36ad12:R/panel_primers.R:105`, и она бралась при `NULL` **с** сообщением 24/24 (23 inner, 1 outer) |
+| строку собрал драйвер | `grep -n 'no primer set cleared' /tmp/opencode/design-one.R /tmp/opencode/combine-panel.R` → exit 1, совпадений нет; единственная своя строка драйвера — бюджетная, `combine-panel.R:27` |
+| старая колонка завышает отказы на гейтах ARMS | множества равны: 24 старых generic = 24 новых arms-отказов, симметрическая разность 0 |
+
+Механизм: на `HEAD` (`R/panel_primers.R:109-128`) вызов обёрнут в
+`withCallingHandlers()`, и fallback на строке 127 — только `else` при пустом
+`design_msgs`; на `3c36ad12` `grep -c withCallingHandlers` = `0`, поэтому
+`tryCatch(error = ...)` сообщение не слушал и fallback срабатывал на любом
+`NULL`. `withCallingHandlers` добавляет `6b44f6f7` (2026-12-09 19:39:16), через
+15 min 52 s после RDS (19:23:24).
+
+Счёт: в новой записи 27 failed = 23 inner + 3 tetra + 1 outer, то есть 24
+arms-отказа (23 + 1) и 3 tetra. Старая запись: 22 designed / 31 failed (24
+generic + 7 budget). Все 24 generic-локуса — подмножество 27 failed, и это ровно
+24 arms-локуса. Семь старых бюджетных строк разрешились в 3 tetra-отказа
+(`all:productivity_g_per_plant:L01` 1778.0 s, `shared:plant_height_cm:L03`
+12828.5 s, `shared:productivity_g_per_plant:L01` 1818.5 s) и 4 designed
+(245.3–318.6 s). Уточнение к тексту приёмки: там сказано «2 tetra», замер даёт
+**3**; две из них — `productivity_g_per_plant`, третья — строка 46. Собственный
+итог приёмки (`23 inner + 3 tetra + 1 outer = 27`) с этим согласен.
+
+**Правка.** Только документация: эта секция, артефакт
+`docs/metrics/f-panel53-3-attr-2026-12-10.md` и строка в `docs/INDEX.md`. Код не
+меняется: `HEAD` уже несёт перехват.
+
+**Проверка.**
+
+```sh
+Rscript /tmp/opencode/f-panel53-3-measure.R   # A/B/C, счёт множеств
+git show 3c36ad12:R/panel_primers.R | sed -n '99,105p'
+git show 3c36ad12:R/panel_primers.R | grep -c withCallingHandlers   # 0
+grep -c withCallingHandlers R/panel_primers.R                        # 1
+grep -n 'no primer set cleared' /tmp/opencode/design-one.R /tmp/opencode/combine-panel.R  # exit 1
+Rscript dev/check-docs.R                                             # exit 0
+```
+
+**Блокер.** Нет. Старый RDS машино-локален: sha256
+`5527bd58f50092f068f45896853191f95dcbc49fd6800f81b0fa2c10b01c9b2a`, mtime
+2026-12-09 19:23:24; в дереве — команда, sha256 и счётчики.
+
+**Следствие.** Потеря сообщений — в пакетной обёртке редакции 2026-12-09, а не у
+драйвера; `design_arms_marker()` возвращал `NULL` с сообщением, которое никто не
+слушал. Число локусов, отказавших на гейтах ARMS, одинаково в обеих записях —
+24; старая колонка скрывала, какой гейт сработал, а не завышала счёт. Общий счёт
+failed при этом меняется: 31 в старой записи против 27 в новой, потому что 4
+бюджетных строки теперь проектируются, а 3 — tetra-отказы.
+
+**Сделано (2026-12-10).** Обе посылки перепроверены теми же входами, расхождение
+«2 против 3 tetra» названо, артефакт в дереве.
+
+## F-PANEL53-3-ATTR-1: generic-строку писала сама обёртка — прямой замер, а не повторный прогон (2026-12-10)
+
+**Долг.** `F-PANEL53-3-ATTR` приписал 24 generic-строки пакетной обёртке
+`3c36ad12:R/panel_primers.R:105` по косвенным показаниям: `grep` по драйверам,
+времена коммитов и сообщение, снятое повторным вызовом `design_arms_marker()`.
+Проверить атрибуцию прямым замером: исполнить саму обёртку той редакции и
+увидеть, что fallback берётся, пока сообщение ещё в полёте, а у драйвера нет
+кода, способного напечатать строку.
+
+**Измерено.** Обёртка из `3c36ad12` исполнена как есть (функция переименована),
+её вызов обёрнут внешним `withCallingHandlers()`, сообщения записаны и
+заглушены. Это не реконструкция: наблюдаемое сообщение — то самое, которое
+внутренний `tryCatch(error = ...)` не слушал.
+
+| проверка | замер |
+|---|---|
+| старая обёртка пишет generic | 24 из 24, статус `failed` 24 из 24 |
+| сообщение присутствует во время её работы | 24 из 24; без сообщения 0 из 24 |
+| состав сообщений | 23 × `An inner primer is missing on one strand.`, 1 × `No outer primer pair passed the Tm/GC filters.` |
+| `HEAD`-обёртка возвращает сообщение | 24 из 24 |
+| драйвер содержит строку | `grep -n 'no primer set cleared'` → exit 1; своя строка только бюджетная, `combine-panel.R:27` |
+| ветка `HEAD:127` существовала при записи RDS | нет: обёртка впервые в `3c36ad12` (18:51:57), RDS 19:23:24, перехват в `6b44f6f7` (19:39:16); `grep -c withCallingHandlers` = 0 там и 1 на `HEAD` |
+| множества | 24 старых generic = 24 новых arms-отказов, разность 0; новых failed 27 (3 tetra из старых бюджетных строк) |
+
+Артефакт: `docs/metrics/f-panel53-3-attr-1-2026-12-10.md`. Сырые строки замера:
+`/tmp/opencode/f-panel53-3-attr-1.csv`, лог
+`/tmp/opencode/f-panel53-3-attr-1-instrument.log`, скрипт
+`/tmp/opencode/f-panel53-3-attr-1-measure.R` (sha256
+`74e3da62120432263fa139a9d5d85f800dbef6a284029f760e949027215d9237`).
+
+**Правка.** Только документация: эта секция, артефакт и строка в
+`docs/INDEX.md`. Код не меняется: `HEAD` уже несёт перехват.
+
+**Проверка.**
+
+```sh
+Rscript /tmp/opencode/f-panel53-3-attr-1-measure.R   # 24/24 generic при сообщении
+git show 3c36ad12:R/panel_primers.R | sed -n '99,105p'
+git show 3c36ad12:R/panel_primers.R | grep -c withCallingHandlers   # 0
+grep -c withCallingHandlers R/panel_primers.R                        # 1
+grep -n 'no primer set cleared' /tmp/opencode/design-one.R /tmp/opencode/combine-panel.R  # exit 1
+Rscript dev/check-docs.R                                             # exit 0
+```
+
+**Блокер.** Нет. Старый RDS машино-локален: sha256
+`5527bd58f50092f068f45896853191f95dcbc49fd6800f81b0fa2c10b01c9b2a`, mtime
+2026-12-09 19:23:24; в дереве — команда, sha256 и счётчики.
+
+**Следствие.** Атрибуция закрыта прямым измерением, а не пересказом прежней
+трёхпутевой пробы: generic-строку писал пакет, и писал её на `NULL` с
+сообщением. Драйвер лишь сохранил `p$out$design` без правок
+(`combine-panel.R:36-44`), поэтому его собственный текст мог появиться только в
+бюджетной ветке.
+
+**Сделано (2026-12-10).** Обёртка обеих редакций измерена на 24 локусах,
+расхождений с `F-PANEL53-3-ATTR` нет, артефакт в дереве.
+
+## F-PANEL53-5: §2 `T-PANEL-PRIMERS` публикует 22/31/0, а измеренный выход панели — 26/27/0 на n = 53 (2026-12-10)
+
+Ревью-находка к `PANEL-53-YIELD`: `docs/metrics/t-panel-primers-2026-12-09.md`
+§2 и его вводный абзац называют панельный выход 22 designed / 31 failed /
+0 no_sequence, а в роли измеренного числа держат `n = 52`: 26 designed /
+26 failed / 0 no_sequence. Строка 13 помечена `superseded` ещё
+`PANEL-53-CLAIM-RECONCILE`, но пометка не спасает от двух ошибок чтения:
+число под ней — не панельный итог, а запись, которая перестала быть полной,
+когда `F-PANEL53-2` закрыл строку 46 вердиктом `failed`. Читатель, который
+открывает старый отчёт первым, получает либо драйверный 22/31/0, либо
+промежуточные 26/26/0 и не получает 53-локусный итог.
+
+**Измерено.** Собран тот же набор срезов, что и в `PANEL-53-YIELD`
+(`/root/development/.tmp-panel53`, 53 файла `locus-<n>.rds`), командой
+`dev/panel-primers-collect.R`: счётчики **26 designed / 27 failed /
+0 no_sequence**, `total locus seconds 18616.6`; строка 46
+(`shared:plant_height_cm:L03`) — `failed` за 12828.5 s. Другого выхода панели
+в дереве нет: 22/31/0 — прогон под бюджетом драйвера 2026-12-09, семь его
+строк — `design exceeded budget`.
+
+**Правка.** Только документация: вводный абзац и подпись таблицы §2 назвали
+53-локусный замер (26/27/0) первым и на него ссылаются; 22/31/0 остаётся
+исторической таблицей с пометкой `superseded`. Артефакт
+`docs/metrics/f-panel53-5-2026-12-10.md` (путь сдачи
+`docs/metrics/f-panel53-5-stale-measurement-2026-12-10.md` — указатель на него)
+и строка в `docs/INDEX.md`. Код не
+меняется.
+
+**Проверка.**
+
+```sh
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/f-panel53-5.csv
+grep -n '22 designed' docs/metrics/t-panel-primers-2026-12-09.md | grep -v superseded
+grep -n '26 designed' docs/metrics/t-panel-primers-2026-12-09.md
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Оба места старого отчёта называют 26/27/0 на
+`n = 53`; 22/31/0 остаётся только как историческая таблица с пометкой
+`superseded`. Путь сдачи `docs/metrics/f-panel53-5-stale-measurement-2026-12-10.md`
+заведён указателем на полный артефакт.
+
+**Заменено (`PANEL-YIELD-LEDGER`, 2026-12-10).** 26/27/0 — исторический
+замер; отчёт теперь публикует `48 designed / 5 failed / 0 no_sequence`, а
+`dev/check-panel-yield.R` отвергает и `26 designed`, и `22/31/0`. Построчный
+источник — `docs/metrics/panel-yield-ledger-2026-12-10.md`.
+
+## F-PANEL53-CONTRACT-1: у защиты панельного выхода есть владелец — шаг гейта и строка ROADMAP (2026-12-10)
+
+**Долг.** Оркестраторская находка к `PANEL-53-YIELD-CONTRACT`: скрипт
+`dev/check-panel-yield.R` существует и падает на таблице, которая не является
+ни 53-локусной, ни подписанным пилотом, но приёмка не назвала владельца
+защиты. Ни одна строка `ROADMAP` не запускала и не поддерживала гейт, поэтому
+`PANEL-53-YIELD-UNMEASURED` снова можно было закрыть пилотом из 3 локусов
+(2 designed / 1 failed / 0 no_sequence), пока
+`docs/metrics/t-panel-primers-2026-12-09.md` публиковал 53-локусное число.
+Гейт сравнивает панельное заявление с измеренным числом локусов только тогда,
+когда кто-то обязан его запускать.
+
+**Измерено.** На дереве (`9cb53cdd`) гейт печатает
+`ok   53 loci: designed=26 failed=27 no_sequence=0`, exit 0. Копия артефакта
+без строки 46 даёт `fail missing locus shared:plant_height_cm:L03` и exit 1;
+3 строки под заголовком `Full panel yield` дают `missing locus ... (+50 more)`
+и exit 1; корректный пилот (`n = 3`, команда `dev/panel-primers-shard.R`)
+печатает `ok pilot n=3: designed=1 failed=2 no_sequence=0`, exit 0.
+`tests/testthat/test-panel-yield.R` — 7 утверждений, pass 7 / fail 0;
+`docs/metrics/t-panel-primers-2026-12-09.md` содержит измеренное
+`26 designed`.
+
+**Правка.** Только документация: эта секция делает владельцем защиты строку
+`T-PANEL-PRIMERS` (её итог публикует 53-локусный выход) и шаг
+`2b3m. panel yield contract` в `dev/check.R`; в итог `T-PANEL-PRIMERS`
+добавлена ссылка на контракт и на эту задачу. Артефакт
+`docs/metrics/f-panel53-contract-1-2026-12-10.md` и строка в
+`docs/INDEX.md`. Код не меняется.
+
+**Проверка.**
+
+```sh
+Rscript dev/check-panel-yield.R
+#   ok   53 loci: designed=26 failed=27 no_sequence=0
+Rscript dev/test.R panel-yield
+# pass 7 / fail 0
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Владелец назван, гейт и три случая перемерены на
+дереве; `dev/check.R` не запускался — это не ход задачи. Закрытие задачи
+владельца с перемером и названным пределом защиты —
+`docs/metrics/f-panel53-contract-1-owner-2026-12-10.md`.
+
+## F-PANEL53-OWNER-CLOSED: владелец гейта панельного выхода назван, контракт перемерен на слитом дереве (2026-12-10)
+
+**Долг.** `F-PANEL53-CONTRACT-1-OWNER` закрыл оркестраторскую находку на ветке
+`f-panel53-contract-1-2026-12-10` (коммит `0de8f2d5`), но замер и текст
+владельца сделаны до вливания. Steward влил ветку в `main` (`e1a17490`), и
+после мержа контракт никто не перемерил: утверждение «у гейта есть владелец»
+опиралось на ветку, а не на то дерево, из которого читают. Эта секция
+перемеряет контракт на `main` и проверяет, что обе ссылки владельца — итог
+`T-PANEL-PRIMERS` (`ROADMAP.md:931-975`, указатель на `ROADMAP.md:971`) и
+секция `F-PANEL53-CONTRACT-1` — пережили мерж, а шаг
+`2b3m. panel yield contract` в `dev/check.R` (`dev/check.R:441-450`) всё ещё
+вызывает гейт.
+
+**Измерено** (ветка от `origin/main` = `e1a17490`, дерево чистое):
+
+- `Rscript dev/check-panel-yield.R` →
+  `ok   53 loci: designed=26 failed=27 no_sequence=0`, exit 0;
+- копия без строки 46 → `fail missing locus shared:plant_height_cm:L03`,
+  exit 1;
+- 3 строки под заголовком `Full panel yield` с `n = 53` →
+  `fail missing locus ... (+50 more)`, exit 1;
+- настоящая пилотная таблица `t-panel-primers-2026-12-09.md` (`n = 3`,
+  команда `dev/panel-primers-run.R`) →
+  `ok   pilot n=3: designed=2 failed=1 no_sequence=0`, exit 0.
+
+`Rscript dev/test.R panel-yield` — pass 7 / fail 0; `dev/check-docs.R`,
+`dev/check-criteria.R`, `dev/check-artifacts.R` и `dev/check-repair-row.R` —
+exit 0 каждый.
+
+**Правка.** Только документация: эта секция, артефакт
+`docs/metrics/f-panel53-owner-closed-2026-12-10.md` и строка в
+`docs/INDEX.md`. Код, тесты, зависимости не меняются.
+
+**Проверка.**
+
+```sh
+Rscript dev/check-panel-yield.R
+Rscript dev/test.R panel-yield
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Владелец и гейт найдены на `main` после мержа,
+четыре случая контракта и целевые проверки перемерены; `dev/check.R` не
+запускался — полный гейт не ход задачи. Предел защиты назван в артефакте:
+шаг `2b3m` проверяет ровно два документа по умолчанию.
+
+## F-F2-PREMISE-FALSE: посылка `T-PANEL-PRIMERS-F2` ложна — локус 1818.5 s падает на своём гейте, а не проектируется (2026-12-10)
+
+**Долг.** Очередь держит `T-PANEL-PRIMERS-F2` (`/root/night/plan-2026-11-30.json`,
+`order 50.03`) с предложением «A flat 1800 s budget would have cut two loci that
+design (`shared:productivity_g_per_plant:L01` 1818.5 s и
+`all:productivity_g_per_plant:L01` 1778.0 s)» и с приёмкой «a test with a 2000 s
+budget returns the 1818.5 s locus as designed (not timed out)». Оба утверждения
+противоречат закоммиченному замеру: обе строки — `failed` с причиной
+`No tetra-primer set cleared even the relaxed constraints.`, а строка
+`R/marker_arms.R:310` исполняется только после того, как `select_flanking_pair()`
+вернул `best = NULL`. Задача перемеряет это на `origin/main` (`cd667f3d`) и
+заменяет посылку и приёмку `F2` исправленными до того, как `F2` будет запущена.
+
+**Измерено** (ветка от `origin/main` = `cd667f3d`, дерево чистое, R 4.6.1):
+
+- приёмочная команда `F-PANEL53-F2-PREMISE` по
+  `docs/metrics/f-panel53-1-2026-12-10.csv` → exit 0; обе строки
+  `productivity_g_per_plant:L01` — `failed`, `1778.0` s и `1818.5` s;
+- сбор 53 локусов (`dev/panel-primers-collect.R` по
+  `/root/development/.tmp-panel53`) → `26 designed / 27 failed`,
+  `total locus seconds 18616.6`;
+- самый медленный designed локус — `shared:protein_pct:L02` `318.6` s;
+  designed локусов дороже 1800 s — **0**;
+- дороже 1800 s ровно две строки: строка 46 `shared:plant_height_cm:L03`
+  (`failed`, 12828.5 s) и `shared:productivity_g_per_plant:L01`
+  (`failed`, 1818.5 s); `all:productivity_g_per_plant:L01` (`failed`,
+  1778.0 s) ниже бюджета и не режется им;
+- причина `No tetra-primer set cleared even the relaxed constraints.` — у трёх
+  строк; `locus-48.log` пишет `status=failed reason=No tetra-primer set cleared
+  even the relaxed constraints. s=1818.5` при `shard 48 48 elapsed 1818.7 s`,
+  то есть причина записана раньше любого бюджета;
+- бюджет не входит в выбор: `formals(select_flanking_pair)` — 10 аргументов
+  (`grid, gates, relax, tiers, margins, floors, ties, confirm,
+  max_alternatives, skip_on_failure`), ни одного времени; у
+  `design_arms_marker(genome, snp, flank, min_band_gap, ...)` тоже нет бюджета.
+
+**Правка.** Исправленная посылка `F2`:
+
+> A flat 1800 s budget would have cut the 1818.5 s locus and row 46
+> `shared:plant_height_cm:L03` (12828.5 s), both of which fail on their own
+> tetra gate; it would not cut `all:productivity_g_per_plant:L01` (1778.0 s,
+> below the budget) and no designing locus (slowest designed: 318.6 s).
+
+Исправленная приёмка `F2`:
+
+> A test with a 4000 s budget asserts the 1818.5 s verdict at the selection
+> level, never by elapsed time: `select_flanking_pair()` returns an empty `best`
+> and `design_arms_marker()` reports `failed` with `No tetra-primer set cleared
+> even the relaxed constraints.`; `all:productivity_g_per_plant:L01`
+> (1778.0 s) is `failed` on the same gate; the all-failed row 46
+> `shared:plant_height_cm:L03` is cut as `timeout` within budget + 2 s; and no
+> locus recorded `designed` in the 53-locus run times out.
+
+Только документация: эта секция, артефакт
+`docs/metrics/f-f2-premise-false-2026-12-10.md` и строка в `docs/INDEX.md`.
+`R/`, тесты и зависимости не меняются; сам бюджет остаётся работой
+`T-PANEL-PRIMERS-F2`.
+
+**Запас 2000 s снят из приёмки, а не записан в неё:** прежний предел 1818.5 s
+против 2000 s (181.3 s, 9%) больше не утверждение, а история — § 7.4
+[`docs/metrics/f-f2-premise-false-2026-12-10.md`](docs/metrics/f-f2-premise-false-2026-12-10.md)
+держит её, арифметику замены (12828.5 / 4000 = 3.2x, 1818.5 / 4000 = 0.455,
+2.2x запас, самый медленный designed 318.6 s) — разбор в
+[`docs/metrics/f-f2-premise-false-4-2026-12-10.md`](docs/metrics/f-f2-premise-false-4-2026-12-10.md).
+
+**Проверка.**
+
+```sh
+Rscript -e 'x <- read.csv("docs/metrics/f-panel53-1-2026-12-10.csv"); y <- x[grepl("productivity_g_per_plant:L01", x$locus), ]; stopifnot(nrow(y) == 2, all(y$new_status_2026_12_10 == "failed"), all(grepl("No tetra-primer set", y$new_reason_2026_12_10)), identical(sort(y$new_seconds_2026_12_10), c(1778, 1818.5)))'
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/f2-false-collect.csv
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Посылка и приёмка перемерены и переписаны; приёмка
+`F2` «1818.5 s as designed» снята как невыполнимая. Предел назван в артефакте:
+исправленная приёмка опирается на запас 181.5 s между 1818.5 s и бюджетом
+2000 s, поэтому на машине медленнее эталонной тот же локус станет `timeout`.
+
+**Перемерено (`F-F2-PREMISE-FALSE-1`, 2026-12-10).** На влитом `origin/main`
+(`7b73e9b5`) те же команды дают тот же ответ: обе строки
+`productivity_g_per_plant:L01` — `failed` с тетра-причиной (1778.0 и 1818.5 s);
+сбор `26 designed / 27 failed`, `18616.6` s; designed max 318.6 s; дороже
+1800 s — только 12828.5 s и 1818.5 s; у `select_flanking_pair` 10 аргументов
+и `time args: 0`. Секция не менялась; повторный замер записан в
+`docs/metrics/f-f2-premise-false-1-2026-12-10.md`.
+
+**Доведено до промпта (`F-F2-PREMISE-FALSE-2`, 2026-12-10).** Замена дошла и до
+промпта `T-PANEL-PRIMERS-F2` в `/root/night/plan-2026-11-30.json` (переписан
+2026-12-10): снятой фразы «a test with a 2000 s budget returns the 1818.5 s
+locus as designed (not timed out)» в нём нет, вердикт утверждается на уровне
+выбора, строка 46 режется бюджетом 4000 s. Исполнимый тест остаётся за
+`T-PANEL-PRIMERS-F2`: бюджета на локус в пакете нет.
+
+## F-F2-ROADMAP-2000S: `ROADMAP.md` и промпт публикуют одну приёмку `F2` на 4000 s — клаузы 2000 s в ней нет (2026-12-10)
+
+**Долг.** Finding `F-F2-PREMISE-FALSE-4`: § `F-F2-PREMISE-FALSE` держал блок
+«Исправленная приёмка `F2`» с утверждением «a test with a 2000 s budget returns
+`shared:productivity_g_per_plant:L01` (1818.5 s) as `failed` (not `timeout`)»,
+тогда как живой промпт `T-PANEL-PRIMERS-F2` это утверждение прямо запрещал.
+Проверка: 2000 − 1818.7 = 181.3 s запаса (9%), а 1818.5 × 1.10 = 2000.4 s; на
+машине на 10% медленнее — той, которую требует пункт 3 приёмки, — локус
+переходит бюджет, получает `timeout`, строка 46 перестаёт быть единственным
+таймаутом, и пункт 4 падает.
+
+**Проверено на `origin/main` (`12ba039b`, steward-merge коммита `57d2802b`).**
+Блокquote исправленной приёмки несёт формулировку промпта: вердикт 1818.5 s
+утверждается на уровне выбора (`select_flanking_pair()` → пустой `best`,
+`design_arms_marker()` → `failed` с `No tetra-primer set cleared even the
+relaxed constraints.`), строка 46 `shared:plant_height_cm:L03` режется как
+`timeout` внутри бюджета + 2 s, ни один designed локус не упирается в таймаут.
+Клаузы «2000 s budget returns … as failed» в блоке нет; в промпте её тоже нет.
+
+| проверка относительно 4000 s | число | отношение |
+|---|---|---|
+| строка 46 `shared:plant_height_cm:L03` | 12828.5 s | 3.2x над бюджетом |
+| `shared:productivity_g_per_plant:L01` | 1818.5 s | 0.455 бюджета, 2.2x запас |
+| `all:productivity_g_per_plant:L01` | 1778.0 s | 0.445 бюджета |
+| самый медленный designed `shared:protein_pct:L02` | 318.6 s | 12.6x запас |
+
+**Проверка.**
+
+```sh
+python3 -c 'import json; p=json.load(open("/root/night/plan-2026-11-30.json")); t=[x for x in p["tasks"] if x["id"]=="T-PANEL-PRIMERS-F2"][0]["prompt"]; assert "A test with a 4000 s budget cuts row 46" in t; assert "finishes inside 2000 s" not in t; assert "asserted at the selection level" in t; print("F2 prompt carries a margin-safe acceptance")'
+python3 -c 's = open("ROADMAP.md", encoding="utf-8").read(); i = s.index("Исправленная приёмка `F2`:"); b = s[i:s.index("Только документация:", i)].replace("\n> ", " "); assert "4000 s budget" in b; assert "2000 s budget returns" not in b; assert "at the selection level" in b; print("roadmap corrected acceptance uses the 4000 s budget")'
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет. Расхождение снято коммитом `57d2802b` и влито в `main`; этот
+заход перепроверяет согласие и фиксирует его в
+[`docs/metrics/f-f2-roadmap-2000s-2026-12-10.md`](docs/metrics/f-f2-roadmap-2000s-2026-12-10.md).
+
+**Перепроверено (`F-F2-ROADMAP-2000S-1`, 2026-12-10).** На `origin/main`
+(`bdbae112`, steward-merge коммита `b9d07394`) согласие измерено, а не
+пересказано: blockquote «Исправленная приёмка `F2`» (494 байта) против
+утверждений пунктов 3-4 живого промпта (404 байта) — 4 из 4 клауз совпадают
+(`4000 s budget`, вердикт на `selection level`, строка 46 режется `within budget
++ 2 s`, `no locus recorded designed … times out`); снятых клауз нет, слово
+`2000` в блоке не встречается (0 вхождений), а оба упоминания `2000` в пунктах
+3-4 промпта — запреты (`forbidden`, `Do not reinstate`). Blockquote
+байт-в-байт тот же, что на `12ba039b` (sha256 `237e0891aa54a9c5`). Единственная
+асимметрия: блок roadmap дополнительно фиксирует вердикт
+`all:productivity_g_per_plant:L01` (1778.0 s) на том же гейте; в промпте он
+стоит в посылке, не в пункте 4, и пункт 4 его не запрещает. Замер:
+[`docs/metrics/f-f2-roadmap-2000s-1-2026-12-10.md`](docs/metrics/f-f2-roadmap-2000s-1-2026-12-10.md).
+
+## F-F2-TEST-OWED: исполнимый тест `F2` по-прежнему не на что писать — бюджета на локус в пакете нет (2026-12-10)
+
+**Долг.** `F-F2-PREMISE-FALSE-2` довёл исправленную приёмку `F2` до промпта, но
+сам тест остаётся за `T-PANEL-PRIMERS-F2`: приёмка требует, чтобы бюджет резал
+строку 46 `shared:plant_height_cm:L03` как `timeout` и оставлял 1818.5 s локус
+`failed` с тетра-причиной. API для бюджета в пакете нет, поэтому тест нельзя
+написать против него: он проверял бы поведение, которого не существует.
+
+**Измерено** (ветка от `origin/main` = `4d4898df`, дерево чистое, R 4.6.1):
+
+- `grep -rq max_seconds_per_locus R/` пуст — аргумента бюджета на локус в `R/`
+  нет;
+- `formals(tidymarkers:::select_flanking_pair)` — 10 аргументов (`grid, gates,
+  relax, tiers, margins, floors, ties, confirm, max_alternatives,
+  skip_on_failure`), ни одного времени; `formals(design_arms_marker)` —
+  `genome, snp, flank, min_band_gap, ...`, времени тоже нет;
+- `panel_design_primers()` измеряет `elapsed` на локус только после вызова и
+  печатает его (`R/panel_primers.R:92,154`), но не режет; словарь статусов —
+  `designed` / `failed` / `no_sequence`, статуса `timeout` в `R/` нет
+  (`grep -rn '"timeout"' R/` пуст);
+- у `design_arms_marker()` есть `...`, но `design_as_primers()` без `...`,
+  поэтому будущий `max_seconds_per_locus = 4000`, дошедший до внутреннего
+  вызова, падает с `unused argument (max_seconds_per_locus = 4000)`: аргумент
+  нельзя даже передать, не то что получить по нему `timeout`;
+- `dev/panel-primers-shard.R` прямо говорит «no external timeout has to bound
+  the run»: каждый локус — свой процесс, внешний `timeout` строку таблицы не
+  перемаркирует.
+
+**Правка.** Только документация: эта секция, артефакт
+`docs/metrics/f-f2-test-owed-2026-12-10.md` и строка в `docs/INDEX.md`. `R/`,
+тесты и зависимости не меняются. Бюджет на локус (аргумент, статус `timeout`,
+тест на строку 46 в пределах бюджета + 2 s) — работа `T-PANEL-PRIMERS-F2`;
+сама приёмка `F2` остаётся в § `F-F2-PREMISE-FALSE`.
+
+**Проверка.**
+
+```sh
+! grep -rq max_seconds_per_locus R/ && echo 'no per-locus budget in R/: owed by T-PANEL-PRIMERS-F2'
+Rscript -e 'suppressMessages(pkgload::load_all(".", quiet = TRUE)); stopifnot(length(grep("time|budget|seconds|elapsed", names(formals(tidymarkers:::select_flanking_pair)))) == 0L); cat("no time argument in select_flanking_pair\n")'
+Rscript dev/check-docs.R
+```
+
+**Блокер.** `T-PANEL-PRIMERS-F2` — владелец бюджета. Не внешний: команда выше
+доказывает отсутствие API, а не сломанное окружение.
+
+**Сделано (2026-12-10).** Обе приёмочные команды вернули exit 0 и ожидаемые
+строки; исполнимый тест не написан, потому что писать его не против чего.
+Предел назван в артефакте: тест станет возможен только после того, как
+`T-PANEL-PRIMERS-F2` добавит аргумент, статус `timeout` и запись причины в
+таблицу.
+
+## F-F2-MEMOISE: строка 46 платила 384 геномных скрина за 6 внешних пар (2026-12-10)
+
+**Долг.** Finding `T-PANEL-PRIMERS-F2`: `confirm()` в `R/marker_arms.R`
+получал одну внешнюю пару, но вызывался на каждого кандидата. Сетка строки 46
+(`shared:plant_height_cm:L03`, хромосома 7, `14431727`, `A>G`) — `384` строки =
+`6` внешних пар × `64`, поэтому одни и те же `6` скринов прогонялись `64`
+раза. Записанные `12828.5 s` — это `384` скрина по `33.4 s`
+(`384 × 33.4 = 12825.6`, совпадение 0.02 %), а не время проектирования;
+`64 × 207.94 = 13308.3 s` против `12828.5 s` даёт отношение 1.037.
+
+**Измерено** (ветка `panel-chemistry-ladder-2026-12-10`, R 4.6.1, реальный
+геном Wm82.a4.v1):
+
+- строк сетки `384`, различных `.screen_group` `6`, строк на группу `64`;
+- `pair_screen_ok()` вызван `4` раза, все различны, повторов `0`;
+- старты экранов `2.69`, `42.31`, `75.44`, `108.20 s` — `33–40 s` на скрин;
+- статус `failed` за `145.14 s` (перезамеры `151.47` и `152.09 s`),
+  терминальное сообщение то же:
+  `No tetra-primer set cleared even the relaxed constraints.`;
+- та же сетка до мемоизации — `384` скрина и `12828.5 s`, с мемоизацией и
+  fail-slow — `6` скринов и `206.4 s`.
+
+**Правка.** Уже в `41d35972`: ключ
+`.screen_group <- paste(outer_forward, outer_reverse, sep = "\r")`,
+`screens <- new.env(parent = emptyenv())`, мемоизация `pair_screen_ok()` в
+`confirm()`, `group = ".screen_group"` в `select_flanking_pair()` снимает все
+`64` кандидата отвергнутой пары одним решением; бюджетная проекция считается
+по числу различных пар. Тест «a 384-candidate grid screens each outer pair
+once, not once per candidate» держит форму: `nrow(grid) == 384L`,
+`pair_screen_ok` вызван `<= 6` раз.
+
+**Проверка.**
+
+```sh
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-ladder-probe.R memoise
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт `docs/metrics/f-f2-memoise-2026-12-10.md` и
+строка в `docs/INDEX.md`. Числа перезамерены на текущем дереве пробником
+`dev/panel-ladder-probe.R memoise`; `4` вместо `6` — следствие fail-fast, а не
+мемоизации (`384 → 6` — мемоизация, `6 → 4` — потолок лестницы).
+
+## F-LADDER-FAILFAST-CALLERS: fail-fast был флагом у четырёх вызывающих (2026-12-10)
+
+**Долг.** `select_flanking_pair()` уже по умолчанию был fail-fast, но четыре
+вызывающих переопределяли его `max_alternatives = Inf, skip_on_failure = TRUE`:
+
+```text
+R/marker_arms.R:363       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_caps.R:682       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_indel_size.R:227 max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_sanger.R:597     max_alternatives = Inf, skip_on_failure = TRUE
+```
+
+Политика жила в четырёх копиях, а не в шве: новый вызывающий без флагов
+получал другое поведение, чем все существующие, и ошибка не была видна в
+диффе. `Inf` ещё и отключал верхнюю границу прогулки.
+
+**Измерено.**
+
+- `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/` — 8 строк,
+  и ни один вызывающий не передаёт флаг: `R/marker_select.R:511` (doc),
+  `R/marker_sanger.R:339,347,361,366,394,396` (doc, дефолт
+  `max_alternatives = 8L`, `clamp_confirm_walk()`, `KASP_CONFIRM_WALK`),
+  `tests/testthat/test-panel-primers.R:197,225` (два новых теста);
+- `formals(select_flanking_pair)` — 10 аргументов без флага: `grid gates
+  relax tiers margins floors ties confirm max_alternatives group`;
+- `formals(select_with_ladder)` — `data gates relax_order tiers ties
+  gate_margin gate_floor bncc`;
+- `clamp_confirm_walk()`: `Inf → 8`, `40 → 8`, `8 → 8`, `0 → 1`, `-3 → 1`,
+  `NA → 8`;
+- строка 46 ARMS: `6 → 4` экрана, `206.4 → 136.75 s` (перезамер
+  `145.14–152.09 s`), вердикт `failed` и сообщение те же.
+
+**Правка.** Уже в `36e42ebd`: `skip_on_failure` удалён из
+`select_flanking_pair()` и `select_with_ladder()`;
+`KASP_CONFIRM_WALK <- 8L`; `max_alternatives <- clamp_confirm_walk(...)` до
+цикла (нечисловое → 8); четыре переопределения удалены. Тесты «a new caller
+inherits fail-fast: nothing clean means best = NULL» (0 подтверждений) и «the
+confirmation walk is capped at 8, never Inf» (40 строк, `Inf` → `<= 8`).
+
+**Проверка.**
+
+```sh
+Rscript dev/panel-ladder-probe.R callers
+grep -rn 'skip_on_failure\|max_alternatives' R/ tests/testthat/
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-failfast-callers-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван в артефакте: `8` — потолок худшего случая, а не
+измеренный оптимум, и `KASP_CONFIRM_WALK` — историческое KASP-имя, общее для
+arms/caps/indel/hrm; переименование не делалось.
+
+## F-LADDER-NO-SANITY-GATE: физический гейт праймера стоял после геномного скрина (2026-12-10)
+
+**Долг.** `primer_candidates()` фильтровал только окно схемы (её `Tm`/`GC` и
+`run >= 4`), а гейты ARMS (`disc`/`bands`/`outer`) не несли `Tm`-гейта вовсе:
+кандидат с `Tm = 99 °C` доходил до `pair_screen_ok()` и оплачивал `~34–40 s`
+выравнивания по 946 MB геному, хотя физически не мог стать праймером. Отказ не
+называл себя: лог и `reason` говорили только «нет тетра-праймерного набора».
+
+**Измерено** (`dev/panel-ladder-probe.R sanity`, 53 локуса, бюджет `1 s`):
+
+- гейт `homopolymer` снял `11` локусов, `0` экранов у всех, `1.75–2.58 s` на
+  локус (перечень в артефакте); бюджет исчерпан у `5`, релаксированные гейты
+  у `2`, прочие вердикты у `35`; всего `16` экранов и `509.9 s` в пробе;
+- `all:days_flowering_end_to_ripening_start:L01`: ARMS — `1.73 s`, `0`
+  экранов, сообщение `No candidate passed the physical primer sanity gate
+  (homopolymer).`; CAPS — `11.7 s`, `design` с `Tm 58.3078`, ампликон `120 bp`,
+  цена `5` (предыдущий прогон `19.3 s`; в прогоне лестницы: ARMS `2.01 s`,
+  CAPS `31.1 s`);
+- исчерпанный `all:plant_height_cm:L05` (`schemes = "arms"`) за `1.6 s`:
+  `reason` содержит `designer said: No candidate passed the physical primer
+  sanity gate (homopolymer).`; строка `attempts` несёт общую обёртку — та же
+  форма, что `F-PANEL53-3`, но имя гейта в `reason` переживает отказ;
+- тест «a Tm-99 candidate costs zero genome screens and names its gate»:
+  смешанная сетка → `1` экран, вся `Tm-99` → `0` экранов, `best NULL`,
+  `sanity_gate = "tm"`.
+
+**Правка.** Уже в `36e42ebd`: `PRIMER_SANITY = list(length = c(15L, 35L),
+tm = c(35, 75), gc = c(0.15, 0.85), max_run = 4L)` и
+`primer_sanity_gate(grid, window = PRIMER_SANITY)` (порядок
+`length → GC → Tm → homopolymer`; проверяет `primer_f`/`primer_r` и
+`tm_f`/`gc_f`, `primer`, `outer_forward`/`outer_reverse`/`ref_primer`/
+`alt_primer`) стоят в `primer_candidates()` до окна схемы и в
+`select_flanking_pair()` до лестницы и до `pair_screen_ok()`; имя печатается
+`(homopolymer)`/`(tm)`, поля `res$sanity`/`res$sanity_gate` заполняются.
+
+**Проверка.**
+
+```sh
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-ladder-probe.R sanity
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван: гейт отбрасывает физически невозможное, но не
+заменяет специфичность (`pair_screen_ok()` и схемы остаются), а
+`1.75–2.58 s` — цена отказа локуса целиком, не цена гейта.
+
+## F-LADDER-BUDGET-STATUS: пересёчённый бюджет локуса — свой статус, а не таймаут (2026-12-10)
+
+**Долг.** `panel_design_primers()` записывал локус, пересёкший
+`max_seconds_per_locus`, как `timeout`. `timeout` описывал часы, а не химию:
+в отчёте 53 локусов срезанный бюджет читался как «этот локус нельзя
+спроектировать», хотя рецепт не был исчерпан. `failed` тоже был слишком широк:
+он не требовал ни вердикта каждой схемы, ни промаха LD-прокси.
+
+**Измерено** (R 4.6.1, Wm82.a4.v1, строка 46 `shared:plant_height_cm:L03`,
+chr7:14431727 `A>G`):
+
+- `schemes = "arms"`, `max_seconds_per_locus = 1`: статус
+  `budget_exceeded`, причина `crossed max_seconds_per_locus (1 s)`,
+  `42.1 s`, `1` геномный скрин, `failed = 0`, `budget_exceeded = 1`;
+- та же строка, полная лестница, бюджет `1 s`: `designed` (`hrm`), `51.9 s`,
+  `budget_exceeded = 0` — готовый дизайн бюджетом не срезается,
+  срезается только локус без ассей;
+- исчерпанный `shared:plant_height_cm:L02` (chr7:39326325, callset
+  `haplotypes_ld.csv`): `failed`, `failed = 1`, `budget_exceeded = 0`,
+  `22.1 s`, причина заканчивается `no proxy at r2 >= 0.8` — `failed`
+  действительно значит «каждая схема ответила и прокси нет»;
+- тест «a crossed budget is budget_exceeded, never failed»: `2.9 s`,
+  статус `budget_exceeded`, `failed = 0`, стена `< 60 s`;
+- 53-локусная запись: `0 budget_exceeded`, `5 failed` (у каждого в причине
+  `all 18 schemes exhausted`), `0 no_sequence`.
+
+**Правка.** Уже в `36e42ebd`: `panel_counts()` и `design$status` несут
+четвёртый статус `budget_exceeded`; причина —
+`crossed max_seconds_per_locus (N s)`; `print.marker_panel_assays()` печатает
+`budget exceeded: <локусы>`; `dev/panel-primers-collect.R` считает
+`budget_exceeded` вместо `timeout`. Строка `timeout` в исторических логах
+(`docs/metrics` до правки) — именно тот дефект.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+Rscript dev/panel-primers-collect.R <shard-dir> <out.csv>
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-budget-status-2026-12-10.md`. Предел назван: бюджет —
+стена часов процесса локуса, а не отмена дизайна; локус, спроектированный
+после пересечения, остаётся `designed`, потому что ассей уже есть.
+
+## F-LADDER-LD-PROXY: сцепленный вариант из callset делает локус дизайнибельным (2026-12-10)
+
+**Долг.** Объединённый callset (таблица гаплотипов) уже использовали
+`panel_dosage()` и `crate_measure()`, но `panel_design_primers()` его не
+спрашивал. Локус, у которого собственная химия не сработала, падал как
+`failed`, хотя в callset был вариант на `r2 >= 0.8`: дизайнибельный
+сцепленный вариант был невидим.
+
+**Измерено** (фикстура `tests/testthat/fixtures/panel/haplotypes_ld.csv`):
+
+- локус `Chr1:300 A>C` → прокси `Chr1:500 T>G`, `r2 = 1.000`,
+  дистанция `200`; в assay — `proxy TRUE`, `ld_r2 1`, `ld_distance 200`,
+  позиция `500`;
+- локус `Chr1:900`, которого callset не несёт → `NULL` (измеренного `r2`
+  нет, выдуманная связь хуже честного отказа);
+- тот же локус при `ld_min = 0.9`, окно `50 bp` → `NULL` (сосед на
+  `r2 = 0.5` ниже порога);
+- 53-локусный прогон: `48` спроектированы на своём варианте, `5`
+  исчерпанных (`all:plant_height_cm:L05`, `all:thousand_seed_weight_g:L02`,
+  `shared:growing_period_days:L03`, `shared:plant_height_cm:L02`,
+  `shared:thousand_seed_weight_g:L01`) не несут lead-строки в callset — для
+  каждого `panel_ld_proxy()` вернул `NULL`; `0` локусов нуждались в прокси;
+- end-to-end на `shared:plant_height_cm:L02` с тем же callset: `failed` за
+  `22.1 s`, причина заканчивается `no proxy at r2 >= 0.8` — прокси-шаг
+  действительно спрашивали, а не пропустили.
+
+**Правка.** Уже в `36e42ebd`: `panel_ld_proxy(locus, haplotypes, ld_min,
+ld_window)` — lead обязан быть в callset (`haplotype/chrom/pos/ref/alt`),
+уникальные `(chrom,pos,ref,alt)` в окне той же хромосомы, `r2` из
+`panel_dosage()^2`, `r2 >= ld_min`, лучший по `r2`, затем по дистанции;
+`panel_design_primers()` после исчерпания лестницы пробует прокси, пишет
+`proxy`/`ld_r2`/`ld_distance` в assay и `design`, и добавляет
+`no proxy at r2 >= <ld_min>` к причине.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-ld-proxy-2026-12-10.md`. Предел назван: прокси
+существует только при измеренной связи; GWAS-хендофф несёт lead-строки без
+гаплотипов, поэтому на нём шаг честно возвращает `NULL`, а не изобретает
+связь.
+
+## F-LADDER-MAX-SECONDS-LEAK: бюджет локуса не течёт в схемы, которые его не объявляют (2026-12-10)
+
+**Долг.** `marker_design_at()` пересылал `...` дизайнеру без фильтра.
+Лестница панели передаёт один `dots` каждой схеме, поэтому ARMS-ручка
+`max_seconds` доходила и до `lax`, чей внутренний хелпер её не объявляет:
+`lax` умирал до дизайна с `unused argument (max_seconds = 600)`, и панель на
+каждом локусе платила за ARMS-настройку ошибкой другой схемы.
+
+**Измерено** (строка 46 `shared:plant_height_cm:L03`):
+
+- прямой `design_lax_marker(genome, snp, flank = 600, max_seconds = 600)` →
+  `unused argument (max_seconds = 600)` — это и есть утечка;
+- через шов `marker_design_at(genome, snp, "lax", flank = 600,
+  max_seconds = 600)` — ошибка `unused argument` не возникает; приходит
+  собственный вердикт схемы (нужен bowtie/BLAST индекс) за `2.15 s`;
+- `panel_design_primers(..., schemes = "lax", max_seconds_per_locus = 600)`:
+  `failed` за `1.8 s`, причина называет индекс схемы; лестница 53 локусов
+  записывает `lax` за `1.83 s` с тем же вердиктом;
+- тест «the per-locus budget reaches only the scheme that declares it»:
+  `marker_design_at(genome, snp, "lax", flank = 150, max_seconds = 1)` не
+  падает.
+
+**Правка.** Уже в `36e42ebd`: в `marker_design_at()` `dots` фильтруются по
+формалам дизайнера; если у дизайнера нет `...`, остаются только объявленные
+имена; если `...` есть, но `max_seconds` не объявлен (форвардер), ручка
+снимается — бюджет остаётся у вызывающего.
+
+**Проверка.**
+
+```sh
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-max-seconds-leak-2026-12-10.md`. Предел назван:
+фильтр знает только `max_seconds`; новая ручка, добавленная в `dots`,
+потребует такого же решения, иначе повторит утечку.
+
+## PANEL-YIELD-LEDGER: одна таблица, одна команда, один гейт (2026-12-10)
+
+Цепочка `F-PANEL53-*` и тайминговый `F2` мерили один дефект по одной грани:
+полный выход панели не был записан одним замером, поэтому каждый следующий
+пункт пересказывал предыдущий. Эта запись закрывает цепочку: 53 строки в
+`docs/metrics/panel-yield-ledger-2026-12-10.md`, запись замера рядом в CSV,
+команда `Rscript dev/panel-yield-ledger.R` и гейт
+`Rscript dev/check-panel-yield.R`.
+
+**Измерено.** 53 процесса без таймаута: 48 designed / 5 failed /
+0 no_sequence, суммарно 2072.4 s, медиана 40.8 s, худший локус 106.0 s.
+Строка 46 (`shared:plant_height_cm:L03`) — 51.0 s и 1 скрин вместо
+12828.5 s и 384. У каждой строки статус, причина драйвера дословно, секунды
+и число геномных скринов.
+
+**Бюджет.** 600 s на локус (5.7× худшего) и 8 скринов (2.7× максимума).
+Дефолт `max_seconds_per_locus = 21600` s — страховка от зависания, а не
+бюджет: 12828.5 s проходит под него. Гейт проверяет оба предела на таблице.
+
+**Закрытые задачи.**
+
+- [x] `F-PANEL53-1`, `F-PANEL53-1-PROVENANCE`: 22/31/0 с семью таймаутами
+  драйвера заменён измеренными 48/5/0; провенанс — CSV и sha256.
+- [x] `F-PANEL53-2`, `F-PANEL53-2-VERDICT-OWED`, `-OWED-1`, `-1-1`, `-1-2`,
+  `F-PANEL53-2-1`: 12828.5 s / 384 скрина — историческая цена строки 46,
+  теперь 51.0 s / 1 скрин; число сохранено как основание бюджета.
+- [x] `F-PANEL53-3`, `F-PANEL53-3-ATTR`, `F-PANEL53-3-ATTR-1`: причина
+  `failed` — `reason` драйвера дословно, Appendix A, а не fallback-строка.
+- [x] `F-PANEL53-5`: `T-PANEL-PRIMERS` публикует 48 designed / 5 failed и
+  ссылается на таблицу; гейт отвергает 22/31/0 и 26/27/0.
+- [—] `F-PANEL53-GATE-SCOPE-LIMIT`: метки нет в дереве; ограничение области
+  снято гейтом (53 строки, точное множество фикстуры, сверка с публикацией).
+- [—] `F-PANEL53-RECONCILE-1-B`: метки нет в дереве; отдельная сверка «B»
+  больше не нужна — одна таблица и один гейт заменяют все публикации.
+- [x] F2 timing chain (`F-F2-PREMISE-FALSE`, `F-F2-ROADMAP-2000S`,
+  `F-F2-TEST-OWED`, `F-F2-MEMOISE`): бюджет на локус назван в артефакте,
+  мемоизация в коде, строка 46 платит 1 скрин вместо 384.
+
+**Проверка.** `Rscript dev/test.R 'panel-yield|panel-primers'` —
+73 pass / 0 fail; `Rscript dev/check-panel-yield.R` — exit 0; подмена
+`48 designed` на `26 designed` или секунды в таблице — exit 1.
+
+## F-LADDER-SCREEN-CACHE: скрин пары переживает границу схемы и локуса (2026-12-10)
+
+Спринт 2026-12-10, задача `F-LADDER-SCREEN-CACHE`, finding
+`PANEL-CHEMISTRY-LADDER`. `pair_screen_ok()` — единственная точка, где пара
+праймеров уходит в геном. Её память жила у вызывающего: ARMS `confirm()`
+держал локальный `screens`, поэтому повторный скрин гасился только внутри
+одной ARMS-сетки. Лестница панели запускает до 18 схем на локус и 53 локуса
+на одном `marker_genome()`, так что тот же вердикт пары, полученный одной
+схемой, для следующей был невидим и покупался снова. Один скрин на
+Wm82.a4.v1 — 32–41 s, то есть чистая потеря на каждом повторе.
+
+### 1. Что было не так
+
+**(a) Память принадлежала вызывающему, а не геному.** `screens` в
+`design_arms_marker()` — локальная среда одного вызова; `pair_screen_ok()`
+сама ничего не помнила. Другая схема (HRM) и другой локус той же панели
+начинали с пустой памяти.
+
+**(b) Повтор не был виден в счётчике.** `genome_screen_count()` считал
+реальные уходы в геном, но сравнить два прогона было нечем: оба печатали
+одно и то же число вызовов, различалось только время.
+
+**(c) Цена росла с числом вызывающих, а не с числом решений.** Сетка строки
+46 — 384 кандидата из 6 внешних пар; после F-F2-MEMOISE она платит 4–6
+скринов. Если ту же пару встретит вторая схема, она платит ещё раз.
+
+### 2. Правило: вердикт пары принадлежит геному
+
+`pair_screen_ok()` хранит результат в `genome$cache` (среда
+`marker_genome()`) по ключу
+`(family, forward, reverse, target)`. Ключ не содержит локус: пара и химия
+однозначно задают ответ, поэтому один и тот же скрин переиспользуется
+любым вызывающим на этом геноме. Кэшируется и `NA` («нет сканера»), чтобы
+отсутствие инструмента не пересчитывалось. Локальный `screens` ARMS остался
+только для заряда бюджета: решение «эта группа отвергнута» принимается один
+раз, даже если память генома уже горячая.
+
+### 3. Измерения
+
+Строка 46 — `shared:plant_height_cm:L03`, chr7:14431727 `A>G`, реальный
+Wm82.a4.v1. Прогоны в одном процессе, счётчик — `genome_screen_count()`
+(реальные уходы в геном, а не вызовы):
+
+| прогон | сек | скринов |
+|---|---:|---:|
+| холодный `panel_design_primers()`, свежий геном | 49.37 | 1 |
+| свежий hrm-проход `solve_one()`, тот же геном | 42.22 | 1 |
+| тот же `panel_design_primers()` после hrm-прохода | 7.37 | 0 |
+
+Срез на повторном прогоне — `85.1 %`; вердикт тот же (`designed`, `hrm`,
+`Tm 60.3`, ампликон `71 bp`). Ранее записанные `55.1 s` холодного и `8.1 s`
+горячего прогона (`docs/metrics/panel-chemistry-ladder-2026-12-10.md`, §4.1)
+воспроизводятся в том же отношении: разница — цена одного скрина.
+
+Юнит на маленьком геноме: та же пара дважды — `1` скрин и одинаковый ответ;
+та же пара с `family = "hrm"` — второй скрин. То есть кэш делится между
+вызывающими одной химии и не смешивает химии.
+
+### 4. Правка
+
+Уже в `36e42ebd`, `R/marker_plan.R`: `pair_screen_ok()` читает и пишет
+`genome$cache`; `R/marker_arms.R` оставляет локальный `screens` только для
+бюджета. Новый код не нужен — задача закрывает уже landed правку измерением
+и записью.
+
+### 5. Предел
+
+Кэш живёт столько же, сколько `marker_genome()`: это память процесса, не
+диск. Разные химии (`family`) скрин не делят, потому что вопрос у них
+разный. Ключ включает `target`, когда вызывающий его передаёт; ARMS и HRM
+передают только пару, поэтому их вердикт общий для всех локусов.
+
+### 6. Проверка
+
+`Rscript dev/test.R panel-primers` — `62 pass / 0 fail`, exit 0.
+Отчёт: `docs/metrics/f-ladder-screen-cache-2026-12-10.md`.
+
+## F-F2-BUDGET: бюджет локуса — проекция сетки до оплаты (2026-12-10)
+
+Спринт 2026-12-10, задача `F-F2-BUDGET`, finding
+`T-PANEL-PRIMERS-F2`. Плоский wall-clock бюджет переименовывает вердикт и
+зависит от машины: `1818.5 s × 1.10 = 2000.4 s`, поэтому порог `2000 s`
+падает на машине на 10 % медленнее и всё равно не спасает `12828 s`.
+Бюджет должен считаться от проекции работы, а не от часов.
+
+### 1. Что было не так
+
+**(a) Часы не отделяют дорогую работу от дешёвой.** Локус, который падает
+на своём гейте за `1818.5 s`, не становится проектируемым от порога в
+`2000 s`; он просто получает другое имя. Это записано в
+`F-F2-PREMISE-FALSE`.
+
+**(b) Оплата шла до решения.** Сетка `384` кандидата из 6 внешних пар
+проверялась кандидат за кандидатом, поэтому бюджет мог сработать после
+первых экранов, а не до них.
+
+**(c) Дефолт не был назван числом.** Без константы цены скрина бюджет
+нельзя было сравнить с проекцией.
+
+### 2. Правило: проекция до первого платежа
+
+На первом `FALSE`-скрине ARMS считает `nrow(cand) * ARMS_SCREEN_SECONDS`
+(`384 × 40 = 15360 s`) и сравнивает с `max_seconds`: если проекция больше,
+поднимается `marker_locus_timeout` до оплаты. `ARMS_SCREEN_SECONDS = 40`
+выведен из шести реальных скринов строки 46 (`32.24–40.77 s`, среднее
+`34.66 s`), округлён вверх; это модель стоимости, а не замер текущей
+загрузки машины. Дефолт `21600 > 15360`, поэтому дизайнибельные локусы
+дефолт не режет.
+
+### 3. Измерения
+
+Фикстура `plant_height_cm-L03-flank300.fa`, все скрины принудительно
+`FALSE`; `schemes = "arms"`, `on_failure = "collect"`:
+
+| бюджет | статус | wall | скринов | сетка | причина |
+|---:|---|---:|---:|---:|---|
+| `4000 s` | `failed` | 3.03 s | 0 | 384 | `projected 15360.0 s of genome screens exceeds max_seconds_per_locus (4000.0 s)` |
+| `21600 s` | `failed` | 2.91 s | 0 | 384 | тот же ранний вердикт, без пересечения |
+
+Локус, который проектируется (`inst/extdata/example_region.fa`,
+`Chr4:2844 T>C`), при бюджете `1 s` — `designed` за `11.68 s`
+(`scheme = snp`): проходящий скрин проекцию не заряжает. Локус `1818.5 s`
+(`productivity_g_per_plant-L01`) — `marker NULL`, `best NULL`, точное
+сообщение `No tetra-primer set cleared even the relaxed constraints.` за
+`2.37 s`, без утверждения о часах.
+
+**Словарь статусов.** На HEAD рез до оплаты виден как `failed` с причиной
+проекции, а не `timeout`: `solve_one()` записывает поднятый
+`marker_locus_timeout` как неудачную попытку схемы, а `budget_exceeded`
+(F-LADDER-BUDGET-STATUS) требует `elapsed > max_seconds_per_locus`, чего при
+резе за `3 s` нет. Это осознанное разделение: `budget_exceeded` — про
+израсходованные часы, причина `projected … exceeds …` — про отказ от
+проекции. Задача закрывает защиту от `12828 s`, а не переименовывает статус
+задним числом.
+
+### 4. Правка
+
+Уже в `41d35972`, `R/marker_arms.R` и `R/panel_primers.R`: проекция
+`nrow(cand) * ARMS_SCREEN_SECONDS` против `max_seconds`; бюджет прокинут из
+`panel_design_primers(max_seconds_per_locus = 21600)`. Новый код не нужен.
+
+### 5. Предел
+
+Проекция — номинал: на машине, где скрин дешевле `40 s`, бюджет может
+отказать сетке, которая уложилась бы в него фактически. Это принято: дефолт
+`21600 s` в `1.4×` выше номинала `15360 s`, а назначение бюджета — не дать
+all-failed сетке съесть часы, а не измерять её точно. Порог `4000 s`
+остаётся примером реза, не рекомендуемым бюджетом.
+
+### 6. Проверка
+
+`Rscript dev/test.R panel-primers` — `62 pass / 0 fail`, exit 0.
+Отчёт: `docs/metrics/f-f2-budget-2026-12-10.md`.
+
+## F-F2-TOTAL: 53 локуса на дефолтном бюджете — `1654.5 s` (2026-12-10)
+
+Спринт 2026-12-10, задача `F-F2-TOTAL`, finding `T-PANEL-PRIMERS-F2`.
+База — прогон 2026-12-10: `18616.6 s` = `5788.1 s` на 52 локусах до строки 46
+плюс `12828.5 s` строки 46. Приёмка: сохранить счёт вердиктов и срезать
+суммарную работу ниже `6000 s`.
+
+### 1. Измерено
+
+Шарды — `dev/panel-primers-shard.R`, один процесс на локус, 8 одновременно,
+без внешнего таймаута; прогон `2026-12-10T09:48:33+03:00` …
+`09:54:23+03:00` (53/53). Повторный сбор на HEAD:
+
+```sh
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53-f2 /tmp/opencode/collect-53.csv
+designed   failed
+      26       27
+total locus seconds 1654.5
+```
+
+| величина | было | стало |
+|---|---:|---:|
+| суммарно | 18616.6 s | 1654.5 s |
+| строка 46 | 12828.5 s / 384 скрина | 206.4 s / 6 скринов |
+| худший спроектированный | 318.6 s | 82.1 s (`all:protein_pct:L03`) |
+| вердикты | 26 designed / 27 failed | 26 designed / 27 failed |
+
+Срез — `91.1 %`; счёт вердиктов совпадает с базой, `0 timeout`. Медиана
+локуса и распределение — в
+`docs/metrics/t-panel-primers-f2-2026-12-10.md`.
+
+### 2. Текущая лестница
+
+Тот же вход на HEAD проходит 18 схем на локус: `48 designed / 5 failed /
+0 budget_exceeded / 0 no_sequence` за `2331.7 s`
+(`docs/metrics/panel-chemistry-ladder-2026-12-10.md`, §4.3). Это тоже ниже
+`6000 s`; счёт `26/27` остаётся базой F2, с которой сравнивается срез, а не
+текущим выходом панели.
+
+### 3. Правка
+
+Код F2 — `41d35972` (мемоизация скрина, отказ группой, проекция бюджета).
+Новый код в этой задаче — только `dev/panel-primers-collect.R`: шарды F2
+писаны до появления колонки `screens`, и сбор падал с
+`arguments imply differing number of rows: 53, 0`. Колонка теперь
+`NA_integer_` для старого шарда, остальные поля собираются как раньше.
+
+### 4. Проверка
+
+`Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53-f2 …` —
+`26 / 27`, `1654.5 s`, exit 0; `Rscript dev/test.R panel-primers` —
+`62 pass / 0 fail`, exit 0; `Rscript dev/check-docs.R` — exit 0.
+Отчёт: `docs/metrics/f-f2-total-2026-12-10.md`.
 ## T-WET-VALIDATION: KASP на растениях — импорт есть, мокрых вызовов нет (2026-12-10)
 
 - [—] **T-WET-VALIDATION. KASP-валидация на растениях закрывается только мокрыми вызовами.**

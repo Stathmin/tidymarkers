@@ -226,6 +226,23 @@ Other vignettes:
   `trap_n` and `trap_hits_n` say how many copies were screened and hit, and a
   declared empty layer makes a non-failing verdict `unknown` with
   `reason_kind = "trap_empty"`; no path calls a zero-row set `target`.
+- [Doomed locus stays as a negative example](metrics/t-rd-debt4-2026-12-10.md)
+  — T-RD-DEBT4: the AGP10 one-base indel at `Gm06:13283509` stays in the
+  soybean panel as the 529 bp Sanger amplicon; the KASP indel screen returns
+  `No indel AS primer passed the homopolymer/SSR filter.`, and the shipped
+  19,802 bp / r2 = 0.989 proxy is the rescue; 213 is unchanged.
+- [N-T02 Omsk table filled](metrics/t-rd-nt02-close-r1-2026-12-10.md)
+  — T-RD-NT02-CLOSE-R1: the `### 51 Omsk loci` placeholder is replaced by all
+  51 loci with verdict and wall time (35 warn, 8 pass, 4 fail, 4 unknown),
+  tied line-by-line to `t-pcr-gate-perf-2026-12-08.csv`.
+- [N-T02 Reproduction made portable](metrics/t-rd-nt02-close-r2-2026-12-10.md)
+  — T-RD-NT02-CLOSE-R2: the design command reads `GENOME`/`TSV_DIR`/`OUT` and
+  optional `BOWTIE_BASE`/`IDS`, with no host-absolute paths or placeholder.
+- [NT02-CLOSE-F3 one KASP amplicon window](metrics/nt02-close-f3-2026-12-10.md)
+  — the gate's `marker_amplicon_window("kasp")` and the designer's default read
+  the same `KASP_SNP_LIMITS$amplicon` (`c(50, 150)`), so a 100–150 bp product
+  is no longer accepted by one and rejected by the other; `hrm`/`castpcr`
+  keep 50–100.
 - [KASP calls are imported, the panel awaits wet-lab data](metrics/t-wet-validation-2026-12-10.md)
   — T-WET-VALIDATION: `marker_calls_import()` and
   `marker_validation_report()` keep call rate and concordance apart per marker
@@ -302,6 +319,332 @@ Other vignettes:
   (`dev/audit-deps.R`): unused imports, duplicate names, dead internals.
 - [docs/ci-bench-baseline](ci-bench-baseline.md) — the runbook for capturing
   the `github-ubuntu-latest` timing baseline on CI and committing it.
+- [F-TRD-1 metrics](metrics/f-trd-1-2026-12-10.md) — the closure marker is
+  certified against ROADMAP, not memory: `0/175/23` and the commits that closed
+  the open rows.
+- [F-TRD-6 metrics](metrics/f-trd-6-2026-12-10.md) — the marker moved after
+  certification, so `c7305623` is history and `f79d7947` is the anchor.
+- [F-TRD-6.1 metrics](metrics/f-trd-6.1-2026-12-10.md) — the closure re-measured
+  after the F-TRD-1 merge: marker `f79d7947`, counts 0/175/23, and the two gate
+  reds left to their own tasks.
+- [F-TRD-6.3 metrics](metrics/f-trd-6.3-2026-12-10.md) — the unlogged shift
+  commits `0604ab7d` and `3e3b83f7` are journaled through `dev/repair.R`, and
+  `check-repair-row.R` is green.
+- [F-TRD-6.4 metrics](metrics/f-trd-6.4-2026-12-10.md) — the two orphan metrics
+  docs F-TRD-1 and F-TRD-6 are linked from this index, so `check-docs.R` is
+  green on `origin/main`.
+- [F-TRD-5 metrics](metrics/f-trd-5-2026-12-10.md) — the closure marker cited
+  ignored `dev/logs/` and machine-local `/tmp` logs; the fixed marker names the
+  command, the commit and the certified `1773b81f`, and the counts rerun.
+- [F-DOCS-ORPHAN-SCOPE metrics](metrics/f-docs-orphan-scope-2026-12-10.md) —
+  a scope limited to the document plus one ROADMAP sentence cannot add the
+  index row the gate requires, so every such landing leaves an orphan.
+- [Panel yield without a timeout](metrics/panel-53-yield-unmeasured-2026-12-10.md)
+  — PANEL-53-YIELD: all 53 loci are designed as separate processes with no
+  timeout and give 26 designed / 27 failed / 0 no_sequence in 18616.6 s; the
+  cross-dimer screen keeps 26 assays in 23 reactions (`one_pot_ready`), and the
+  last locus `shared:plant_height_cm:L03` failed after 12828.5 s.
+- [Panel-yield ledger](metrics/panel-yield-ledger-2026-12-10.md) —
+  PANEL-YIELD-LEDGER: all 53 shipped loci measured once (48 designed /
+  5 failed / 0 no_sequence, 2345.6 s, worst 110.2 s), each row carrying the
+  driver reason, wall time and genome screens; `dev/panel-yield-ledger.R`
+  regenerates the table byte for byte from the committed CSV, and
+  `dev/check-panel-yield.R` refuses a stale published number.
+- [F-PANEL-YIELD-LEDGER-2 named prerequisites](metrics/f-panel-yield-ledger-2-2026-12-10.md)
+  — a failed locus names the missing bowtie index or BLAST database instead of
+  "it may have errored"; the CSV gains `reason_code` (`no_index`,
+  `no_blast_db`, `no_sequence`, `gate_failed`, `error`) and all five failed
+  loci carry `no_index`.
+- [Panel 53 yield contract](metrics/panel-53-yield-contract-2026-12-10.md)
+  — PANEL-53-YIELD-CONTRACT: `dev/check-panel-yield.R` is wired into
+  `dev/check.R` and fails a document that publishes a panel-level yield without
+  the 53-locus split, or that presents a smaller table as the full panel.
+- [F-PANEL53-CONTRACT-1 metrics](metrics/f-panel53-contract-1-2026-12-10.md)
+  — the guard has a named owner: the `T-PANEL-PRIMERS` roadmap row and gate
+  step `2b3m`, with the 53-row pass, the deleted-row and 3-row failures, and
+  the accepted `n = 3` pilot re-measured on the tree.
+- [F-PANEL53-CONTRACT-1-OWNER metrics](metrics/f-panel53-contract-1-owner-2026-12-10.md)
+  — the owner task closed on its own path: the same four contract cases
+  re-measured at `6f13a6b5`, targeted tests 7/0, and the named limit that step
+  `2b3m` only checks the two publishing documents.
+- [F-PANEL53-OWNER-CLOSED metrics](metrics/f-panel53-owner-closed-2026-12-10.md)
+  — the owner and the guard re-measured on the merged tree `e1a17490`: the
+  53-row pass, the deleted-row and 3-row failures, the accepted `n = 3`
+  pilot, targeted tests 7/0, and the same named limit of step `2b3m`.
+- [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
+  — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
+  the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
+  marks the 22/31/0 driver-budget table `superseded`; the old and the new
+  numbers are recorded with the command that produced each.
+- [F-PANEL53-1 metrics](metrics/f-panel53-1-2026-12-10.md) — the seven
+  `design exceeded budget` rows of the 2026-12-09 run are resolved locus by
+  locus against the 2026-12-10 no-timeout measurement: 4 designed, 2 failed on
+  their own gates, 1 unmeasured, so 22/31/0 counts driver timeouts, not locus
+  verdicts.
+- [F-PANEL53-RECONCILE-1 metrics](metrics/f-panel53-reconcile-1-2026-12-10.md)
+  — the three published panel-yield claims (ROADMAP `PANEL-53-YIELD`, the
+  `T-PANEL-PRIMERS` row and `t-panel-primers-2026-12-09.md:13`) all name the
+  measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and mark
+  22/31/0 `superseded`; both counters are re-measured from the machine-local
+  records.
+- [F-PANEL53-2 metrics](metrics/f-panel53-2-2026-12-10.md) — row 46
+  `shared:plant_height_cm:L03` is finite, not hung: its design grid holds 384
+  candidates and each genome-wide `pair_screen_ok()` costs about 33 s (three
+  probed screens: 36.5–44.0 s). The run
+  returned `status=failed reason=No tetra-primer set cleared even the relaxed
+  constraints.` after 12828.5 s; the 53-shard collect exits 0 with 26 designed /
+  27 failed / 0 no_sequence and 18616.6 total locus seconds.
+- [F-PANEL53-2-VERDICT-OWED metrics](metrics/f-panel53-2-verdict-owed-2026-12-10.md)
+  — closes the verdict `F-PANEL53-2` left in flight: PID 727160 wrote its two
+  files at 04:48:35.187 MSK and had exited by the first `ps` poll at 04:48:39,
+  its log holds `status=failed reason=No tetra-primer set cleared even the
+  relaxed constraints. s=12828.5`, and an independent
+  53-shard collect gives 26 designed / 27 failed / 0 no_sequence and 18616.6
+  total locus seconds, so row 46 is measured and no longer `unmeasured`.
+- [F-PANEL53-2-VERDICT-OWED-1 metrics](metrics/f-panel53-2-verdict-owed-1-2026-12-10.md)
+  — two writers shared one checkout: `235143bc` was committed on
+  `f-panel53-2-verdict-2026-12-10`, `f-panel53-2-2026-12-10` was reset onto it
+  at 04:50:13, and an untracked `dev/runlogs` row (mtime 04:05:07) went with
+  it. One run is recorded twice; every number agrees except the close time,
+  and the `locus-46` mtime 04:48:35.187 explains the 3 s difference.
+- [F-PANEL53-2-1 metrics](metrics/f-panel53-2-1-2026-12-10.md) — confirms row
+  46 by measurement instead of re-reading the record: the real design path
+  walks exactly 384 genome screens (`6 × 8 × 8`) and ends with the recorded
+  `failed` message, and the six outer-pair screens of the locus cost 31.5–40.8 s
+  each (`64 × 207.94 = 13308.3 s`, ratio 1.037 to the recorded 12828.5 s). The
+  on-disk record, the 53-shard collect (`26 / 27`, 18616.6 s) and the absence of
+  `while`/`repeat` in the design path all check out.
+- [F-PANEL53-2-VERDICT-OWED-1-1 metrics](metrics/f-panel53-2-verdict-owed-1-1-2026-12-10.md)
+  — the `F-PANEL53-2` page named `f-panel53-2-2026-12-10` for a commit made on
+  `f-panel53-2-verdict-2026-12-10`: `235143bc` is a `commit` entry only in the
+  verdict branch's reflog, the F-PANEL53-2 tip was still `a7c82389` at 04:50:00
+  and `235143bc` is not its ancestor. The page now names the branch where the
+  commit was actually made and records the 04:50:13 reset separately.
+- [F-PANEL53-2-VERDICT-OWED-1-2 metrics](metrics/f-panel53-2-verdict-owed-1-2-2026-12-10.md)
+  — one run `727160`, one close instant: both `locus-46.log` and
+  `locus-46.rds` carry mtime 04:48:35.186942225, so `04:48:36` is that mtime
+  rounded up and `04:48:39` is the first `ps` poll without the PID (3.813 s
+  later); the 8.5 s wall-time gap is 4.687 s of R startup and package load
+  after the 01:14:42 reference plus that poll lag. Both records now name
+  04:48:35.187 and label the two derived numbers.
+- [F-PANEL53-3 metrics](metrics/f-panel53-3-2026-12-10.md) — the 24
+  `no primer set cleared the arms gates` rows of the 2026-12-09 record are the
+  package fallback of that evening, not a driver verdict: `design_arms_marker()`
+  returned `NULL` with a message on 24 of 24 loci (23 inner, 1 outer), the
+  `3c36ad12` wrapper wrote the generic string 24 of 24 because its `tryCatch()`
+  did not listen, and `6b44f6f7` added the capture 15 min 52 s after the RDS.
+- [F-PANEL53-3-ATTR metrics](metrics/f-panel53-3-attr-2026-12-10.md) — the
+  attribution in the `F-PANEL53-3` summary is wrong twice: the writer was the
+  package (`3c36ad12:R/panel_primers.R:105`, taken while a message was present
+  24/24), not the driver, which has no generic string at all; and the old generic
+  column does not overstate arms-gate failures — both records name the same 24
+  loci (23 inner, 1 outer). The summary's "2 tetra" is a miscount: 3 tetra rows
+  came from old budget rows.
+- [F-PANEL53-3-ATTR-1 metrics](metrics/f-panel53-3-attr-1-2026-12-10.md) — the
+  `F-PANEL53-3-ATTR` attribution is confirmed by instrumenting the wrapper itself:
+  the `3c36ad12` body still wrote the generic string 24 of 24, and an outer
+  `withCallingHandlers()` recorded a message on 24 of 24 (23 inner, 1 outer) while
+  its `tryCatch(error = ...)` ignored it; `HEAD` returns that message 24 of 24,
+  and the driver still has no string for it.
+- [F-PANEL53-5 metrics](metrics/f-panel53-5-2026-12-10.md) — §2 of
+  `t-panel-primers-2026-12-09.md` still headlines the 22/31/0 driver-budget
+  table and names the superseded `n = 52` split as the measurement; the
+  53-shard collect re-run from the tree records gives 26 designed / 27 failed /
+  0 no_sequence on `n = 53`, and both places in the report now name that number
+  first while 22/31/0 stays a historical table marked `superseded`.
+- [F-PANEL53-5 stale measurement](metrics/f-panel53-5-stale-measurement-2026-12-10.md)
+  — pointer issued for the task's named deliverable path; the measurement and
+  evidence live in `metrics/f-panel53-5-2026-12-10.md`.
+- [F-PANEL53-F2-PREMISE metrics](metrics/f-panel53-f2-premise-2026-12-10.md)
+  — the `T-PANEL-PRIMERS-F2` premise is false: all three tetra-failed loci are
+  `failed` on their own gate (1778.0 s, 1818.5 s and row 46 at 12828.5 s), no
+  designed locus exceeds 318.6 s, and `R/marker_arms.R:310` emits the tetra
+  reason before any budget term, so a 2000 s budget returns the 1818.5 s locus
+  `failed`, not `designed`.
+- [F-F2-PREMISE-FALSE metrics](metrics/f-f2-premise-false-2026-12-10.md) — the
+  same falsity re-measured on `origin/main` `cd667f3d` before `F2` runs: the
+  three tetra rows fail at 1778.0 / 1818.5 / 12828.5 s, no designed locus
+  exceeds 318.6 s, `formals(select_flanking_pair)` has 10 arguments and none is
+  time, and the corrected `F2` acceptance (2000 s budget: 1818.5 s locus
+  `failed` with its tetra reason, row 46 cut as `timeout`) is recorded in
+  `ROADMAP.md`; the 181.3 s margin is named as the test's machine-speed risk.
+- [F-F2-PREMISE-FALSE-1 metrics](metrics/f-f2-premise-false-1-2026-12-10.md) —
+  the same falsity re-measured on the merged `origin/main` `7b73e9b5`: both
+  `productivity_g_per_plant:L01` rows are `failed` on their own tetra gate
+  (1778.0 and 1818.5 s), the collect is `26 / 27` with 18616.6 s, designed max
+  is 318.6 s, and neither the ten formals nor the two function bodies carry a
+  time term, so a budget can only relabel the verdict `timeout`.
+- [F-F2-PREMISE-FALSE-2 metrics](metrics/f-f2-premise-false-2-2026-12-10.md) —
+  the corrected `F2` acceptance reached `ROADMAP.md` (`72189228`, `019a6d51`)
+  but not the prompt that dispatches `F2`; the live `T-PANEL-PRIMERS-F2` prompt
+  was rewritten on 2026-12-10 to assert the verdict at the selection level and
+  cut row 46 with a 4000 s budget, while the executable test stays owed because
+  `R/` has no per-locus budget and `select_flanking_pair()` has no time argument;
+  a caller-level `timeout 2000` run reproduced both `failed` verdicts (1818.1
+  and 1834.3 s) and cut row 46 at 2001 s.
+- [F-F2-PREMISE-FALSE-4 metrics](metrics/f-f2-premise-false-4-2026-12-10.md) —
+  the `2000 s` wall-clock acceptance is removed from `ROADMAP.md`, not merely
+  recorded: item 4 and the corrected blockquote now carry the prompt's `4000 s`
+  budget (row 46 3.2x over it, the 1818.5 s locus at 0.455 with 2.2x headroom,
+  slowest designed 318.6 s), because 1818.5 x 1.10 = 2000.4 s breaks the old
+  181.3 s (9%) margin on a machine 10% slower; `F-F2-PREMISE-FALSE-3` stays
+  retired because this artefact delivers its clause.
+- [F-F2-ROADMAP-2000S metrics](metrics/f-f2-roadmap-2000s-2026-12-10.md) — the
+  finding that `ROADMAP.md` still published the `2000 s` acceptance is closed on
+  the merged `main` (`12ba039b`): the corrected blockquote and the live
+  `T-PANEL-PRIMERS-F2` prompt carry the same `4000 s` wording and neither
+  publishes `a test with a 2000 s budget returns ... as failed`; margins are
+  12828.5 / 4000 = 3.2x, 1818.5 / 4000 = 0.455 (2.2x headroom), slowest designed
+  318.6 s.
+- [F-F2-ROADMAP-2000S-1 metrics](metrics/f-f2-roadmap-2000s-1-2026-12-10.md) —
+  the agreement is measured on `origin/main` (`bdbae112`) instead of restated:
+  4/4 acceptance clauses match between the 494-byte roadmap blockquote and the
+  404-byte prompt assertion text, the blockquote has zero `2000` occurrences and
+  the prompt's two are prohibitions, and the blockquote is byte-identical to
+  `12ba039b` (sha256 `237e0891aa54a9c5`); the one asymmetry is the extra
+  `all:productivity_g_per_plant:L01` (1778.0 s) gate clause, which the prompt
+  keeps in its premise, not in item 4.
+
+- [F-F2-TEST-OWED metrics](metrics/f-f2-test-owed-2026-12-10.md) — the
+  executable `F2` test is still owed to `T-PANEL-PRIMERS-F2`: `R/` has no
+  `max_seconds_per_locus`, `select_flanking_pair()` has ten formals and no time
+  one, the panel status vocabulary is `designed` / `failed` / `no_sequence`
+  with no `timeout`, per-locus `elapsed` is measured only after the call, and
+  `design_as_primers()` rejects a budget argument with `unused argument`, so a
+  test cannot assert that a budget cuts row 46.
+
+- [T-PANEL-PRIMERS-F2 metrics](metrics/t-panel-primers-f2-2026-12-10.md) — the
+  outer-pair genome screen is memoised and rejected by group, so row 46 makes
+  6 screens instead of 384 and the 53-locus run drops to 1654.5 s;
+  `max_seconds_per_locus` (default `21600 s`) charges the nominal grid cost
+  before the work, and a `4000 s` budget records row 46 as `timeout`.
+
+- [PANEL-CHEMISTRY-LADDER metrics](metrics/panel-chemistry-ladder-2026-12-10.md) —
+  `panel_design_primers()` runs every locus through the whole chemistry ladder:
+  fail-fast is the seam default (no caller override, walk capped at 8), a
+  physical sanity gate refuses a Tm/GC/homopolymer-invalid primer before any
+  genome screen, and `failed` means every scheme and the LD proxy returned
+  nothing.
+
+- [F-F2-MEMOISE metrics](metrics/f-f2-memoise-2026-12-10.md) — row 46's
+  `384`-candidate grid is keyed by the outer pair: `confirm()` memoises
+  `pair_screen_ok()`, the seam drops all 64 candidates of a rejected pair, and
+  the recorded `12828.5 s` (64 repeats of 6 screens) becomes `145.14 s` with
+  `4` distinct screens.
+
+- [F-LADDER-FAILFAST-CALLERS metrics](metrics/f-ladder-failfast-callers-2026-12-10.md) —
+  fail-fast is the seam's policy, not a caller's flag: `skip_on_failure` is
+  gone from `select_flanking_pair()` and `select_with_ladder()`,
+  `max_alternatives` is clamped to `KASP_CONFIRM_WALK = 8L` (`Inf` is not a
+  value), and the four overriding call sites are deleted.
+
+- [F-LADDER-NO-SANITY-GATE metrics](metrics/f-ladder-no-sanity-gate-2026-12-10.md) —
+  the physical primer gate (`length` 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+  `max_run 4`) runs before the scheme window and before any genome screen,
+  costs zero screens, and names itself in the message, in `res$sanity_gate`
+  and in the panel `reason`.
+
+- [F-LADDER-BUDGET-STATUS metrics](metrics/f-ladder-budget-status-2026-12-10.md) —
+  a locus that crosses `max_seconds_per_locus` is `budget_exceeded` with
+  reason `crossed max_seconds_per_locus (N s)`, never `timeout` and never
+  `failed`; `failed` requires every scheme's verdict and (with a callset) no
+  LD proxy at `ld_min`.
+
+- [F-LADDER-LD-PROXY metrics](metrics/f-ladder-ld-proxy-2026-12-10.md) —
+  an exhausted locus is retried on a callset variant at `r2 >= 0.8`,
+  measured from `panel_dosage()`; the assay records `proxy`, `ld_r2` and
+  `ld_distance`, and a lead the callset does not carry has no proxy.
+
+- [F-LADDER-MAX-SECONDS-LEAK metrics](metrics/f-ladder-max-seconds-leak-2026-12-10.md) —
+  `marker_design_at()` forwards only the arguments a designer declares, so
+  the ARMS-only `max_seconds` no longer reaches `lax` and kills it with
+  `unused argument (max_seconds = 600)`.
+
+- [F-LADDER-SCREEN-CACHE metrics](metrics/f-ladder-screen-cache-2026-12-10.md) —
+  `pair_screen_ok()` memoises in `genome$cache` per
+  `(family, forward, reverse, target)`, so a pair screened by one scheme or
+  locus is free to the next caller; the row-46 panel run falls from `54.24 s`
+  and 1 screen to `7.36 s` and 0 screens after a fresh HRM pass.
+
+- [F-F2-BUDGET metrics](metrics/f-f2-budget-2026-12-10.md) —
+  `max_seconds_per_locus` is charged as `nrow(cand) * ARMS_SCREEN_SECONDS`
+  (`384 × 40 = 15360 s`) on the first rejected screen, before payment: a
+  `4000 s` budget cuts the grid in `3.07 s` with 0 screens, the default
+  `21600 s` leaves designed loci alone, and the early cut is `failed` with
+  the projection reason (`budget_exceeded` stays the elapsed-hours status).
+
+- [F-F2-TOTAL metrics](metrics/f-f2-total-2026-12-10.md) — the 53-locus run
+  stays at `26 designed / 27 failed / 0 timeout` and falls from `18616.6 s`
+  to `1654.5 s`; row 46 is `206.4 s` and 6 screens, and the chemistry ladder
+  on the same input is `48 / 5` in `2331.7 s`, both below `6000 s`.
+
+- [T-FIXTURE-STRESS metrics](metrics/t-fixture-stress-2026-12-10.md) — the
+  53-locus set is a fixture for large-genome debugging, not the programme
+  panel: `48 designed / 5 failed / 0 no_sequence` in `1865.8 s`, 50 screens,
+  346 ladder verdicts (a designed locus stops in 4–15, a failed one has all
+  18), 11 physical-gate refusals at 0 screens, and 0 LD proxies because the
+  handoff carries no haplotypes; the tables regenerate byte for byte from
+  three committed CSVs.
+
+- [T-ZV185-READONLY metrics](metrics/t-zv185-readonly-2026-12-10.md) — the
+  operator decision: the RPA anchor score stays a separate read-only output,
+  never a gate (ADR 0227); `marker_criteria()` keeps its 216 rows and ten
+  columns and no anchor criterion is added.
+
+- [PANEL-COST-NOT-REACTION-AWARE metrics](metrics/panel-cost-not-reaction-aware-2026-12-10.md) —
+  `optimize_panel(reaction_cost = 1)` reports `n_reactions` and
+  `cost_components`, so a 19-pot cross-dimer plan on the same 22 assays costs
+  `107` (88 + 19) against a 6-pot structural plan's `94` (88 + 6).
+
+- [PANEL-L02-INNER-PRIMER metrics](metrics/panel-l02-inner-primer-2026-12-10.md) —
+  the 27 failures are counted per gate (`26 designed / 23 no_inner_primer /
+  3 no_tetra_set / 1 no_outer_pair / 0 no_sequence`) instead of read out of 27
+  `reason` strings; `no_sequence` is reserved for a locus the fixture has no
+  sequence for.
+
+- [F-BUDGET-VOCAB metrics](metrics/f-budget-vocab-2026-12-10.md) —
+  `design_as_primers()` holds the per-locus deadline itself and raises
+  `marker_locus_timeout`; `design_as_primers(..., max_seconds_per_locus = 1)`
+  aborts in `2.12 s` instead of `unused argument`, and the unbounded and
+  `600 s` calls both return the same 182 rows.
+
+- [L02-1 metrics](metrics/l02-1-2026-12-10.md) — every panel row carries a
+  machine-readable `reason_code` and the result carries `reason_counts`; the
+  53 collected shards split `26 / 23 / 3 / 1 / 0`, summing to 53.
+
+- [L02-2 metrics](metrics/l02-2-2026-12-10.md) — status `no_sequence` splits
+  into code `no_sequence` (`unknown sequence <chrom>`) and `short_flank`
+  (`flank N outside <chrom>`), so a locus whose fixture exists is not a data
+  gap; the 53-shard collection yields 0 `no_sequence`.
+
+- [FBUD-1 metrics](metrics/fbud-1-2026-12-10.md) — the per-locus budget is a
+  deadline inside `design_as_primers()` (512-pair slices), not a measurement
+  after the call: `1 s` raises `marker_locus_timeout` in `1.68 s`, while
+  unbounded and `600 s` return the same 182 rows.
+
+- [FBUD-2 metrics](metrics/fbud-2-2026-12-10.md) — `timeout` is its own status:
+  a `1 s` budget on the arms fixture yields `status=timeout` with the designer's
+  message and finite `elapsed = 3.1 s`, and `counts` reads
+  `0 designed / 0 failed / 1 timeout / 0 no_sequence`.
+
+- [T-CURRENT-WORK-GATE metrics](metrics/t-current-work-gate-2026-12-10.md) —
+  `dev/check-docs.R` now fails when an open `ROADMAP.md` id is missing from
+  `AGENTS.md` §Current work (or the reverse): mutation A prints
+  `T-FIXTURE.1 is open in ROADMAP.md but not listed`, mutation B prints
+  `T-FIXTURE.2 is listed in AGENTS.md but not open`, and the empty queue gives
+  `ok AGENTS.md §Current work lists the 0 open ROADMAP row(s)`.
+
+- [T4-213-STALE metrics](metrics/t4-213-stale-2026-12-10.md) — the
+  presentation-claims audit names 216 criteria (not 213) with the command that
+  prints it: 213 was the count at `0bd993e9`, and three commits on 2026-12-05/06
+  added `as:gate:gate_as_selfcomp`, `as:tier:tier0`, `pair:tier:tier0`; a test
+  parses the document and asserts its count equals `nrow(marker_criteria())`.
+
+- [NT02-CLOSE-F2 metrics](metrics/nt02-close-f2-2026-12-10.md) — the
+  `### 51 Omsk loci` section is 51 rows `| locus | verdict | wall, s |`
+  checked row-by-row against `t-pcr-gate-perf-2026-12-08.csv` (4 `fail`,
+  8 `pass`, 4 `unknown`, 35 `warn`, 3030.7 s), and the placeholder marker no
+  longer appears anywhere under `docs/` or `R/`.
 
 ## Architecture decisions
 
@@ -573,6 +916,9 @@ Other vignettes:
 - [KASP design ceiling 2026-12-01](decisions/2026-12-01-kasp-design-ceiling.md) —
   random GmHapMap SNPs cap at 38.3% under six profiles; the 80–90% target moves
   to a designability-screened panel and no specificity gate is lowered.
+- [Doomed locus in the panel example 2026-12-10](decisions/2026-12-10-doomed-locus-in-panel-example.md) —
+  the AGP10 one-base indel stays as the negative example; the shipped KASP
+  proxy at 19,802 bp / r2 = 0.989 is the rescue, and 213 is unchanged.
 
 ## Docs and artifacts layer
 
@@ -1447,3 +1793,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   arguments
 - [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are
   target-scoped, and the linkage fallback checks the linked target's own traps
+- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
+  score stays a separate read-only output; the weights rank, they do not gate

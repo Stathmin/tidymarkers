@@ -779,12 +779,13 @@ design_verdict <- function(m) {
   class(m)[1L]
 }
 
-# Design once, and count the pairs the second pass was offered.  The count is
-# taken at its one source of truth, the ladder: every call past the first is the
-# ladder re-run without the candidate the second pass rejected, so
-# `screened - 1` is the number of alternatives walked.  (`confirm()` calls
-# `in_silico_pcr()`/`pair_screen_ok()` from the designer's own closure, so those
-# helpers cannot be counted with `with_mocked_bindings()`.)
+# Count the ladder passes a design runs.  The count is taken at its one source
+# of truth, the ladder: every call past the first is a fail-fast re-pick after
+# the confirmation rejected the candidate, so `screened - 1` is the number of
+# alternatives walked, and the walk never exceeds `KASP_CONFIRM_WALK`.
+# (`confirm()` calls `in_silico_pcr()`/`pair_screen_ok()` from the designer's
+# own closure, so those helpers cannot be counted with
+# `with_mocked_bindings()`.)
 screened_design <- function(design) {
   pick <- tidymarkers:::select_with_ladder
   n <- 0L
@@ -811,7 +812,7 @@ test_that("two_pass_schemes() names the schemes whose design has a genome-level 
   ))
 })
 
-test_that("every non-KASP second pass continues the same ladder pass it screened", {
+test_that("every non-KASP ladder runs fail-fast and never invents a candidate", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   # each scheme with its own fixture: the SNP for all but the InDel scheme
@@ -832,16 +833,18 @@ test_that("every non-KASP second pass continues the same ladder pass it screened
     # `hrm` walks its own widened shortlist instead of `select_flanking_pair()`,
     # so it is covered by the scheme list and the end-to-end test below, not here
     if (sc == "hrm") next
-    # the design answered, and its answer came out of a ladder pass - so the
-    # second pass screened that same pass
+    # a scheme that answers came out of a ladder pass, so the ladder ran at all
     if (runs$verdict != "none") {
-      expect_gte(runs$screened, 1L, label = paste(sc, "second-pass continuation"))
+      expect_gte(runs$screened, 1L, label = paste(sc, "ladder pass"))
     }
-    # a scheme whose cheap gates doom it before a pairing exists has nothing to
-    # screen (`ssr` on this SNP fixture is that case): the second pass cannot
-    # create the candidate the first pass never ranked
+    # a doomed scheme either never ranks a candidate (its cheap gates stop it
+    # before the ladder) or walks at most the fail-fast cap of confirmations;
+    # the old exhaustive second pass is gone, so there is no unbounded walk
     if (runs$verdict == "none") {
-      expect_equal(runs$screened, 0L, label = paste(sc, "doomed before the screen"))
+      expect_lte(
+        runs$screened, tidymarkers:::KASP_CONFIRM_WALK + 1L,
+        label = paste(sc, "doomed walk")
+      )
     }
   }
 })

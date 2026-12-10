@@ -149,12 +149,18 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
 #' travel with the report.
 #' @keywords internal
 #' @noRd
-attempt_cause <- function(m, ok) {
+attempt_cause <- function(m, ok, fallback = NULL) {
   if (ok) {
     return(NA_character_)
   }
   if (is.null(m)) {
-    return(gettext("the designer returned no marker object (it may have errored)"))
+    # a designer that returns NULL instead of a doomed object says why on its
+    # message stream; that reason is the one the ledger must carry, because the
+    # generic wrapper cannot tell a gate refusal from a missing prerequisite
+    if (!is.null(fallback) && nzchar(fallback)) {
+      return(fallback)
+    }
+    return(gettext("the designer returned no marker object and gave no reason"))
   }
   if (inherits(m, "marker_doomed")) {
     return(paste(m$stage, m$reason, sep = ": "))
@@ -208,16 +214,31 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       NULL
     }
     m <- if (known) get(ck, envir = cache, inherits = FALSE) else NULL
+    # a cached error carries its message; a cached NULL may have none, so this
+    # starts empty and is filled only by the call below
+    designer_msgs <- character()
     if (!known) {
       args <- c(list(plan$genome, snp, sc), dots)
       if (!is.null(plan$variants)) args$variants <- plan$variants
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
       # the error becomes a value, so `attempts` records it and the walk still
       # reaches the next scheme; a warning is muffled, not caught, so it cannot
-      # change control flow
+      # change control flow.  A designer that refuses by returning NULL says why
+      # on its message stream, so keep the last message as that attempt's cause.
       m <- withCallingHandlers(
-        tryCatch(rlang::exec(marker_design_at, !!!args), error = function(e) e),
-        warning = function(w) invokeRestart("muffleWarning")
+        tryCatch(
+          rlang::exec(marker_design_at, !!!args),
+          error = function(e) {
+            # a crossed per-locus budget is not a verdict on this scheme: it
+            # ends the walk, so the panel can tell it from an exhausted ladder
+            if (inherits(e, "marker_locus_timeout")) stop(e)
+            e
+          }
+        ),
+        warning = function(w) invokeRestart("muffleWarning"),
+        message = function(msg) {
+          designer_msgs <<- c(designer_msgs, conditionMessage(msg))
+        }
       )
       if (inherits(m, "error")) {
         cause <- conditionMessage(m)
@@ -230,7 +251,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # a later solve with a different policy screens it again
     m <- marker_apply_traps(m, plan, target_id = tid)
     ok <- marker_ok(m)
-    if (is.null(cause)) cause <- attempt_cause(m, ok)
+    if (is.null(cause)) {
+      fallback <- if (length(designer_msgs)) designer_msgs[[length(designer_msgs)]] else NULL
+      cause <- attempt_cause(m, ok, fallback = fallback)
+    }
     attempts[[length(attempts) + 1L]] <- tibble::tibble(
       scheme = sc, cost = scheme_cost(sc, costs), ok = ok, cause = cause
     )

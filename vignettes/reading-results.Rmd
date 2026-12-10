@@ -232,7 +232,18 @@ column (106 rows in all), on `AS 3' mismatch base pair`.
 
 Read the row rather than the verdict: those 11 failing COM Tm sets pass `COM Tm (C)` itself, inside
 [58, 63] C, and miss the bar only because the common primer is 0.19-2.18 C below
-the allele-specific one. When a `rule_of_thumb` row fails, look at `observed`
+the allele-specific one.
+
+The AGP10 branch set is the worked example of a locus kept as a **negative
+example**. Its peak is a one-base indel at `Gm06:13283509` (`GT`/`G`) in a
+low-complexity `(CT)3`/11-T flank; the KASP indel screen returns
+`No indel AS primer passed the homopolymer/SSR filter.` and tetra-primer ARMS
+refuses non-substitutions. The panel keeps the 529 bp Sanger amplicon and
+orders the KASP set on the `Gm06:13303311 G>A` proxy, 19.8 kb away at
+`r2 = 0.989`. This is the biological/chemical limit, and this is how it was
+saved: the proxy is a real shipped assay, not a hypothetical marker.
+
+When a `rule_of_thumb` row fails, look at `observed`
 against `limit` and decide; prefer a `calibrated` row when your laboratory has
 one.
 

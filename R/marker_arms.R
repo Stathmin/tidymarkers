@@ -48,6 +48,12 @@ KASP_TIERS_ARMS <- c(
 # over all four primers.
 KASP_ARMS_WINDOW <- list(band_gap = 20L, control = c(200L, 800L), tm_spread = 5L)
 KASP_ARMS_GAP_FLOOR <- 10L # bp: the band gap may be relaxed to a PAGE-resolvable 10 bp
+# Nominal cost of one genome screen, in seconds, used to charge an all-failed
+# grid against `max_seconds`.  Six real screens of the row-46 outer pairs
+# measured 40.77, 33.40, 32.24, 31.45, 34.68 and 35.40 s (mean 34.66, artifact
+# docs/metrics/f-panel53-2-1-2026-12-10.md), rounded up to 40 s: the projection
+# stays a cost model, not a copy of the current machine's load.
+ARMS_SCREEN_SECONDS <- 40
 
 # ---- extra-mismatch position (decided, see data-raw/proposed/arms_mismatch_position.decision.md)
 # Where a deliberate (stabilising) mismatch goes, counted negative from the
@@ -177,6 +183,23 @@ arms_outer_pairs <- function(seq, snp_i, limits, n_outer = 6L, spread = 50L) {
   )
 }
 
+# The grid's projected screen cost is over budget.  A classed condition, so
+# `panel_design_primers()` can record `timeout` instead of a gate failure.
+arms_budget_timeout <- function(projected, budget) {
+  structure(
+    class = c("marker_locus_timeout", "error", "condition"),
+    list(
+      message = sprintf(
+        "projected %.1f s of genome screens exceeds max_seconds_per_locus (%.1f s).",
+        projected, budget
+      ),
+      call = NULL,
+      projected = projected,
+      budget = budget
+    )
+  )
+}
+
 #' Design a tetra-primer ARMS-PCR marker at a variant
 #'
 #' The gel-readout allele-specific assay: an outer control pair plus two inner
@@ -189,6 +212,14 @@ arms_outer_pairs <- function(seq, snp_i, limits, n_outer = 6L, spread = 50L) {
 #' @param snp one-row target (`chrom`, `pos`, `ref`, `alt`).
 #' @param flank window half-width for the outer pair.
 #' @param min_band_gap minimal size difference between the two diagnostic bands.
+#' @param max_seconds work budget for the genome level second pass: the outer
+#'   pair's screen is memoised, and a rejected candidate charges the whole grid
+#'   at the nominal per-screen cost, so an all-failed grid is cut instead of
+#'   paid once per inner pair.  `Inf` disables the cut.
+#' @param max_seconds_per_locus wall-clock budget for the inner allele-specific
+#'   primer search, passed to [design_as_primers()]; a crossed budget raises a
+#'   `marker_locus_timeout` condition, which the panel records as `timeout`.
+#'   `Inf` disables it.
 #' @param ... passed to [design_as_primers()] (e.g. `stab_ats`, `BPPARAM`).
 #' @return a `marker_arms` list (`snp`, `outer`, `inner`, `bands`, `amplicon`,
 #'   `compatibility` - the joint dimer/hairpin screen over all four primers), or
@@ -206,7 +237,13 @@ arms_outer_pairs <- function(seq, snp_i, limits, n_outer = 6L, spread = 50L) {
 #' }
 #' @family ARMS
 #' @export
-design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L, ...) {
+design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
+                               max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
+  budget_ok <- is.numeric(max_seconds) && length(max_seconds) == 1L &&
+    !is.na(max_seconds) && max_seconds > 0
+  if (!budget_ok) {
+    abort_msg("`max_seconds` must be one positive number or `Inf`.")
+  }
   ref <- as.character(snp$ref)[1L]
   alt <- as.character(snp$alt)[1L]
   if (nchar(ref) != 1L || nchar(alt) != 1L) {
@@ -237,7 +274,8 @@ design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L, ..
   }
   inner <- design_as_primers(tmpl$seq, tmpl$snp_i, ref, alt,
     strands = c("+", "-"), gc_range = c(0.35, 0.70),
-    tm_range = KASP_LIMITS$as_tm, ...
+    tm_range = KASP_LIMITS$as_tm,
+    max_seconds_per_locus = max_seconds_per_locus, ...
   )
   if (!nrow(inner)) {
     cli::cli_inform(gettext("No inner allele-specific primer passed the GC/Tm filter."))
@@ -290,34 +328,48 @@ design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L, ..
     )
   # the second pass (roadmap X): a tube that clears no gate on the cheap margins
   # goes to the genome-level screen (the outer pair's in-silico PCR) instead of
-  # being doomed on a genome-free ranking
+  # being doomed on a genome-free ranking.  The same outer pair is reused by
+  # every inner pair (8 x 8 here), so its screen is memoised and the budget is
+  # charged from the full grid and the measured per-screen cost: an all-failed
+  # grid is cut, not paid once per candidate.
+  cand$.screen_group <- paste(cand$outer_forward, cand$outer_reverse, sep = "\r")
+  margins <- c(
+    gate_arms_disc = "m_disc", gate_arms_bands = "m_bands",
+    gate_arms_outer = "m_outer"
+  )
+  screens <- new.env(parent = emptyenv())
   confirm <- function(b) {
-    pair_screen_ok(genome, b$outer_forward, b$outer_reverse, family = "arms")
+    key <- b$.screen_group[[1L]]
+    if (!exists(key, envir = screens, inherits = FALSE)) {
+      ok <- pair_screen_ok(genome, b$outer_forward, b$outer_reverse, family = "arms")
+      assign(key, ok, envir = screens)
+    }
+    ok <- get(key, envir = screens, inherits = FALSE)
+    if (isFALSE(ok) && is.finite(max_seconds)) {
+      # a rejected candidate projects the whole grid at the nominal screen
+      # cost; the decision must not drift with the machine's current load
+      projected <- nrow(cand) * ARMS_SCREEN_SECONDS
+      if (projected > max_seconds) {
+        stop(arms_budget_timeout(projected, max_seconds))
+      }
+    }
+    ok
   }
   pick <- select_flanking_pair(
     cand,
     gates = KASP_GATES_ARMS, relax = KASP_RELAX_ARMS,
     tiers = names(KASP_TIERS_ARMS), ties = character(0),
-    margins = c(
-      gate_arms_disc = "m_disc", gate_arms_bands = "m_bands",
-      gate_arms_outer = "m_outer"
-    ),
+    margins = margins,
     floors = floors, confirm = confirm,
-    max_alternatives = Inf, skip_on_failure = TRUE
+    group = ".screen_group"
   )
   best <- pick$best
   if (is.null(best)) {
+    if (!is.null(reason <- sanity_refusal(pick))) {
+      cli::cli_inform(reason)
+    }
     cli::cli_inform(gettext("No tetra-primer set cleared even the relaxed constraints."))
     return(NULL)
-  }
-  if (isTRUE(attr(best, "no_winner"))) {
-    reason <- gettext("No tetra-primer set's outer pair gives a single in-silico PCR product.")
-    if (pair_failure_dooms("arms")) {
-      cli::cli_inform(reason)
-      return(NULL)
-    }
-    cli::cli_warn(reason)
-    pick$violated <- unique(c(pick$violated, pick$relaxed))
   }
   off <- snp$pos - tmpl$snp_i
   out <- list(

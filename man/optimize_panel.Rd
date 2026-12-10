@@ -10,7 +10,8 @@ optimize_panel(
   max_markers = 4L,
   costs = NULL,
   min_cross_run = 6L,
-  max_nodes = 200000L
+  max_nodes = 200000L,
+  reaction_cost = 1
 )
 }
 \arguments{
@@ -38,6 +39,13 @@ wins per assay.}
 
 \item{max_nodes}{Deterministic cap on branch-and-bound nodes.  When the cap
 is reached the best set found is returned with \code{proven = FALSE}.}
+
+\item{reaction_cost}{Cost of one reaction (one pot), in the same relative
+units as \code{costs}; the default \code{1} is one cheap SNP assay
+(\code{KASP_TECH_COSTS[["snp"]]}).  It is charged once per reaction, beside the
+per-assay synthesis cost, so a plan that splits the same assays into more
+reactions costs more.  \code{0} drops the per-reaction component and makes the
+split invisible again.}
 }
 \value{
 An S3 \code{marker_panel_optim} list:
@@ -51,8 +59,13 @@ its \code{delta_cost}, \code{same_pot} verdict and \code{delta_pots};
 \item \code{uncovered} - loci no feasible candidate serves;
 \item \code{infeasible} - candidate assays that fail the matrix alone, with the
 failing rule(s);
-\item \code{cost} - total assay cost of \code{selected}, \code{n_pots}, \code{coverage}, \code{proven}
-and \code{nodes};
+\item \code{cost} - total cost: the per-assay synthesis component plus the
+per-reaction component, \code{sum(selected$cost) + n_reactions * reaction_cost};
+\item \code{cost_components} - the two named components (\code{assays}, \code{reactions}) and
+their \code{total}, so a reader can see which part the split moved;
+\item \code{n_reactions} - number of reactions (pots) the plan needs; equal to
+\code{n_pots}, named for the cost accounting;
+\item \code{n_pots}, \code{coverage}, \code{proven} and \code{nodes};
 \item \code{screen} - \code{"cross_dimer"} when every selected assay contributed a usable
 primer set and the cross-dimer screen ran, \code{"structural"} otherwise;
 \item \code{n_primers} - number of primers (oligos) the selected assays contributed to

@@ -4,7 +4,15 @@
 \alias{design_arms_marker}
 \title{Design a tetra-primer ARMS-PCR marker at a variant}
 \usage{
-design_arms_marker(genome, snp, flank = 300L, min_band_gap = 20L, ...)
+design_arms_marker(
+  genome,
+  snp,
+  flank = 300L,
+  min_band_gap = 20L,
+  max_seconds = Inf,
+  max_seconds_per_locus = Inf,
+  ...
+)
 }
 \arguments{
 \item{genome}{a \code{marker_genome} or \code{DNAStringSet}.}
@@ -14,6 +22,16 @@ design_arms_marker(genome, snp, flank = 300L, min_band_gap = 20L, ...)
 \item{flank}{window half-width for the outer pair.}
 
 \item{min_band_gap}{minimal size difference between the two diagnostic bands.}
+
+\item{max_seconds}{work budget for the genome level second pass: the outer
+pair's screen is memoised, and a rejected candidate charges the whole grid
+at the nominal per-screen cost, so an all-failed grid is cut instead of
+paid once per inner pair.  \code{Inf} disables the cut.}
+
+\item{max_seconds_per_locus}{wall-clock budget for the inner allele-specific
+primer search, passed to \code{\link[=design_as_primers]{design_as_primers()}}; a crossed budget raises a
+\code{marker_locus_timeout} condition, which the panel records as \code{timeout}.
+\code{Inf} disables it.}
 
 \item{...}{passed to \code{\link[=design_as_primers]{design_as_primers()}} (e.g. \code{stab_ats}, \code{BPPARAM}).}
 }
