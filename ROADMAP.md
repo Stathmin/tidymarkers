@@ -5648,6 +5648,57 @@ git grep -c "12828.5" -- docs ROADMAP.md
 `docs/metrics/f-panel53-2-verdict-owed-1-2026-12-10.md`. Код не менялся:
 это запись о checkout, а не о панели.
 
+## F-PANEL53-2-1: строка 46 — 384 скрина, `failed` за 12828.5 s, подтверждено (2026-12-10)
+
+**Долг.** `F-PANEL53-2` назвал строку 46 (`shared:plant_height_cm:L03`,
+хромосома 7, позиция 14431727) конечной: `design_arms_marker()` проходит всю
+внешнюю сетку с `confirm = pair_screen_ok()`, то есть один геномный in-silico
+ПЦР на кандидата, и строка кончается `failed` за 12828.5 s. Числа взяты из
+одного прогона 3.5 ч, поэтому приёмка требовала независимого замера или
+названного блокера с командой, доказывающей его.
+
+**Измерено.** Тот же путь дизайна прогнан с экраном, заменённым на константу
+`FALSE` (сетка, лестница и обход — настоящие): 384 экрана за 4.6 s, терминальное
+сообщение `No tetra-primer set cleared even the relaxed constraints.` — то же,
+что в записи прогона. Размер пространства: шаблон 601 bp, внешних пар 6,
+внутренних праймеров 86, top-8 на цепь, сетка `6 × 8 × 8 = 384`. Цена скрина
+измерена на собственных шести внешних парах локуса: 40.77, 33.40, 32.24, 31.45,
+34.68, 35.40 s (повтор первой пары 35.03 s), сумма 207.94 s, среднее 34.66 s.
+Каждую внешнюю пару переиспользуют `8 × 8 = 64` кандидата, значит полный прогон
+предсказан как `64 × 207.94 = 13308.3 s`; против записанных 12828.5 s это
+отношение 1.037, то есть записанное среднее 33.4 s на скрин.
+
+**Запись прогона цела.** `locus-46.rds` (538 байт, md5
+`716b3ce1aac14b2df5d87c0abdec2265`) держит `elapsed 12828.7`, счётчики
+`0 designed / 1 failed / 0 no_sequence`; `locus-46.log` (230 байт, mtime
+04:48) держит `s=12828.5` и `shard 46 46 elapsed 12828.7 s`. Сборка
+`dev/panel-primers-collect.R` по 53 срезам даёт `exit 0`, `designed 26 /
+failed 27` и `total locus seconds 18616.6`.
+
+**Следствие.** Зависания нет: `while`/`repeat` в пути дизайна — 0. Имя
+`R/marker_primers.R` из записи `F-PANEL53-2` в дереве отсутствует; проверены
+существующие файлы пути — `R/marker_arms.R`, `R/marker_sanger.R`,
+`R/marker_specificity_pcr.R`, `R/marker_plan.R`, `R/panel_primers.R`. Код не
+менялся: это подтверждающий замер, бюджет на локус остаётся входом
+`T-PANEL-PRIMERS-F2`.
+
+**Проверка.**
+
+```sh
+export PATH=/opt/R-4.6.1/bin:/root/development/tidymarkers/.tools/bin:$PATH
+export UNAFOLDDAT=/root/development/tidymarkers/.tools/share/oligoarrayaux
+export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library TMPDIR=/root/development/.tmp-epic
+Rscript dev/panel-53-row46-cost.R 46              # screens=384, grid=384, ratio 1.037
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv
+grep -nE "while \(|repeat \{|repeat\(" R/marker_arms.R R/marker_sanger.R \
+  R/marker_specificity_pcr.R R/marker_plan.R R/panel_primers.R   # 0
+```
+
+**Сделано (2026-12-10).** Приёмка выполнена замером, а не пересказом:
+счётчик экранов и их цена измерены на этом локусе, сходятся с записью прогона
+в пределах 3.7 %. Артефакт — `docs/metrics/f-panel53-2-1-2026-12-10.md`;
+повторный замер стоит ~4.5 мин вместо 3.5 ч.
+
 ## Архив
 
 206 закрытых секций вынесены в
