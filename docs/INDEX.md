@@ -231,6 +231,13 @@ Other vignettes:
   soybean panel as the 529 bp Sanger amplicon; the KASP indel screen returns
   `No indel AS primer passed the homopolymer/SSR filter.`, and the shipped
   19,802 bp / r2 = 0.989 proxy is the rescue; 213 is unchanged.
+- [N-T02 Omsk table filled](metrics/t-rd-nt02-close-r1-2026-12-10.md)
+  — T-RD-NT02-CLOSE-R1: the `### 51 Omsk loci` placeholder is replaced by all
+  51 loci with verdict and wall time (35 warn, 8 pass, 4 fail, 4 unknown),
+  tied line-by-line to `t-pcr-gate-perf-2026-12-08.csv`.
+- [N-T02 Reproduction made portable](metrics/t-rd-nt02-close-r2-2026-12-10.md)
+  — T-RD-NT02-CLOSE-R2: the design command reads `GENOME`/`TSV_DIR`/`OUT` and
+  optional `BOWTIE_BASE`/`IDS`, with no host-absolute paths or placeholder.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries
