@@ -621,6 +621,12 @@ Other vignettes:
   added `as:gate:gate_as_selfcomp`, `as:tier:tier0`, `pair:tier:tier0`; a test
   parses the document and asserts its count equals `nrow(marker_criteria())`.
 
+- [NT02-CLOSE-F2 metrics](metrics/nt02-close-f2-2026-12-10.md) — the
+  `### 51 Omsk loci` section is 51 rows `| locus | verdict | wall, s |`
+  checked row-by-row against `t-pcr-gate-perf-2026-12-08.csv` (4 `fail`,
+  8 `pass`, 4 `unknown`, 35 `warn`, 3030.7 s), and the placeholder marker no
+  longer appears anywhere under `docs/` or `R/`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
