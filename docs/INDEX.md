@@ -330,6 +330,10 @@ Other vignettes:
   — PANEL-53-YIELD-CONTRACT: `dev/check-panel-yield.R` is wired into
   `dev/check.R` and fails a document that publishes a panel-level yield without
   the 53-locus split, or that presents a smaller table as the full panel.
+- [F-PANEL53-CONTRACT-1 metrics](metrics/f-panel53-contract-1-2026-12-10.md)
+  — the guard has a named owner: the `T-PANEL-PRIMERS` roadmap row and gate
+  step `2b3m`, with the 53-row pass, the deleted-row and 3-row failures, and
+  the accepted `n = 3` pilot re-measured on the tree.
 - [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
   — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
   the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
