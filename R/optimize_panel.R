@@ -40,6 +40,12 @@
 #'   (see [primer_set_compatibility()]).
 #' @param max_nodes Deterministic cap on branch-and-bound nodes.  When the cap
 #'   is reached the best set found is returned with `proven = FALSE`.
+#' @param reaction_cost Cost of one reaction (one pot), in the same relative
+#'   units as `costs`; the default `1` is one cheap SNP assay
+#'   (`KASP_TECH_COSTS[["snp"]]`).  It is charged once per reaction, beside the
+#'   per-assay synthesis cost, so a plan that splits the same assays into more
+#'   reactions costs more.  `0` drops the per-reaction component and makes the
+#'   split invisible again.
 #' @return An S3 `marker_panel_optim` list:
 #' * `selected` - one row per chosen assay: `pot`, `label`, `covers`, `scheme`,
 #'   `tm`, `amplicon`, `channel`, `cost`;
@@ -50,8 +56,13 @@
 #' * `uncovered` - loci no feasible candidate serves;
 #' * `infeasible` - candidate assays that fail the matrix alone, with the
 #'   failing rule(s);
-#' * `cost` - total assay cost of `selected`, `n_pots`, `coverage`, `proven`
-#'   and `nodes`;
+#' * `cost` - total cost: the per-assay synthesis component plus the
+#'   per-reaction component, `sum(selected$cost) + n_reactions * reaction_cost`;
+#' * `cost_components` - the two named components (`assays`, `reactions`) and
+#'   their `total`, so a reader can see which part the split moved;
+#' * `n_reactions` - number of reactions (pots) the plan needs; equal to
+#'   `n_pots`, named for the cost accounting;
+#' * `n_pots`, `coverage`, `proven` and `nodes`;
 #' * `screen` - `"cross_dimer"` when every selected assay contributed a usable
 #'   primer set and the cross-dimer screen ran, `"structural"` otherwise;
 #' * `n_primers` - number of primers (oligos) the selected assays contributed to
@@ -85,7 +96,8 @@
 #' @family multiplex
 #' @export
 optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
-                           min_cross_run = 6L, max_nodes = 200000L) {
+                           min_cross_run = 6L, max_nodes = 200000L,
+                           reaction_cost = 1) {
   if (!is.data.frame(assays)) {
     abort_msg("`assays` must be a data frame or tibble, not {.cls {class(assays)}}.")
   }
@@ -105,6 +117,11 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
   }
   if (!is_whole_number(max_nodes)) {
     abort_msg("`max_nodes` must be one positive whole number, not {.val {max_nodes}}.")
+  }
+  reaction_cost_ok <- is.numeric(reaction_cost) && length(reaction_cost) == 1L &&
+    !is.na(reaction_cost) && reaction_cost >= 0 && is.finite(reaction_cost)
+  if (!reaction_cost_ok) {
+    abort_msg("`reaction_cost` must be one finite non-negative number, not {.val {reaction_cost}}.")
   }
   max_markers <- as.integer(max_markers)
   max_nodes <- as.integer(max_nodes)
@@ -191,6 +208,12 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
     sum(lengths(primers[selected_idx][selected_screened]))
   }
   one_pot_ready <- isTRUE(fit$proven) && identical(screen, "cross_dimer")
+  n_reactions <- length(fit$pots)
+  # Per assay the oligo set is synthesised once; per reaction the master mix,
+  # the well and the pipetting are paid again.  Plate and shipping are fixed per
+  # order below one 96-well plate, so they do not price a 6 vs 19 split.
+  assay_component <- sum(cost[selected_idx])
+  reaction_component <- n_reactions * reaction_cost
 
   structure(
     list(
@@ -199,7 +222,13 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
       alternatives = alternatives,
       uncovered = uncovered,
       infeasible = infeasible,
-      cost = sum(cost[selected_idx]),
+      cost = assay_component + reaction_component,
+      cost_components = c(
+        assays = assay_component,
+        reactions = reaction_component,
+        total = assay_component + reaction_component
+      ),
+      n_reactions = n_reactions,
       n_pots = length(fit$pots),
       coverage = c(covered = length(active), total = length(loci)),
       proven = fit$proven,
@@ -215,9 +244,12 @@ optimize_panel <- function(assays, loci = NULL, max_markers = 4L, costs = NULL,
 
 #' @export
 print.marker_panel_optim <- function(x, ...) {
+  parts <- x$cost_components %||% c(assays = x$cost, reactions = 0, total = x$cost)
   cat(glue::glue(
     "<marker_panel_optim> {x$n_pots} pot(s); {nrow(x$selected)} assay(s); ",
-    "cost {format(x$cost, digits = 4)}; coverage ",
+    "cost {format(x$cost, digits = 4)} ",
+    "(assays {format(parts[['assays']], digits = 4)} + ",
+    "reactions {format(parts[['reactions']], digits = 4)}); coverage ",
     "{x$coverage[['covered']]}/{x$coverage[['total']]}\n"
   ))
   if (nrow(x$selected)) {

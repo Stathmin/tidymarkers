@@ -59,12 +59,14 @@ test_that("the search returns the exact (pots, cost) optimum, not the cheap gree
   res <- optimize_panel(assays)
   expect_true(res$proven)
   expect_equal(res$n_pots, 1L)
-  expect_equal(res$cost, 7)
+  expect_equal(res$n_reactions, 1L)
+  expect_equal(res$cost, 8) # 7 of synthesis + 1 for the single reaction
+  expect_equal(unname(res$cost_components[c("assays", "reactions")]), c(7, 1))
   expect_setequal(res$selected$label, c("a2", "b2", "c1"))
 
   oracle <- brute_panel(assays, c("a", "b", "c"))
   expect_equal(res$n_pots, oracle$pots)
-  expect_equal(res$cost, oracle$cost)
+  expect_equal(unname(res$cost_components[["assays"]]), oracle$cost)
 })
 
 test_that("the result is invariant to row order", {
@@ -112,7 +114,7 @@ test_that("a multi-locus assay covers all its loci and alternatives show the swa
   assays$covers <- list(c("a", "b"), "a", "b")
   res <- optimize_panel(assays)
   expect_equal(res$n_pots, 1L)
-  expect_equal(res$cost, 2)
+  expect_equal(res$cost, 3) # 2 of synthesis + 1 reaction
   expect_equal(res$selected$label, "both")
   expect_true(all(c("a", "b") %in% res$selected$covers[[1L]]))
   expect_true(nrow(res$alternatives) >= 2L)
@@ -187,7 +189,7 @@ test_that("Omsk assays cover every locus that has an assay", {
 
   expect_equal(res$coverage, c(covered = nrow(fixture), total = length(loci)))
   expect_equal(nrow(res$selected), nrow(fixture))
-  expect_equal(res$cost, nrow(fixture))
+  expect_equal(res$cost, nrow(fixture) + res$n_pots)
   expect_length(res$uncovered, length(loci) - nrow(fixture))
   expect_true(res$proven)
   expect_gte(res$n_pots, ceiling(nrow(fixture) / 4))
@@ -205,4 +207,35 @@ test_that("Omsk assays cover every locus that has an assay", {
       expect_true(all(cc$pass[cc$kind == "cross"]))
     }
   }
+})
+
+test_that("a split plan pays per reaction, so 19 pots cost more than 6", {
+  fixture <- utils::read.delim(
+    test_path("fixtures", "panel", "panel-22-assays.tsv"),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  structural <- fixture[, c("label", "locus", "scheme", "tm", "amplicon")]
+  assay <- structural
+  assay$primers <- lapply(seq_len(nrow(fixture)), function(i) {
+    setNames(
+      as.character(unlist(fixture[i, c("outer_forward", "outer_reverse", "AS_ref", "AS_alt")])),
+      c("outer_forward", "outer_reverse", "AS_ref", "AS_alt")
+    )
+  })
+
+  one_pot <- optimize_panel(structural)
+  split <- optimize_panel(assay)
+
+  # the same 22 assays, split by the cross-dimer screen: more reactions, more money
+  expect_identical(one_pot$screen, "structural")
+  expect_identical(split$screen, "cross_dimer")
+  expect_gt(split$n_pots, one_pot$n_pots)
+  expect_gt(split$cost, one_pot$cost)
+
+  # n_reactions is the plan's reaction count, and cost is charged per reaction
+  expect_equal(one_pot$n_reactions, length(unique(one_pot$selected$pot)))
+  expect_equal(split$n_reactions, length(unique(split$selected$pot)))
+  expect_equal(split$cost_components[["assays"]], one_pot$cost_components[["assays"]])
+  expect_equal(split$cost_components[["reactions"]], split$n_reactions * 1)
+  expect_equal(split$cost, sum(split$cost_components[c("assays", "reactions")]))
 })
