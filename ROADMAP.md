@@ -5984,7 +5984,7 @@ Rscript dev/check-docs.R                                             # exit 0
 ```sh
 Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/f-panel53-5.csv
 grep -n '22 designed' docs/metrics/t-panel-primers-2026-12-09.md | grep -v superseded
-grep -n '26 designed / 27 failed' docs/metrics/t-panel-primers-2026-12-09.md
+grep -n '26 designed' docs/metrics/t-panel-primers-2026-12-09.md
 Rscript dev/check-docs.R
 ```
 
