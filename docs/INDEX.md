@@ -439,6 +439,12 @@ Other vignettes:
   time, and the corrected `F2` acceptance (2000 s budget: 1818.5 s locus
   `failed` with its tetra reason, row 46 cut as `timeout`) is recorded in
   `ROADMAP.md`; the 181.3 s margin is named as the test's machine-speed risk.
+- [F-F2-PREMISE-FALSE-1 metrics](metrics/f-f2-premise-false-1-2026-12-10.md) —
+  the same falsity re-measured on the merged `origin/main` `7b73e9b5`: both
+  `productivity_g_per_plant:L01` rows are `failed` on their own tetra gate
+  (1778.0 and 1818.5 s), the collect is `26 / 27` with 18616.6 s, designed max
+  is 318.6 s, and neither the ten formals nor the two function bodies carry a
+  time term, so a budget can only relabel the verdict `timeout`.
 
 ## Architecture decisions
 
