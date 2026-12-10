@@ -1633,6 +1633,17 @@ baseline раннера, T1 упирается в измеренный пото�
       `GENOME`/`TSV_DIR`/`OUT`/`BOWTIE_BASE`/`IDS`, отсутствующий вход падает
       на `${VAR:?}`, а хостовые пути помечены как локальные для 2026-12-08.
       Отчёт: `docs/metrics/t-rd-nt02-close-r2-2026-12-10.md`.
+- [x] **NT02-CLOSE-F3. Одно окно ампликона KASP: гейт и дизайнер читают один
+      объект.** `marker_amplicon_window("kasp")` возвращал `KASP_LIMITS$amplicon`
+      (`50–100`), пока дизайнер строил к `KASP_SNP_LIMITS$amplicon` (`50–150`),
+      поэтому продукт `100–150 bp` дизайнер принимал, а гейт отвергал без
+      приватного списка лимитов. Теперь `kasp` в гейте и
+      `specificity_policy("kasp")$amplicon` — это `KASP_SNP_LIMITS$amplicon`,
+      то есть то же окно, что у дефолта `assemble_kasp_assay()`; `hrm`/`castpcr`
+      сохраняют `50–100`. Тест: `tests/testthat/test-criteria.R` — «the KASP
+      gate and designer share one amplicon window»; `dev/test.R criteria` —
+      `342 pass / 0 fail`. Отчёт:
+      `docs/metrics/nt02-close-f3-2026-12-10.md`.
 
 - [x] **T-PCR-GATE-PERF. Гейт mismatch-tolerant PCR ≤60 с/локус на 14.7 Gb.**
       `pcr_gate()`/`in_silico_pcr_pool()` на `ASM4025681v2` (14.7 Gb,

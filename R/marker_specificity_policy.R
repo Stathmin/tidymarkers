@@ -201,7 +201,9 @@ tail_terminal <- function(n_nt) {
 #'   `seed_max`, `three_prime_max`, `three_prime_window`, `requires_pam`, `pam`,
 #'   `pfs`, `critical_from`/`critical_to` (CRISPR), the position ladder
 #'   (`weight_middle`, `weight_seed`, `weight_three_prime`, `weight_terminal`),
-#'   `priors` (the tolerance row as a one-row tibble) and `calibrated` (`FALSE`).
+#'   `amplicon` (the same window the gate and the designer read: `c(50, 150)`
+#'   for `"kasp"`), `priors` (the tolerance row as a one-row tibble) and
+#'   `calibrated` (`FALSE`).
 #'   A CRISPR policy given a `spacer_len` also carries `spacer_len`,
 #'   `spacer_len_known` and `spacer_len_central` (the intolerant middle window,
 #'   or `NULL` when that length has none).
@@ -275,6 +277,13 @@ specificity_policy <- function(scheme = "pcr", length = NULL, spacer_len = NULL)
   pol$scheme <- scheme
   pol$three_prime_window <- THREE_PRIME_WINDOW
   pol$calibrated <- FALSE
+  # the same pair the gate and the designer read, so a chemistry has one
+  # amplicon window rather than a gate copy and a private designer copy
+  pol$amplicon <- if (identical(key, "pcr")) {
+    KASP_SNP_LIMITS$amplicon
+  } else {
+    marker_amplicon_window(key)
+  }
   pol$priors <- tibble::tibble(
     mode = pol$mode, max_mismatch = pol$max_mismatch, seed_len = pol$seed_len,
     seed_max = pol$seed_max, three_prime_max = pol$three_prime_max,

@@ -490,3 +490,13 @@ test_that("a homopolymer is counted in any case, and unreadable input is unknown
   expect_true(is.na(run(NA_character_)))
   expect_warning(run("NNNN"), NA)
 })
+
+test_that("the KASP gate and designer share one amplicon window (NT02-CLOSE-F3)", {
+  designer_window <- eval(
+    formals(assemble_kasp_assay)$limits,
+    envir = asNamespace("tidymarkers")
+  )$amplicon
+  expect_identical(marker_amplicon_window("kasp"), c(50, 150))
+  expect_identical(marker_amplicon_window("kasp"), designer_window)
+  expect_identical(specificity_policy("kasp")$amplicon, designer_window)
+})

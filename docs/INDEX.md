@@ -238,6 +238,11 @@ Other vignettes:
 - [N-T02 Reproduction made portable](metrics/t-rd-nt02-close-r2-2026-12-10.md)
   — T-RD-NT02-CLOSE-R2: the design command reads `GENOME`/`TSV_DIR`/`OUT` and
   optional `BOWTIE_BASE`/`IDS`, with no host-absolute paths or placeholder.
+- [NT02-CLOSE-F3 one KASP amplicon window](metrics/nt02-close-f3-2026-12-10.md)
+  — the gate's `marker_amplicon_window("kasp")` and the designer's default read
+  the same `KASP_SNP_LIMITS$amplicon` (`c(50, 150)`), so a 100–150 bp product
+  is no longer accepted by one and rejected by the other; `hrm`/`castpcr`
+  keep 50–100.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries

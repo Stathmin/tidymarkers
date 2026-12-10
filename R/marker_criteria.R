@@ -73,15 +73,20 @@ ungated_failures <- function(ev, scheme = NULL) {
 # A function, not a top-level constant: R sources marker_criteria.R *before* the
 # scheme files, so reading `KASP_LIMITS$amplicon` here at load time fails (the
 # bug that already bit an agent); resolving the lookup lazily defers it until the
-# namespace is complete.  `kasp` / `multiplex` / `asq` / `primer` - and `hrm` /
-# `castpcr`, whose gate window *is* the KASP optimum - keep the marker-agnostic
-# window, so the SNP/indel/multi/duplex/asq/primer behaviour is unchanged.
+# namespace is complete.  `kasp` reads the same `KASP_SNP_LIMITS$amplicon` its
+# designer builds to, so the gate and the designer cannot drift; `primer` and
+# `multiplex`/`asq`/`hrm`/`castpcr`, whose gate window *is* the published KASP
+# optimum, keep the marker-agnostic window.
 marker_amplicon_window <- function(family = "kasp", limits = KASP_LIMITS) {
   product_window <- function(f) {
     fm <- formals(f)
     c(eval(fm$min_product), eval(fm$max_product))
   }
   switch(family,
+    # the KASP gate grades the window the KASP designer builds to (one object,
+    # KASP_SNP_LIMITS$amplicon); a 100-150 bp product the designer accepts must
+    # not be rejected by the acceptance check
+    kasp = KASP_SNP_LIMITS$amplicon,
     caps = caps_limits()$amplicon,
     arms = as.numeric(KASP_ARMS_WINDOW$control),
     asq = ASQ_AMPLICON,
