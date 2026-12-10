@@ -336,6 +336,12 @@ Other vignettes:
   locus against the 2026-12-10 no-timeout measurement: 4 designed, 2 failed on
   their own gates, 1 unmeasured, so 22/31/0 counts driver timeouts, not locus
   verdicts.
+- [F-PANEL53-RECONCILE-1 metrics](metrics/f-panel53-reconcile-1-2026-12-10.md)
+  — the three published panel-yield claims (ROADMAP `PANEL-53-YIELD`, the
+  `T-PANEL-PRIMERS` row and `t-panel-primers-2026-12-09.md:13`) all name the
+  measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and mark
+  22/31/0 `superseded`; both counters are re-measured from the machine-local
+  records.
 
 ## Architecture decisions
 
