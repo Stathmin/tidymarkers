@@ -452,6 +452,14 @@ Other vignettes:
   cut row 46 with a 4000 s budget, while the executable test stays owed because
   `R/` has no per-locus budget and `select_flanking_pair()` has no time argument.
 
+- [F-F2-TEST-OWED metrics](metrics/f-f2-test-owed-2026-12-10.md) — the
+  executable `F2` test is still owed to `T-PANEL-PRIMERS-F2`: `R/` has no
+  `max_seconds_per_locus`, `select_flanking_pair()` has ten formals and no time
+  one, the panel status vocabulary is `designed` / `failed` / `no_sequence`
+  with no `timeout`, per-locus `elapsed` is measured only after the call, and
+  `design_as_primers()` rejects a budget argument with `unused argument`, so a
+  test cannot assert that a budget cuts row 46.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

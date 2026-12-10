@@ -6180,6 +6180,57 @@ locus as designed (not timed out)» в нём нет, вердикт утвер�
 выбора, строка 46 режется бюджетом 4000 s. Исполнимый тест остаётся за
 `T-PANEL-PRIMERS-F2`: бюджета на локус в пакете нет.
 
+## F-F2-TEST-OWED: исполнимый тест `F2` по-прежнему не на что писать — бюджета на локус в пакете нет (2026-12-10)
+
+**Долг.** `F-F2-PREMISE-FALSE-2` довёл исправленную приёмку `F2` до промпта, но
+сам тест остаётся за `T-PANEL-PRIMERS-F2`: приёмка требует, чтобы бюджет резал
+строку 46 `shared:plant_height_cm:L03` как `timeout` и оставлял 1818.5 s локус
+`failed` с тетра-причиной. API для бюджета в пакете нет, поэтому тест нельзя
+написать против него: он проверял бы поведение, которого не существует.
+
+**Измерено** (ветка от `origin/main` = `4d4898df`, дерево чистое, R 4.6.1):
+
+- `grep -rq max_seconds_per_locus R/` пуст — аргумента бюджета на локус в `R/`
+  нет;
+- `formals(tidymarkers:::select_flanking_pair)` — 10 аргументов (`grid, gates,
+  relax, tiers, margins, floors, ties, confirm, max_alternatives,
+  skip_on_failure`), ни одного времени; `formals(design_arms_marker)` —
+  `genome, snp, flank, min_band_gap, ...`, времени тоже нет;
+- `panel_design_primers()` измеряет `elapsed` на локус только после вызова и
+  печатает его (`R/panel_primers.R:92,154`), но не режет; словарь статусов —
+  `designed` / `failed` / `no_sequence`, статуса `timeout` в `R/` нет
+  (`grep -rn '"timeout"' R/` пуст);
+- у `design_arms_marker()` есть `...`, но `design_as_primers()` без `...`,
+  поэтому будущий `max_seconds_per_locus = 4000`, дошедший до внутреннего
+  вызова, падает с `unused argument (max_seconds_per_locus = 4000)`: аргумент
+  нельзя даже передать, не то что получить по нему `timeout`;
+- `dev/panel-primers-shard.R` прямо говорит «no external timeout has to bound
+  the run»: каждый локус — свой процесс, внешний `timeout` строку таблицы не
+  перемаркирует.
+
+**Правка.** Только документация: эта секция, артефакт
+`docs/metrics/f-f2-test-owed-2026-12-10.md` и строка в `docs/INDEX.md`. `R/`,
+тесты и зависимости не меняются. Бюджет на локус (аргумент, статус `timeout`,
+тест на строку 46 в пределах бюджета + 2 s) — работа `T-PANEL-PRIMERS-F2`;
+сама приёмка `F2` остаётся в § `F-F2-PREMISE-FALSE`.
+
+**Проверка.**
+
+```sh
+! grep -rq max_seconds_per_locus R/ && echo 'no per-locus budget in R/: owed by T-PANEL-PRIMERS-F2'
+Rscript -e 'suppressMessages(pkgload::load_all(".", quiet = TRUE)); stopifnot(length(grep("time|budget|seconds|elapsed", names(formals(tidymarkers:::select_flanking_pair)))) == 0L); cat("no time argument in select_flanking_pair\n")'
+Rscript dev/check-docs.R
+```
+
+**Блокер.** `T-PANEL-PRIMERS-F2` — владелец бюджета. Не внешний: команда выше
+доказывает отсутствие API, а не сломанное окружение.
+
+**Сделано (2026-12-10).** Обе приёмочные команды вернули exit 0 и ожидаемые
+строки; исполнимый тест не написан, потому что писать его не против чего.
+Предел назван в артефакте: тест станет возможен только после того, как
+`T-PANEL-PRIMERS-F2` добавит аргумент, статус `timeout` и запись причины в
+таблицу.
+
 ## Архив
 
 206 закрытых секций вынесены в
