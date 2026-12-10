@@ -14,6 +14,7 @@ digraph user_api {
     "genome_seq" [label="genome_seq", shape=ellipse, style="filled", fillcolor="#cfe8ff"];
     "haplotypes_from_alignment" [label="haplotypes_from_alignment", shape=ellipse, style="filled", fillcolor="#cfe8ff"];
     "marker_bsgenome" [label="marker_bsgenome", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
+    "marker_calls_import" [label="marker_calls_import", shape=box, style="filled", fillcolor="#cfe8ff"];
     "marker_ensdb" [label="marker_ensdb", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_example" [label="marker_example", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_features" [label="marker_features", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
@@ -145,6 +146,7 @@ digraph user_api {
     "marker_tech" [label="marker_tech", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
     "marker_technologies" [label="marker_technologies", shape=invhouse, style="filled,dashed", fillcolor="#f2d9e6"];
     "marker_technology" [label="marker_technology", shape=box, style="filled,dashed", fillcolor="#f2d9e6"];
+    "marker_validation_report" [label="marker_validation_report", shape=box, style="filled", fillcolor="#f2d9e6"];
     "marker_trap_policy" [label="marker_trap_policy", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
     "marker_traps" [label="marker_traps", shape=ellipse, style="filled", fillcolor="#f2d9e6"];
     "rescue_strategy" [label="rescue_strategy", shape=invhouse, style="filled", fillcolor="#f2d9e6"];
@@ -811,6 +813,7 @@ digraph user_api {
   "marker_bsgenome" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "marker_calls_import" -> "marker_validation_report" [color="#c8c8c8", penwidth=0.6];
   "marker_context" -> "design_auto_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_context" -> "+.marker_plan" [color="#222222", penwidth=2.2];
   "marker_costs" -> "marker_design_panel" [color="#c8c8c8", penwidth=0.6];
@@ -934,6 +937,8 @@ digraph user_api {
   "marker_tech" -> "+.marker_plan" [color="#222222", penwidth=2.2];
   "marker_trace_from_artefact" -> "marker_trace_write" [color="#c8c8c8", penwidth=0.6];
   "marker_trace_read" -> "marker_trace_write" [color="#c8c8c8", penwidth=0.6];
+  "marker_validation_report" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
+  "marker_validation_report" -> "marker_design_summary" [color="#c8c8c8", penwidth=0.6];
   "marker_txdb" -> "annotate_variants" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];

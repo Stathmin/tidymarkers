@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (176 узлов, 925 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (178 узлов, 928 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,14 +23,14 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **175** |
+| Экспортов в `NAMESPACE` | **177** |
 | S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **232** |
-| Пользовательских (`user_facing = TRUE`) | **151** |
+| Всего записей в CSV | **234** |
+| Пользовательских (`user_facing = TRUE`) | **153** |
 | Служебных (`user_facing = FALSE`) | **81** |
-| Типизированных рёбер в графе | **925** |
+| Типизированных рёбер в графе | **928** |
 | Точек входа (нет типизированных входов) | **49** |
-| Листьев (нет типизированных потребителей) | **95** |
+| Листьев (нет типизированных потребителей) | **97** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -229,6 +229,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 |---|---|---|---|---|---|
 | `marker_artefact()` | да | solved | dir, created, scenario | `solved` → `artefact` | Write a self-documenting artefact for a solved plan |
 | `marker_artefact_read()` | да | path | — | `path` → `artefact` | Read a persisted artefact back |
+| `marker_calls_import()` | да | path | — | `path` → `calls` | Import a wet-lab KASP call ledger |
 | `marker_engine_stamp()` | — | — | — | `—` → `stamp` | A version stamp for an Evaluation or an artifact manifest |
 | `marker_evaluation_stamp()` | — | x | — | `any` → `stamp` | Engines that produced an evaluation |
 | `marker_failure_registry()` | — | — | dir, recursive | `path` → `registry` | Every rejection the artefacts under a directory recorded |
@@ -245,6 +246,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_trace_payload()` | — | artefact | — | `artefact` → `payload` | Payload a second writer needs to reproduce an artefact byte for byte |
 | `marker_trace_read()` | да | path | — | `path` → `trace` | Read a trace from an RDS file |
 | `marker_trace_write()` | да | trace, path | — | `trace` → `files` | Write a trace, always at the current schema |
+| `marker_validation_report()` | да | designed | calls, truth | `designed + calls + truth` → `report` | Report designed, called and concordant markers per plate |
 
 ### 1.8 Export — файлы, отчёты, патент
 

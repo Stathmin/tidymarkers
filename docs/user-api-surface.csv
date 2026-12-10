@@ -66,6 +66,7 @@ marker_attach_haplotypes,export,design,TRUE,marker;haplotypes,snp;min_alt_freq,m
 marker_bowtie_index,export,specificity,FALSE,genome,basename;threads;chroms,genome,index,index,FALSE,FALSE,bowtie1-индекс
 marker_bsgenome,export,ingest,TRUE,,package,none,marker_genome,genome,TRUE,FALSE,BSgenome-источник
 marker_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,кэш пользователя
+marker_calls_import,export,ingest,TRUE,path,,path,tibble,calls,FALSE,TRUE,импорт вызовов с платы
 marker_context,export,design,TRUE,,variants;haplotypes;depth;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
 marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема стоимости
 marker_crate,export,design,TRUE,plan,run;dir;created,plan;solved,character,files,FALSE,TRUE,solved plan -> panel artefact + RO-Crate; legacy data-and-policy signature builds a plan and warns
@@ -120,6 +121,7 @@ marker_trace_from_artefact,export,artefact,TRUE,x,,artefact,trace,trace,FALSE,FA
 marker_trace_payload,export,artefact,FALSE,artefact,,artefact,payload,payload,FALSE,TRUE,байт-в-байт payload
 marker_trace_read,export,artefact,TRUE,path,,path,trace,trace,TRUE,FALSE,чтение RDS
 marker_trace_write,export,artefact,TRUE,trace;path,,trace,files,files,FALSE,TRUE,запись RDS
+marker_validation_report,export,decision,TRUE,designed,calls;truth,designed;calls;truth,tibble,report,FALSE,TRUE,designed/called/concordant по маркеру и плате
 marker_trap_policy,export,decision,TRUE,,policy,character,trap_policy,trap_policy,FALSE,FALSE,слой политики ловушек
 marker_traps,export,decision,TRUE,,traps;max_mismatch,homolog_set,trap_set,trap_set,FALSE,FALSE,слой ловушек-гомологов
 marker_tubes,export,criteria,TRUE,solved,min_cross_run;max_selfcomp,solved,tibble,tube_pairs,FALSE,TRUE,совместимость пар

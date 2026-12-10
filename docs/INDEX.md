@@ -226,6 +226,12 @@ Other vignettes:
   `trap_n` and `trap_hits_n` say how many copies were screened and hit, and a
   declared empty layer makes a non-failing verdict `unknown` with
   `reason_kind = "trap_empty"`; no path calls a zero-row set `target`.
+- [KASP calls are imported, the panel awaits wet-lab data](metrics/t-wet-validation-2026-12-10.md)
+  — T-WET-VALIDATION: `marker_calls_import()` and
+  `marker_validation_report()` keep call rate and concordance apart per marker
+  and plate; `validated` needs both. Of 86 designed assays, 0 have calls, so 0
+  are validated and the exact `calls.csv`/`truth.csv` input is named. The row
+  stays deferred until laboratory calls arrive.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries
