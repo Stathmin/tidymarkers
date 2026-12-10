@@ -25,14 +25,19 @@
 #'   (`failed` or `no_sequence`): `"stop"` (default) aborts with the locus,
 #'   reason and counts so far; `"collect"` records it and continues, which is
 #'   only appropriate when the caller wants the full table.
+#' @param max_seconds_per_locus Screen budget for one locus, in seconds
+#'   (`Inf` disables it).  The arms grid charges the projected cost of all its
+#'   genome screens up front, so a locus whose walk cannot finish inside the
+#'   budget is recorded as `timeout` instead of being paid in full.
 #' @param ... Further arguments passed to [design_arms_marker()].
 #' @return An S3 `marker_panel_assays` list:
 #' * `assays` - one row per designed locus: `label`, `locus`, `chrom`, `pos`,
 #'   `ref`, `alt`, `scheme`, `tm`, `amplicon`, `cost` and the `primers`
 #'   list-column;
 #' * `design` - one row per input locus: `locus`, `status` (`designed`,
-#'   `failed`, `no_sequence`) and `reason`;
-#' * `counts` - named counts of `designed`, `failed` and `no_sequence`;
+#'   `failed`, `timeout`, `no_sequence`), `reason` and `elapsed` seconds;
+#' * `counts` - named counts of `designed`, `failed`, `timeout` and
+#'   `no_sequence`;
 #' * `genome` - the genome `build` and `path` when known.
 #' @details A locus whose chromosome or flank is absent is `no_sequence`, not a
 #'   failed design: the difference says whether another genome could help.  A
@@ -52,8 +57,16 @@
 #' @family plan
 #' @export
 panel_design_primers <- function(panel, genome, flank = 300L,
-                                 on_failure = c("stop", "collect"), ...) {
+                                 on_failure = c("stop", "collect"),
+                                 max_seconds_per_locus = 21600, ...) {
   on_failure <- match.arg(on_failure)
+  budget_ok <- is.numeric(max_seconds_per_locus) &&
+    length(max_seconds_per_locus) == 1L &&
+    !is.na(max_seconds_per_locus) &&
+    max_seconds_per_locus > 0
+  if (!budget_ok) {
+    abort_msg("`max_seconds_per_locus` must be one positive number or `Inf`.")
+  }
   if (inherits(panel, "marker_panel_candidates")) {
     panel <- panel$candidates
   }
@@ -87,6 +100,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
   assays <- vector("list", n)
   status <- rep(NA_character_, n)
   reason <- rep(NA_character_, n)
+  elapsed_s <- rep(NA_real_, n)
 
   for (i in seq_len(n)) {
     t0 <- proc.time()[["elapsed"]]
@@ -109,7 +123,10 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       design_msgs <- character()
       marker <- tryCatch(
         withCallingHandlers(
-          design_arms_marker(genome, snp, flank = flank, ...),
+          design_arms_marker(
+            genome, snp,
+            flank = flank, max_seconds = max_seconds_per_locus, ...
+          ),
           message = function(m) {
             design_msgs <<- c(design_msgs, conditionMessage(m))
             invokeRestart("muffleMessage")
@@ -117,7 +134,10 @@ panel_design_primers <- function(panel, genome, flank = 300L,
         ),
         error = function(e) e
       )
-      if (is.null(marker) || inherits(marker, "error")) {
+      if (inherits(marker, "marker_locus_timeout")) {
+        status[[i]] <- "timeout"
+        reason[[i]] <- conditionMessage(marker)
+      } else if (is.null(marker) || inherits(marker, "error")) {
         status[[i]] <- "failed"
         reason[[i]] <- if (inherits(marker, "error")) {
           conditionMessage(marker)
@@ -152,6 +172,7 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       }
     }
     elapsed <- round(proc.time()[["elapsed"]] - t0, 1)
+    elapsed_s[[i]] <- elapsed
     cat(sprintf(
       "locus %d/%d %s status=%s reason=%s s=%.1f\n",
       i, n, locus, status[[i]],
@@ -161,16 +182,18 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       counts <- c(
         designed = sum(status[seq_len(i)] == "designed"),
         failed = sum(status[seq_len(i)] == "failed"),
+        timeout = sum(status[seq_len(i)] == "timeout"),
         no_sequence = sum(status[seq_len(i)] == "no_sequence")
       )
       abort_msg(sprintf(
         paste0(
           "`panel_design_primers()` stopped at locus %d/%d (%s): %s - %s. ",
-          "Counts so far: designed=%d, failed=%d, no_sequence=%d. ",
+          "Counts so far: designed=%d, failed=%d, timeout=%d, no_sequence=%d. ",
           "Use `on_failure = \"collect\"` to continue."
         ),
         i, n, locus, status[[i]], sub("[.]+$", "", reason[[i]]),
-        counts[["designed"]], counts[["failed"]], counts[["no_sequence"]]
+        counts[["designed"]], counts[["failed"]], counts[["timeout"]],
+        counts[["no_sequence"]]
       ))
     }
   }
@@ -179,10 +202,14 @@ panel_design_primers <- function(panel, genome, flank = 300L,
   structure(
     list(
       assays = if (any(designed)) purrr::list_rbind(assays[designed]) else empty_panel_assays(),
-      design = tibble::tibble(locus = as.character(panel$locus), status = status, reason = reason),
+      design = tibble::tibble(
+        locus = as.character(panel$locus), status = status,
+        reason = reason, elapsed = elapsed_s
+      ),
       counts = c(
         designed = sum(designed),
         failed = sum(status == "failed"),
+        timeout = sum(status == "timeout"),
         no_sequence = sum(status == "no_sequence")
       ),
       genome = list(
@@ -207,7 +234,12 @@ empty_panel_assays <- function() {
 print.marker_panel_assays <- function(x, ...) {
   cat(glue::glue(
     "<marker_panel_assays> {x$counts[['designed']]} designed, ",
-    "{x$counts[['failed']]} failed, {x$counts[['no_sequence']]} no sequence\n"
+    "{x$counts[['failed']]} failed, {x$counts[['timeout']]} timeout, ",
+    "{x$counts[['no_sequence']]} no sequence\n"
   ))
+  timed_out <- x$design$locus[x$design$status == "timeout"]
+  if (length(timed_out)) {
+    cat("timed out:", paste(timed_out, collapse = ", "), "\n")
+  }
   invisible(x)
 }

@@ -484,6 +484,12 @@ Other vignettes:
   `design_as_primers()` rejects a budget argument with `unused argument`, so a
   test cannot assert that a budget cuts row 46.
 
+- [T-PANEL-PRIMERS-F2 metrics](metrics/t-panel-primers-f2-2026-12-10.md) — the
+  outer-pair genome screen is memoised and rejected by group, so row 46 makes
+  6 screens instead of 384 and the 53-locus run drops to @@TOTAL@@ s;
+  `max_seconds_per_locus` (default `21600 s`) charges the nominal grid cost
+  before the work, and a `4000 s` budget records row 46 as `timeout`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

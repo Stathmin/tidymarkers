@@ -307,6 +307,9 @@ pair_structure_ok <- function(primer_f, primer_r, limits = KASP_LIMITS, engines 
 #' @param max_alternatives how many rejected candidates to walk past: `Inf`
 #'   screens every candidate (the first pass always hands the second one a
 #'   pairing, see `pair_failure_dooms()`).
+#' @param group optional column whose value identifies candidates that share one
+#'   `confirm()` result.  When a group is rejected, every candidate in it is
+#'   dropped in one step instead of being walked one at a time.
 #' @param skip_on_failure passed to `select_with_ladder()` (walk a shortlist with
 #'   `FALSE`); `TRUE` routes an unusable ladder to `confirm()` instead of dooming.
 #' @return the `select_with_ladder()` result (`best`, `relaxed`, `violated`),
@@ -315,7 +318,7 @@ pair_structure_ok <- function(primer_f, primer_r, limits = KASP_LIMITS, engines 
 #' @noRd
 select_flanking_pair <- function(grid, gates, relax, tiers, margins, floors,
                                  ties = character(0), confirm = NULL, max_alternatives = 8L,
-                                 skip_on_failure = FALSE) {
+                                 skip_on_failure = FALSE, group = NULL) {
   grid <- dplyr::mutate(grid, .row = dplyr::row_number())
   pick <- function(d) {
     select_with_ladder(d, gates, relax, tiers, ties,
@@ -352,7 +355,12 @@ select_flanking_pair <- function(grid, gates, relax, tiers, margins, floors,
       res$best <- NULL
       return(res)
     }
-    grid <- dplyr::filter(grid, .data$.row != res$best$.row[[1L]])
+    if (!is.null(group) && group %in% names(grid)) {
+      # one screen answers every candidate of the group, so reject them together
+      grid <- dplyr::filter(grid, .data[[group]] != res$best[[group]][[1L]])
+    } else {
+      grid <- dplyr::filter(grid, .data$.row != res$best$.row[[1L]])
+    }
     res <- pick(grid)
   }
   res
