@@ -24,6 +24,7 @@ as_primer_set(c(forward = "ACGT", reverse = "TGCA"))
 Other plan:
 \code{\link[=marker_artefact]{marker_artefact()}},
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
+\code{\link[=marker_calls_import]{marker_calls_import()}},
 \code{\link[=marker_context]{marker_context()}},
 \code{\link[=marker_costs]{marker_costs()}},
 \code{\link[=marker_crate]{marker_crate()}},
@@ -57,6 +58,7 @@ Other plan:
 \code{\link[=marker_trap_policy]{marker_trap_policy()}},
 \code{\link[=marker_traps]{marker_traps()}},
 \code{\link[=marker_tubes]{marker_tubes()}},
+\code{\link[=marker_validation_report]{marker_validation_report()}},
 \code{\link[=panel_design_primers]{panel_design_primers()}},
 \code{\link[=panel_from_gwas]{panel_from_gwas()}},
 \code{\link[=write_marker_crate]{write_marker_crate()}}
