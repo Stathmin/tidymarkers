@@ -5779,6 +5779,60 @@ git grep -n '04:48:3[69]' -- docs ROADMAP.md
 расхождение объяснено арифметикой, а не пересказом. Артефакт —
 `docs/metrics/f-panel53-2-verdict-owed-1-2-2026-12-10.md`.
 
+## F-PANEL53-3: строка «no primer set cleared the arms gates» — fallback пакета 2026-12-09, а не вывод драйвера (2026-12-10)
+
+**Долг.** Оркестратор связал 24 старые строки `no primer set cleared the arms
+gates` с потерей сообщений у драйвера 2026-12-09: `design_arms_marker()`
+возвращает `NULL` без сообщения, поэтому срабатывает fallback
+`R/panel_primers.R:127`, а сами сообщения старше 2026-12-09 и до записи не
+дошли. Проверить, где именно потеряны 23 `An inner primer is missing on one
+strand.` и один `No outer primer pair passed the Tm/GC filters.`.
+
+**Измерено.** Те же 24 локуса прогнаны трижды: `design_arms_marker()` напрямую
+с перехватом сообщений, `panel_design_primers()` на `HEAD` и та же функция в
+редакции `6b44f6f7^` (`3c36ad12`), которой писался RDS. `design_arms_marker()`
+вернул `NULL` **с** сообщением в 24 случаях из 24 (по одному на локус: 23
+inner, 1 outer); `HEAD` воспроизводит это сообщение 24/24; редакция
+`6b44f6f7^` пишет `no primer set cleared the arms gates` 24/24. Значит
+сообщения не терялись у драйвера: `dev/design-one.R` (2026-12-09 18:41,
+`/tmp/opencode/design-one.R:22-30`) только сохранял `$design`, а строку писал
+`panel_design_primers()` той редакции — там `tryCatch` вокруг
+`design_arms_marker()` был без `withCallingHandlers`, и fallback
+(`3c36ad12:R/panel_primers.R:105`) срабатывал всегда, когда дизайн вернул
+`NULL`. `withCallingHandlers` появляется в `6b44f6f7` (2026-12-09 19:39:16),
+через 15 минут 52 s после RDS (19:23:24); `grep -c withCallingHandlers` —
+`0` на `3c36ad12`, `1` на `6b44f6f7`.
+
+**Правка.** Только документация: секция ниже, артефакт
+`docs/metrics/f-panel53-3-2026-12-10.md` и строка в `docs/INDEX.md`. Код не
+меняется: `HEAD` уже несёт перехват, а `design_arms_marker()` сообщения
+испускал с `840d7b45` (2026-10-06), то есть до 2026-12-09.
+
+**Проверка.** `Rscript /tmp/opencode/f-panel53-3-measure.R` (лог
+`/tmp/opencode/f-panel53-3-measure.log`, таблица
+`/tmp/opencode/f-panel53-3.csv`) печатает `A direct NULL, no message: 0 of 24`,
+`B head reason == direct message: 24 of 24`, `C pre-fix reason == generic:
+24 of 24`, `old generic set - new failed set: 0`, `new failed - old generic: 3`
+(два `productivity_g_per_plant` 1778.0 / 1818.5 s и строка 46 за 12828.5 s —
+ровно старые бюджетные строки). Сборка 53 срезов:
+`Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53
+/tmp/opencode/panel-53.csv` → `designed 26 / failed 27 / no_sequence 0`.
+`Rscript dev/check-docs.R` → exit 0.
+
+**Блокер.** Для сверки нет: оба входа на месте (старый RDS, sha256
+`5527bd58…`, mtime 19:23:24; 53 среза 2026-12-10). Оба входа машино-локальны,
+в дереве — команды, sha256 и счётчики.
+
+**Следствие.** Счёт 24 = 23 inner + 1 outer верен, и те же 24 локуса падают в
+обеих записях, но атрибуция другая: строку писал пакет, а не драйвер, и
+`design_arms_marker()` не возвращал `NULL` «без сообщения» — сообщения были,
+их никто не слушал. Число локусов, отказавших на гейтах, от этого не меняется
+(24 + 2 тетра), меняется только детализация причины: старая колонка не
+завышает счёт, она скрывает, какой именно гейт сработал.
+
+**Сделано (2026-12-10).** 24 строки воспроизведены в двух редакциях функции,
+причина потери названа коммитом и строкой, артефакт в дереве.
+
 ## Архив
 
 206 закрытых секций вынесены в
