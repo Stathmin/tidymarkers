@@ -291,7 +291,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_assemble.R](../../R/marker_assemble.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `a4959a279013affb65530db7398675fc`
+- output_hash: `5477946d9149103810a4f47183c572e7`
 
 ## vignettes/figures/caps.svg
 
@@ -434,7 +434,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_rpa.R](../../R/marker_rpa.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-isothermal.Rmd](../../vignettes/markers-isothermal.Rmd)
-- output_hash: `0f40e6a07c947cc63924e2942a6d722e`
+- output_hash: `4cdcfc2cfe39a51a7248a5db3b9d30c1`
 
 ## vignettes/figures/sanger.svg
 

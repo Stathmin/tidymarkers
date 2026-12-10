@@ -125,6 +125,9 @@ panel_design_primers <- function(panel, genome, flank = 300L,
     abort_msg("`flank` must be one non-negative whole number, not {.val {flank}}.")
   }
   flank <- as.integer(flank)
+  if (any(bad_position(panel$pos))) {
+    abort_msg("`panel$pos` must hold positive whole numbers.")
+  }
   if (!inherits(genome, "marker_genome") && !inherits(genome, "DNAStringSet")) {
     abort_msg("`genome` must be a `marker_genome` or a `DNAStringSet`.")
   }
@@ -137,6 +140,9 @@ panel_design_primers <- function(panel, genome, flank = 300L,
         i = "Design the panel against the genome it was called on."
       )
     }
+  }
+  if (!is.null(haplotypes)) {
+    haplotypes <- normalise_haplotypes(haplotypes)
   }
 
   targets_tbl <- tibble::tibble(

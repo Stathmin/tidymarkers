@@ -213,7 +213,8 @@ test_that("a below-floor design is doomed, never handed to a second pass", {
   warn <- capture_warnings(
     expect_message(
       m <- design_arms_marker(genome, snp, flank = 250L),
-      "No tetra-primer set cleared even the relaxed constraints", fixed = TRUE
+      "No tetra-primer set cleared even the relaxed constraints",
+      fixed = TRUE
     )
   )
   expect_length(warn, 0L)

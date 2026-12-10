@@ -12,6 +12,8 @@
 #       attaches only the exports, so such an example dies at check time
 #    6. the ADR index and each ADR record agree on status -- the index is what
 #       a reader trusts without opening every file
+#    7. AGENTS.md §Current work lists exactly the open ROADMAP rows -- the
+#       bullet list only, so prose naming a closed id cannot trip it
 #
 #  Scope: README/AGENTS/CONTRIBUTING/ROADMAP/NEWS/VALIDATION, vignettes/*.Rmd,
 #  dev/*.md and docs/**/*.md.  dev/lecture/ is out of scope (its includes are
@@ -455,6 +457,48 @@ if (length(unindexed)) {
   }
 } else {
   ok("every ADR record has an index row (", length(adr_record_nums), ")")
+}
+
+# AGENTS.md §Current work lists exactly the open ROADMAP rows --------------
+#  Two sets, both read from this working tree: open ids above `## Архив`, and
+#  the ids in the section's bullet list.  Prose is not parsed, so a sentence
+#  naming a closed or deferred id cannot trip the rule, and there is no date
+#  check -- `As of ...` would fail the next morning.
+id_shape <- "^[A-Z][A-Z0-9]*([.-][A-Z0-9]+)*$"
+roadmap_lines <- readLines("ROADMAP.md", warn = FALSE, encoding = "UTF-8")
+archive_at <- grep("^## Архив", roadmap_lines)
+if (length(archive_at)) {
+  roadmap_lines <- roadmap_lines[seq_len(archive_at[[1L]] - 1L)]
+}
+open_ids <- grep("^- \\[ \\] \\*\\*", roadmap_lines, value = TRUE)
+open_ids <- sub("^- \\[ \\] \\*\\*([^ ]+?)\\.[[:space:]].*$", "\\1", open_ids)
+open_ids <- unique(open_ids[grepl(id_shape, open_ids)])
+
+agents_lines <- readLines("AGENTS.md", warn = FALSE, encoding = "UTF-8")
+section_at <- grep("^## Current work[[:space:]]*$", agents_lines)
+if (!length(section_at)) {
+  note("AGENTS.md: no `## Current work` section")
+  listed_ids <- character()
+} else {
+  rest <- agents_lines[seq.int(section_at[[1L]] + 1L, length(agents_lines))]
+  next_heading <- grep("^## ", rest)
+  if (length(next_heading)) rest <- rest[seq_len(next_heading[[1L]] - 1L)]
+  bullets <- grep("^- ", rest, value = TRUE)
+  tokens <- sub("^- ([^ ]+).*$", "\\1", bullets)
+  tokens <- gsub("`", "", tokens, fixed = TRUE)
+  listed_ids <- unique(tokens[grepl(id_shape, tokens)])
+}
+
+not_listed <- sort(setdiff(open_ids, listed_ids))
+not_open <- sort(setdiff(listed_ids, open_ids))
+for (id in not_listed) {
+  note("current-work: ", id, " is open in ROADMAP.md but not listed in AGENTS.md")
+}
+for (id in not_open) {
+  note("current-work: ", id, " is listed in AGENTS.md but not open in ROADMAP.md")
+}
+if (!length(not_listed) && !length(not_open)) {
+  ok("AGENTS.md §Current work lists the ", length(open_ids), " open ROADMAP row(s)")
 }
 
 if (length(failures)) {

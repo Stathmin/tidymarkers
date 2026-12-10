@@ -26,8 +26,8 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | Экспортов в `NAMESPACE` | **175** |
 | S3-методов (включая `+.marker_plan`) | **57** |
 | Всего записей в CSV | **232** |
-| Пользовательских (`user_facing = TRUE`) | **151** |
-| Служебных (`user_facing = FALSE`) | **81** |
+| Пользовательских (`user_facing = TRUE`) | **150** |
+| Служебных (`user_facing = FALSE`) | **82** |
 | Типизированных рёбер в графе | **925** |
 | Точек входа (нет типизированных входов) | **49** |
 | Листьев (нет типизированных потребителей) | **95** |
@@ -68,7 +68,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
 | `marker_txdb()` | да | — | package | `—` → `txdb` | Default Arabidopsis transcript annotation (TxDb) |
 | `panel_from_gwas()` | да | path | min_maf, min_effect, loci, chrom | `path + tibble` → `panel_candidates` | GWAS handoff → filtered candidate panel with provenance |
-| `panel_design_primers()` | да | panel, genome | flank, on_failure, … | `panel + genome` → `assays` | Candidate panel → ARMS assays with primers, ready for the cross-dimer screen |
+| `panel_design_primers()` | нет | panel, genome | flank, on_failure, … | `panel + genome` → `assays` | Candidate panel → ARMS assays with primers, ready for the cross-dimer screen |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
 | `read_genome_fasta()` | да | path | chrom_map, seqids, use_index, build | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |

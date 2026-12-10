@@ -14,8 +14,8 @@ assemble_primer_assay,export,assembly,FALSE,genome;snp;primers,variants;flank;sc
 ath_genome,export,ingest,TRUE,,cache;release,none,marker_genome,genome,TRUE,FALSE,"TAIR10, кэш"
 blast_primers,export,specificity,TRUE,primers;db_path,,primers;index,hits,hits,FALSE,FALSE,BLAST-путь
 capabilities,export,service,FALSE,engine,capability;...,character,capabilities,capabilities,TRUE,TRUE,S3: default/genome_index/marker_engine(s)
-design_arms_marker,export,design,TRUE,genome;snp,flank;min_band_gap;...,genome;variant,marker_arms,marker,FALSE,FALSE,тетра-праймер ARMS
-design_as_primers,export,design,FALSE,window;v_start;ref;alt,strands;lengths;stab_ats;temp;P;ions;linked;gc_range;tm_range;BPPARAM;conditions;variant_offset,sequence;numeric,primer_candidates,primer_candidates,FALSE,FALSE,поиск AS-праймеров
+design_arms_marker,export,design,TRUE,genome;snp,flank;min_band_gap;max_seconds;max_seconds_per_locus;...,genome;variant,marker_arms,marker,FALSE,FALSE,тетра-праймер ARMS
+design_as_primers,export,design,FALSE,window;v_start;ref;alt,strands;lengths;stab_ats;temp;P;ions;linked;gc_range;tm_range;BPPARAM;conditions;variant_offset;max_seconds_per_locus,sequence;numeric,primer_candidates,primer_candidates,FALSE,FALSE,поиск AS-праймеров
 design_asq_marker,export,design,TRUE,genome;snp,variants;haplotypes;flank;BPPARAM;...,genome;variant;limits,marker_assay,assay,FALSE,FALSE,ASQ/PACE
 design_auto_marker,export,design,TRUE,genome;snp,strategy;schemes;context;...,genome;variant;context,auto_result,auto_result,FALSE,TRUE,лестница химий до первого успеха
 design_caps_marker,export,design,TRUE,genome;snp,flank;enzymes;min_gap;haplotypes,genome;variant;enzyme_table,marker_caps,marker,FALSE,FALSE,CAPS/dCAPS
@@ -128,9 +128,9 @@ mask_positions,export,service,FALSE,seq;positions,,sequence;integer,sequence,seq
 offtarget_profile,export,specificity,TRUE,hits;genome,primers;scheme;seed_len,hits;genome,tibble,tibble,FALSE,TRUE,грейд офф-таргета
 oligo_dg,export,criteria,TRUE,seq1,seq2;na;temp,sequence,numeric,numeric,FALSE,TRUE,OligoArrayAux dG
 one_pot_compatible,export,assembly,TRUE,assays,matrix;require,marker;matrix,logical,logical,FALSE,TRUE,совместимость ассеев
-optimize_panel,export,assembly,TRUE,assays,loci;max_markers;costs;min_cross_run;max_nodes,assay,marker_panel_optim,panel_optim,FALSE,TRUE,минимальный one-pot набор и цена
+optimize_panel,export,assembly,TRUE,assays,loci;max_markers;costs;min_cross_run;max_nodes;reaction_cost,assay,marker_panel_optim,panel_optim,FALSE,TRUE,минимальный one-pot набор и цена
 panel_from_gwas,export,ingest,TRUE,path,min_maf;min_effect;loci;chrom,path;tibble,panel_candidates,panel_candidates,TRUE,TRUE,GWAS handoff -> filtered candidate panel with provenance
-panel_design_primers,export,design,TRUE,panel;genome,flank;on_failure;...,panel;genome,assays,marker_panel_assays,FALSE,FALSE,ARMS primers for a candidate panel; the bridge to the cross-dimer screen
+panel_design_primers,export,design,FALSE,panel;genome,flank;on_failure;max_seconds_per_locus;schemes;haplotypes;ld_min;ld_window;...,panel;genome,assays,marker_panel_assays,FALSE,FALSE,ARMS primers for a candidate panel; the bridge to the cross-dimer screen
 passes_all,export,criteria,TRUE,assay,limits,marker;limits,logical,logical,FALSE,TRUE,все проверки прошли
 pcr_efficiency,export,criteria,TRUE,primers;targets,temp;P;ions;cores,primers;targets,numeric,numeric,FALSE,TRUE,DECIPHER эффективность
 pick_target_snp,export,design,TRUE,variants;genome;gene,clean_3p;specificity_candidates;BPPARAM;scheme;max_tries,variants;genome;gene,variant,variant,FALSE,FALSE,выбор цели
