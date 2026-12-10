@@ -445,6 +445,12 @@ Other vignettes:
   (1778.0 and 1818.5 s), the collect is `26 / 27` with 18616.6 s, designed max
   is 318.6 s, and neither the ten formals nor the two function bodies carry a
   time term, so a budget can only relabel the verdict `timeout`.
+- [F-F2-PREMISE-FALSE-2 metrics](metrics/f-f2-premise-false-2-2026-12-10.md) —
+  the corrected `F2` acceptance reached `ROADMAP.md` (`72189228`, `019a6d51`)
+  but not the prompt that dispatches `F2`; the live `T-PANEL-PRIMERS-F2` prompt
+  was rewritten on 2026-12-10 to assert the verdict at the selection level and
+  cut row 46 with a 4000 s budget, while the executable test stays owed because
+  `R/` has no per-locus budget and `select_flanking_pair()` has no time argument.
 
 ## Architecture decisions
 

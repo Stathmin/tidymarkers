@@ -6173,6 +6173,13 @@ Rscript dev/check-docs.R
 и `time args: 0`. Секция не менялась; повторный замер записан в
 `docs/metrics/f-f2-premise-false-1-2026-12-10.md`.
 
+**Доведено до промпта (`F-F2-PREMISE-FALSE-2`, 2026-12-10).** Замена дошла и до
+промпта `T-PANEL-PRIMERS-F2` в `/root/night/plan-2026-11-30.json` (переписан
+2026-12-10): снятой фразы «a test with a 2000 s budget returns the 1818.5 s
+locus as designed (not timed out)» в нём нет, вердикт утверждается на уровне
+выбора, строка 46 режется бюджетом 4000 s. Исполнимый тест остаётся за
+`T-PANEL-PRIMERS-F2`: бюджета на локус в пакете нет.
+
 ## Архив
 
 206 закрытых секций вынесены в
