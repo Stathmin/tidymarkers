@@ -31,13 +31,16 @@ LAYA не используются: работа детерминированн�
 ## 1. Исправленная приёмка в `ROADMAP.md`
 
 `ROADMAP.md` § `F-F2-PREMISE-FALSE`, блок «Исправленная приёмка `F2`» (в `main`
-с `72189228`, подтверждён в `019a6d51`):
+с `72189228`, подтверждён в `019a6d51`; заменён 2026-12-10 задачей
+`F-F2-PREMISE-FALSE-4` на бюджет 4000 s):
 
-> a test with a 2000 s budget returns `shared:productivity_g_per_plant:L01`
-> (1818.5 s) as `failed` with `No tetra-primer set cleared even the relaxed
-> constraints.` (not `timeout`), returns `all:productivity_g_per_plant:L01`
-> (1778.0 s) as `failed` on the same gate, and cuts the all-failed row 46
-> `shared:plant_height_cm:L03` as `timeout` within budget + 2 s.
+> A test with a 4000 s budget asserts the 1818.5 s verdict at the selection
+> level, never by elapsed time: `select_flanking_pair()` returns an empty `best`
+> and `design_arms_marker()` reports `failed` with `No tetra-primer set cleared
+> even the relaxed constraints.`; `all:productivity_g_per_plant:L01`
+> (1778.0 s) is `failed` on the same gate; the all-failed row 46
+> `shared:plant_height_cm:L03` is cut as `timeout` within budget + 2 s; and no
+> locus recorded `designed` in the 53-locus run times out.
 
 Тот же блок называет бюджет работой `T-PANEL-PRIMERS-F2` («Только
 документация… `R/`, тесты и зависимости не меняются»).
@@ -82,13 +85,15 @@ F2 prompt carries the corrected acceptance
 > `timeout` within budget + 2 s, and no locus recorded `designed` in the
 > 53-locus run times out.
 
-**Расхождение текстов.** Приёмка в § 1 всё ещё требует вердикт «2000 s →
-`failed`», а промпт прямо запрещает такое wall-clock утверждение: 1818.5 s ×
-1.10 = 2000.4 s, тест падал бы на машине на 10% медленнее. Для исполнимого
-теста авторитетен промпт — он и есть диспетчерский текст; roadmap-цитата
-осталась формулировкой находки. Расхождение записано находкой P2, а не
-переписано здесь: правка roadmap-приёмки — отдельное решение, и оно не входит в
-«Только документация» этой задачи.
+**Расхождение текстов (закрыто 2026-12-10).** На момент этой задачи приёмка в
+§ 1 ещё требовала вердикт «2000 s → `failed`», а промпт прямо запрещал такое
+wall-clock утверждение: 1818.5 s × 1.10 = 2000.4 s, тест падал бы на машине на
+10% медленнее. Для исполнимого теста был авторитетен промпт — он и есть
+диспетчерский текст; roadmap-цитата осталась формулировкой находки. Расхождение
+записано находкой P2 и не переписывалось здесь: правка roadmap-приёмки — отдельное
+решение, и оно не входило в «Только документация» этой задачи. Задачу закрыла
+`F-F2-PREMISE-FALSE-4`: roadmap-блокquote теперь несёт ту же приёмку 4000 s, что
+и промпт, а снятая формулировка осталась историей в § 2.
 
 ## 4. Блокер исполнимого теста
 
@@ -136,9 +141,10 @@ margins, floors, ties, confirm, max_alternatives, skip_on_failure`);
 Читать так: обе «медленные» строки вернулись `failed` своей тетра-причиной, а
 не `timeout`; строка 46 обрезана на 2001 s, то есть в пределах budget + 2 s.
 Запас по строке 48 — 165.7 s (8.3%), а не 181.3 s эталонного замера: эта машина
-в этот прогон была на 0.9% медленнее. Поэтому приёмка из § 1 верна сегодня, но
-остаётся wall-clock утверждением, и промпт правильно требует для строки 46
-бюджет 4000 s (§ 3).
+в этот прогон была на 0.9% медленнее. Поэтому приёмка из § 1 была верна на
+эталонной машине в тот прогон, но оставалась wall-clock утверждением, и промпт
+правильно требовал для строки 46 бюджет 4000 s (§ 3); задача
+`F-F2-PREMISE-FALSE-4` сняла это утверждение из приёмки.
 
 ## 6. Приёмка
 
@@ -156,8 +162,9 @@ margins, floors, ties, confirm, max_alternatives, skip_on_failure`);
    и `-1`; здесь повторно не снималась.
 2. **Что исполнимый тест существует.** Нет: он невозможен без
    `max_seconds_per_locus`, а это `T-PANEL-PRIMERS-F2`.
-3. **Что приёмку в `ROADMAP.md` надо править здесь.** Нет: § 1 цитирует её как
-   есть, расхождение с промптом названо в § 3.
+3. **Что приёмку в `ROADMAP.md` надо править здесь.** Нет: правку сдала
+   `F-F2-PREMISE-FALSE-4`; § 1 цитирует блок после замены, снятая формулировка
+   остаётся историей в § 2.
 4. **Что `R/` тронут.** Нет: только этот файл, строка в `docs/INDEX.md` и одна
    строка в `ROADMAP.md`.
 5. **Что § 5 — тест пакета.** Нет: бюджет навешен снаружи, `timeout` вокруг
