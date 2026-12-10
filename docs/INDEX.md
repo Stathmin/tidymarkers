@@ -490,6 +490,13 @@ Other vignettes:
   `max_seconds_per_locus` (default `21600 s`) charges the nominal grid cost
   before the work, and a `4000 s` budget records row 46 as `timeout`.
 
+- [PANEL-CHEMISTRY-LADDER metrics](metrics/panel-chemistry-ladder-2026-12-10.md) —
+  `panel_design_primers()` runs every locus through the whole chemistry ladder:
+  fail-fast is the seam default (no caller override, walk capped at 8), a
+  physical sanity gate refuses a Tm/GC/homopolymer-invalid primer before any
+  genome screen, and `failed` means every scheme and the LD proxy returned
+  nothing.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

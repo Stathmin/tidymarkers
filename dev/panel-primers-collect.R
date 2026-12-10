@@ -75,7 +75,7 @@ merged <- structure(
     counts = c(
       designed = sum(design$status == "designed"),
       failed = sum(design$status == "failed"),
-      timeout = sum(design$status == "timeout"),
+      budget_exceeded = sum(design$status == "budget_exceeded"),
       no_sequence = sum(design$status == "no_sequence")
     ),
     genome = parts[[1L]]$result$genome

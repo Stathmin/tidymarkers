@@ -356,22 +356,15 @@ design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
     tiers = names(KASP_TIERS_ARMS), ties = character(0),
     margins = margins,
     floors = floors, confirm = confirm,
-    max_alternatives = Inf, skip_on_failure = TRUE,
     group = ".screen_group"
   )
   best <- pick$best
   if (is.null(best)) {
+    if (!is.null(reason <- sanity_refusal(pick))) {
+      cli::cli_inform(reason)
+    }
     cli::cli_inform(gettext("No tetra-primer set cleared even the relaxed constraints."))
     return(NULL)
-  }
-  if (isTRUE(attr(best, "no_winner"))) {
-    reason <- gettext("No tetra-primer set's outer pair gives a single in-silico PCR product.")
-    if (pair_failure_dooms("arms")) {
-      cli::cli_inform(reason)
-      return(NULL)
-    }
-    cli::cli_warn(reason)
-    pick$violated <- unique(c(pick$violated, pick$relaxed))
   }
   off <- snp$pos - tmpl$snp_i
   out <- list(

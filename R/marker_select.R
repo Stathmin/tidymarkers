@@ -507,9 +507,9 @@ rank_candidates <- function(data, tiers, ties) order_by_margins(data, tiers, tie
 #' @param ties column names for ascending tie-breaks.
 #' @param gate_margin named map `gate -> margin column`.
 #' @param gate_floor named map `gate -> floor` (margin units; 0 = hard).
-#' @param skip_on_failure when nothing clears the gates, return `best = NULL`
-#'   (`FALSE`, the default: the pairing is doomed) or the least-bad candidate
-#'   (`TRUE`: it goes to the second pass, which dooms it if it is not clean).
+#' A candidate that clears no gate is how the ladder says "doomed": there is no
+#' flag to return the least-bad row instead (`skip_on_failure` was removed with
+#' PANEL-CHEMISTRY-LADDER), so a caller cannot turn a refusal into a second pass.
 #' @param bncc optional BNCC policy (a list passed to `bncc_rank()`, e.g.
 #'   `list(stage = "pair")`).  `NULL` keeps the declared lexicographic order
 #'   (the default); when set, the survivors are ranked by band priority and the
@@ -521,7 +521,7 @@ rank_candidates <- function(data, tiers, ties) order_by_margins(data, tiers, tie
 #' @noRd
 select_with_ladder <- function(data, gates, relax_order, tiers, ties,
                                gate_margin = NULL, gate_floor = NULL,
-                               skip_on_failure = FALSE, bncc = NULL) {
+                               bncc = NULL) {
   if (!nrow(data)) {
     return(list(
       best = NULL, relaxed = character(0), violated = character(0),
@@ -568,19 +568,9 @@ select_with_ladder <- function(data, gates, relax_order, tiers, ties,
   }
   ok <- passes()
   lowered <- names(bars)[bars < 0]
-  if (!any(ok) && !skip_on_failure) {
+  if (!any(ok)) {
     return(list(
       best = NULL, relaxed = lowered, violated = lowered,
-      bars = bars, survivors = NULL
-    ))
-  }
-  if (!any(ok)) {
-    # nothing clears the gates: the least-bad candidate by the same ranking, so
-    # the caller's second pass (not this ranking) decides
-    best <- order_by_margins(data, tiers, intersect(ties, names(data)))[1L, , drop = FALSE]
-    attr(best, "no_winner") <- TRUE
-    return(list(
-      best = best, relaxed = lowered, violated = gates,
       bars = bars, survivors = NULL
     ))
   }

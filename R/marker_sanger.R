@@ -157,6 +157,31 @@ KASP_GATE_HARD_LABEL_SANGER <- c(
 # the scheme's target - a bounded, documented pool instead of an O(starts^2) one.
 KASP_MARKER_MAX_PER_SIDE <- 600L
 
+# The seam's confirmation walk: how many rejected pairings one design may screen.
+# It is a constant, not a caller argument, so no drop of chemistry can turn a
+# locus into an exhaustive genome grid (PANEL-CHEMISTRY-LADDER).
+KASP_CONFIRM_WALK <- 8L
+
+#' Name the physical sanity gate that removed a design's candidates
+#'
+#' The seam's refusal is silent (it is a filter, not a message); a scheme that
+#' ends with no winner says which gate did it, so a Tm-99 candidate is reported
+#' as a Tm rejection instead of a blanket "no primer set".
+#' @param pick a `select_flanking_pair()` result.
+#' @return a message string, or `NULL` when the sanity gate removed nothing.
+#' @keywords internal
+#' @noRd
+sanity_refusal <- function(pick) {
+  gate <- pick$sanity_gate
+  if (!length(gate)) {
+    return(NULL)
+  }
+  gettextf(
+    "No candidate passed the physical primer sanity gate (%s).",
+    paste(gate, collapse = ", ")
+  )
+}
+
 #' Keep one length per start position, capped by Tm closeness to a target
 #'
 #' The bound that keeps `flanking_pair_grid()` affordable on a long flank:
@@ -289,6 +314,21 @@ pair_structure_ok <- function(primer_f, primer_r, limits = KASP_LIMITS, engines 
     all(homodimer >= limits$homodimer_dg, na.rm = TRUE)
 }
 
+#' Bound a caller's confirmation walk to the seam policy
+#'
+#' The walk is fail-fast by policy, so the seam never accepts `Inf`: a caller
+#' that asks for the whole grid gets `KASP_CONFIRM_WALK` screens.
+#' @param x a requested walk length.
+#' @return one whole number in `1:KASP_CONFIRM_WALK`.
+#' @keywords internal
+#' @noRd
+clamp_confirm_walk <- function(x) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x)) {
+    return(KASP_CONFIRM_WALK)
+  }
+  max(1L, min(as.integer(x), KASP_CONFIRM_WALK))
+}
+
 #' Select one flanking pair through the ladder, then confirm its expensive gates
 #'
 #' Phase 1 is the shared `select_with_ladder()` over the *cheap* margins, so the
@@ -304,55 +344,61 @@ pair_structure_ok <- function(primer_f, primer_r, limits = KASP_LIMITS, engines 
 #' @param ties ascending tie-break columns.
 #' @param confirm `function(row)` -> `TRUE` (accept), `FALSE` (drop) or `NA`
 #'   (unknown, accept); `NULL` skips the phase.
-#' @param max_alternatives how many rejected candidates to walk past: `Inf`
-#'   screens every candidate (the first pass always hands the second one a
-#'   pairing, see `pair_failure_dooms()`).
+#' @param max_alternatives how many rejected candidates to walk past; capped at
+#'   `KASP_CONFIRM_WALK` (8) so a caller cannot turn the walk into the whole
+#'   grid.  `Inf` is clamped, never honoured.
 #' @param group optional column whose value identifies candidates that share one
 #'   `confirm()` result.  When a group is rejected, every candidate in it is
 #'   dropped in one step instead of being walked one at a time.
-#' @param skip_on_failure passed to `select_with_ladder()` (walk a shortlist with
-#'   `FALSE`); `TRUE` routes an unusable ladder to `confirm()` instead of dooming.
 #' @return the `select_with_ladder()` result (`best`, `relaxed`, `violated`),
-#'   with `best = NULL` when nothing passes (doomed).
+#'   with `best = NULL` when nothing passes (doomed), plus `sanity` (the physical
+#'   gate counts that removed candidates) and `sanity_gate` (their names).
+#'   Fail-fast is the policy here, not a caller flag: a candidate that clears no
+#'   gate is doomed, so every scheme inherits it without passing anything.
 #' @keywords internal
 #' @noRd
 select_flanking_pair <- function(grid, gates, relax, tiers, margins, floors,
                                  ties = character(0), confirm = NULL, max_alternatives = 8L,
-                                 skip_on_failure = FALSE, group = NULL) {
+                                 group = NULL) {
   grid <- dplyr::mutate(grid, .row = dplyr::row_number())
+  # the walk bound is a seam rule, not a knob: a caller asking for the whole
+  # grid gets KASP_CONFIRM_WALK screens, never `Inf`
+  max_alternatives <- clamp_confirm_walk(max_alternatives)
+  # the physical sanity gate runs before the ladder and before any screen: a
+  # Tm-99 "primer" costs one regex, not an in-silico PCR
+  sanity <- primer_sanity_gate(grid)
+  rejected <- sanity[!is.na(sanity)]
+  grid <- grid[is.na(sanity), , drop = FALSE]
   pick <- function(d) {
     select_with_ladder(d, gates, relax, tiers, ties,
-      gate_margin = margins, gate_floor = floors, skip_on_failure = skip_on_failure
+      gate_margin = margins, gate_floor = floors
     )
   }
   res <- pick(grid)
-  # nothing cleared the gates: `skip_on_failure` handed over the least-bad
-  # candidate, which the ladder did not rank - the second pass decides it
-  no_winner <- function(r) isTRUE(attr(r$best, "no_winner"))
+  if (length(rejected)) {
+    counts <- table(rejected)
+    res$sanity <- tibble::tibble(
+      gate = names(counts), n = as.integer(counts)
+    )
+    res$sanity_gate <- unique(rejected)
+  } else {
+    res$sanity <- tibble::tibble(gate = character(0), n = integer(0))
+    res$sanity_gate <- character(0)
+  }
   if (is.null(confirm)) {
     return(res)
   }
   # walk the tier-ordered winners: the first the confirmation accepts wins; a
   # rejected one is dropped and the ladder re-run (which may relax a soft gate
-  # further for the survivors), so the expensive test runs on few pairs
-  # `max_alternatives = Inf` (every candidate) means walk the whole grid, which
-  # shrinks each pass; `seq_len(Inf)` is an error, so bound by its current size
-  n_walk <- if (is.finite(max_alternatives)) max_alternatives + 1L else nrow(grid)
+  # further for the survivors), so the expensive test runs on few pairs.  The
+  # walk is bounded by `max_alternatives` (<= KASP_CONFIRM_WALK) whatever a
+  # caller asks for: at most that many screens per design, never the whole grid.
+  n_walk <- max_alternatives
   for (i in seq_len(n_walk)) {
     if (is.null(res$best)) {
       return(res)
     }
-    clean <- !isFALSE(confirm(res$best))
-    if (clean) {
-      # accepted (TRUE or NA - unknown - both accept); a no-winner candidate
-      # keeps its marker so the caller can name the screening reason
-      if (no_winner(res)) {
-        res$best <- structure(res$best, no_winner = TRUE)
-      }
-      return(res)
-    }
-    if (i > max_alternatives) {
-      res$best <- NULL
+    if (!isFALSE(confirm(res$best))) {
       return(res)
     }
     if (!is.null(group) && group %in% names(grid)) {
@@ -362,7 +408,16 @@ select_flanking_pair <- function(grid, gates, relax, tiers, margins, floors,
       grid <- dplyr::filter(grid, .data$.row != res$best$.row[[1L]])
     }
     res <- pick(grid)
+    # keep the seam's sanity summary across the re-picks
+    res$sanity <- if (length(rejected)) {
+      counts <- table(rejected)
+      tibble::tibble(gate = names(counts), n = as.integer(counts))
+    } else {
+      tibble::tibble(gate = character(0), n = integer(0))
+    }
+    res$sanity_gate <- unique(rejected)
   }
+  res$best <- NULL
   res
 }
 
@@ -577,14 +632,6 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
     }
     pair_structure_ok(b$primer_f, b$primer_r, engines = engines)
   }
-  # the second pass (roadmap X): a ladder with no winner has no clean leading
-  # pairing, and its reason is the screening one - never the rejected candidate's
-  screen <- function(b) {
-    if (isTRUE(attr(b, "no_winner"))) {
-      return(FALSE)
-    }
-    confirm(b)
-  }
   sel <- select_flanking_pair(
     grid, KASP_GATES_SANGER, KASP_RELAX_SANGER, names(KASP_TIERS_SANGER),
     margins = c(
@@ -593,20 +640,9 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
       gate_sanger_unique = "m_unique"
     ),
     floors = KASP_GATE_FLOOR_SANGER,
-    ties = c("dtm", "product"), confirm = screen,
-    max_alternatives = Inf, skip_on_failure = TRUE
+    ties = c("dtm", "product"), confirm = confirm
   )
-  # the ladder's reason stands unless the second pass rejected a pairing it ranked
-  ladder_failed <- isTRUE(attr(sel$best, "no_winner"))
-  if (is.null(sel$best) || ladder_failed) {
-    if (ladder_failed) {
-      reason <- gettext("No flanking pair's in-silico PCR gives one product (or its pair passes the structure screen).")
-      if (pair_failure_dooms("sanger")) {
-        cli::cli_inform(reason)
-        return(NULL)
-      }
-      cli::cli_warn(reason)
-    }
+  if (is.null(sel$best)) {
     # name the gate that actually doomed the design, not a blanket reason
     if (any(!is.na(grid$m_unique)) && !any(grid$m_unique >= 0, na.rm = TRUE)) {
       cli::cli_inform(gettext("No flanking pair has unique 3' ends (every candidate's 3' seed repeats in the genome)."))

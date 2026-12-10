@@ -188,7 +188,7 @@ test_that("design_arms_marker evaluates the arms gates and gives a resolvable ge
   expect_lte(m$outer$product, KASP_ARMS_WINDOW$control[2L])
 })
 
-test_that("a below-floor design reaches the second pass instead of being doomed", {
+test_that("a below-floor design is doomed, never handed to a second pass", {
   skip_if_no_oligoarrayaux()
   withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 800L, TRUE), collapse = ""))
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -198,8 +198,9 @@ test_that("a below-floor design reaches the second pass instead of being doomed"
     alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
   # every inner primer is below the hard discrimination floor, so no candidate
-  # clears the gates: the ladder hands the least-bad one to the second pass, which
-  # accepts it (the scheme is tolerant), instead of dooming the target
+  # clears the gates. PANEL-CHEMISTRY-LADDER removed the least-bad second pass
+  # (skip_on_failure = TRUE): the scheme now fails fast, and the panel ladder
+  # must exhaust the remaining chemistries instead of accepting a doomed design.
   low <- tibble::tibble(
     strand = c("+", "-"),
     ref_primer = c("AAAACCCCGGGGTTTTACGT", "TTTTGGGGCCCCAATGCA"),
@@ -209,12 +210,14 @@ test_that("a below-floor design reaches the second pass instead of being doomed"
     discrimination = 0.1
   )
   local_mocked_bindings(design_as_primers = function(...) low, .package = "tidymarkers")
-  warn <- capture_warnings(m <- design_arms_marker(genome, snp, flank = 250L))
-  expect_length(warn, 2L)
-  expect_match(warn[[1L]], "No tetra-primer set's outer pair gives a single in-silico PCR product", fixed = TRUE)
-  expect_match(warn[[2L]], "least-bad", fixed = TRUE)
-  expect_s3_class(m, "marker_arms")
-  expect_true("gate_arms_disc" %in% m$selection$violated)
+  warn <- capture_warnings(
+    expect_message(
+      m <- design_arms_marker(genome, snp, flank = 250L),
+      "No tetra-primer set cleared even the relaxed constraints", fixed = TRUE
+    )
+  )
+  expect_length(warn, 0L)
+  expect_null(m)
 })
 
 test_that("the two primer-pair primitives judge their windows", {

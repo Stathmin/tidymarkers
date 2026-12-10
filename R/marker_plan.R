@@ -69,20 +69,39 @@ pair_failure_dooms <- function(scheme) {
 #'   `marker_amplicon_window()`).
 #' @param target optional locus (`chrom`, `pos`) the product must cover.
 #' @return `TRUE`/`FALSE`, or `NULL` when there is no genome to screen.
+#' @details One screen answers every candidate that reuses the same pairing, so
+#'   a `marker_genome()` result memoises the verdict in its `cache` env keyed by
+#'   family, oligos and target.  The design walk re-tests the same outer pair for
+#'   each inner set; without this, a bounded walk still pays for the same PCR
+#'   repeatedly.
 #' @keywords internal
 #' @noRd
 pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target = NULL) {
   if (is.null(genome)) {
     return(NULL)
   }
+  cache <- if (is.list(genome) && is.environment(genome$cache)) genome$cache else NULL
+  key <- if (is.null(cache)) {
+    NULL
+  } else {
+    paste(
+      "pair_screen", family, primer_f, primer_r,
+      if (is.null(target)) "" else paste(target, collapse = ":"),
+      sep = "\r"
+    )
+  }
+  if (!is.null(key) && exists(key, envir = cache, inherits = FALSE)) {
+    return(get(key, envir = cache, inherits = FALSE))
+  }
   gate <- tryCatch(
     pcr_gate(primer_f, primer_r, genome, family = family, target = target),
     error = function(e) NULL
   )
-  if (is.null(gate)) {
-    return(NA)
+  out <- if (is.null(gate)) NA else pcr_gate_ok(gate)
+  if (!is.null(key)) {
+    assign(key, out, envir = cache)
   }
-  pcr_gate_ok(gate)
+  out
 }
 
 #' The schemes whose designer runs the two-pass design (roadmap X)

@@ -982,6 +982,48 @@ baseline раннера, T1 упирается в измеренный пото�
       прогресса. Записанный полный прогон шёл с `on_failure = "collect"`.
     - отчёт: `docs/metrics/t-panel-primers-2026-12-09.md`.
 
+- [x] **PANEL-CHEMISTRY-LADDER. Fail-fast — дефолт шва, и локус не `failed`, пока химия не исчерпана.**
+      Политика отказа жила не в шве, а в четырёх вызывающих:
+      `select_flanking_pair()` (`R/marker_sanger.R:319`) имеет дефолты
+      `max_alternatives = 8L, skip_on_failure = FALSE`, но
+      `R/marker_arms.R:363`, `R/marker_caps.R:682`,
+      `R/marker_indel_size.R:227` и `R/marker_sanger.R:597` передавали
+      `max_alternatives = Inf, skip_on_failure = TRUE`, поэтому лестница
+      превращалась в полный перебор сетки, а новый вызывающий без флага
+      получал другое поведение. Физический гейт праймера стоял после экрана
+      генома: кандидат с `Tm = 99 °C` оплачивал ~40 s ПЦР, прежде чем быть
+      отвергнутым. `failed` в `panel_design_primers()` значил «ARMS не
+      смог», хотя HRM (цена 3) дешевле ARMS (4) и не пробовалась.
+    - правка: `skip_on_failure` удалён из шва и из
+      `select_with_ladder()`; `max_alternatives` ограничен
+      `KASP_CONFIRM_WALK = 8L` (`Inf` → 8); `PRIMER_SANITY` и
+      `primer_sanity_gate()` (длина 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+      гомополимер ≥ `max_run`) стоят в `primer_candidates()` и в шве до
+      лестницы, до `pair_screen_ok()` и до любого экрана генома, и называют
+      гейт; `pair_screen_ok()` мемоизирован в `genome$cache` по
+      `(family, forward, reverse, target)`; панельный дизайн идёт
+      `marker_plan()` → `marker_tech()` → `plan_schemes()` → `solve_one()`
+      по всем схемам в порядке `KASP_TECH_COSTS`, `failed` = все схемы
+      вернули вердикт и LD-прокси на `ld_min = 0.8` не найден, новый статус
+      `budget_exceeded` отделён от `failed`, LD-прокси берётся из
+      объединённого callset (`haplotypes`) с измеренными `r2` и расстоянием.
+    - проверка: `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`
+      (`Tm = 99` — ноль экранов и имя гейта; прогулка `Inf` — ≤ 8; новый
+      вызывающий без флага — `best = NULL`; другая химия после исчерпания
+      ARMS; прокси `r2 = 1` из callset); соседние схемы (`arms` 230, `caps`
+      199, `sanger` 173, `plan` 258, `target` 61, `indel` 134) — `exit 0`.
+    - следствие: строка 46 (`shared:plant_height_cm:L03`, chr7:14431727
+      `A>G`) в записи F2 была `failed` (ARMS, `206.4 s`, 6 экранов); теперь
+      ARMS даёт вердикт за `136.75 s` и 4 экрана, а локус проектирует HRM
+      на цене 3 за `55.1 s` (`Tm 60.3`, ампликон `71 bp`). Панель 53 локусов:
+      `48 designed / 5 failed / 0 budget_exceeded / 0 no_sequence` за
+      `2331.7 s` (в записи F2 при ARMS-only — `26 / 27 / 0` за `1654.5 s`);
+      спроектировали hrm 28, caps 12, arms 3, snapshot 2, crispr 1, dpcr 1,
+      taqman 1. Пример спасения: `all:days_flowering_end_to_ripening_start:L01`
+      — ARMS снята физическим гейтом гомополимера за `2.01 s` и 0 экранов,
+      локус спроектировал CAPS (`Tm 58.3`, `120 bp`) за `31.1 s`.
+    - отчёт: `docs/metrics/panel-chemistry-ladder-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
