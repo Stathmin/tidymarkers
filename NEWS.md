@@ -9,8 +9,9 @@
 - **Мокрые вызовы KASP импортируются, панель пока не валидирована:**
   `marker_calls_import()` читает `plate/sample/marker/call`, а
   `marker_validation_report()` даёт call rate и concordance на маркер и плату;
-  `validated` требует оба. Для 86 спроектированных ассов вызовов нет, поэтому
-  0 validated и назван точный missing input. Артефакт
+  `validated` требует call rate, truth и отсутствия расходящегося вызова;
+  `validation` называет состояние. Для 86 спроектированных ассов вызовов нет,
+  поэтому 0 validated и назван точный missing input. Артефакт
   `docs/metrics/t-wet-validation-2026-12-10.md`.
 - **53-локусная фикстура проверена end to end:** fail-fast, `PRIMER_SANITY`, лестница схем и LD-прокси прогнаны на фикстуре (не программной панели) Wm82.a4.v1: `48 designed / 5 failed / 0 no_sequence` за `1865.8 s` и 50 скринов, 346 вердиктов `(локус, схема)`, 11 отказов физического гейта за 0 скринов; таблицы воспроизводятся байт в байт из трёх CSV. Артефакт `docs/metrics/t-fixture-stress-2026-12-10.md`.
 - **Оценка якоря RPA — read-only:** решение оператора (ADR 0227) оставляет `rpa_anchor_score()` отдельным выходом и не добавляет строку в `rpa_variant_gate()`/`marker_criteria()`; 216 строк и десять колонок критериев не тронуты, тест фиксирует поверхность. Артефакт `docs/metrics/t-zv185-readonly-2026-12-10.md`.

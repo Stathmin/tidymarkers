@@ -7291,10 +7291,12 @@ total locus seconds 1654.5
       `marker_validation_report(designed, calls, truth)` даёт строку на маркер и
       плату с `wells`, `called`, `call_rate`, `concordant`, `comparable`,
       `concordance`, `validated`, `missing_input`. `validated = TRUE` только
-      когда есть и call rate, и concordance. Дизайн набора —
+      когда есть call rate, truth и ни одного расходящегося вызова;
+      `validation` называет состояние (`no_call_rate`, `no_calls`, `no_truth`,
+      `discordant`, `validated`). Дизайн набора —
       `docs/metrics/validation-panel-2026-12-01/loci.csv`: 86 спроектированных
       ассов (46 Tier A `default`, 40 Tier B `plant_m`).
-    - проверка: `tests/testthat/test-calls.R` — 44 проверки: call rate считает
+    - проверка: `tests/testthat/test-calls.R` — 56 проверок: call rate считает
       все лунки, concordance только по truth, маркер без вызовов не пропадает,
       повтор лунки и неизвестный вызов отвергаются.
       `Rscript dev/t-wet-validation-2026-12-10.R` печатает
@@ -7306,9 +7308,10 @@ total locus seconds 1654.5
       rice-маркеров, 3 275 ≥ 0.90) или платформенную concordance (KASP vs
       TaqMan 82.17 %), но не вызовы этой панели и не разбивку по платам.
     - следствие: панель остаётся невалидированной, и ни один маркер без call
-      rate не читается как валидированный. Строка закроется, когда лаборатория
-      даст два файла, и `marker_validation_report()` покажет call rate и
-      concordance хотя бы для одного маркера. Артефакт —
+      rate или с расходящимся вызовом не читается как валидированный. Строка
+      закроется, когда лаборатория даст два файла, и
+      `marker_validation_report()` покажет `validation = "validated"` хотя бы
+      для одного маркера. Артефакт —
       `docs/metrics/t-wet-validation-2026-12-10.md`.
 
 ## Архив

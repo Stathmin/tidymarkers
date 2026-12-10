@@ -12,9 +12,9 @@
 #      marker that failed, and pooling plates hides the difference;
 #    * concordance needs a truth genotype (sample, marker, genotype).  Without
 #      one it is `NA`, not a zero and not a one;
-#    * a marker is validated only when both a call rate and a concordance
-#      exist.  Call rate alone says the readout produced a call, not that the
-#      call is right.
+#    * a marker is validated only when a call rate, a truth genotype and no
+#      discordant call exist.  A call rate alone says the readout produced a
+#      call, not that the call is right.
 #
 #  Nothing here aggregates across markers or plates into a single success rate.
 #  The report keeps one row per marker and plate, so a failure has an address.
@@ -127,6 +127,29 @@ as_marker_calls <- function(x, what = "calls") {
   out
 }
 
+#' Read one CSV with every column as text
+#'
+#' The two input tables are small and their identifiers must stay text (`01`
+#' is not sample 1).  One reader keeps the call and truth imports on the same
+#' `NA` rules.
+#' @keywords internal
+#' @noRd
+read_marker_table <- function(path, what) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    abort_msg("`{what}` must be one file name.")
+  }
+  if (!fs::file_exists(path)) {
+    abort_msg("`{what}` does not name a file: {path}.")
+  }
+  readr::read_csv(
+    path,
+    col_types = readr::cols(.default = readr::col_character()),
+    na = c("", "NA"),
+    progress = FALSE,
+    show_col_types = FALSE
+  )
+}
+
 #' Import a wet-lab KASP call ledger
 #'
 #' Reads one row per loaded sample well from a CSV: `plate`, `sample`, `marker`
@@ -155,19 +178,7 @@ as_marker_calls <- function(x, what = "calls") {
 #' @family plan
 #' @export
 marker_calls_import <- function(path) {
-  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
-    abort_msg("`path` must be one file name.")
-  }
-  if (!fs::file_exists(path)) {
-    abort_msg("`path` does not name a file: {path}.")
-  }
-  raw <- readr::read_csv(
-    path,
-    col_types = readr::cols(.default = readr::col_character()),
-    na = c("", "NA"),
-    progress = FALSE,
-    show_col_types = FALSE
-  )
+  raw <- read_marker_table(path, "path")
   as_marker_calls(raw, what = "calls")
 }
 
@@ -246,20 +257,24 @@ empty_marker_calls <- function() {
 #' appears in the calls but not in `designed` is kept with `designed = FALSE`,
 #' so a stray marker is visible rather than silently dropped.
 #'
-#' `validated` is `TRUE` only when both a call rate and a concordance exist for
-#' that marker and plate.  A call rate without a truth genotype is not
-#' validation, and neither is a truth with no calls.  The counts stay visible
-#' (`wells`, `called`, `comparable`, `concordant`) so a reader can see the
-#' denominator behind the rate; no minimum sample size is invented here.
+#' `validated` is `TRUE` only when a call rate, a truth genotype and no
+#' discordant call exist for that marker and plate.  A call rate without truth
+#' is not validation, a truth with no calls is not validation, and one
+#' disagreeing call refuses validation rather than hiding behind a percentage.
+#' `validation` names the state (`no_call_rate`, `no_calls`, `no_truth`,
+#' `discordant`, `validated`) so the boolean never travels without its reason.
+#' The counts stay visible (`wells`, `called`, `comparable`, `concordant`) so a
+#' reader can see the denominator behind the rate; no minimum sample size is
+#' invented here.
 #' @param designed marker ids (character) or a data frame with a `marker`
 #'   column, e.g. the designed rows of a panel table.
 #' @param calls a call table from [marker_calls_import()], a CSV path, or
 #'   `NULL` for "no laboratory run yet".
 #' @param truth a data frame with `sample`, `marker` and `genotype` (`REF`,
-#'   `HET` or `ALT`), or `NULL` when no truth genotypes exist.
+#'   `HET` or `ALT`), a CSV path, or `NULL` when no truth genotypes exist.
 #' @return a tibble with `marker`, `plate`, `designed`, `wells`, `called`,
-#'   `call_rate`, `concordant`, `comparable`, `concordance`, `validated` and
-#'   `missing_input`.
+#'   `call_rate`, `concordant`, `comparable`, `concordance`, `validation`,
+#'   `validated` and `missing_input`.
 #' @examples
 #' calls <- data.frame(
 #'   plate = "P1", sample = c("S1", "S2", "S3"), marker = "M1",
@@ -278,7 +293,13 @@ marker_validation_report <- function(designed, calls = NULL, truth = NULL) {
   } else {
     calls <- as_marker_calls(calls)
   }
-  truth <- if (is.null(truth)) NULL else as_marker_truth(truth)
+  truth <- if (is.null(truth)) {
+    NULL
+  } else if (is.character(truth) && length(truth) == 1L) {
+    as_marker_truth(read_marker_table(truth, "truth"))
+  } else {
+    as_marker_truth(truth)
+  }
 
   # call rate per (marker, plate): every loaded well is a denominator entry
   if (nrow(calls)) {
@@ -347,14 +368,31 @@ marker_validation_report <- function(designed, calls = NULL, truth = NULL) {
       conc$concordant[i_conc] / conc$comparable[i_conc]
     )
   )
-  out$validated <- !is.na(out$call_rate) & !is.na(out$concordance)
-  out$missing_input <- ifelse(
+  out$validation <- ifelse(
     out$wells == 0L,
+    "no_call_rate",
+    ifelse(
+      out$called == 0L,
+      "no_calls",
+      ifelse(
+        out$comparable == 0L,
+        "no_truth",
+        ifelse(out$concordant < out$comparable, "discordant", "validated")
+      )
+    )
+  )
+  out$validated <- out$validation == "validated"
+  out$missing_input <- ifelse(
+    out$validation == "no_call_rate",
     "calls: plate, sample, marker, call",
     ifelse(
-      out$comparable == 0L,
-      "truth genotypes: sample, marker, genotype for the called samples",
-      NA_character_
+      out$validation == "no_calls",
+      "genotype calls: plate, sample, marker, call (this marker produced only UNCALLED)",
+      ifelse(
+        out$validation == "no_truth",
+        "truth genotypes: sample, marker, genotype for the called samples",
+        NA_character_
+      )
     )
   )
   out <- out[order(!out$designed, out$marker, out$plate), , drop = FALSE]

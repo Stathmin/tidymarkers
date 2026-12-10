@@ -91,8 +91,8 @@ and a 19-column decision table; `marker_trace_*()` projects it into
 the same row, and `marker_outcome_corpus()` reads those rows across artefacts.
 Wet-lab calls enter through `marker_calls_import()` and are summarised per
 marker and plate by `marker_validation_report()`, which keeps call rate and
-concordance apart and reports a designed marker with no calls as missing rather
-than validated.
+concordance apart, names the missing input, and validates a marker only when
+the observed comparable calls agree.
 
 That is the meta-analysis path: the same row records the design decision and what
 happened when the assay was run, so pooled rows can expose a gate that never
