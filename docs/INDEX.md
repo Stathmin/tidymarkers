@@ -426,6 +426,12 @@ Other vignettes:
 - [F-PANEL53-5 stale measurement](metrics/f-panel53-5-stale-measurement-2026-12-10.md)
   — pointer issued for the task's named deliverable path; the measurement and
   evidence live in `metrics/f-panel53-5-2026-12-10.md`.
+- [F-PANEL53-F2-PREMISE metrics](metrics/f-panel53-f2-premise-2026-12-10.md)
+  — the `T-PANEL-PRIMERS-F2` premise is false: all three tetra-failed loci are
+  `failed` on their own gate (1778.0 s, 1818.5 s and row 46 at 12828.5 s), no
+  designed locus exceeds 318.6 s, and `R/marker_arms.R:310` emits the tetra
+  reason before any budget term, so a 2000 s budget returns the 1818.5 s locus
+  `failed`, not `designed`.
 
 ## Architecture decisions
 
