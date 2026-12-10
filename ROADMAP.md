@@ -966,7 +966,10 @@ baseline раннера, T1 упирается в измеренный пото�
       панельного выхода, файла прогона в дереве нет. Замер без таймаута —
       `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` (n = 52:
       26 designed, 26 failed, 0 no_sequence), сверка —
-      `docs/metrics/panel-53-claim-reconcile-2026-12-10.md`. На 22 ассеях:
+      `docs/metrics/panel-53-claim-reconcile-2026-12-10.md`. Панельный выход
+      защищён исполняемым контрактом `dev/check-panel-yield.R` (шаг `2b3m` в
+      `dev/check.R`); владелец — эта строка и `F-PANEL53-CONTRACT-1`. На 22
+      ассеях:
       structural — 6
       реакций, цена 88, `proven = FALSE` (кап 200001 узла); cross_dimer — 19
       реакций, цена 88, `proven = TRUE` (65 узлов), `n_primers = 88`,
@@ -5996,6 +5999,50 @@ Rscript dev/check-docs.R
 `n = 53`; 22/31/0 остаётся только как историческая таблица с пометкой
 `superseded`. Путь сдачи `docs/metrics/f-panel53-5-stale-measurement-2026-12-10.md`
 заведён указателем на полный артефакт.
+
+## F-PANEL53-CONTRACT-1: у защиты панельного выхода есть владелец — шаг гейта и строка ROADMAP (2026-12-10)
+
+**Долг.** Оркестраторская находка к `PANEL-53-YIELD-CONTRACT`: скрипт
+`dev/check-panel-yield.R` существует и падает на таблице, которая не является
+ни 53-локусной, ни подписанным пилотом, но приёмка не назвала владельца
+защиты. Ни одна строка `ROADMAP` не запускала и не поддерживала гейт, поэтому
+`PANEL-53-YIELD-UNMEASURED` снова можно было закрыть пилотом из 3 локусов
+(2 designed / 1 failed / 0 no_sequence), пока
+`docs/metrics/t-panel-primers-2026-12-09.md` публиковал 53-локусное число.
+Гейт сравнивает панельное заявление с измеренным числом локусов только тогда,
+когда кто-то обязан его запускать.
+
+**Измерено.** На дереве (`9cb53cdd`) гейт печатает
+`ok   53 loci: designed=26 failed=27 no_sequence=0`, exit 0. Копия артефакта
+без строки 46 даёт `fail missing locus shared:plant_height_cm:L03` и exit 1;
+3 строки под заголовком `Full panel yield` дают `missing locus ... (+50 more)`
+и exit 1; корректный пилот (`n = 3`, команда `dev/panel-primers-shard.R`)
+печатает `ok pilot n=3: designed=1 failed=2 no_sequence=0`, exit 0.
+`tests/testthat/test-panel-yield.R` — 7 утверждений, pass 7 / fail 0;
+`docs/metrics/t-panel-primers-2026-12-09.md` содержит измеренное
+`26 designed`.
+
+**Правка.** Только документация: эта секция делает владельцем защиты строку
+`T-PANEL-PRIMERS` (её итог публикует 53-локусный выход) и шаг
+`2b3m. panel yield contract` в `dev/check.R`; в итог `T-PANEL-PRIMERS`
+добавлена ссылка на контракт и на эту задачу. Артефакт
+`docs/metrics/f-panel53-contract-1-2026-12-10.md` и строка в
+`docs/INDEX.md`. Код не меняется.
+
+**Проверка.**
+
+```sh
+Rscript dev/check-panel-yield.R
+#   ok   53 loci: designed=26 failed=27 no_sequence=0
+Rscript dev/test.R panel-yield
+# pass 7 / fail 0
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Владелец назван, гейт и три случая перемерены на
+дереве; `dev/check.R` не запускался — это не ход задачи.
 
 ## Архив
 
