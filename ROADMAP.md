@@ -1069,6 +1069,29 @@ baseline раннера, T1 упирается в измеренный пото�
       наследует fail-fast, не копируя флаг.
     - отчёт: `docs/metrics/f-ladder-failfast-callers-2026-12-10.md`.
 
+- [x] **F-LADDER-NO-SANITY-GATE. Физический гейт праймера стоит до геномного скрина и называет себя.**
+      `primer_candidates()` фильтровал только окно схемы, а гейты ARMS
+      (disc/bands/outer) не несли Tm-гейта вовсе, поэтому физически
+      невозможный кандидат (`Tm = 99 °C`) мог быть подтверждён по геному и
+      оплатить ~40 s скрина.
+    - правка: `PRIMER_SANITY` (длина 15–35, `Tm` 35–75 °C, `GC` 0.15–0.85,
+      `max_run 4`) и `primer_sanity_gate()` вызываются в `primer_candidates()`
+      до окна схемы и в `select_flanking_pair()` до лестницы, до
+      `pair_screen_ok()`; строки снимаются, имя гейта прикрепляется
+      (`res$sanity`, `res$sanity_gate`) и печатается
+      (`No candidate passed the physical primer sanity gate (homopolymer)` /
+      `(tm)`).
+    - проверка: тест «a Tm-99 candidate costs zero genome screens and names its
+      gate» (смешанная сетка → 1 скрин, вся `Tm-99` → 0 скринов, `best NULL`,
+      гейт `tm`); `Rscript dev/panel-ladder-probe.R sanity` — 11 из 53 локусов
+      сняты гейтом гомополимера за `1.61–2.55 s` и `0` скринов; локус
+      `all:days_flowering_end_to_ripening_start:L01` — ARMS снята за `1.73 s`,
+      CAPS проектирует (`Tm 58.3`, `120 bp`, цена 5) за `19.3 s`;
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: гейт стоит ~0 с и ноль экранов, имя гейта остаётся в логе и в
+      `reason` исчерпанного локуса (`designer said: ... (homopolymer)`).
+    - отчёт: `docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
@@ -6478,6 +6501,55 @@ Rscript dev/test.R panel-primers     # 62 pass / 0 fail
 `docs/INDEX.md`. Предел назван в артефакте: `8` — потолок худшего случая, а не
 измеренный оптимум, и `KASP_CONFIRM_WALK` — историческое KASP-имя, общее для
 arms/caps/indel/hrm; переименование не делалось.
+
+## F-LADDER-NO-SANITY-GATE: физический гейт праймера стоял после геномного скрина (2026-12-10)
+
+**Долг.** `primer_candidates()` фильтровал только окно схемы (её `Tm`/`GC` и
+`run >= 4`), а гейты ARMS (`disc`/`bands`/`outer`) не несли `Tm`-гейта вовсе:
+кандидат с `Tm = 99 °C` доходил до `pair_screen_ok()` и оплачивал `~34–40 s`
+выравнивания по 946 MB геному, хотя физически не мог стать праймером. Отказ не
+называл себя: лог и `reason` говорили только «нет тетра-праймерного набора».
+
+**Измерено** (`dev/panel-ladder-probe.R sanity`, 53 локуса, бюджет `1 s`):
+
+- гейт `homopolymer` снял `11` локусов, `0` экранов у всех, `1.61–2.55 s` на
+  локус (перечень в артефакте); бюджет исчерпан у `5`, релаксированные гейты
+  у `2`, прочие вердикты у `35`; всего `16` экранов и `500.98 s` в пробе;
+- `all:days_flowering_end_to_ripening_start:L01`: ARMS — `1.73 s`, `0`
+  экранов, сообщение `No candidate passed the physical primer sanity gate
+  (homopolymer).`; CAPS — `19.3 s`, `design` с `Tm 58.3078`, ампликон `120 bp`,
+  цена `5` (в прогоне лестницы: ARMS `2.01 s`, CAPS `31.1 s`);
+- исчерпанный `all:plant_height_cm:L05` (`schemes = "arms"`) за `1.6 s`:
+  `reason` содержит `designer said: No candidate passed the physical primer
+  sanity gate (homopolymer).`; строка `attempts` несёт общую обёртку — та же
+  форма, что `F-PANEL53-3`, но имя гейта в `reason` переживает отказ;
+- тест «a Tm-99 candidate costs zero genome screens and names its gate»:
+  смешанная сетка → `1` экран, вся `Tm-99` → `0` экранов, `best NULL`,
+  `sanity_gate = "tm"`.
+
+**Правка.** Уже в `36e42ebd`: `PRIMER_SANITY = list(length = c(15L, 35L),
+tm = c(35, 75), gc = c(0.15, 0.85), max_run = 4L)` и
+`primer_sanity_gate(grid, window = PRIMER_SANITY)` (порядок
+`length → GC → Tm → homopolymer`; проверяет `primer_f`/`primer_r` и
+`tm_f`/`gc_f`, `primer`, `outer_forward`/`outer_reverse`/`ref_primer`/
+`alt_primer`) стоят в `primer_candidates()` до окна схемы и в
+`select_flanking_pair()` до лестницы и до `pair_screen_ok()`; имя печатается
+`(homopolymer)`/`(tm)`, поля `res$sanity`/`res$sanity_gate` заполняются.
+
+**Проверка.**
+
+```sh
+TMPDIR=/root/development/.tmp-epic Rscript dev/panel-ladder-probe.R sanity
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван: гейт отбрасывает физически невозможное, но не
+заменяет специфичность (`pair_screen_ok()` и схемы остаются), а
+`1.61–2.55 s` — цена отказа локуса целиком, не цена гейта.
 
 ## Архив
 
