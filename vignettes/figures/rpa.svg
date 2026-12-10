@@ -118,7 +118,7 @@
 <polygon points='103.57,134.59 103.57,143.10 169.24,143.10 169.24,144.51 180.58,138.84 169.24,133.17 169.24,134.59 ' style='stroke-width: 0.75; stroke: #737373; fill: #E7E5E4;' />
 <polygon points='629.32,200.53 629.32,209.03 553.03,209.03 553.03,210.45 541.70,204.78 553.03,199.11 553.03,200.53 ' style='stroke-width: 0.75; stroke: #737373; fill: #E7E5E4;' />
 <rect x='103.57' y='56.42' width='525.75' height='32.97' style='stroke-width: 0.85; stroke: #737373; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7E5E4;' />
-<rect x='217.75' y='254.23' width='135.42' height='32.97' style='stroke-width: 0.85; stroke: #737373; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7E5E4;' />
+<rect x='236.34' y='254.23' width='130.11' height='32.97' style='stroke-width: 0.85; stroke: #737373; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7E5E4;' />
 <text x='103.57' y='140.05' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='106.23' y='140.05' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
 <text x='108.88' y='140.05' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
@@ -183,13 +183,6 @@
 <text x='547.01' y='205.99' text-anchor='middle' style='font-size: 4.27px; font-weight: bold; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
 <text x='544.35' y='205.99' text-anchor='middle' style='font-size: 4.27px; font-weight: bold; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='541.70' y='205.99' text-anchor='middle' style='font-size: 4.27px; font-weight: bold; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
-<text x='217.75' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
-<text x='220.41' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
-<text x='223.06' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
-<text x='225.72' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
-<text x='228.37' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
-<text x='231.03' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
-<text x='233.68' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
 <text x='236.34' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='238.99' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='241.65' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
@@ -219,12 +212,12 @@
 <text x='305.37' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='308.03' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='310.69' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
-<text x='313.34' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>X</text>
+<text x='313.34' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='316.00' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
 <text x='318.65' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
 <text x='321.31' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
 <text x='323.96' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
-<text x='326.62' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
+<text x='326.62' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>X</text>
 <text x='329.27' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
 <text x='331.93' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>G</text>
 <text x='334.58' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>A</text>
@@ -235,6 +228,11 @@
 <text x='347.86' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='350.51' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
 <text x='353.17' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
+<text x='355.83' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
+<text x='358.48' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
+<text x='361.14' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
+<text x='363.79' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
+<text x='366.45' y='271.92' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='103.57' y='74.11' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
 <text x='106.23' y='74.11' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>T</text>
 <text x='108.88' y='74.11' text-anchor='middle' style='font-size: 4.27px;fill: #292524; font-family: "Nimbus Mono PS";' textLength='2.56px' lengthAdjust='spacingAndGlyphs'>C</text>
@@ -439,7 +437,7 @@
 <circle cx='196.51' cy='138.84' r='2.61' style='stroke-width: 0.52; stroke: #666666; fill: #A8A29E;' />
 <circle cx='525.76' cy='204.78' r='2.61' style='stroke-width: 0.52; stroke: #666666; fill: #A8A29E;' />
 <text x='342.55' y='334.29' text-anchor='middle' style='font-size: 6.26px;fill: #B22222; font-family: "Liberation Sans";' textLength='12.34px' lengthAdjust='spacingAndGlyphs'>A&gt;C</text>
-<text x='285.46' y='248.30' text-anchor='middle' style='font-size: 5.69px; font-weight: bold;fill: #292524; font-family: "Liberation Sans";' textLength='27.14px' lengthAdjust='spacingAndGlyphs'>exo probe</text>
+<text x='301.39' y='248.30' text-anchor='middle' style='font-size: 5.69px; font-weight: bold;fill: #292524; font-family: "Liberation Sans";' textLength='27.14px' lengthAdjust='spacingAndGlyphs'>exo probe</text>
 <polygon points='23.91,398.34 23.91,406.84 649.85,406.84 649.85,408.26 661.18,402.59 649.85,396.92 649.85,398.34 ' style='stroke-width: 0.64; stroke: #666666; fill: #B8B8B8;' />
 <text x='342.55' y='404.64' text-anchor='middle' style='font-size: 5.98px; font-weight: bold; font-family: "Liberation Sans";' textLength='16.56px' lengthAdjust='spacingAndGlyphs'>target</text>
 <line x1='342.55' y1='432.26' x2='342.55' y2='26.75' style='stroke-width: 0.78; stroke: #666666; stroke-dasharray: 4.14,4.14; stroke-linecap: butt;' />

@@ -81,3 +81,7 @@ entries:
     reason: "`report$pos` and the selected `selection$pos` come from a solved plan whose target table was judged at admission; the cast only copies the anchor."
   - symbol: homolog_trap_hits
     reason: "`traps$start` is the reported start of a homolog interval; the cast only maps a hit offset inside that interval for the note, never for a genomic operation."
+  - symbol: panel_assay_row
+    reason: "`variant` is a guarded target row: `panel_design_primers()` judges `panel$pos` before building it, and a proxy row comes from `panel_ld_proxy()`'s normalised callset."
+  - symbol: panel_ld_proxy
+    reason: "`haplotypes` are normalised by `normalise_haplotypes()` at the top of `panel_design_primers()`, and `locus` is a row of the guarded target table."

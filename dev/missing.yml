@@ -23,3 +23,7 @@ entries:
     reason: "row-wise max: an all-`NA` row is answered `NA`, so a row with no measurement is not folded into a number."
   - symbol: phase_haplotypes
     reason: "`rowMeans(na.rm = TRUE)` is the allele frequency of a haplotype over its called variants; an uncalled haplotype cannot contribute, and the lead row is kept whatever its MAF (`| vw$pos == lead$pos`), so dropping the unknown never removes the locus itself."
+  - symbol: panel_assay_row
+    reason: "`primer_tm()` answers `NA` for a primer whose Tm is unmeasured; the row's Tm is the mean over measured primers, and a marker with none cannot be designed."
+  - symbol: panel_counts
+    reason: "`status` holds `NA` only for a locus after a fail-fast stop; the counts report the loci reached, so an unreached locus is no verdict yet."
