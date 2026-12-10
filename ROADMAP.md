@@ -6046,6 +6046,54 @@ Rscript dev/check-docs.R
 владельца с перемером и названным пределом защиты —
 `docs/metrics/f-panel53-contract-1-owner-2026-12-10.md`.
 
+## F-PANEL53-OWNER-CLOSED: владелец гейта панельного выхода назван, контракт перемерен на слитом дереве (2026-12-10)
+
+**Долг.** `F-PANEL53-CONTRACT-1-OWNER` закрыл оркестраторскую находку на ветке
+`f-panel53-contract-1-2026-12-10` (коммит `0de8f2d5`), но замер и текст
+владельца сделаны до вливания. Steward влил ветку в `main` (`e1a17490`), и
+после мержа контракт никто не перемерил: утверждение «у гейта есть владелец»
+опиралось на ветку, а не на то дерево, из которого читают. Эта секция
+перемеряет контракт на `main` и проверяет, что обе ссылки владельца — итог
+`T-PANEL-PRIMERS` (`ROADMAP.md:931-975`, указатель на `ROADMAP.md:971`) и
+секция `F-PANEL53-CONTRACT-1` — пережили мерж, а шаг
+`2b3m. panel yield contract` в `dev/check.R` (`dev/check.R:441-450`) всё ещё
+вызывает гейт.
+
+**Измерено** (ветка от `origin/main` = `e1a17490`, дерево чистое):
+
+- `Rscript dev/check-panel-yield.R` →
+  `ok   53 loci: designed=26 failed=27 no_sequence=0`, exit 0;
+- копия без строки 46 → `fail missing locus shared:plant_height_cm:L03`,
+  exit 1;
+- 3 строки под заголовком `Full panel yield` с `n = 53` →
+  `fail missing locus ... (+50 more)`, exit 1;
+- настоящая пилотная таблица `t-panel-primers-2026-12-09.md` (`n = 3`,
+  команда `dev/panel-primers-run.R`) →
+  `ok   pilot n=3: designed=2 failed=1 no_sequence=0`, exit 0.
+
+`Rscript dev/test.R panel-yield` — pass 7 / fail 0; `dev/check-docs.R`,
+`dev/check-criteria.R`, `dev/check-artifacts.R` и `dev/check-repair-row.R` —
+exit 0 каждый.
+
+**Правка.** Только документация: эта секция, артефакт
+`docs/metrics/f-panel53-owner-closed-2026-12-10.md` и строка в
+`docs/INDEX.md`. Код, тесты, зависимости не меняются.
+
+**Проверка.**
+
+```sh
+Rscript dev/check-panel-yield.R
+Rscript dev/test.R panel-yield
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Владелец и гейт найдены на `main` после мержа,
+четыре случая контракта и целевые проверки перемерены; `dev/check.R` не
+запускался — полный гейт не ход задачи. Предел защиты назван в артефакте:
+шаг `2b3m` проверяет ровно два документа по умолчанию.
+
 ## Архив
 
 206 закрытых секций вынесены в
