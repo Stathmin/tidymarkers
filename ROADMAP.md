@@ -5563,6 +5563,38 @@ reason=No tetra-primer set cleared even the relaxed constraints. s=12828.5`
 `productivity_g_per_plant:L01` на 1818.5 s и 1778.0 s — это вход в
 `T-PANEL-PRIMERS-F2`, не в эту задачу.
 
+## F-PANEL53-2-VERDICT-OWED: строка 46 получила вердикт `failed` за 12828.5 s (2026-12-10)
+
+**Долг.** `F-PANEL53-2` измерил цену прогона и назвал блокер (PID 727160), но
+статус строки 46 (`shared:plant_height_cm:L03`) существует только после
+возврата `design_arms_marker()`. Пока follow-up не выполнен,
+[`panel-53-yield-unmeasured-2026-12-10.md`](docs/metrics/panel-53-yield-unmeasured-2026-12-10.md)
+§3 остаётся на `n = 52`, а строка 46 снова читается как `unmeasured`.
+
+**Измерено.** Процесс закрылся сам в 04:48:39 MSK 2026-12-10 (старт 01:14:42,
+внешнего таймаута не было) и напечатал `locus 1/1
+shared:plant_height_cm:L03 status=failed reason=No tetra-primer set cleared
+even the relaxed constraints. s=12828.5`, `shard 46 46 elapsed 12828.7 s`,
+`designed 0 / failed 1 / no_sequence 0`. `locus-46.log` — 230 байт,
+`locus-46.rds` — 538 байт, оба с меткой 04:48.
+
+**Проверка.** Сборка
+`Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv`
+даёт `designed 26 / failed 27 / no_sequence 0`, `total locus seconds 18616.6`
+(= `5788.1 s` на 52 локусах + `12828.5 s` строки 46). Строка 46 — самый
+дорогой локус панели: в семь раз дороже бюджета 1800 s и в семь раз дороже
+следующего по цене (`shared:productivity_g_per_plant:L01`, `1818.5 s`).
+
+**Следствие.** Панель на `n = 53` — 26/27/0. `failed` не добавляет ассей, то
+есть набор из 26 пар и его раскладка `structural` / `cross_dimer` не меняются,
+а строка 46 держит измеренный отказ с причиной вместо `unmeasured`. Бюджет на
+локус остаётся входом `T-PANEL-PRIMERS-F2`: здесь он не добавляется.
+
+**Замер один.** Числа того же прогона `727160` уже внесены в секцию
+`F-PANEL53-2` (commit `bb21c4e1`); эта секция закрывает долг вердикта и
+фиксирует `n = 53`, а не заменяет ту запись. Пересчёт счётчиков независим и
+совпадает.
+
 ## Архив
 
 206 закрытых секций вынесены в
