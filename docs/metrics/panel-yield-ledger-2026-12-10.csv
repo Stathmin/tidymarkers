@@ -1,30 +1,36 @@
-"locus","status","reason","seconds","screens"
-"all:days_flowering_end_to_ripening_start:L01","designed",NA,30.2,1
-"all:days_flowering_end_to_ripening_start:L02","designed",NA,20.8,2
-"all:days_flowering_end_to_ripening_start:L03","designed",NA,42,1
-"all:growing_period_days:L01","designed",NA,54.8,1
-"all:growing_period_days:L02","designed",NA,44.8,1
-"all:growing_period_days:L03","designed",NA,20,0
-"all:growing_period_days:L04","designed",NA,18,1
-"all:growing_period_days:L05","designed",NA,30.2,0
-"all:oil_pct:L01","designed",NA,51,1
-"all:oil_pct:L02","designed",NA,25.8,0
-"all:oil_pct:L03","designed",NA,16.5,1
-"all:oil_pct:L04","designed",NA,21.1,1
-"all:oil_pct:L05","designed",NA,41.3,1
-"all:oil_pct:L06","designed",NA,40,1
-"all:oil_pct:L07","designed",NA,58.2,1
-"all:plant_height_cm:L01","designed",NA,48.4,1
-"all:plant_height_cm:L02","designed",NA,21.6,2
-"all:plant_height_cm:L03","designed",NA,46.9,1
-"all:plant_height_cm:L04","designed",NA,40.8,1
-"all:plant_height_cm:L05","failed","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
+"locus","status","reason_code","reason","seconds","screens"
+"all:days_flowering_end_to_ripening_start:L01","designed","designed",NA,31.1,1
+"all:days_flowering_end_to_ripening_start:L02","designed","designed",NA,28,2
+"all:days_flowering_end_to_ripening_start:L03","designed","designed",NA,55.9,1
+"all:growing_period_days:L01","designed","designed",NA,52,1
+"all:growing_period_days:L02","designed","designed",NA,55.9,1
+"all:growing_period_days:L03","designed","designed",NA,33.4,0
+"all:growing_period_days:L04","designed","designed",NA,29,1
+"all:growing_period_days:L05","designed","designed",NA,31.6,0
+"all:oil_pct:L01","designed","designed",NA,48.8,1
+"all:oil_pct:L02","designed","designed",NA,29.4,0
+"all:oil_pct:L03","designed","designed",NA,24.8,1
+"all:oil_pct:L04","designed","designed",NA,35.8,1
+"all:oil_pct:L05","designed","designed",NA,44.7,1
+"all:oil_pct:L06","designed","designed",NA,47.1,1
+"all:oil_pct:L07","designed","designed",NA,54.4,1
+"all:plant_height_cm:L01","designed","designed",NA,53.9,1
+"all:plant_height_cm:L02","designed","designed",NA,28.1,2
+"all:plant_height_cm:L03","designed","designed",NA,49.7,1
+"all:plant_height_cm:L04","designed","designed",NA,58.3,1
+"all:plant_height_cm:L05","failed","no_index","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; multi: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; lax: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
-  marker_blast_index(genome) (blast_db=).; hrm: the designer returned no marker object (it may have errored); arms: the designer returned no marker object (it may have errored); caps: the designer returned no marker object (it may have errored); castpcr: the designer returned no marker object (it may have errored); taqman: the designer returned no marker object (it may have errored); indel_size: the designer returned no marker object (it may have errored); ssr: the designer returned no marker object (it may have errored); snapshot: the designer returned no marker object (it may have errored); dpcr: the designer returned no marker object (it may have errored); lamp: the designer returned no marker object (it may have errored); rpa: the designer returned no marker object (it may have errored); crispr: the designer returned no marker object (it may have errored); sanger: the designer returned no marker object (it may have errored); indel: This indexed genome has neither a bowtie index nor a BLAST database.
+  marker_blast_index(genome) (blast_db=).; hrm: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters.; arms: No tetra-primer set cleared even the relaxed constraints.; caps: No natural or primer-introduced (dCAPS) restriction marker here.; castpcr: No mutant allele-specific primer, common mate, probe and WT blocker passed the
+castPCR filters.; taqman: No short flanking primer pair passed the Tm/GC filters for TaqMan.; indel_size: Not an InDel size polymorphism: `ref` and `alt` are the same length.; ssr: No flanking pair passed the SSR gates (windows, variability, one product).; snapshot: No extension primer ended immediately 5' of the variant within the Tm/GC
+filters.; dpcr: No hydrolysis probe passed the composition/Tm filters for dPCR.; lamp: No LAMP primer set passed the variant-placement / inner-Tm / structure /
+cross-dimer / amplicon filters.; rpa: No RPA primer pair passed the variant-placement / length / structure / amplicon
+filters.; crispr: No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
+pre-amplification pair.; sanger: No flanking pair kept the variant clear of both read starts for Sanger.; indel: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; asq: as: No AS primer passed the GC/Tm filter.; designer said: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
 filters.; No candidate passed the physical primer sanity gate (homopolymer).; No tetra-primer set cleared even the relaxed constraints.; No natural or primer-introduced (dCAPS) restriction marker here.; No mutant allele-specific primer, common mate, probe and WT blocker passed the
@@ -32,29 +38,35 @@ castPCR filters.; No short flanking primer pair passed the Tm/GC filters for Taq
 filters.; No hydrolysis probe passed the composition/Tm filters for dPCR.; No LAMP primer set passed the variant-placement / inner-Tm / structure /
 cross-dimer / amplicon filters.; No RPA primer pair passed the variant-placement / length / structure / amplicon
 filters.; No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
-pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",26.4,0
-"all:plant_height_cm:L06","designed",NA,16.8,1
-"all:plant_height_cm:L07","designed",NA,56,1
-"all:plant_height_cm:L08","designed",NA,51.3,1
-"all:plant_height_cm:L09","designed",NA,50.3,1
-"all:plant_height_cm:L10","designed",NA,48.4,1
-"all:productivity_g_per_plant:L01","designed",NA,41.9,1
-"all:productivity_g_per_plant:L02","designed",NA,37.6,1
-"all:productivity_g_per_plant:L03","designed",NA,36.7,1
-"all:productivity_g_per_plant:L04","designed",NA,52.1,1
-"all:protein_pct:L01","designed",NA,40.7,0
-"all:protein_pct:L02","designed",NA,46.6,1
-"all:protein_pct:L03","designed",NA,51.1,1
-"all:protein_pct:L04","designed",NA,23.9,0
-"all:protein_pct:L05","designed",NA,42.8,1
-"all:thousand_seed_weight_g:L01","designed",NA,38.7,1
-"all:thousand_seed_weight_g:L02","failed","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
+pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",24.1,0
+"all:plant_height_cm:L06","designed","designed",NA,30.6,1
+"all:plant_height_cm:L07","designed","designed",NA,50.2,1
+"all:plant_height_cm:L08","designed","designed",NA,51.5,1
+"all:plant_height_cm:L09","designed","designed",NA,52.1,1
+"all:plant_height_cm:L10","designed","designed",NA,50.5,1
+"all:productivity_g_per_plant:L01","designed","designed",NA,52.2,1
+"all:productivity_g_per_plant:L02","designed","designed",NA,52.4,1
+"all:productivity_g_per_plant:L03","designed","designed",NA,52,1
+"all:productivity_g_per_plant:L04","designed","designed",NA,47.4,1
+"all:protein_pct:L01","designed","designed",NA,43.5,0
+"all:protein_pct:L02","designed","designed",NA,47.4,1
+"all:protein_pct:L03","designed","designed",NA,49.3,1
+"all:protein_pct:L04","designed","designed",NA,37,0
+"all:protein_pct:L05","designed","designed",NA,54.5,1
+"all:thousand_seed_weight_g:L01","designed","designed",NA,44.8,1
+"all:thousand_seed_weight_g:L02","failed","no_index","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; multi: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; lax: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
-  marker_blast_index(genome) (blast_db=).; hrm: the designer returned no marker object (it may have errored); arms: the designer returned no marker object (it may have errored); caps: the designer returned no marker object (it may have errored); castpcr: the designer returned no marker object (it may have errored); taqman: the designer returned no marker object (it may have errored); indel_size: the designer returned no marker object (it may have errored); ssr: the designer returned no marker object (it may have errored); snapshot: the designer returned no marker object (it may have errored); dpcr: the designer returned no marker object (it may have errored); lamp: the designer returned no marker object (it may have errored); rpa: the designer returned no marker object (it may have errored); crispr: the designer returned no marker object (it may have errored); sanger: the designer returned no marker object (it may have errored); indel: This indexed genome has neither a bowtie index nor a BLAST database.
+  marker_blast_index(genome) (blast_db=).; hrm: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters.; arms: An inner primer is missing on one strand.; caps: No natural or primer-introduced (dCAPS) restriction marker here.; castpcr: No mutant allele-specific primer, common mate, probe and WT blocker passed the
+castPCR filters.; taqman: No composition- and position-clean hydrolysis probe passed the filters.; indel_size: Not an InDel size polymorphism: `ref` and `alt` are the same length.; ssr: No flanking pair passed the SSR gates (windows, variability, one product).; snapshot: No extension primer ended immediately 5' of the variant within the Tm/GC
+filters.; dpcr: No hydrolysis probe passed the composition/Tm filters for dPCR.; lamp: No LAMP primer set passed the variant-placement / inner-Tm / structure /
+cross-dimer / amplicon filters.; rpa: No RPA primer pair passed the variant-placement / length / structure / amplicon
+filters.; crispr: No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
+pre-amplification pair.; sanger: No flanking pair kept the variant clear of both read starts for Sanger.; indel: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; asq: as: No AS primer passed the homopolymer/SSR filter.; designer said: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
 filters.; An inner primer is missing on one strand.; No natural or primer-introduced (dCAPS) restriction marker here.; No mutant allele-specific primer, common mate, probe and WT blocker passed the
@@ -62,19 +74,25 @@ castPCR filters.; No composition- and position-clean hydrolysis probe passed the
 filters.; No hydrolysis probe passed the composition/Tm filters for dPCR.; No LAMP primer set passed the variant-placement / inner-Tm / structure /
 cross-dimer / amplicon filters.; No RPA primer pair passed the variant-placement / length / structure / amplicon
 filters.; No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
-pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",27.9,0
-"shared:days_flowering_end_to_ripening_start:L01","designed",NA,29.6,2
-"shared:days_flowering_end_to_ripening_start:L02","designed",NA,18.7,1
-"shared:days_flowering_end_to_ripening_start:L03","designed",NA,46.3,1
-"shared:growing_period_days:L01","designed",NA,21.5,1
-"shared:growing_period_days:L02","designed",NA,43.1,1
-"shared:growing_period_days:L03","failed","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
+pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",26.6,0
+"shared:days_flowering_end_to_ripening_start:L01","designed","designed",NA,31.2,2
+"shared:days_flowering_end_to_ripening_start:L02","designed","designed",NA,27,1
+"shared:days_flowering_end_to_ripening_start:L03","designed","designed",NA,56.9,1
+"shared:growing_period_days:L01","designed","designed",NA,24.4,1
+"shared:growing_period_days:L02","designed","designed",NA,53.4,1
+"shared:growing_period_days:L03","failed","no_index","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; multi: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; lax: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
-  marker_blast_index(genome) (blast_db=).; hrm: the designer returned no marker object (it may have errored); arms: the designer returned no marker object (it may have errored); caps: the designer returned no marker object (it may have errored); castpcr: the designer returned no marker object (it may have errored); taqman: the designer returned no marker object (it may have errored); indel_size: the designer returned no marker object (it may have errored); ssr: the designer returned no marker object (it may have errored); snapshot: the designer returned no marker object (it may have errored); dpcr: the designer returned no marker object (it may have errored); lamp: the designer returned no marker object (it may have errored); rpa: the designer returned no marker object (it may have errored); crispr: the designer returned no marker object (it may have errored); sanger: the designer returned no marker object (it may have errored); indel: This indexed genome has neither a bowtie index nor a BLAST database.
+  marker_blast_index(genome) (blast_db=).; hrm: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters.; arms: An inner primer is missing on one strand.; caps: No natural or primer-introduced (dCAPS) restriction marker here.; castpcr: No mutant allele-specific primer, common mate, probe and WT blocker passed the
+castPCR filters.; taqman: No short flanking primer pair passed the Tm/GC filters for TaqMan.; indel_size: Not an InDel size polymorphism: `ref` and `alt` are the same length.; ssr: No flanking pair passed the SSR gates (windows, variability, one product).; snapshot: The SNaPshot candidate failed a hard gate (extension placement, composition or
+uniqueness).; dpcr: No flanking primer pair passed the Tm/GC filters for dPCR.; lamp: No LAMP primer set passed the variant-placement / inner-Tm / structure /
+cross-dimer / amplicon filters.; rpa: No RPA primer pair passed the variant-placement / length / structure / amplicon
+filters.; crispr: No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
+pre-amplification pair.; sanger: No flanking pair kept the variant clear of both read starts for Sanger.; indel: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; asq: as: No AS primer passed the GC/Tm filter.; designer said: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
 filters.; An inner primer is missing on one strand.; No natural or primer-introduced (dCAPS) restriction marker here.; No mutant allele-specific primer, common mate, probe and WT blocker passed the
@@ -82,16 +100,22 @@ castPCR filters.; No short flanking primer pair passed the Tm/GC filters for Taq
 uniqueness).; No flanking primer pair passed the Tm/GC filters for dPCR.; No LAMP primer set passed the variant-placement / inner-Tm / structure /
 cross-dimer / amplicon filters.; No RPA primer pair passed the variant-placement / length / structure / amplicon
 filters.; No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
-pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",106,3
-"shared:oil_pct:L01","designed",NA,27.6,1
-"shared:plant_height_cm:L01","designed",NA,29.2,2
-"shared:plant_height_cm:L02","failed","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
+pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",110.2,3
+"shared:oil_pct:L01","designed","designed",NA,24.3,1
+"shared:plant_height_cm:L01","designed","designed",NA,39.5,2
+"shared:plant_height_cm:L02","failed","no_index","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; multi: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; lax: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
-  marker_blast_index(genome) (blast_db=).; hrm: the designer returned no marker object (it may have errored); arms: the designer returned no marker object (it may have errored); caps: the designer returned no marker object (it may have errored); castpcr: the designer returned no marker object (it may have errored); taqman: the designer returned no marker object (it may have errored); indel_size: the designer returned no marker object (it may have errored); ssr: the designer returned no marker object (it may have errored); snapshot: the designer returned no marker object (it may have errored); dpcr: the designer returned no marker object (it may have errored); lamp: the designer returned no marker object (it may have errored); rpa: the designer returned no marker object (it may have errored); crispr: the designer returned no marker object (it may have errored); sanger: the designer returned no marker object (it may have errored); indel: This indexed genome has neither a bowtie index nor a BLAST database.
+  marker_blast_index(genome) (blast_db=).; hrm: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters.; arms: An inner primer is missing on one strand.; caps: No natural or primer-introduced (dCAPS) restriction marker here.; castpcr: No mutant allele-specific primer, common mate, probe and WT blocker passed the
+castPCR filters.; taqman: No composition- and position-clean hydrolysis probe passed the filters.; indel_size: Not an InDel size polymorphism: `ref` and `alt` are the same length.; ssr: No flanking pair passed the SSR gates (windows, variability, one product).; snapshot: No extension primer ended immediately 5' of the variant within the Tm/GC
+filters.; dpcr: No hydrolysis probe passed the composition/Tm filters for dPCR.; lamp: No LAMP primer set passed the variant-placement / inner-Tm / structure /
+cross-dimer / amplicon filters.; rpa: No RPA primer pair passed the variant-placement / length / structure / amplicon
+filters.; crispr: No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
+pre-amplification pair.; sanger: No flanking pair kept the variant clear of both read starts for Sanger.; indel: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; asq: as: No AS primer passed the GC/Tm filter.; designer said: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
 filters.; An inner primer is missing on one strand.; No natural or primer-introduced (dCAPS) restriction marker here.; No mutant allele-specific primer, common mate, probe and WT blocker passed the
@@ -99,21 +123,27 @@ castPCR filters.; No composition- and position-clean hydrolysis probe passed the
 filters.; No hydrolysis probe passed the composition/Tm filters for dPCR.; No LAMP primer set passed the variant-placement / inner-Tm / structure /
 cross-dimer / amplicon filters.; No RPA primer pair passed the variant-placement / length / structure / amplicon
 filters.; No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
-pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",21.8,0
-"shared:plant_height_cm:L03","designed",NA,51,1
-"shared:plant_height_cm:L04","designed",NA,48,1
-"shared:productivity_g_per_plant:L01","designed",NA,43,1
-"shared:productivity_g_per_plant:L02","designed",NA,37.4,1
-"shared:protein_pct:L01","designed",NA,58.1,1
-"shared:protein_pct:L02","designed",NA,49.4,1
-"shared:protein_pct:L03","designed",NA,51,1
-"shared:thousand_seed_weight_g:L01","failed","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
+pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",27.8,0
+"shared:plant_height_cm:L03","designed","designed",NA,49.8,1
+"shared:plant_height_cm:L04","designed","designed",NA,54,1
+"shared:productivity_g_per_plant:L01","designed","designed",NA,54.5,1
+"shared:productivity_g_per_plant:L02","designed","designed",NA,50.5,1
+"shared:protein_pct:L01","designed","designed",NA,47.9,1
+"shared:protein_pct:L02","designed","designed",NA,52.2,1
+"shared:protein_pct:L03","designed","designed",NA,53.7,1
+"shared:thousand_seed_weight_g:L01","failed","no_index","all 18 schemes exhausted: snp: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; multi: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; lax: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
-  marker_blast_index(genome) (blast_db=).; hrm: the designer returned no marker object (it may have errored); arms: the designer returned no marker object (it may have errored); caps: the designer returned no marker object (it may have errored); castpcr: the designer returned no marker object (it may have errored); taqman: the designer returned no marker object (it may have errored); indel_size: the designer returned no marker object (it may have errored); ssr: the designer returned no marker object (it may have errored); snapshot: the designer returned no marker object (it may have errored); dpcr: the designer returned no marker object (it may have errored); lamp: the designer returned no marker object (it may have errored); rpa: the designer returned no marker object (it may have errored); crispr: the designer returned no marker object (it may have errored); sanger: the designer returned no marker object (it may have errored); indel: This indexed genome has neither a bowtie index nor a BLAST database.
+  marker_blast_index(genome) (blast_db=).; hrm: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
+filters.; arms: An inner primer is missing on one strand.; caps: No natural or primer-introduced (dCAPS) restriction marker here.; castpcr: No mutant allele-specific primer, common mate, probe and WT blocker passed the
+castPCR filters.; taqman: No composition- and position-clean hydrolysis probe passed the filters.; indel_size: Not an InDel size polymorphism: `ref` and `alt` are the same length.; ssr: No flanking pair passed the SSR gates (windows, variability, one product).; snapshot: No extension primer ended immediately 5' of the variant within the Tm/GC
+filters.; dpcr: No hydrolysis probe passed the composition/Tm filters for dPCR.; lamp: No LAMP primer set passed the variant-placement / inner-Tm / structure /
+cross-dimer / amplicon filters.; rpa: No RPA primer pair passed the variant-placement / length / structure / amplicon
+filters.; crispr: No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
+pre-amplification pair.; sanger: No flanking pair kept the variant clear of both read starts for Sanger.; indel: This indexed genome has neither a bowtie index nor a BLAST database.
 ℹ Build marker_bowtie_index(genome) (bowtie_index=) or
   marker_blast_index(genome) (blast_db=).; asq: as: No AS primer passed the homopolymer/SSR filter.; designer said: No short flanking primer pair in the HRM amplicon window passed the Tm/GC
 filters.; An inner primer is missing on one strand.; No natural or primer-introduced (dCAPS) restriction marker here.; No mutant allele-specific primer, common mate, probe and WT blocker passed the
@@ -121,4 +151,4 @@ castPCR filters.; No composition- and position-clean hydrolysis probe passed the
 filters.; No hydrolysis probe passed the composition/Tm filters for dPCR.; No LAMP primer set passed the variant-placement / inner-Tm / structure /
 cross-dimer / amplicon filters.; No RPA primer pair passed the variant-placement / length / structure / amplicon
 filters.; No guide spacer passed the PAM/PFS / seed / specificity / GC filters with a
-pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",29.1,0
+pre-amplification pair.; No flanking pair kept the variant clear of both read starts for Sanger.",30.3,0

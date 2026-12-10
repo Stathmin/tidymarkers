@@ -1074,6 +1074,25 @@ baseline раннера, T1 упирается в измеренный пото�
       `73 pass / 0 fail`; `Rscript dev/check-panel-yield.R` — exit 0;
       устаревшее число в отчёте — exit 1.
 
+- [x] **F-PANEL-YIELD-LEDGER-2. Причина отказа локуса называет недостающую
+      предпосылку, а не «дизайнер мог упасть».** Ledger копировал строку
+      драйвера дословно, и у четырёх-пяти схем из восемнадцати стояло
+      «the designer returned no marker object (it may have errored)»: 13 из 18
+      пунктов на каждый из пяти провальных локусов. Теперь `solve_one()`
+      сохраняет последнее сообщение дизайнера, вернувшего `NULL`, и передаёт
+      его в `attempt_cause()`; строка называет отсутствующий bowtie-индекс или
+      BLAST-базу. CSV получил колонку `reason_code`, у всех пяти провальных
+      локусов — `no_index`; таблица печатает код, 18 схемных пунктов остались
+      в Appendix A. Перезамер всех 53 локусов: `48 designed / 5 failed /
+      0 no_sequence`, `2345.6 s`, худший `110.2 s`; вхождений
+      «it may have errored» — `0`.
+    - артефакт: `docs/metrics/f-panel-yield-ledger-2-2026-12-10.md`; запись —
+      `docs/metrics/panel-yield-ledger-2026-12-10.csv` (sha256 `4eb6916f…`).
+    - тест: `tests/testthat/test-panel-primers.R` — «a genome without an index
+      names the missing index, not an error»; `dev/test.R 'panel-yield|
+      panel-primers|criteria'` — `436 pass / 0 fail`;
+      `Rscript dev/check-panel-yield.R` — exit 0.
+
 - [x] **F-LADDER-FAILFAST-CALLERS. Fail-fast — политика шва: четыре вызывающих больше не передают флаги.**
       `select_flanking_pair()` уже был fail-fast по умолчанию, но
       `R/marker_arms.R:363`, `R/marker_caps.R:682`,
@@ -1614,6 +1633,17 @@ baseline раннера, T1 упирается в измеренный пото�
       `GENOME`/`TSV_DIR`/`OUT`/`BOWTIE_BASE`/`IDS`, отсутствующий вход падает
       на `${VAR:?}`, а хостовые пути помечены как локальные для 2026-12-08.
       Отчёт: `docs/metrics/t-rd-nt02-close-r2-2026-12-10.md`.
+- [x] **NT02-CLOSE-F3. Одно окно ампликона KASP: гейт и дизайнер читают один
+      объект.** `marker_amplicon_window("kasp")` возвращал `KASP_LIMITS$amplicon`
+      (`50–100`), пока дизайнер строил к `KASP_SNP_LIMITS$amplicon` (`50–150`),
+      поэтому продукт `100–150 bp` дизайнер принимал, а гейт отвергал без
+      приватного списка лимитов. Теперь `kasp` в гейте и
+      `specificity_policy("kasp")$amplicon` — это `KASP_SNP_LIMITS$amplicon`,
+      то есть то же окно, что у дефолта `assemble_kasp_assay()`; `hrm`/`castpcr`
+      сохраняют `50–100`. Тест: `tests/testthat/test-criteria.R` — «the KASP
+      gate and designer share one amplicon window»; `dev/test.R criteria` —
+      `342 pass / 0 fail`. Отчёт:
+      `docs/metrics/nt02-close-f3-2026-12-10.md`.
 
 - [x] **T-PCR-GATE-PERF. Гейт mismatch-tolerant PCR ≤60 с/локус на 14.7 Gb.**
       `pcr_gate()`/`in_silico_pcr_pool()` на `ASM4025681v2` (14.7 Gb,

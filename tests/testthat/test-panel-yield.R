@@ -40,7 +40,7 @@ test_that("a hand-edited ledger number fails against the committed measurement",
   testthat::skip_if_not(file.exists(artifact), "the ledger is not shipped")
   lines <- readLines(artifact, warn = FALSE, encoding = "UTF-8")
   line <- grep("shared:plant_height_cm:L03", lines, fixed = TRUE)[[1L]]
-  lines[[line]] <- sub("51.0", "51.1", lines[[line]], fixed = TRUE)
+  lines[[line]] <- sub("49.8", "49.9", lines[[line]], fixed = TRUE)
   mutated <- withr::local_tempfile(fileext = ".md")
   writeLines(lines, mutated, useBytes = TRUE)
   res <- run_gate(mutated)

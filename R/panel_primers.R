@@ -522,6 +522,15 @@ panel_reason_code <- function(status, reason) {
     if (identical(st, "no_sequence")) {
       return(if (grepl("^unknown sequence", rs %||% "")) "no_sequence" else "short_flank")
     }
+    # a missing prerequisite outranks a gate: a scheme that could not be
+    # screened has not been judged on its primers, and naming the gate would
+    # blame the locus for a genome whose index was never built
+    if (grepl("neither a bowtie index", rs %||% "", fixed = TRUE)) {
+      return("no_index")
+    }
+    if (grepl("BLAST database", rs %||% "", fixed = TRUE)) {
+      return("no_blast_db")
+    }
     if (grepl("No outer primer pair passed", rs %||% "", fixed = TRUE)) {
       return("no_outer_pair")
     }
@@ -533,6 +542,9 @@ panel_reason_code <- function(status, reason) {
     if (grepl("No tetra-primer set cleared", rs %||% "", fixed = TRUE)) {
       return("no_tetra_set")
     }
+    if (grepl("schemes exhausted", rs %||% "", fixed = TRUE)) {
+      return("gate_failed")
+    }
     "error"
   }, character(1))
 }
@@ -543,8 +555,9 @@ panel_reason_code <- function(status, reason) {
 panel_reason_counts <- function(code) {
   code <- code[!is.na(code)]
   level <- c(
-    "designed", "no_sequence", "short_flank", "no_inner_primer",
-    "no_tetra_set", "no_outer_pair", "budget_exceeded", "error"
+    "designed", "no_sequence", "short_flank", "no_index", "no_blast_db",
+    "no_inner_primer", "no_tetra_set", "no_outer_pair", "gate_failed",
+    "budget_exceeded", "error"
   )
   counts <- table(factor(code, levels = union(level, unique(code))))
   as.integer(counts) |> stats::setNames(names(counts))

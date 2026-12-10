@@ -238,6 +238,11 @@ Other vignettes:
 - [N-T02 Reproduction made portable](metrics/t-rd-nt02-close-r2-2026-12-10.md)
   — T-RD-NT02-CLOSE-R2: the design command reads `GENOME`/`TSV_DIR`/`OUT` and
   optional `BOWTIE_BASE`/`IDS`, with no host-absolute paths or placeholder.
+- [NT02-CLOSE-F3 one KASP amplicon window](metrics/nt02-close-f3-2026-12-10.md)
+  — the gate's `marker_amplicon_window("kasp")` and the designer's default read
+  the same `KASP_SNP_LIMITS$amplicon` (`c(50, 150)`), so a 100–150 bp product
+  is no longer accepted by one and rejected by the other; `hrm`/`castpcr`
+  keep 50–100.
 - [Public API is the plan grammar](metrics/t-api-migration-2026-12-07.md)
   — T-API-MIGRATION: the plan grammar is the public design entry, 19
   user-facing exports with more than eight arguments become 0, legacy entries
@@ -335,10 +340,15 @@ Other vignettes:
   last locus `shared:plant_height_cm:L03` failed after 12828.5 s.
 - [Panel-yield ledger](metrics/panel-yield-ledger-2026-12-10.md) —
   PANEL-YIELD-LEDGER: all 53 shipped loci measured once (48 designed /
-  5 failed / 0 no_sequence, 2072.4 s, worst 106.0 s), each row carrying the
+  5 failed / 0 no_sequence, 2345.6 s, worst 110.2 s), each row carrying the
   driver reason, wall time and genome screens; `dev/panel-yield-ledger.R`
   regenerates the table byte for byte from the committed CSV, and
   `dev/check-panel-yield.R` refuses a stale published number.
+- [F-PANEL-YIELD-LEDGER-2 named prerequisites](metrics/f-panel-yield-ledger-2-2026-12-10.md)
+  — a failed locus names the missing bowtie index or BLAST database instead of
+  "it may have errored"; the CSV gains `reason_code` (`no_index`,
+  `no_blast_db`, `no_sequence`, `gate_failed`, `error`) and all five failed
+  loci carry `no_index`.
 - [Panel 53 yield contract](metrics/panel-53-yield-contract-2026-12-10.md)
   — PANEL-53-YIELD-CONTRACT: `dev/check-panel-yield.R` is wired into
   `dev/check.R` and fails a document that publishes a panel-level yield without
