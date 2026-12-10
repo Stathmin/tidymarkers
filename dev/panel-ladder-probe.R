@@ -1,22 +1,27 @@
 #!/usr/bin/env Rscript
-# Measurements behind the three 2026-12-10 ladder findings.  Each mode prints
+# Measurements behind the 2026-12-10 ladder findings.  Each mode prints
 # the numbers its artefact quotes; nothing here changes package behaviour.
 #
 #   Rscript dev/panel-ladder-probe.R memoise   # F-F2-MEMOISE (~150 s)
 #   Rscript dev/panel-ladder-probe.R sanity    # F-LADDER-NO-SANITY-GATE (~9 min)
 #   Rscript dev/panel-ladder-probe.R callers   # F-LADDER-FAILFAST-CALLERS (instant)
+#   Rscript dev/panel-ladder-probe.R cache     # F-LADDER-SCREEN-CACHE (~100 s)
+#   Rscript dev/panel-ladder-probe.R budget    # F-F2-BUDGET (instant)
 #
 # Recorded output: docs/metrics/f-f2-memoise-2026-12-10.md,
 # docs/metrics/f-ladder-failfast-callers-2026-12-10.md,
-# docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md.
+# docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md,
+# docs/metrics/f-ladder-screen-cache-2026-12-10.md,
+# docs/metrics/f-f2-budget-2026-12-10.md.
 # The genome handle and the shipped panel come from dev/panel-genome.R.
 
 pkgload::load_all(".", quiet = TRUE)
 source("dev/panel-genome.R")
 
 mode <- commandArgs(trailingOnly = TRUE)
-if (length(mode) != 1L || !mode %in% c("memoise", "sanity", "callers")) {
-  stop("usage: panel-ladder-probe.R <memoise|sanity|callers>")
+if (length(mode) != 1L ||
+  !mode %in% c("memoise", "sanity", "callers", "cache", "budget")) {
+  stop("usage: panel-ladder-probe.R <memoise|sanity|callers|cache|budget>")
 }
 mode <- mode[[1L]]
 
@@ -160,4 +165,170 @@ callers <- function() {
       "| 0 ->", tidymarkers:::clamp_confirm_walk(0), "\n")
 }
 
-switch(mode, memoise = memoise(), sanity = sanity(), callers = callers())
+# F-LADDER-SCREEN-CACHE: the pair verdict lives in genome$cache, so the next
+# caller on the same genome pays no screen.
+cache <- function() {
+  cands <- panel_candidates()$candidates
+  row <- cands[cands$locus == "shared:plant_height_cm:L03", ]
+  stopifnot(nrow(row) == 1L)
+  targets <- tibble::tibble(
+    locus = row$locus, chrom = row$chrom, pos = as.integer(row$pos),
+    ref = row$ref, alt = row$alt
+  )
+  run_panel <- function(genome) {
+    n0 <- tidymarkers:::genome_screen_count(genome)
+    t0 <- proc.time()[["elapsed"]]
+    out <- suppressMessages(panel_design_primers(
+      row, genome, flank = 300L, on_failure = "collect",
+      max_seconds_per_locus = 21600
+    ))
+    list(
+      out = out, seconds = proc.time()[["elapsed"]] - t0,
+      screens = tidymarkers:::genome_screen_count(genome) - n0
+    )
+  }
+  show <- function(label, run) {
+    cat(sprintf(
+      "%-12s status=%s scheme=%s s=%.2f screens=%d\n",
+      label, run$out$design$status[[1L]], run$out$design$scheme[[1L]],
+      run$seconds, run$screens
+    ))
+  }
+
+  cat("--- cold cache: one panel run, fresh genome ---\n")
+  cold <- run_panel(panel_genome())
+  show("cold", cold)
+
+  cat("--- warm cache: hrm pass, then the same panel run ---\n")
+  genome <- panel_genome()
+  plan <- marker_plan(genome, targets = targets)
+  pass_cache <- new.env(parent = emptyenv())
+  n0 <- tidymarkers:::genome_screen_count(genome)
+  t0 <- proc.time()[["elapsed"]]
+  hrm <- solve_one(
+    plan, plan$targets[1, ], "hrm", list(max_seconds = 21600), pass_cache
+  )
+  cat(sprintf(
+    "hrm pass     ok=%s s=%.2f screens=%d\n",
+    isTRUE(hrm$ok), proc.time()[["elapsed"]] - t0,
+    tidymarkers:::genome_screen_count(genome) - n0
+  ))
+  warm <- run_panel(genome)
+  show("warm", warm)
+  cat(sprintf("cut: %.1f %%\n", 100 * (1 - warm$seconds / cold$seconds)))
+
+  cat("--- unit: same pair, two callers, one screen ---\n")
+  unit <- marker_genome(
+    "tests/testthat/fixtures/panel/plant_height_cm-L03-flank300.fa"
+  )
+  f <- "ACGTACGTACGTACGTACGT"
+  r <- "TGCATGCATGCATGCATGCA"
+  n0 <- tidymarkers:::genome_screen_count(unit)
+  a <- tidymarkers:::pair_screen_ok(unit, f, r, family = "arms")
+  b <- tidymarkers:::pair_screen_ok(unit, f, r, family = "arms")
+  cat(sprintf(
+    "same family: identical=%s screens=%d\n", identical(a, b),
+    tidymarkers:::genome_screen_count(unit) - n0
+  ))
+  tidymarkers:::pair_screen_ok(unit, f, r, family = "hrm")
+  cat(sprintf(
+    "different family: screens=%d\n",
+    tidymarkers:::genome_screen_count(unit) - n0
+  ))
+}
+
+# F-F2-BUDGET: the all-failed grid is charged by projection before any screen.
+budget <- function() {
+  ns <- asNamespace("tidymarkers")
+  original_screen <- get("pair_screen_ok", envir = ns)
+  original_select <- get("select_flanking_pair", envir = ns)
+  on.exit({
+    assignInNamespace("pair_screen_ok", original_screen, "tidymarkers")
+    assignInNamespace("select_flanking_pair", original_select, "tidymarkers")
+  }, add = TRUE)
+  grid_rows <- NA_integer_
+  assignInNamespace("select_flanking_pair", function(grid, ...) {
+    grid_rows <<- nrow(grid)
+    original_select(grid, ...)
+  }, "tidymarkers")
+  fixture <- function(name) {
+    read_genome_fasta(file.path(
+      "tests/testthat/fixtures/panel", paste0(name, "-flank300.fa")
+    ))
+  }
+  run_case <- function(label, genome, panel, max_seconds, fail_screen = TRUE,
+                       schemes = "arms") {
+    assignInNamespace(
+      "pair_screen_ok",
+      if (fail_screen) function(...) FALSE else function(...) TRUE,
+      "tidymarkers"
+    )
+    n0 <- tidymarkers:::genome_screen_count(genome)
+    t0 <- proc.time()[["elapsed"]]
+    out <- suppressMessages(panel_design_primers(
+      panel, genome, flank = 300L, on_failure = "collect",
+      max_seconds_per_locus = max_seconds, schemes = schemes
+    ))
+    cat(sprintf(
+      "%-22s status=%-15s s=%6.2f screens=%d grid=%s reason=%s\n",
+      label, out$design$status[[1L]], proc.time()[["elapsed"]] - t0,
+      tidymarkers:::genome_screen_count(genome) - n0, grid_rows,
+      substr(out$design$reason[[1L]], 1L, 100L)
+    ))
+    invisible(out)
+  }
+
+  cat(sprintf(
+    "ARMS_SCREEN_SECONDS=%d, projected grid=384 x %d=%d s\n",
+    tidymarkers:::ARMS_SCREEN_SECONDS, tidymarkers:::ARMS_SCREEN_SECONDS,
+    384 * tidymarkers:::ARMS_SCREEN_SECONDS
+  ))
+  row46 <- data.frame(
+    locus = "row46", chrom = "7", pos = 301L, ref = "A", alt = "G"
+  )
+  cat("--- row 46 grid, every screen rejected ---\n")
+  run_case("budget 4000 s", fixture("plant_height_cm-L03"), row46, 4000)
+  run_case("budget 21600 s", fixture("plant_height_cm-L03"), row46, 21600)
+
+  cat("--- a locus that can design at a 1 s budget ---\n")
+  designed <- read_genome_fasta(
+    system.file("extdata", "example_region.fa", package = "tidymarkers")
+  )
+  run_case(
+    "budget 1 s", designed,
+    data.frame(locus = "designed", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C"),
+    1, fail_screen = FALSE, schemes = NULL
+  )
+
+  cat("--- the 1818.5 s locus: selection-level verdict, no clock ---\n")
+  selection <- new.env()
+  assignInNamespace("select_flanking_pair", function(grid, ...) {
+    res <- original_select(grid, ...)
+    selection$best <- res$best
+    res
+  }, "tidymarkers")
+  assignInNamespace("pair_screen_ok", function(...) FALSE, "tidymarkers")
+  genome <- fixture("productivity_g_per_plant-L01")
+  snp <- data.frame(chrom = "6", pos = 301L, ref = "A", alt = "T")
+  msgs <- character()
+  t0 <- proc.time()[["elapsed"]]
+  marker <- withCallingHandlers(
+    design_arms_marker(genome, snp, flank = 300L, max_seconds = 21600),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  cat(sprintf(
+    "marker NULL=%s best NULL=%s s=%.2f message=%s\n",
+    is.null(marker), is.null(selection$best),
+    proc.time()[["elapsed"]] - t0,
+    any(grepl("No tetra-primer set cleared even the relaxed constraints.", msgs))
+  ))
+}
+
+switch(
+  mode,
+  memoise = memoise(), sanity = sanity(), callers = callers(),
+  cache = cache(), budget = budget()
+)

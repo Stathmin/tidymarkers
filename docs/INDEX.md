@@ -537,6 +537,24 @@ Other vignettes:
   the ARMS-only `max_seconds` no longer reaches `lax` and kills it with
   `unused argument (max_seconds = 600)`.
 
+- [F-LADDER-SCREEN-CACHE metrics](metrics/f-ladder-screen-cache-2026-12-10.md) —
+  `pair_screen_ok()` memoises in `genome$cache` per
+  `(family, forward, reverse, target)`, so a pair screened by one scheme or
+  locus is free to the next caller; the row-46 panel run falls from `54.24 s`
+  and 1 screen to `7.36 s` and 0 screens after a fresh HRM pass.
+
+- [F-F2-BUDGET metrics](metrics/f-f2-budget-2026-12-10.md) —
+  `max_seconds_per_locus` is charged as `nrow(cand) * ARMS_SCREEN_SECONDS`
+  (`384 × 40 = 15360 s`) on the first rejected screen, before payment: a
+  `4000 s` budget cuts the grid in `3.07 s` with 0 screens, the default
+  `21600 s` leaves designed loci alone, and the early cut is `failed` with
+  the projection reason (`budget_exceeded` stays the elapsed-hours status).
+
+- [F-F2-TOTAL metrics](metrics/f-f2-total-2026-12-10.md) — the 53-locus run
+  stays at `26 designed / 27 failed / 0 timeout` and falls from `18616.6 s`
+  to `1654.5 s`; row 46 is `206.4 s` and 6 screens, and the chemistry ladder
+  on the same input is `48 / 5` in `2331.7 s`, both below `6000 s`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
