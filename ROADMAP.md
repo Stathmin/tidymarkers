@@ -1244,7 +1244,7 @@ baseline раннера, T1 упирается в измеренный пото�
       синтез и расходники видны отдельно.
     - отчёт: `docs/metrics/panel-cost-not-reaction-aware-2026-12-10.md`.
 
-- [x] **PANEL-L02-INNER-PRIMER. Причина отказа локуса — код, счёт по гейтам.**
+- [x] **L02-1. Причина отказа локуса — машинный `reason_code`, счёт по гейтам.**
       27 из 53 локусов падали, и разбивка читалась только по 27 строкам
       `reason`; один счёт `failed` смешивал дыру в данных с отказом дизайна и
       скрывал, какой гейт связывает.
@@ -1253,18 +1253,14 @@ baseline раннера, T1 упирается в измеренный пото�
       `short_flank`, `no_inner_primer`, `no_tetra_set`, `no_outer_pair`,
       `budget_exceeded`, `error`) и `reason_counts` в результате; печать
       добавляет строку `reason codes:`. Человеческое сообщение в `reason`
-      сохранено. `no_sequence` — только локус, для которого в фикстуре нет
-      последовательности; фланк, выходящий за контиг, — `short_flank`.
-    - проверка: тест «L02 is failed on an inner primer, and that is not a data
-      gap» — `days_flowering_to_ripening-L02` даёт `failed` /
-      `no_inner_primer`, `counts[["no_sequence"]] == 0`; тест «the 53 collected
-      shards split into reason codes that sum to 53» — 26 designed /
-      23 `no_inner_primer` / 3 `no_tetra_set` / 1 `no_outer_pair` /
-      0 `no_sequence`, сумма 53; `Rscript dev/test.R panel-primers` —
+      сохранено.
+    - проверка: сбор 53 шардов — 26 designed / 23 `no_inner_primer` /
+      3 `no_tetra_set` / 1 `no_outer_pair` / 0 `no_sequence`, сумма 53;
+      живой L02 (`days_flowering_to_ripening-L02-flank300.fa`) — `failed` /
+      `no_inner_primer` за 1.4 s; `Rscript dev/test.R panel-primers` —
       `79 pass / 0 fail`.
-    - следствие: разбивка отказов считается, а не вычитывается; `no_sequence`
-      больше не завышает дыру в данных.
-    - отчёт: `docs/metrics/panel-l02-inner-primer-2026-12-10.md`.
+    - следствие: разбивка отказов считается, а не вычитывается.
+    - отчёт: `docs/metrics/l02-1-2026-12-10.md`.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
