@@ -19,7 +19,7 @@
 падает при расхождении. Где такого утверждения построить нельзя — файл не
 пишется, причина записывается.
 
-<!-- api-counts: 175/57/232/150/925/49/95/21 -->
+<!-- api-counts: 177/57/234/152/928/49/97/21 -->
 
 ## Очередь
 
@@ -7283,6 +7283,36 @@ total locus seconds 1654.5
 `26 / 27`, `1654.5 s`, exit 0; `Rscript dev/test.R panel-primers` —
 `62 pass / 0 fail`, exit 0; `Rscript dev/check-docs.R` — exit 0.
 Отчёт: `docs/metrics/f-f2-total-2026-12-10.md`.
+## T-WET-VALIDATION: KASP на растениях — импорт есть, мокрых вызовов нет (2026-12-10)
+
+- [—] **T-WET-VALIDATION. KASP-валидация на растениях закрывается только мокрыми вызовами.**
+    - правка: новый `R/marker_calls.R` — `marker_calls_import()` читает
+      `plate, sample, marker, call[, well]` с классами `REF/HET/ALT/UNCALLED`;
+      `marker_validation_report(designed, calls, truth)` даёт строку на маркер и
+      плату с `wells`, `called`, `call_rate`, `concordant`, `comparable`,
+      `concordance`, `validated`, `missing_input`. `validated = TRUE` только
+      когда есть call rate, truth и ни одного расходящегося вызова;
+      `validation` называет состояние (`no_call_rate`, `no_calls`, `no_truth`,
+      `discordant`, `validated`). Дизайн набора —
+      `docs/metrics/validation-panel-2026-12-01/loci.csv`: 86 спроектированных
+      ассов (46 Tier A `default`, 40 Tier B `plant_m`).
+    - проверка: `tests/testthat/test-calls.R` — 56 проверок: call rate считает
+      все лунки, concordance только по truth, маркер без вызовов не пропадает,
+      повтор лунки и неизвестный вызов отвергаются.
+      `Rscript dev/t-wet-validation-2026-12-10.R` печатает
+      **86 designed / 0 called / 0 concordant / 0 validated**, 0 плат.
+    - блокер: нет ни одного per-well KASP-вызова для этих 86 ассов. Точный вход
+      назван в артефакте: `calls.csv` (`plate, sample, marker, call[, well]`) и
+      `truth.csv` (`sample, marker, genotype`, `REF/HET/ALT`). Внешние
+      `inst/extdata` дают только per-marker call rate (Steele 2025, 3 366
+      rice-маркеров, 3 275 ≥ 0.90) или платформенную concordance (KASP vs
+      TaqMan 82.17 %), но не вызовы этой панели и не разбивку по платам.
+    - следствие: панель остаётся невалидированной, и ни один маркер без call
+      rate или с расходящимся вызовом не читается как валидированный. Строка
+      закроется, когда лаборатория даст два файла, и
+      `marker_validation_report()` покажет `validation = "validated"` хотя бы
+      для одного маркера. Артефакт —
+      `docs/metrics/t-wet-validation-2026-12-10.md`.
 
 ## Архив
 

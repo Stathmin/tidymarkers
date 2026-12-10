@@ -189,7 +189,7 @@ artifact hashes. `--full` adds `R CMD check --as-cran` locally.
 ## Current work
 
 The open queue is the `- [ ]` items in `ROADMAP.md`. As of 2026-12-09 it is
-empty: 0 open, 175 `[x]`, 23 `[—]` (each deferred row names its blocker and
+empty: 0 open, 175 `[x]`, 24 `[—]` (each deferred row names its blocker and
 return gate). The closure marker is `dev/runlogs/roadmap-complete`.
 `T-DEBT-CLEAN.3` (a `marker_doomed` row in `marker_design_checks()`) and
 `T-DEBT-CLEAN.4` (keep the killed panel locus as the exact-off-target door's
