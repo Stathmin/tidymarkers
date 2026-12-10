@@ -1244,7 +1244,7 @@ baseline раннера, T1 упирается в измеренный пото�
       синтез и расходники видны отдельно.
     - отчёт: `docs/metrics/panel-cost-not-reaction-aware-2026-12-10.md`.
 
-- [x] **PANEL-L02-INNER-PRIMER. Причина отказа локуса — код, счёт по гейтам.**
+- [x] **L02-1. Причина отказа локуса — машинный `reason_code`, счёт по гейтам.**
       27 из 53 локусов падали, и разбивка читалась только по 27 строкам
       `reason`; один счёт `failed` смешивал дыру в данных с отказом дизайна и
       скрывал, какой гейт связывает.
@@ -1253,18 +1253,46 @@ baseline раннера, T1 упирается в измеренный пото�
       `short_flank`, `no_inner_primer`, `no_tetra_set`, `no_outer_pair`,
       `budget_exceeded`, `error`) и `reason_counts` в результате; печать
       добавляет строку `reason codes:`. Человеческое сообщение в `reason`
-      сохранено. `no_sequence` — только локус, для которого в фикстуре нет
-      последовательности; фланк, выходящий за контиг, — `short_flank`.
-    - проверка: тест «L02 is failed on an inner primer, and that is not a data
-      gap» — `days_flowering_to_ripening-L02` даёт `failed` /
-      `no_inner_primer`, `counts[["no_sequence"]] == 0`; тест «the 53 collected
-      shards split into reason codes that sum to 53» — 26 designed /
-      23 `no_inner_primer` / 3 `no_tetra_set` / 1 `no_outer_pair` /
-      0 `no_sequence`, сумма 53; `Rscript dev/test.R panel-primers` —
+      сохранено.
+    - проверка: сбор 53 шардов — 26 designed / 23 `no_inner_primer` /
+      3 `no_tetra_set` / 1 `no_outer_pair` / 0 `no_sequence`, сумма 53;
+      живой L02 (`days_flowering_to_ripening-L02-flank300.fa`) — `failed` /
+      `no_inner_primer` за 1.4 s; `Rscript dev/test.R panel-primers` —
       `79 pass / 0 fail`.
-    - следствие: разбивка отказов считается, а не вычитывается; `no_sequence`
-      больше не завышает дыру в данных.
-    - отчёт: `docs/metrics/panel-l02-inner-primer-2026-12-10.md`.
+    - следствие: разбивка отказов считается, а не вычитывается.
+    - отчёт: `docs/metrics/l02-1-2026-12-10.md`.
+
+- [x] **L02-2. `no_sequence` — только локус, для которого в фикстуре нет последовательности.**
+      Фланк, выходящий за контиг, попадал в ту же корзину, что отсутствующая
+      хромосома, и делал имеющуюся последовательность похожей на дыру в данных.
+    - правка: `panel_reason_code()` делит статус `no_sequence` на код
+      `no_sequence` (`unknown sequence <chrom>`) и `short_flank`
+      (`flank N outside <chrom>`); статус сохранён, чтобы не переписывать
+      приёмку F-F2-TOTAL.
+    - проверка: локус с существующей последовательностью, но флангом за
+      контиг — `no_sequence` / `short_flank`; отсутствующая хромосома —
+      `no_sequence` / `no_sequence`; сбор 53 шардов — 0 `no_sequence`;
+      тест L02 утверждает `counts[["no_sequence"]] == 0`.
+    - следствие: `no_sequence` больше не завышает дыру в данных.
+    - отчёт: `docs/metrics/l02-2-2026-12-10.md`.
+
+- [x] **FBUD-1. Бюджет локуса — дедлайн внутри `design_as_primers()`, а не замер после вызова.**
+      `panel_design_primers()` мерил `elapsed` после вызова и записывал
+      `budget_exceeded`, поэтому бюджет мог оценить только уже оплаченную
+      работу; одинокий формал падал с `design_as_primers: unused argument
+      (max_seconds_per_locus = 4000)`, потому что `design_arms_marker()`
+      пробрасывает `...` в примитив, у которого формала не было.
+    - правка: `design_as_primers(..., max_seconds_per_locus = Inf)` держит
+      дедлайн (срезы по 512 пар, проверка перед картой 3'-стабильности) и
+      поднимает `marker_locus_timeout`; `solve_one()` пропускает условие
+      наверх, панель пишет статус `timeout`; `marker_design_at()` снимает
+      ручку, которую дизайнер не объявляет.
+    - проверка: бюджет `1 s` на `plant_height_cm-L03-flank300.fa` —
+      `marker_locus_timeout`, сообщение `crossed max_seconds_per_locus
+      (1.0 s) while scoring primer efficiency.` за 1.68 s; без бюджета —
+      182 строки за 2.92 s; бюджет `600 s` — те же 182 строки за 2.40 s.
+    - следствие: бюджет режет работу до оплаты и не меняет ответ.
+    - отчёт: `docs/metrics/fbud-1-2026-12-10.md`.
 
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
