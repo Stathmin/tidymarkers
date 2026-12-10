@@ -322,10 +322,14 @@ Other vignettes:
   a scope limited to the document plus one ROADMAP sentence cannot add the
   index row the gate requires, so every such landing leaves an orphan.
 - [Panel yield without a timeout](metrics/panel-53-yield-unmeasured-2026-12-10.md)
-  — PANEL-53-YIELD: 52 of 53 loci designed as separate processes with no
-  timeout give 26 designed / 26 failed / 0 no_sequence, the cross-dimer screen
-  keeps 26 assays in 23 reactions (`one_pot_ready`), and row 46
-  `shared:plant_height_cm:L03` does not terminate.
+  — PANEL-53-YIELD: all 53 loci are designed as separate processes with no
+  timeout and give 26 designed / 27 failed / 0 no_sequence in 18616.6 s; the
+  cross-dimer screen keeps 26 assays in 23 reactions (`one_pot_ready`), and the
+  last locus `shared:plant_height_cm:L03` failed after 12828.5 s.
+- [Panel 53 yield contract](metrics/panel-53-yield-contract-2026-12-10.md)
+  — PANEL-53-YIELD-CONTRACT: `dev/check-panel-yield.R` is wired into
+  `dev/check.R` and fails a document that publishes a panel-level yield without
+  the 53-locus split, or that presents a smaller table as the full panel.
 - [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
   — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
   the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and

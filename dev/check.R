@@ -30,6 +30,7 @@
 #         (dev/check-unused.R)
 #   2b3l. the newest shift commit (`fix(`/`docs(roadmap`) has a self-repair
 #         log row dated its own day (dev/check-repair-row.R)
+#   2b3m. a panel-level yield is 53 loci or a scoped pilot (dev/check-panel-yield.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
 #   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
@@ -435,6 +436,17 @@ step("shift repair row", function() {
     stop("dev/check-repair-row.R failed (status ", status, ")")
   }
   ok("the newest shift commit has a self-repair log row")
+})
+
+# 2b3m. panel yield contract -------------------------------------------------
+step("panel yield contract", function() {
+  # a panel-level number needs 53 locus rows; a pilot must say so and name the
+  # command that produces the rest (PANEL-53-YIELD-CONTRACT)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-panel-yield.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-panel-yield.R failed (status ", status, ")")
+  }
+  ok("panel yield claims are 53 loci or a scoped pilot")
 })
 
 # 2b4. run metrics -----------------------------------------------------------
