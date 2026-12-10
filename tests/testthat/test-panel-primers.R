@@ -417,3 +417,31 @@ test_that("an exhausted locus is designed on its proxy and records r2 and distan
   # both the lead attempt and the proxy attempt are recorded
   expect_identical(nrow(out$attempts), 2L)
 })
+
+test_that("a genome without an index names the missing index, not an error (F-PANEL-YIELD-LEDGER-2)", {
+  # the ledger used to print the designer wrapper 'it may have errored' for an
+  # unindexed genome, which reads like a broken locus instead of a missing build
+  fa <- withr::local_tempfile(fileext = ".fa")
+  file.copy(tm_extdata("example_region.fa"), fa)
+  genome <- marker_genome(fa)
+  pos <- 4000L
+  base <- toupper(as.character(Biostrings::getSeq(
+    Rsamtools::FaFile(fa),
+    GenomicRanges::GRanges("Chr4", IRanges::IRanges(pos, pos))
+  )))
+  loci <- tibble::tibble(
+    locus = "probe:L01", chrom = "Chr4", pos = pos,
+    ref = base, alt = setdiff(c("A", "C", "G", "T"), base)[[1L]]
+  )
+  res <- panel_design_primers(
+    loci, genome,
+    flank = 300, schemes = c("snp", "lax"), on_failure = "collect"
+  )
+  expect_identical(res$design$status[[1L]], "failed")
+  expect_identical(res$design$reason_code[[1L]], "no_index")
+  expect_match(
+    res$design$reason[[1L]],
+    "neither a bowtie index nor a BLAST database", fixed = TRUE
+  )
+  expect_false(grepl("it may have errored", res$design$reason[[1L]], fixed = TRUE))
+})

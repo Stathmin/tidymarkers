@@ -7,7 +7,7 @@
 #  verbatim.  The measurement is committed beside the artefact:
 #
 #    docs/metrics/panel-yield-ledger-2026-12-10.csv
-#      locus, status, reason, seconds, screens
+#      locus, status, reason_code, reason, seconds, screens
 #
 #  The table between the `ledger:start` / `ledger:end` markers in
 #  docs/metrics/panel-yield-ledger-2026-12-10.md is a pure function of that
@@ -25,7 +25,7 @@ root <- local({
 
 csv_path <- file.path(root, "docs", "metrics", "panel-yield-ledger-2026-12-10.csv")
 doc_path <- file.path(root, "docs", "metrics", "panel-yield-ledger-2026-12-10.md")
-csv_sha256 <- "40a3be5790382ba798a6dde8e829727db634422ca1e3d79e517d626eccbdea4d"
+csv_sha256 <- "4eb6916f3765a63dff5420a2e718bea5785b7ef1b995847f5a6be6c9b1de7d59"
 start_marker <- "<!-- ledger:start -->"
 end_marker <- "<!-- ledger:end -->"
 
@@ -38,7 +38,7 @@ sha256 <- function(path) {
 
 read_ledger <- function(path = csv_path) {
   rows <- utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
-  needed <- c("locus", "status", "reason", "seconds", "screens")
+  needed <- c("locus", "status", "reason_code", "reason", "seconds", "screens")
   if (!identical(names(rows), needed)) {
     stop("ledger CSV must have columns ", paste(needed, collapse = ", "))
   }
@@ -64,11 +64,12 @@ table_region <- function(rows) {
     ),
     sprintf("wall time %.1f s, worst locus %.1f s.", total, max(rows$seconds, na.rm = TRUE)),
     "",
-    "| locus | status | seconds | screens | failure reason (driver) |",
-    "|---|---|---:|---:|---|",
+    "| locus | status | reason_code | seconds | screens | failure reason (driver) |",
+    "|---|---|---|---:|---:|---|",
     sprintf(
-      "| `%s` | %s | %.1f | %d | %s |",
-      rows$locus, rows$status, rows$seconds, rows$screens, vapply(rows$reason, reason_cell, character(1))
+      "| `%s` | %s | %s | %.1f | %d | %s |",
+      rows$locus, rows$status, rows$reason_code, rows$seconds, rows$screens,
+      vapply(rows$reason, reason_cell, character(1))
     ),
     "",
     "### Appendix A. Failure reasons verbatim",
