@@ -76,6 +76,14 @@ test_that("design_auto_marker walks the chemistries and returns the first that w
   expect_equal(h$tried$scheme, "hrm")
 })
 
+test_that("the per-locus budget reaches only the scheme that declares it", {
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture()
+  # `lax` forwards `...` to a helper with no `max_seconds`: handing it the panel
+  # budget stopped the whole ladder on an unused-argument error
+  expect_no_error(marker_design_at(f$genome, f$snp, "lax", flank = 150L, max_seconds = 1))
+})
+
 test_that("a context does not change dispatch or the no-context result", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "T", alt = "A")

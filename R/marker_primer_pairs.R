@@ -9,6 +9,92 @@
 #  these positions, GC/Tm-screened, paired by Tm balance".
 # =============================================================================
 
+#' The physical sanity window every scheme's primers share
+#'
+#' A scheme's gate floor may widen its *design* window; it must not widen what
+#' counts as an oligo.  A "primer" with a Tm of 99 C, a GC fraction of 0.02 or a
+#' five-base homopolymer is not a primer at any gate floor, so it is rejected
+#' here, before the ladder ranks it and before any genome screen can be paid for.
+#' `max_run` follows the package rule: a run of `max_run` identical bases is
+#' already rejected (the longest tolerated run is `max_run - 1`).
+#' @keywords internal
+#' @noRd
+PRIMER_SANITY <- list(length = c(15L, 35L), tm = c(35, 75), gc = c(0.15, 0.85), max_run = 4L)
+
+#' The physical sanity gate a candidate grid fails, one name per rejected row
+#'
+#' Reads the metrics a grid carries (`primer`/`primer_f`/`primer_r` with their
+#' `tm`, `gc`; the ARMS quartet; CAPS' `primers` pair list) and answers the
+#' first gate each row fails, in the order length -> GC -> Tm -> homopolymer.  A
+#' metric the grid does not record is unknown and is left to the scheme filter
+#' that built the primer; the sequence is always checked.  Cost is one regex per
+#' oligo: no Tm is computed here, so the gate never turns a design into a scan.
+#' @param grid a candidate grid (one row per candidate).
+#' @param window the physical window (see `PRIMER_SANITY`).
+#' @return a character vector, `NA` where the row is sane.
+#' @keywords internal
+#' @noRd
+primer_sanity_gate <- function(grid, window = PRIMER_SANITY) {
+  n <- nrow(grid)
+  gate <- rep(NA_character_, n)
+  if (!n) {
+    return(gate)
+  }
+  mark <- function(gate, bad, name) {
+    bad[is.na(bad)] <- FALSE
+    gate[bad & is.na(gate)] <- name
+    gate
+  }
+  probe <- function(gate, seq, tm = NULL, gc = NULL) {
+    seq <- as.character(seq)
+    len <- nchar(seq)
+    gate <- mark(gate, !is.na(len) & (len < window$length[1L] | len > window$length[2L]), "length")
+    if (!is.null(gc)) {
+      gate <- mark(gate, gc < window$gc[1L] | gc > window$gc[2L], "gc")
+    }
+    if (!is.null(tm)) {
+      gate <- mark(gate, tm < window$tm[1L] | tm > window$tm[2L], "tm")
+    }
+    mark(gate, has_run(seq, window$max_run), "homopolymer")
+  }
+  for (sfx in c("_f", "_r")) {
+    col <- paste0("primer", sfx)
+    if (col %in% names(grid)) {
+      gate <- probe(
+        gate, grid[[col]],
+        if (paste0("tm", sfx) %in% names(grid)) grid[[paste0("tm", sfx)]],
+        if (paste0("gc", sfx) %in% names(grid)) grid[[paste0("gc", sfx)]]
+      )
+    }
+  }
+  if ("primer" %in% names(grid)) {
+    gate <- probe(
+      gate, grid$primer,
+      if ("tm" %in% names(grid)) grid$tm,
+      if ("gc" %in% names(grid)) grid$gc
+    )
+  }
+  for (col in c("outer_forward", "outer_reverse", "ref_primer", "alt_primer")) {
+    if (col %in% names(grid)) {
+      gate <- probe(gate, grid[[col]])
+    }
+  }
+  if ("primers" %in% names(grid)) {
+    p <- grid$primers
+    gate <- probe(
+      gate,
+      vapply(p, function(b) as.character(b$forward %||% NA_character_), character(1)),
+      vapply(p, function(b) as.numeric(b$tm_f %||% NA_real_), numeric(1))
+    )
+    gate <- probe(
+      gate,
+      vapply(p, function(b) as.character(b$reverse %||% NA_character_), character(1)),
+      vapply(p, function(b) as.numeric(b$tm_r %||% NA_real_), numeric(1))
+    )
+  }
+  gate
+}
+
 #' A GC/Tm-screened grid of candidate primers along one strand
 #'
 #' Builds every (start, length) primer on `seq`, takes the reverse complement for
@@ -69,6 +155,12 @@ primer_candidates <- function(seq, starts, lengths, strand = c("+", "-"), tm_ran
   }
   d$tm <- primer_tm(d$primer, conditions = conditions)
   d$gc <- gc_frac(d$primer)
+  # the physical sanity window applies before (and independently of) the
+  # scheme's own window: a wide `tm_range` must not admit a non-primer
+  d <- dplyr::filter(
+    d, dplyr::between(.data$tm, PRIMER_SANITY$tm[1L], PRIMER_SANITY$tm[2L]),
+    dplyr::between(.data$gc, PRIMER_SANITY$gc[1L], PRIMER_SANITY$gc[2L])
+  )
   dplyr::filter(
     d, dplyr::between(.data$tm, tm_range[1L], tm_range[2L]),
     dplyr::between(.data$gc, gc_range[1L], gc_range[2L])

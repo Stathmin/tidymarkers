@@ -678,21 +678,14 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
       gate_caps_amplicon = "m_amplicon", gate_caps_tm = "m_tm"
     ),
     floors = floors,
-    confirm = if (is.null(genome)) NULL else confirm,
-    max_alternatives = Inf, skip_on_failure = TRUE
+    confirm = if (is.null(genome)) NULL else confirm
   )
   best <- pick$best
   if (is.null(best)) {
-    return(NULL)
-  }
-  if (isTRUE(attr(best, "no_winner"))) {
-    reason <- gettext("No restriction marker's in-silico PCR gives one product.")
-    if (pair_failure_dooms("caps")) {
+    if (!is.null(reason <- sanity_refusal(pick))) {
       cli::cli_inform(reason)
-      return(NULL)
     }
-    cli::cli_warn(reason)
-    pick$violated <- unique(c(pick$violated, pick$relaxed))
+    return(NULL)
   }
   primers <- best$primers[[1L]]
   warn_relaxed(pick$violated)
