@@ -460,6 +460,13 @@ Other vignettes:
   slowest designed 318.6 s), because 1818.5 x 1.10 = 2000.4 s breaks the old
   181.3 s (9%) margin on a machine 10% slower; `F-F2-PREMISE-FALSE-3` stays
   retired because this artefact delivers its clause.
+- [F-F2-ROADMAP-2000S metrics](metrics/f-f2-roadmap-2000s-2026-12-10.md) — the
+  finding that `ROADMAP.md` still published the `2000 s` acceptance is closed on
+  the merged `main` (`12ba039b`): the corrected blockquote and the live
+  `T-PANEL-PRIMERS-F2` prompt carry the same `4000 s` wording and neither
+  publishes `a test with a 2000 s budget returns ... as failed`; margins are
+  12828.5 / 4000 = 3.2x, 1818.5 / 4000 = 0.455 (2.2x headroom), slowest designed
+  318.6 s.
 
 - [F-F2-TEST-OWED metrics](metrics/f-f2-test-owed-2026-12-10.md) — the
   executable `F2` test is still owed to `T-PANEL-PRIMERS-F2`: `R/` has no
