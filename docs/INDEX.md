@@ -368,6 +368,12 @@ Other vignettes:
   each (`64 × 207.94 = 13308.3 s`, ratio 1.037 to the recorded 12828.5 s). The
   on-disk record, the 53-shard collect (`26 / 27`, 18616.6 s) and the absence of
   `while`/`repeat` in the design path all check out.
+- [F-PANEL53-2-VERDICT-OWED-1-1 metrics](metrics/f-panel53-2-verdict-owed-1-1-2026-12-10.md)
+  — the `F-PANEL53-2` page named `f-panel53-2-2026-12-10` for a commit made on
+  `f-panel53-2-verdict-2026-12-10`: `235143bc` is a `commit` entry only in the
+  verdict branch's reflog, the F-PANEL53-2 tip was still `a7c82389` at 04:50:00
+  and `235143bc` is not its ancestor. The page now names the branch where the
+  commit was actually made and records the 04:50:13 reset separately.
 
 ## Architecture decisions
 
