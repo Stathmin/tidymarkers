@@ -591,6 +591,13 @@ Other vignettes:
   message and finite `elapsed = 3.1 s`, and `counts` reads
   `0 designed / 0 failed / 1 timeout / 0 no_sequence`.
 
+- [T-CURRENT-WORK-GATE metrics](metrics/t-current-work-gate-2026-12-10.md) —
+  `dev/check-docs.R` now fails when an open `ROADMAP.md` id is missing from
+  `AGENTS.md` §Current work (or the reverse): mutation A prints
+  `T-FIXTURE.1 is open in ROADMAP.md but not listed`, mutation B prints
+  `T-FIXTURE.2 is listed in AGENTS.md but not open`, and the empty queue gives
+  `ok AGENTS.md §Current work lists the 0 open ROADMAP row(s)`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
