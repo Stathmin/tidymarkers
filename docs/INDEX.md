@@ -326,6 +326,11 @@ Other vignettes:
   timeout give 26 designed / 26 failed / 0 no_sequence, the cross-dimer screen
   keeps 26 assays in 23 reactions (`one_pot_ready`), and row 46
   `shared:plant_height_cm:L03` does not terminate.
+- [Panel 53 claim reconciliation](metrics/panel-53-claim-reconcile-2026-12-10.md)
+  — PANEL-53-CLAIM-RECONCILE: every published panel-yield sentence now names
+  the measured n = 52 split (26 designed / 26 failed / 0 no_sequence) and
+  marks the 22/31/0 driver-budget table `superseded`; the old and the new
+  numbers are recorded with the command that produced each.
 
 ## Architecture decisions
 
