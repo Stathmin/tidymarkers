@@ -580,6 +580,11 @@ Other vignettes:
   handoff carries no haplotypes; the tables regenerate byte for byte from
   three committed CSVs.
 
+- [T-ZV185-READONLY metrics](metrics/t-zv185-readonly-2026-12-10.md) — the
+  operator decision: the RPA anchor score stays a separate read-only output,
+  never a gate (ADR 0227); `marker_criteria()` keeps its 216 rows and ten
+  columns and no anchor criterion is added.
+
 - [PANEL-COST-NOT-REACTION-AWARE metrics](metrics/panel-cost-not-reaction-aware-2026-12-10.md) —
   `optimize_panel(reaction_cost = 1)` reports `n_reactions` and
   `cost_components`, so a 19-pot cross-dimer plan on the same 22 assays costs
@@ -1782,3 +1787,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   arguments
 - [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are
   target-scoped, and the linkage fallback checks the linked target's own traps
+- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
+  score stays a separate read-only output; the weights rank, they do not gate
