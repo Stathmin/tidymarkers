@@ -349,6 +349,12 @@ Other vignettes:
   returned `status=failed reason=No tetra-primer set cleared even the relaxed
   constraints.` after 12828.5 s; the 53-shard collect exits 0 with 26 designed /
   27 failed / 0 no_sequence and 18616.6 total locus seconds.
+- [F-PANEL53-2-VERDICT-OWED metrics](metrics/f-panel53-2-verdict-owed-2026-12-10.md)
+  — closes the verdict `F-PANEL53-2` left in flight: PID 727160 exited on its
+  own at 04:48:39 MSK, its log holds `status=failed reason=No tetra-primer set
+  cleared even the relaxed constraints. s=12828.5`, and an independent
+  53-shard collect gives 26 designed / 27 failed / 0 no_sequence and 18616.6
+  total locus seconds, so row 46 is measured and no longer `unmeasured`.
 
 ## Architecture decisions
 
