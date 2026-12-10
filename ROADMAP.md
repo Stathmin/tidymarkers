@@ -6094,6 +6094,77 @@ Rscript dev/check-docs.R
 запускался — полный гейт не ход задачи. Предел защиты назван в артефакте:
 шаг `2b3m` проверяет ровно два документа по умолчанию.
 
+## F-F2-PREMISE-FALSE: посылка `T-PANEL-PRIMERS-F2` ложна — локус 1818.5 s падает на своём гейте, а не проектируется (2026-12-10)
+
+**Долг.** Очередь держит `T-PANEL-PRIMERS-F2` (`/root/night/plan-2026-11-30.json`,
+`order 50.03`) с предложением «A flat 1800 s budget would have cut two loci that
+design (`shared:productivity_g_per_plant:L01` 1818.5 s и
+`all:productivity_g_per_plant:L01` 1778.0 s)» и с приёмкой «a test with a 2000 s
+budget returns the 1818.5 s locus as designed (not timed out)». Оба утверждения
+противоречат закоммиченному замеру: обе строки — `failed` с причиной
+`No tetra-primer set cleared even the relaxed constraints.`, а строка
+`R/marker_arms.R:310` исполняется только после того, как `select_flanking_pair()`
+вернул `best = NULL`. Задача перемеряет это на `origin/main` (`cd667f3d`) и
+заменяет посылку и приёмку `F2` исправленными до того, как `F2` будет запущена.
+
+**Измерено** (ветка от `origin/main` = `cd667f3d`, дерево чистое, R 4.6.1):
+
+- приёмочная команда `F-PANEL53-F2-PREMISE` по
+  `docs/metrics/f-panel53-1-2026-12-10.csv` → exit 0; обе строки
+  `productivity_g_per_plant:L01` — `failed`, `1778.0` s и `1818.5` s;
+- сбор 53 локусов (`dev/panel-primers-collect.R` по
+  `/root/development/.tmp-panel53`) → `26 designed / 27 failed`,
+  `total locus seconds 18616.6`;
+- самый медленный designed локус — `shared:protein_pct:L02` `318.6` s;
+  designed локусов дороже 1800 s — **0**;
+- дороже 1800 s ровно две строки: строка 46 `shared:plant_height_cm:L03`
+  (`failed`, 12828.5 s) и `shared:productivity_g_per_plant:L01`
+  (`failed`, 1818.5 s); `all:productivity_g_per_plant:L01` (`failed`,
+  1778.0 s) ниже бюджета и не режется им;
+- причина `No tetra-primer set cleared even the relaxed constraints.` — у трёх
+  строк; `locus-48.log` пишет `status=failed reason=No tetra-primer set cleared
+  even the relaxed constraints. s=1818.5` при `shard 48 48 elapsed 1818.7 s`,
+  то есть причина записана раньше любого бюджета;
+- бюджет не входит в выбор: `formals(select_flanking_pair)` — 10 аргументов
+  (`grid, gates, relax, tiers, margins, floors, ties, confirm,
+  max_alternatives, skip_on_failure`), ни одного времени; у
+  `design_arms_marker(genome, snp, flank, min_band_gap, ...)` тоже нет бюджета.
+
+**Правка.** Исправленная посылка `F2`:
+
+> A flat 1800 s budget would have cut the 1818.5 s locus and row 46
+> `shared:plant_height_cm:L03` (12828.5 s), both of which fail on their own
+> tetra gate; it would not cut `all:productivity_g_per_plant:L01` (1778.0 s,
+> below the budget) and no designing locus (slowest designed: 318.6 s).
+
+Исправленная приёмка `F2`:
+
+> a test with a 2000 s budget returns `shared:productivity_g_per_plant:L01`
+> (1818.5 s) as `failed` with `No tetra-primer set cleared even the relaxed
+> constraints.` (not `timeout`), returns `all:productivity_g_per_plant:L01`
+> (1778.0 s) as `failed` on the same gate, and cuts the all-failed row 46
+> `shared:plant_height_cm:L03` as `timeout` within budget + 2 s.
+
+Только документация: эта секция, артефакт
+`docs/metrics/f-f2-premise-false-2026-12-10.md` и строка в `docs/INDEX.md`.
+`R/`, тесты и зависимости не меняются; сам бюджет остаётся работой
+`T-PANEL-PRIMERS-F2`.
+
+**Проверка.**
+
+```sh
+Rscript -e 'x <- read.csv("docs/metrics/f-panel53-1-2026-12-10.csv"); y <- x[grepl("productivity_g_per_plant:L01", x$locus), ]; stopifnot(nrow(y) == 2, all(y$new_status_2026_12_10 == "failed"), all(grepl("No tetra-primer set", y$new_reason_2026_12_10)), identical(sort(y$new_seconds_2026_12_10), c(1778, 1818.5)))'
+Rscript dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/f2-false-collect.csv
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Посылка и приёмка перемерены и переписаны; приёмка
+`F2` «1818.5 s as designed» снята как невыполнимая. Предел назван в артефакте:
+исправленная приёмка опирается на запас 181.5 s между 1818.5 s и бюджетом
+2000 s, поэтому на машине медленнее эталонной тот же локус станет `timeout`.
+
 ## Архив
 
 206 закрытых секций вынесены в

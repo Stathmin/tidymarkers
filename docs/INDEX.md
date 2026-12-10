@@ -432,6 +432,13 @@ Other vignettes:
   designed locus exceeds 318.6 s, and `R/marker_arms.R:310` emits the tetra
   reason before any budget term, so a 2000 s budget returns the 1818.5 s locus
   `failed`, not `designed`.
+- [F-F2-PREMISE-FALSE metrics](metrics/f-f2-premise-false-2026-12-10.md) — the
+  same falsity re-measured on `origin/main` `cd667f3d` before `F2` runs: the
+  three tetra rows fail at 1778.0 / 1818.5 / 12828.5 s, no designed locus
+  exceeds 318.6 s, `formals(select_flanking_pair)` has 10 arguments and none is
+  time, and the corrected `F2` acceptance (2000 s budget: 1818.5 s locus
+  `failed` with its tetra reason, row 46 cut as `timeout`) is recorded in
+  `ROADMAP.md`; the 181.3 s margin is named as the test's machine-speed risk.
 
 ## Architecture decisions
 
