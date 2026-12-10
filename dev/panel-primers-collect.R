@@ -63,7 +63,9 @@ res <- data.frame(
   status = design$status,
   reason = design$reason,
   seconds = design$elapsed,
-  screens = design$screens,
+  # the F2 shards predate the per-locus screen counter, so an older run has no
+  # `screens` column; its seconds and verdicts still collect
+  screens = if ("screens" %in% names(design)) design$screens else NA_integer_,
   stringsAsFactors = FALSE
 )
 utils::write.csv(res, out, row.names = FALSE)
