@@ -5550,7 +5550,8 @@ Tm/GC-фильтров 6, внутренних праймеров 86, после
 
 **Проверка.** Прогон
 `Rscript dev/panel-primers-shard.R 46 46 /root/development/.tmp-panel53/locus-46.rds`
-закрылся сам в 04:48:36 MSK: `status=failed
+закрылся сам в 04:48:35.187 MSK (mtime `locus-46.log` и `locus-46.rds`;
+04:48:36 — округление до секунды): `status=failed
 reason=No tetra-primer set cleared even the relaxed constraints. s=12828.5`
 (3 h 33 min 48 s, ≈ 33.4 s на скрин). Сборка
 `dev/panel-primers-collect.R /root/development/.tmp-panel53 /tmp/opencode/panel-53.csv`
@@ -5571,7 +5572,8 @@ reason=No tetra-primer set cleared even the relaxed constraints. s=12828.5`
 [`panel-53-yield-unmeasured-2026-12-10.md`](docs/metrics/panel-53-yield-unmeasured-2026-12-10.md)
 §3 остаётся на `n = 52`, а строка 46 снова читается как `unmeasured`.
 
-**Измерено.** Процесс закрылся сам в 04:48:39 MSK 2026-12-10 (старт 01:14:42,
+**Измерено.** Процесс закрылся сам в 04:48:35.187 MSK 2026-12-10 (mtime
+`locus-46.log` и `locus-46.rds`; 04:48:39 — первый `ps` без PID; старт 01:14:42,
 внешнего таймаута не было) и напечатал `locus 1/1
 shared:plant_height_cm:L03 status=failed reason=No tetra-primer set cleared
 even the relaxed constraints. s=12828.5`, `shard 46 46 elapsed 12828.7 s`,
@@ -5740,6 +5742,42 @@ git branch -a --contains 235143bc
 **Сделано (2026-12-10).** Провенанс страницы приведён к reflog, а не к метке
 задачи: коммит назван по ветке, где он сделан, reset назван отдельно.
 Артефакт — `docs/metrics/f-panel53-2-verdict-owed-1-1-2026-12-10.md`.
+
+## F-PANEL53-2-VERDICT-OWED-1-2: у прогона 727160 одна метка закрытия — 04:48:35.187 (2026-12-10)
+
+**Долг.** `F-PANEL53-2-VERDICT-OWED-1` измерил, что прогон `727160` записан
+дважды: `docs/metrics/f-panel53-2-2026-12-10.md` называет закрытие
+`04:48:36`, `docs/metrics/f-panel53-2-verdict-owed-2026-12-10.md` — `04:48:39`,
+настенное время — 3 h 33 min 48 s против 3 h 33 m 57 s, хотя все остальные
+числа совпадают. Читатель видел два набора изменений для одного замера.
+
+**Измерено.** `stat` обоих файлов даёт одну метку
+`2026-12-10 04:48:35.186942225 +0300`: `locus-46.log` 230 B,
+`locus-46.rds` 538 B. `12828.5 s` назад от неё — `01:14:46.687`, то есть
+внутренний старт дизайна локуса (`t0` в `panel_design_primers()`);
+метка лога `01:14:42` на 4.687 s раньше, потому что R стартовал и загрузил
+пакеты после создания лога. `04:48:39` — первый `ps` без PID, на
+3.813 s позже файлов. Отсюда `04:48:36` — округление mtime вверх, `04:48:39` —
+верхняя граница выхода; 3 h 33 m 57 s = `01:14:42 → 04:48:39` = 12837 s, а
+`12828.5 s` = 3 h 33 m 48.5 s. Разница 8.5 s = 4.687 s запуска + 3.813 s
+опроса.
+
+**Правка.** Только документация: обе страницы и их секции `ROADMAP.md`
+теперь называют одну метку `04:48:35.187`, а `04:48:36` / `04:48:39` /
+48 s / 57 s помечены как производные. Код не менялся.
+
+**Проверка.**
+
+```sh
+stat -c '%n %s %y' /root/development/.tmp-panel53/locus-46.log /root/development/.tmp-panel53/locus-46.rds
+sha256sum /root/development/.tmp-panel53/locus-46.log /root/development/.tmp-panel53/locus-46.rds
+Rscript -e 'm <- as.POSIXct("2026-12-10 04:48:35.186942225", tz="Europe/Moscow"); format(m - 12828.5, "%H:%M:%OS6")'
+git grep -n '04:48:3[69]' -- docs ROADMAP.md
+```
+
+**Сделано (2026-12-10).** Две записи сведены к одной измеренной метке;
+расхождение объяснено арифметикой, а не пересказом. Артефакт —
+`docs/metrics/f-panel53-2-verdict-owed-1-2-2026-12-10.md`.
 
 ## Архив
 
