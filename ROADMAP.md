@@ -1276,6 +1276,24 @@ baseline раннера, T1 упирается в измеренный пото�
     - следствие: `no_sequence` больше не завышает дыру в данных.
     - отчёт: `docs/metrics/l02-2-2026-12-10.md`.
 
+- [x] **FBUD-1. Бюджет локуса — дедлайн внутри `design_as_primers()`, а не замер после вызова.**
+      `panel_design_primers()` мерил `elapsed` после вызова и записывал
+      `budget_exceeded`, поэтому бюджет мог оценить только уже оплаченную
+      работу; одинокий формал падал с `design_as_primers: unused argument
+      (max_seconds_per_locus = 4000)`, потому что `design_arms_marker()`
+      пробрасывает `...` в примитив, у которого формала не было.
+    - правка: `design_as_primers(..., max_seconds_per_locus = Inf)` держит
+      дедлайн (срезы по 512 пар, проверка перед картой 3'-стабильности) и
+      поднимает `marker_locus_timeout`; `solve_one()` пропускает условие
+      наверх, панель пишет статус `timeout`; `marker_design_at()` снимает
+      ручку, которую дизайнер не объявляет.
+    - проверка: бюджет `1 s` на `plant_height_cm-L03-flank300.fa` —
+      `marker_locus_timeout`, сообщение `crossed max_seconds_per_locus
+      (1.0 s) while scoring primer efficiency.` за 1.68 s; без бюджета —
+      182 строки за 2.92 s; бюджет `600 s` — те же 182 строки за 2.40 s.
+    - следствие: бюджет режет работу до оплаты и не меняет ответ.
+    - отчёт: `docs/metrics/fbud-1-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
