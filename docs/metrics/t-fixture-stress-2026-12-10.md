@@ -58,7 +58,7 @@ Rscript dev/fixture-stress-collect.R /tmp/opencode/fixture-stress-shards \
 |---|---:|---|
 | `docs/metrics/t-fixture-stress-2026-12-10.csv` | 53 | `0b737012…` |
 | `docs/metrics/t-fixture-stress-2026-12-10-attempts.csv` | 346 | `5c9dfcd8…` |
-| `docs/metrics/t-fixture-stress-2026-12-10-sanity.csv` | 53 | `cb410c2c…` |
+| `docs/metrics/t-fixture-stress-2026-12-10-sanity.csv` | 53 | `57d608ba…` |
 
 `-sanity.csv` — отдельный прогон физического гейта по той же фикстуре
 (`Rscript dev/panel-ladder-probe.R sanity`, ARMS на локус с `max_seconds = 1`);
@@ -157,7 +157,7 @@ The ladder walked 346 (locus, scheme) verdicts. `reached` is how many loci the l
 
 | gate | loci | screens | seconds |
 |---|---:|---:|---|
-| homopolymer | 11 | 0 | 1.30–2.84 |
+| homopolymer | 11 | 0 | 1.75–2.58 |
 <!-- fixture-stress:end -->
 
 ## 4. Что подтверждено end to end
@@ -175,7 +175,7 @@ The ladder walked 346 (locus, scheme) verdicts. `reached` is how many loci the l
 невызов. Провальный локус, наоборот, доходит до конца лестницы.
 
 **PRIMER_SANITY.** Физический гейт снял 11 из 53 ARMS-сеток на гомополимере за
-1.30–2.84 с и **0** геномных скринов; в основном прогоне эти локусы
+1.75–2.58 с и **0** геномных скринов; в основном прогоне эти локусы
 спроектированы другой химией. Гейт стоит до лестницы и до `pair_screen_ok()`,
 поэтому отказ не оплачен скрином.
 

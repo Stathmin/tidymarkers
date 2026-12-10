@@ -40,7 +40,7 @@ sha256 <- function(path) {
 expected_sha256 <- c(
   locus = "0b7370126c6a3b10f723ac7b18f4b25a74b828f8de8444067e0310bf1d95e6f2",
   attempts = "5c9dfcd801dfcc42c3c1707b361436f3d5c930840240fed2597bc8b33882a184",
-  sanity = "cb410c2cc39899155727bcc352691318ddf833534fd2e227b1069ee4ce186e82"
+  sanity = "57d608bad5135f8c7b5dce10380696c3b543d5d358251cf8fe49865155824276"
 )
 for (kind in names(expected_sha256)) {
   path <- switch(kind,
