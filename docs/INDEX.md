@@ -355,6 +355,12 @@ Other vignettes:
   cleared even the relaxed constraints. s=12828.5`, and an independent
   53-shard collect gives 26 designed / 27 failed / 0 no_sequence and 18616.6
   total locus seconds, so row 46 is measured and no longer `unmeasured`.
+- [F-PANEL53-2-VERDICT-OWED-1 metrics](metrics/f-panel53-2-verdict-owed-1-2026-12-10.md)
+  — two writers shared one checkout: `235143bc` was committed on
+  `f-panel53-2-verdict-2026-12-10`, `f-panel53-2-2026-12-10` was reset onto it
+  at 04:50:13, and an untracked `dev/runlogs` row (mtime 04:05:07) went with
+  it. One run is recorded twice; every number agrees except the close time,
+  and the `locus-46` mtime 04:48:35.187 explains the 3 s difference.
 
 ## Architecture decisions
 
