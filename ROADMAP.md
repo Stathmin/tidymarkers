@@ -1084,9 +1084,9 @@ baseline раннера, T1 упирается в измеренный пото�
     - проверка: тест «a Tm-99 candidate costs zero genome screens and names its
       gate» (смешанная сетка → 1 скрин, вся `Tm-99` → 0 скринов, `best NULL`,
       гейт `tm`); `Rscript dev/panel-ladder-probe.R sanity` — 11 из 53 локусов
-      сняты гейтом гомополимера за `1.61–2.55 s` и `0` скринов; локус
+      сняты гейтом гомополимера за `1.75–2.58 s` и `0` скринов; локус
       `all:days_flowering_end_to_ripening_start:L01` — ARMS снята за `1.73 s`,
-      CAPS проектирует (`Tm 58.3`, `120 bp`, цена 5) за `19.3 s`;
+      CAPS проектирует (`Tm 58.3`, `120 bp`, цена 5) за `11.7 s`;
       `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
     - следствие: гейт стоит ~0 с и ноль экранов, имя гейта остаётся в логе и в
       `reason` исчерпанного локуса (`designer said: ... (homopolymer)`).
@@ -6512,13 +6512,14 @@ arms/caps/indel/hrm; переименование не делалось.
 
 **Измерено** (`dev/panel-ladder-probe.R sanity`, 53 локуса, бюджет `1 s`):
 
-- гейт `homopolymer` снял `11` локусов, `0` экранов у всех, `1.61–2.55 s` на
+- гейт `homopolymer` снял `11` локусов, `0` экранов у всех, `1.75–2.58 s` на
   локус (перечень в артефакте); бюджет исчерпан у `5`, релаксированные гейты
-  у `2`, прочие вердикты у `35`; всего `16` экранов и `500.98 s` в пробе;
+  у `2`, прочие вердикты у `35`; всего `16` экранов и `509.9 s` в пробе;
 - `all:days_flowering_end_to_ripening_start:L01`: ARMS — `1.73 s`, `0`
   экранов, сообщение `No candidate passed the physical primer sanity gate
-  (homopolymer).`; CAPS — `19.3 s`, `design` с `Tm 58.3078`, ампликон `120 bp`,
-  цена `5` (в прогоне лестницы: ARMS `2.01 s`, CAPS `31.1 s`);
+  (homopolymer).`; CAPS — `11.7 s`, `design` с `Tm 58.3078`, ампликон `120 bp`,
+  цена `5` (предыдущий прогон `19.3 s`; в прогоне лестницы: ARMS `2.01 s`,
+  CAPS `31.1 s`);
 - исчерпанный `all:plant_height_cm:L05` (`schemes = "arms"`) за `1.6 s`:
   `reason` содержит `designer said: No candidate passed the physical primer
   sanity gate (homopolymer).`; строка `attempts` несёт общую обёртку — та же
@@ -6549,7 +6550,7 @@ Rscript dev/test.R panel-primers     # 62 pass / 0 fail
 `docs/metrics/f-ladder-no-sanity-gate-2026-12-10.md` и строка в
 `docs/INDEX.md`. Предел назван: гейт отбрасывает физически невозможное, но не
 заменяет специфичность (`pair_screen_ok()` и схемы остаются), а
-`1.61–2.55 s` — цена отказа локуса целиком, не цена гейта.
+`1.75–2.58 s` — цена отказа локуса целиком, не цена гейта.
 
 ## Архив
 
