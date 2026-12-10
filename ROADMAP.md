@@ -6189,6 +6189,44 @@ locus as designed (not timed out)» в нём нет, вердикт утвер�
 выбора, строка 46 режется бюджетом 4000 s. Исполнимый тест остаётся за
 `T-PANEL-PRIMERS-F2`: бюджета на локус в пакете нет.
 
+## F-F2-ROADMAP-2000S: `ROADMAP.md` и промпт публикуют одну приёмку `F2` на 4000 s — клаузы 2000 s в ней нет (2026-12-10)
+
+**Долг.** Finding `F-F2-PREMISE-FALSE-4`: § `F-F2-PREMISE-FALSE` держал блок
+«Исправленная приёмка `F2`» с утверждением «a test with a 2000 s budget returns
+`shared:productivity_g_per_plant:L01` (1818.5 s) as `failed` (not `timeout`)»,
+тогда как живой промпт `T-PANEL-PRIMERS-F2` это утверждение прямо запрещал.
+Проверка: 2000 − 1818.7 = 181.3 s запаса (9%), а 1818.5 × 1.10 = 2000.4 s; на
+машине на 10% медленнее — той, которую требует пункт 3 приёмки, — локус
+переходит бюджет, получает `timeout`, строка 46 перестаёт быть единственным
+таймаутом, и пункт 4 падает.
+
+**Проверено на `origin/main` (`12ba039b`, steward-merge коммита `57d2802b`).**
+Блокquote исправленной приёмки несёт формулировку промпта: вердикт 1818.5 s
+утверждается на уровне выбора (`select_flanking_pair()` → пустой `best`,
+`design_arms_marker()` → `failed` с `No tetra-primer set cleared even the
+relaxed constraints.`), строка 46 `shared:plant_height_cm:L03` режется как
+`timeout` внутри бюджета + 2 s, ни один designed локус не упирается в таймаут.
+Клаузы «2000 s budget returns … as failed» в блоке нет; в промпте её тоже нет.
+
+| проверка относительно 4000 s | число | отношение |
+|---|---|---|
+| строка 46 `shared:plant_height_cm:L03` | 12828.5 s | 3.2x над бюджетом |
+| `shared:productivity_g_per_plant:L01` | 1818.5 s | 0.455 бюджета, 2.2x запас |
+| `all:productivity_g_per_plant:L01` | 1778.0 s | 0.445 бюджета |
+| самый медленный designed `shared:protein_pct:L02` | 318.6 s | 12.6x запас |
+
+**Проверка.**
+
+```sh
+python3 -c 'import json; p=json.load(open("/root/night/plan-2026-11-30.json")); t=[x for x in p["tasks"] if x["id"]=="T-PANEL-PRIMERS-F2"][0]["prompt"]; assert "A test with a 4000 s budget cuts row 46" in t; assert "finishes inside 2000 s" not in t; assert "asserted at the selection level" in t; print("F2 prompt carries a margin-safe acceptance")'
+python3 -c 's = open("ROADMAP.md", encoding="utf-8").read(); i = s.index("Исправленная приёмка `F2`:"); b = s[i:s.index("Только документация:", i)].replace("\n> ", " "); assert "4000 s budget" in b; assert "2000 s budget returns" not in b; assert "at the selection level" in b; print("roadmap corrected acceptance uses the 4000 s budget")'
+Rscript dev/check-docs.R
+```
+
+**Блокер.** Нет. Расхождение снято коммитом `57d2802b` и влито в `main`; этот
+заход перепроверяет согласие и фиксирует его в
+[`docs/metrics/f-f2-roadmap-2000s-2026-12-10.md`](docs/metrics/f-f2-roadmap-2000s-2026-12-10.md).
+
 ## F-F2-TEST-OWED: исполнимый тест `F2` по-прежнему не на что писать — бюджета на локус в пакете нет (2026-12-10)
 
 **Долг.** `F-F2-PREMISE-FALSE-2` довёл исправленную приёмку `F2` до промпта, но
