@@ -503,6 +503,12 @@ Other vignettes:
   the recorded `12828.5 s` (64 repeats of 6 screens) becomes `145.14 s` with
   `4` distinct screens.
 
+- [F-LADDER-FAILFAST-CALLERS metrics](metrics/f-ladder-failfast-callers-2026-12-10.md) —
+  fail-fast is the seam's policy, not a caller's flag: `skip_on_failure` is
+  gone from `select_flanking_pair()` and `select_with_ladder()`,
+  `max_alternatives` is clamped to `KASP_CONFIRM_WALK = 8L` (`Inf` is not a
+  value), and the four overriding call sites are deleted.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

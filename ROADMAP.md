@@ -1046,6 +1046,29 @@ baseline раннера, T1 упирается в измеренный пото�
       (`136.75–152.09 s`). Цена локуса — цена решения, а не размер сетки.
     - отчёт: `docs/metrics/f-f2-memoise-2026-12-10.md`.
 
+- [x] **F-LADDER-FAILFAST-CALLERS. Fail-fast — политика шва: четыре вызывающих больше не передают флаги.**
+      `select_flanking_pair()` уже был fail-fast по умолчанию, но
+      `R/marker_arms.R:363`, `R/marker_caps.R:682`,
+      `R/marker_indel_size.R:227` и `R/marker_sanger.R:597` переопределяли его
+      (`skip_on_failure = TRUE, max_alternatives = Inf`), превращая лестницу в
+      полный перебор и делая поведение нового вызывающего зависимым от копии
+      флага.
+    - правка: `skip_on_failure` удалён из `select_flanking_pair()` и
+      `select_with_ladder()`; `max_alternatives` ограничен
+      `clamp_confirm_walk()` до `KASP_CONFIRM_WALK = 8L` (`Inf` → 8); все
+      четыре переопределения удалены.
+    - проверка: `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/`
+      — только doc-комментарии, дефолт шва `max_alternatives = 8L` и один тест,
+      передающий `Inf`; `Rscript dev/panel-ladder-probe.R callers` — 10
+      формалов без флага, `Inf → 8`, `40 → 8`, `0 → 1`; тесты «a new caller
+      inherits fail-fast» (`best NULL`, 0 подтверждений) и «the confirmation
+      walk is capped at 8, never Inf» (40 строк, `Inf` → ≤ 8 подтверждений);
+      `Rscript dev/test.R panel-primers` — `62 pass / 0 fail`.
+    - следствие: экранов ARMS на строке 46 — `6 → 4` (`206.4 → 136.75 s` в
+      прогоне лестницы, `145.14–152.09 s` при перезамере); новый вызывающий
+      наследует fail-fast, не копируя флаг.
+    - отчёт: `docs/metrics/f-ladder-failfast-callers-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39
@@ -6400,6 +6423,61 @@ Rscript dev/test.R panel-primers     # 62 pass / 0 fail
 строка в `docs/INDEX.md`. Числа перезамерены на текущем дереве пробником
 `dev/panel-ladder-probe.R memoise`; `4` вместо `6` — следствие fail-fast, а не
 мемоизации (`384 → 6` — мемоизация, `6 → 4` — потолок лестницы).
+
+## F-LADDER-FAILFAST-CALLERS: fail-fast был флагом у четырёх вызывающих (2026-12-10)
+
+**Долг.** `select_flanking_pair()` уже по умолчанию был fail-fast, но четыре
+вызывающих переопределяли его `max_alternatives = Inf, skip_on_failure = TRUE`:
+
+```text
+R/marker_arms.R:363       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_caps.R:682       max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_indel_size.R:227 max_alternatives = Inf, skip_on_failure = TRUE
+R/marker_sanger.R:597     max_alternatives = Inf, skip_on_failure = TRUE
+```
+
+Политика жила в четырёх копиях, а не в шве: новый вызывающий без флагов
+получал другое поведение, чем все существующие, и ошибка не была видна в
+диффе. `Inf` ещё и отключал верхнюю границу прогулки.
+
+**Измерено.**
+
+- `grep -rn 'skip_on_failure|max_alternatives' R/ tests/testthat/` — 8 строк,
+  и ни один вызывающий не передаёт флаг: `R/marker_select.R:511` (doc),
+  `R/marker_sanger.R:339,347,361,366,394,396` (doc, дефолт
+  `max_alternatives = 8L`, `clamp_confirm_walk()`, `KASP_CONFIRM_WALK`),
+  `tests/testthat/test-panel-primers.R:197,225` (два новых теста);
+- `formals(select_flanking_pair)` — 10 аргументов без флага: `grid gates
+  relax tiers margins floors ties confirm max_alternatives group`;
+- `formals(select_with_ladder)` — `data gates relax_order tiers ties
+  gate_margin gate_floor bncc`;
+- `clamp_confirm_walk()`: `Inf → 8`, `40 → 8`, `8 → 8`, `0 → 1`, `-3 → 1`,
+  `NA → 8`;
+- строка 46 ARMS: `6 → 4` экрана, `206.4 → 136.75 s` (перезамер
+  `145.14–152.09 s`), вердикт `failed` и сообщение те же.
+
+**Правка.** Уже в `36e42ebd`: `skip_on_failure` удалён из
+`select_flanking_pair()` и `select_with_ladder()`;
+`KASP_CONFIRM_WALK <- 8L`; `max_alternatives <- clamp_confirm_walk(...)` до
+цикла (нечисловое → 8); четыре переопределения удалены. Тесты «a new caller
+inherits fail-fast: nothing clean means best = NULL» (0 подтверждений) и «the
+confirmation walk is capped at 8, never Inf» (40 строк, `Inf` → `<= 8`).
+
+**Проверка.**
+
+```sh
+Rscript dev/panel-ladder-probe.R callers
+grep -rn 'skip_on_failure\|max_alternatives' R/ tests/testthat/
+Rscript dev/test.R panel-primers     # 62 pass / 0 fail
+```
+
+**Блокер.** Нет.
+
+**Сделано (2026-12-10).** Артефакт
+`docs/metrics/f-ladder-failfast-callers-2026-12-10.md` и строка в
+`docs/INDEX.md`. Предел назван в артефакте: `8` — потолок худшего случая, а не
+измеренный оптимум, и `KASP_CONFIRM_WALK` — историческое KASP-имя, общее для
+arms/caps/indel/hrm; переименование не делалось.
 
 ## Архив
 
