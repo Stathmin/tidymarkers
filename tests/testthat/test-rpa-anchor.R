@@ -80,6 +80,30 @@ test_that("an unknown base in the anchor window is unknown, not a match", {
   expect_true(is.na(rpa_anchor_score("", "")$penalty))
 })
 
+test_that("the anchor score stays a separate read-only output, never a criterion (T-ZV185-READONLY)", {
+  # the decision (ADR 0227): no new criterion row, no gate column, no change to
+  # the published criteria surface.  213 was the count at 0bd993e9; the three
+  # later committed criteria made it 216 (dd154835), and this decision sees 216.
+  crit <- marker_criteria()
+  expect_identical(nrow(crit), 216L)
+  expect_identical(
+    names(crit),
+    c("stage", "role", "id", "label", "level", "hard", "limit", "target", "order", "schemes")
+  )
+  expect_false(any(grepl("anchor", crit$id, ignore.case = TRUE)))
+  # the gate keeps its six arguments and answers a logical: the score is not
+  # attached to its verdict
+  expect_identical(
+    names(formals(rpa_variant_gate)),
+    c("under", "pos", "fwd_end", "rev_start", "probe", "window")
+  )
+  expect_identical(rpa_variant_gate("forward", 100, fwd_end = 100), TRUE)
+  expect_identical(rpa_variant_gate("forward", 200, fwd_end = 100), FALSE)
+  # the measured cells are unchanged (the score still ranks, ADR 0135)
+  expect_equal(rpa_anchor_score("ACGTACGTAT", "ACGTACGTAC")$penalty, -3.40)
+  expect_true(is.na(rpa_anchor_score("ACGTACGTAC", "ACGTACGTNN")$penalty))
+})
+
 test_that("the paper's own 279 cells do not order the non-terminal offsets", {
   # this is the decision's central finding: the design rule says 3 is worst, the
   # cells say 2 and 3 are indistinguishable.  If the cells ever DO order them,
