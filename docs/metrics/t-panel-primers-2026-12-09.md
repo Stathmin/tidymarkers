@@ -9,12 +9,13 @@ set», но кросс-димерный скрин включается толь
 Итог: контракт `optimize_panel()` теперь называет `screen` и `n_primers`, а
 `one_pot_ready` истинно только при `proven && screen == "cross_dimer"`.
 `panel_design_primers()` проектирует ARMS-праймеры по кандидатным локусам и
-кладёт их в list-column `primers`. Таблица 53-локусного прогона под бюджетом
-внешнего драйвера: **22 designed, 31 failed, 0 no_sequence** — `superseded`,
+кладёт их в list-column `primers`. Измеренный выход панели — **26 designed,
+27 failed, 0 no_sequence на `n = 53`** (один локус на процесс, без внешнего
+таймаута; `docs/metrics/f-panel53-5-2026-12-10.md`). Прогон 2026-12-09 под
+бюджетом внешнего драйвера:
+**22 designed, 31 failed, 0 no_sequence** — `superseded`;
 это не измерение панельного выхода (7 из 31 — `timeout` драйвера, файла
-прогона в дереве нет). Измеренный выход без таймаута — `n = 52`: 26 designed /
-26 failed / 0 no_sequence,
-`docs/metrics/panel-53-yield-unmeasured-2026-12-10.md`; сверка —
+прогона в дереве нет); сверка —
 `docs/metrics/panel-53-claim-reconcile-2026-12-10.md`. Структурный прогон даёт
 **6 реакций** (но упирается в `max_nodes`, `proven = FALSE`), кросс-димерный —
 **19 реакций** (`proven = TRUE`); цена в обеих моделях 88, потому что
@@ -107,10 +108,12 @@ Use `on_failure = "collect"` to continue.
 | `failed` | 31 |
 | `no_sequence` | 0 |
 
-Таблица — прогон под бюджетом внешнего драйвера 2026-12-09, `superseded`
-замером `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md` (n = 52:
-26 designed / 26 failed / 0 no_sequence). Семь строк `design exceeded budget`
-— `timeout` драйвера, а не вердикт локуса.
+Таблица — исторический прогон 2026-12-09 под бюджетом внешнего драйвера,
+`superseded`: семь строк `design exceeded budget` — `timeout` драйвера, а не
+вердикт локуса. Измеренный 53-локусный выход без таймаута — 26 designed /
+27 failed / 0 no_sequence (`docs/metrics/f-panel53-5-2026-12-10.md`;
+построчный замер — `docs/metrics/panel-53-yield-unmeasured-2026-12-10.md`,
+вердикт строки 46 — `docs/metrics/f-panel53-2-2026-12-10.md`).
 
 Причины отказов:
 

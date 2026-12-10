@@ -401,6 +401,12 @@ Other vignettes:
   `withCallingHandlers()` recorded a message on 24 of 24 (23 inner, 1 outer) while
   its `tryCatch(error = ...)` ignored it; `HEAD` returns that message 24 of 24,
   and the driver still has no string for it.
+- [F-PANEL53-5 metrics](metrics/f-panel53-5-2026-12-10.md) — §2 of
+  `t-panel-primers-2026-12-09.md` still headlines the 22/31/0 driver-budget
+  table and names the superseded `n = 52` split as the measurement; the
+  53-shard collect re-run from the tree records gives 26 designed / 27 failed /
+  0 no_sequence on `n = 53`, and both places in the report now name that number
+  first while 22/31/0 stays a historical table marked `superseded`.
 
 ## Architecture decisions
 
