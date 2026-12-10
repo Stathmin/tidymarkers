@@ -8,7 +8,7 @@
 #  A locus is designed only when the genome has its chromosome and the requested
 #  flank lies inside it.  Every locus is reported in `design` as `designed`,
 #  `failed` (every allowed chemistry returned a verdict and none designed),
-#  `budget_exceeded` (the locus crossed its screen budget) or `no_sequence`
+#  `timeout` (the locus crossed its per-locus budget) or `no_sequence`
 #  (chromosome or flank unavailable), so a missing genome cannot read as a clean
 #  panel and one dead chemistry cannot read as a dead locus.
 # =============================================================================
@@ -25,14 +25,16 @@
 #' @param genome A `marker_genome` (or `DNAStringSet`) covering every `chrom`.
 #' @param flank Flanking bases on each side handed to the designers.
 #' @param on_failure What to do when the first locus cannot be designed
-#'   (`failed`, `budget_exceeded` or `no_sequence`): `"stop"` (default) aborts
+#'   (`failed`, `timeout` or `no_sequence`): `"stop"` (default) aborts
 #'   with the locus, reason and counts so far; `"collect"` records it and
 #'   continues, which is only appropriate when the caller wants the full table.
-#' @param max_seconds_per_locus Wall-clock screen budget for one locus, in
-#'   seconds (`Inf` disables it).  The locus is recorded as `budget_exceeded` -
-#'   a separate status from `failed` - when it crosses the budget before a
-#'   chemistry designs; the arms designer also charges its projected screens up
-#'   front, so a hopeless ladder stops early instead of being paid in full.
+#' @param max_seconds_per_locus Wall-clock budget for one locus, in seconds
+#'   (`Inf` disables it).  It is a deadline held *inside* the designer
+#'   ([design_as_primers()] scores its DECIPHER batch in slices and checks it),
+#'   so the work stops on its own budget rather than being measured afterwards;
+#'   the arms designer also charges its projected screens up front.  A locus
+#'   that crosses it is recorded as `timeout`, a status separate from `failed`
+#'   (a gate refused every chemistry) and from `no_sequence`.
 #' @param schemes Chemistries the ladder may use (see [marker_schemes()]);
 #'   `NULL` (default) means every designable scheme, walked cheapest-first.
 #' @param haplotypes Optional merged callset (a tidy haplotype table with
@@ -51,23 +53,31 @@
 #'   `ref`, `alt`, `scheme`, `tm`, `amplicon`, `cost`, the `primers`
 #'   list-column, and `proxy`/`ld_r2`/`ld_distance` for a proxy design;
 #' * `design` - one row per input locus: `locus`, `status` (`designed`,
-#'   `failed`, `budget_exceeded`, `no_sequence`), `reason`, `scheme` (the
+#'   `failed`, `timeout`, `no_sequence`), `reason`, `reason_code` (the
+#'   machine-readable class of the same verdict: `designed`, `no_sequence`,
+#'   `short_flank`, `no_inner_primer`, `no_tetra_set`, `no_outer_pair`,
+#'   `budget_exceeded` or `error`), `scheme` (the
 #'   chemistry that designed it), `elapsed` seconds, `screens` (genome-wide PCR
 #'   scans this locus paid, see `genome_screen_count()`) and the proxy columns;
-#' * `counts` - named counts of `designed`, `failed`, `budget_exceeded` and
+#' * `counts` - named counts of `designed`, `failed`, `timeout` and
 #'   `no_sequence`;
+#' * `reason_counts` - named counts of every `reason_code`, summing to the rows;
 #' * `by_scheme` - designed loci per chemistry;
 #' * `attempts` - every (locus, scheme) verdict with its cost and cause;
 #' * `genome` - the genome `build` and `path` when known.
-#' @details A locus whose chromosome or flank is absent is `no_sequence`, not a
+#' @details A locus whose chromosome is absent is `no_sequence`, not a
 #'   failed design: the difference says whether another genome could help.  A
+#'   locus whose flank alone runs off the contig keeps the same status but its
+#'   `reason_code` is `short_flank`, so `no_sequence` never counts a locus the
+#'   fixture does have sequence for.  A
 #'   panel `build` that disagrees with `genome$build` is an error.  The default
 #'   `on_failure = "stop"` makes a systematic design failure fail fast instead of
 #'   dissolving into a long `design` table; pass `"collect"` explicitly to keep
 #'   going.  Each locus prints `locus i/n status=... scheme=... reason=... s=...`
 #'   so a slow run leaves a progress trail.  A locus is `failed` only after
 #'   every allowed chemistry returned a verdict and (when a callset was given)
-#'   no proxy cleared `ld_min`.
+#'   no proxy cleared `ld_min`; a budget crossed before that verdict is
+#'   `timeout`, with the designer's own message as `reason`.
 #' @examples
 #' genome <- read_genome_fasta(
 #'   system.file("extdata", "example_region.fa", package = "tidymarkers")
@@ -145,9 +155,12 @@ panel_design_primers <- function(panel, genome, flank = 300L,
   # arms designer, so a locus is `failed` only when the whole ladder is
   ladder <- plan_schemes(plan)
   dots <- list(...)
-  # the arms designer is the only one that takes a screen budget; handing it to
-  # another designer's own `...` surfaces as an unused argument in an inner call
+  # two different budgets travel with every scheme: `max_seconds` is the ARMS
+  # screen cut, `max_seconds_per_locus` is the deadline held inside a designer.
+  # Each reaches only a designer that declares it (marker_design_at() drops the
+  # rest), so an inner helper never raises "unused argument".
   dots$max_seconds <- max_seconds_per_locus
+  dots$max_seconds_per_locus <- max_seconds_per_locus
   cache <- new.env(parent = emptyenv())
 
   n <- nrow(panel)
@@ -180,17 +193,29 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       target <- plan$targets[i, , drop = FALSE]
       # a designer's message is the only place a refusal names its threshold
       design_msgs <- character()
-      res <- withCallingHandlers(
-        solve_one(plan, target, ladder, dots, cache),
-        message = function(m) {
-          design_msgs <<- c(design_msgs, conditionMessage(m))
-          invokeRestart("muffleMessage")
-        }
+      timeout_reason <- NULL
+      # a crossed per-locus budget ends the ladder: catching it here is what
+      # keeps `timeout` distinct from `failed` (a gate refused the locus)
+      timed_out <- function(e) {
+        timeout_reason <<- conditionMessage(e)
+        NULL
+      }
+      res <- tryCatch(
+        withCallingHandlers(
+          solve_one(plan, target, ladder, dots, cache),
+          message = function(m) {
+            design_msgs <<- c(design_msgs, conditionMessage(m))
+            invokeRestart("muffleMessage")
+          }
+        ),
+        marker_locus_timeout = timed_out
       )
-      attempts <- res$attempts
+      attempts <- if (is.null(res)) NULL else res$attempts
       designed <- NULL
       proxy <- NULL
-      if (isTRUE(res$ok)) {
+      if (is.null(res)) {
+        # budget crossed inside a designer: no verdict, nothing left to try
+      } else if (isTRUE(res$ok)) {
         designed <- res$marker
         designed_by[[i]] <- res$scheme
       } else if (!is.null(haplotypes)) {
@@ -204,9 +229,14 @@ panel_design_primers <- function(panel, genome, flank = 300L,
           )
           proxy_plan <- plan
           proxy_plan$targets <- normalise_targets(proxy_target)
-          pres <- solve_one(proxy_plan, proxy_plan$targets, ladder, dots, cache)
-          attempts <- dplyr::bind_rows(attempts, pres$attempts)
-          if (isTRUE(pres$ok)) {
+          pres <- tryCatch(
+            solve_one(proxy_plan, proxy_plan$targets, ladder, dots, cache),
+            marker_locus_timeout = timed_out
+          )
+          attempts <- dplyr::bind_rows(attempts, if (is.null(pres)) NULL else pres$attempts)
+          if (is.null(pres)) {
+            proxy <- NULL
+          } else if (isTRUE(pres$ok)) {
             designed <- pres$marker
             designed_by[[i]] <- pres$scheme
             proxy_s[[i]] <- TRUE
@@ -235,8 +265,11 @@ panel_design_primers <- function(panel, genome, flank = 300L,
           assays[[i]] <- built
           status[[i]] <- "designed"
         }
+      } else if (!is.null(timeout_reason)) {
+        status[[i]] <- "timeout"
+        reason[[i]] <- timeout_reason
       } else if (elapsed_now > max_seconds_per_locus) {
-        status[[i]] <- "budget_exceeded"
+        status[[i]] <- "timeout"
         reason[[i]] <- paste0(
           "crossed max_seconds_per_locus (", max_seconds_per_locus, " s)"
         )
@@ -263,17 +296,18 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       abort_msg(sprintf(
         paste0(
           "`panel_design_primers()` stopped at locus %d/%d (%s): %s - %s. ",
-          "Counts so far: designed=%d, failed=%d, budget_exceeded=%d, ",
+          "Counts so far: designed=%d, failed=%d, timeout=%d, ",
           "no_sequence=%d. Use `on_failure = \"collect\"` to continue."
         ),
         i, n, locus, status[[i]], sub("[.]+$", "", reason[[i]]),
-        counts[["designed"]], counts[["failed"]], counts[["budget_exceeded"]],
+        counts[["designed"]], counts[["failed"]], counts[["timeout"]],
         counts[["no_sequence"]]
       ))
     }
   }
 
   designed <- status == "designed"
+  reason_codes <- panel_reason_code(status, reason)
   attempts_tbl <- if (any(vapply(
     attempt_rows,
     function(x) if (is.null(x)) 0L else nrow(x), integer(1)
@@ -291,10 +325,12 @@ panel_design_primers <- function(panel, genome, flank = 300L,
       assays = if (any(designed)) purrr::list_rbind(assays[designed]) else empty_panel_assays(),
       design = tibble::tibble(
         locus = targets_tbl$locus, status = status, reason = reason,
+        reason_code = reason_codes,
         scheme = designed_by, elapsed = elapsed_s, screens = screens_s,
         proxy = proxy_s, ld_r2 = ld_r2_s, ld_distance = ld_distance_s
       ),
       counts = panel_counts(status),
+      reason_counts = panel_reason_counts(reason_codes),
       by_scheme = table(designed_by[designed]),
       attempts = attempts_tbl,
       genome = list(
@@ -451,9 +487,61 @@ panel_counts <- function(status) {
   c(
     designed = sum(status == "designed", na.rm = TRUE),
     failed = sum(status == "failed", na.rm = TRUE),
-    budget_exceeded = sum(status == "budget_exceeded", na.rm = TRUE),
+    timeout = sum(status == "timeout", na.rm = TRUE),
     no_sequence = sum(status == "no_sequence", na.rm = TRUE)
   )
+}
+
+#' Machine-readable reason class for a panel row
+#'
+#' `no_sequence` is reserved for a locus the fixture has no sequence for; a
+#' locus whose flank runs off the contig is `short_flank`, because the sequence
+#' exists and only the window does not. A `failed` row is classified by the gate
+#' the designer named, so the split of failures is counted instead of read.
+#' @keywords internal
+#' @noRd
+panel_reason_code <- function(status, reason) {
+  vapply(seq_along(status), function(i) {
+    st <- status[[i]]
+    rs <- reason[[i]]
+    if (is.na(st)) {
+      return(NA_character_)
+    }
+    if (identical(st, "designed")) {
+      return("designed")
+    }
+    if (identical(st, "timeout")) {
+      return("budget_exceeded")
+    }
+    if (identical(st, "no_sequence")) {
+      return(if (grepl("^unknown sequence", rs %||% "")) "no_sequence" else "short_flank")
+    }
+    if (grepl("No outer primer pair passed", rs %||% "", fixed = TRUE)) {
+      return("no_outer_pair")
+    }
+    inner_msg <- grepl("inner primer", rs %||% "", fixed = TRUE) ||
+      grepl("inner allele-specific primer", rs %||% "", fixed = TRUE)
+    if (inner_msg) {
+      return("no_inner_primer")
+    }
+    if (grepl("No tetra-primer set cleared", rs %||% "", fixed = TRUE)) {
+      return("no_tetra_set")
+    }
+    "error"
+  }, character(1))
+}
+
+#' Named counts of every reason code, so they sum to the row count
+#' @keywords internal
+#' @noRd
+panel_reason_counts <- function(code) {
+  code <- code[!is.na(code)]
+  level <- c(
+    "designed", "no_sequence", "short_flank", "no_inner_primer",
+    "no_tetra_set", "no_outer_pair", "budget_exceeded", "error"
+  )
+  counts <- table(factor(code, levels = union(level, unique(code))))
+  as.integer(counts) |> stats::setNames(names(counts))
 }
 
 empty_panel_assays <- function() {
@@ -470,16 +558,22 @@ empty_panel_assays <- function() {
 print.marker_panel_assays <- function(x, ...) {
   cat(glue::glue(
     "<marker_panel_assays> {x$counts[['designed']]} designed, ",
-    "{x$counts[['failed']]} failed, {x$counts[['budget_exceeded']]} budget exceeded, ",
+    "{x$counts[['failed']]} failed, {x$counts[['timeout']]} timeout, ",
     "{x$counts[['no_sequence']]} no sequence"
   ), "\n", sep = "")
   if (length(x$by_scheme) && sum(x$by_scheme)) {
     used <- x$by_scheme[x$by_scheme > 0L]
     cat("designed by:", paste0(names(used), "=", as.integer(used), collapse = ", "), "\n")
   }
-  exceeded <- x$design$locus[x$design$status == "budget_exceeded"]
+  codes <- x$reason_counts %||%
+    panel_reason_counts(x$design[["reason_code"]] %||% character())
+  refused <- codes[names(codes) != "designed" & codes > 0L]
+  if (length(refused)) {
+    cat("reason codes:", paste0(names(refused), "=", as.integer(refused), collapse = ", "), "\n")
+  }
+  exceeded <- x$design$locus[x$design$status == "timeout"]
   if (length(exceeded)) {
-    cat("budget exceeded:", paste(exceeded, collapse = ", "), "\n")
+    cat("budget crossed (timeout):", paste(exceeded, collapse = ", "), "\n")
   }
   invisible(x)
 }

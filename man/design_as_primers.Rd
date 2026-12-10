@@ -20,7 +20,8 @@ design_as_primers(
   tm_range = NULL,
   BPPARAM = NULL,
   conditions = NULL,
-  variant_offset = 0L
+  variant_offset = 0L,
+  max_seconds_per_locus = Inf
 )
 }
 \arguments{
@@ -66,6 +67,13 @@ enter the nearest-neighbour Tm.}
 \item{variant_offset}{bases between the variant block and the primer's 3'
 terminus, as one non-negative whole number: \code{0} puts the block at the terminal base (KASP), \code{1} one base
 inside it (ASQ's penultimate placement).}
+
+\item{max_seconds_per_locus}{wall-clock budget for this call, in seconds
+(\code{Inf} disables it).  It is a deadline held inside the designer - the
+DECIPHER batch is scored in slices and the deadline is checked between
+them and before the 3'-stability map - so a crossed budget stops the work
+and raises a \code{marker_locus_timeout} condition instead of returning a
+partial design.  \code{panel_design_primers()} records it as \code{timeout}.}
 }
 \value{
 a tibble, one row per primer configuration, with \code{strand},

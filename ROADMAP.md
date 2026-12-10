@@ -1244,6 +1244,28 @@ baseline раннера, T1 упирается в измеренный пото�
       синтез и расходники видны отдельно.
     - отчёт: `docs/metrics/panel-cost-not-reaction-aware-2026-12-10.md`.
 
+- [x] **PANEL-L02-INNER-PRIMER. Причина отказа локуса — код, счёт по гейтам.**
+      27 из 53 локусов падали, и разбивка читалась только по 27 строкам
+      `reason`; один счёт `failed` смешивал дыру в данных с отказом дизайна и
+      скрывал, какой гейт связывает.
+    - правка: `panel_design_primers(on_failure = "collect")` отдаёт
+      `reason_code` в каждой строке `design` (`designed`, `no_sequence`,
+      `short_flank`, `no_inner_primer`, `no_tetra_set`, `no_outer_pair`,
+      `budget_exceeded`, `error`) и `reason_counts` в результате; печать
+      добавляет строку `reason codes:`. Человеческое сообщение в `reason`
+      сохранено. `no_sequence` — только локус, для которого в фикстуре нет
+      последовательности; фланк, выходящий за контиг, — `short_flank`.
+    - проверка: тест «L02 is failed on an inner primer, and that is not a data
+      gap» — `days_flowering_to_ripening-L02` даёт `failed` /
+      `no_inner_primer`, `counts[["no_sequence"]] == 0`; тест «the 53 collected
+      shards split into reason codes that sum to 53» — 26 designed /
+      23 `no_inner_primer` / 3 `no_tetra_set` / 1 `no_outer_pair` /
+      0 `no_sequence`, сумма 53; `Rscript dev/test.R panel-primers` —
+      `79 pass / 0 fail`.
+    - следствие: разбивка отказов считается, а не вычитывается; `no_sequence`
+      больше не завышает дыру в данных.
+    - отчёт: `docs/metrics/panel-l02-inner-primer-2026-12-10.md`.
+
 - [x] **T-PCR-TAIL-AUDIT. P0 tail audit: Rprof цена репетитивного праймера.**
       T-PCR-GATE-PERF довёл медиану до 32 с, но оставил хвост 858 с на
       `SPRING_6D_147714965_C_T`: `pattern_hits_batch` 80–99 с на пакет из 39

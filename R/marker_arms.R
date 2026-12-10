@@ -216,6 +216,10 @@ arms_budget_timeout <- function(projected, budget) {
 #'   pair's screen is memoised, and a rejected candidate charges the whole grid
 #'   at the nominal per-screen cost, so an all-failed grid is cut instead of
 #'   paid once per inner pair.  `Inf` disables the cut.
+#' @param max_seconds_per_locus wall-clock budget for the inner allele-specific
+#'   primer search, passed to [design_as_primers()]; a crossed budget raises a
+#'   `marker_locus_timeout` condition, which the panel records as `timeout`.
+#'   `Inf` disables it.
 #' @param ... passed to [design_as_primers()] (e.g. `stab_ats`, `BPPARAM`).
 #' @return a `marker_arms` list (`snp`, `outer`, `inner`, `bands`, `amplicon`,
 #'   `compatibility` - the joint dimer/hairpin screen over all four primers), or
@@ -234,7 +238,7 @@ arms_budget_timeout <- function(projected, budget) {
 #' @family ARMS
 #' @export
 design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
-                               max_seconds = Inf, ...) {
+                               max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
   budget_ok <- is.numeric(max_seconds) && length(max_seconds) == 1L &&
     !is.na(max_seconds) && max_seconds > 0
   if (!budget_ok) {
@@ -270,7 +274,8 @@ design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
   }
   inner <- design_as_primers(tmpl$seq, tmpl$snp_i, ref, alt,
     strands = c("+", "-"), gc_range = c(0.35, 0.70),
-    tm_range = KASP_LIMITS$as_tm, ...
+    tm_range = KASP_LIMITS$as_tm,
+    max_seconds_per_locus = max_seconds_per_locus, ...
   )
   if (!nrow(inner)) {
     cli::cli_inform(gettext("No inner allele-specific primer passed the GC/Tm filter."))

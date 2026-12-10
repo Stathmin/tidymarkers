@@ -24,7 +24,10 @@ idx <- as.integer(sub("^locus-([0-9]+)\\.rds$", "\\1", basename(files)))
 files <- files[order(idx)]
 
 parts <- lapply(files, readRDS)
-design <- do.call(rbind, lapply(parts, function(p) p$result$design))
+# a shard written before `reason_code` existed lacks the column, so the rows are
+# bound by name and the class is recomputed for the whole table
+design <- dplyr::bind_rows(lapply(parts, function(p) p$result$design))
+design$reason_code <- panel_reason_code(design$status, design$reason)
 
 # One progress line per locus, naming the same status the design table holds.
 # A failed locus's reason carries embedded newlines, so the printed line spans
@@ -61,6 +64,7 @@ if (!identical(tab$log_status, design$status)) {
 res <- data.frame(
   locus = design$locus,
   status = design$status,
+  reason_code = panel_reason_code(design$status, design$reason),
   reason = design$reason,
   seconds = design$elapsed,
   # the F2 shards predate the per-locus screen counter, so an older run has no
@@ -80,16 +84,19 @@ merged <- structure(
     counts = c(
       designed = sum(design$status == "designed"),
       failed = sum(design$status == "failed"),
-      budget_exceeded = sum(design$status == "budget_exceeded"),
+      # shards written before F-BUDGET-VOCAB say budget_exceeded
+      timeout = sum(design$status %in% c("timeout", "budget_exceeded")),
       no_sequence = sum(design$status == "no_sequence")
     ),
-    genome = parts[[1L]]$result$genome
+    genome = parts[[1L]]$result$genome,
+    reason_counts = panel_reason_counts(res$reason_code)
   ),
   class = c("marker_panel_assays", "list")
 )
 saveRDS(merged, sub("\\.csv$", ".rds", out))
 
 print(table(res$status))
+print(table(res$reason_code))
 cat("total locus seconds", sum(res$seconds), "\n")
 cat("slowest loci\n")
 print(utils::head(res[order(-res$seconds), c("locus", "status", "seconds")], 10), row.names = FALSE)

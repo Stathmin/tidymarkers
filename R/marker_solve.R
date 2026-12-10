@@ -216,7 +216,15 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       # reaches the next scheme; a warning is muffled, not caught, so it cannot
       # change control flow
       m <- withCallingHandlers(
-        tryCatch(rlang::exec(marker_design_at, !!!args), error = function(e) e),
+        tryCatch(
+          rlang::exec(marker_design_at, !!!args),
+          error = function(e) {
+            # a crossed per-locus budget is not a verdict on this scheme: it
+            # ends the walk, so the panel can tell it from an exhausted ladder
+            if (inherits(e, "marker_locus_timeout")) stop(e)
+            e
+          }
+        ),
         warning = function(w) invokeRestart("muffleWarning")
       )
       if (inherits(m, "error")) {
