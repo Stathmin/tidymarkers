@@ -407,6 +407,9 @@ Other vignettes:
   53-shard collect re-run from the tree records gives 26 designed / 27 failed /
   0 no_sequence on `n = 53`, and both places in the report now name that number
   first while 22/31/0 stays a historical table marked `superseded`.
+- [F-PANEL53-5 stale measurement](metrics/f-panel53-5-stale-measurement-2026-12-10.md)
+  — pointer issued for the task's named deliverable path; the measurement and
+  evidence live in `metrics/f-panel53-5-2026-12-10.md`.
 
 ## Architecture decisions
 
