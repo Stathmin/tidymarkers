@@ -26,15 +26,17 @@ frame with \code{locus}, \code{chrom}, \code{pos}, \code{ref} and \code{alt}.}
 \item{flank}{Flanking bases on each side handed to the designers.}
 
 \item{on_failure}{What to do when the first locus cannot be designed
-(\code{failed}, \code{budget_exceeded} or \code{no_sequence}): \code{"stop"} (default) aborts
+(\code{failed}, \code{timeout} or \code{no_sequence}): \code{"stop"} (default) aborts
 with the locus, reason and counts so far; \code{"collect"} records it and
 continues, which is only appropriate when the caller wants the full table.}
 
-\item{max_seconds_per_locus}{Wall-clock screen budget for one locus, in
-seconds (\code{Inf} disables it).  The locus is recorded as \code{budget_exceeded} -
-a separate status from \code{failed} - when it crosses the budget before a
-chemistry designs; the arms designer also charges its projected screens up
-front, so a hopeless ladder stops early instead of being paid in full.}
+\item{max_seconds_per_locus}{Wall-clock budget for one locus, in seconds
+(\code{Inf} disables it).  It is a deadline held \emph{inside} the designer
+(\code{\link[=design_as_primers]{design_as_primers()}} scores its DECIPHER batch in slices and checks it),
+so the work stops on its own budget rather than being measured afterwards;
+the arms designer also charges its projected screens up front.  A locus
+that crosses it is recorded as \code{timeout}, a status separate from \code{failed}
+(a gate refused every chemistry) and from \code{no_sequence}.}
 
 \item{schemes}{Chemistries the ladder may use (see \code{\link[=marker_schemes]{marker_schemes()}});
 \code{NULL} (default) means every designable scheme, walked cheapest-first.}
@@ -61,10 +63,15 @@ An S3 \code{marker_panel_assays} list:
 \code{ref}, \code{alt}, \code{scheme}, \code{tm}, \code{amplicon}, \code{cost}, the \code{primers}
 list-column, and \code{proxy}/\code{ld_r2}/\code{ld_distance} for a proxy design;
 \item \code{design} - one row per input locus: \code{locus}, \code{status} (\code{designed},
-\code{failed}, \code{budget_exceeded}, \code{no_sequence}), \code{reason}, \code{scheme} (the
-chemistry that designed it), \code{elapsed} seconds and the proxy columns;
-\item \code{counts} - named counts of \code{designed}, \code{failed}, \code{budget_exceeded} and
+\code{failed}, \code{timeout}, \code{no_sequence}), \code{reason}, \code{reason_code} (the
+machine-readable class of the same verdict: \code{designed}, \code{no_sequence},
+\code{short_flank}, \code{no_inner_primer}, \code{no_tetra_set}, \code{no_outer_pair},
+\code{budget_exceeded} or \code{error}), \code{scheme} (the
+chemistry that designed it), \code{elapsed} seconds, \code{screens} (genome-wide PCR
+scans this locus paid, see \code{genome_screen_count()}) and the proxy columns;
+\item \code{counts} - named counts of \code{designed}, \code{failed}, \code{timeout} and
 \code{no_sequence};
+\item \code{reason_counts} - named counts of every \code{reason_code}, summing to the rows;
 \item \code{by_scheme} - designed loci per chemistry;
 \item \code{attempts} - every (locus, scheme) verdict with its cost and cause;
 \item \code{genome} - the genome \code{build} and \code{path} when known.
@@ -77,15 +84,19 @@ Runs each candidate locus through the plan's whole chemistry ladder
 list-column that turns on its cross-dimer screen.
 }
 \details{
-A locus whose chromosome or flank is absent is \code{no_sequence}, not a
+A locus whose chromosome is absent is \code{no_sequence}, not a
 failed design: the difference says whether another genome could help.  A
+locus whose flank alone runs off the contig keeps the same status but its
+\code{reason_code} is \code{short_flank}, so \code{no_sequence} never counts a locus the
+fixture does have sequence for.  A
 panel \code{build} that disagrees with \code{genome$build} is an error.  The default
 \code{on_failure = "stop"} makes a systematic design failure fail fast instead of
 dissolving into a long \code{design} table; pass \code{"collect"} explicitly to keep
 going.  Each locus prints \verb{locus i/n status=... scheme=... reason=... s=...}
 so a slow run leaves a progress trail.  A locus is \code{failed} only after
 every allowed chemistry returned a verdict and (when a callset was given)
-no proxy cleared \code{ld_min}.
+no proxy cleared \code{ld_min}; a budget crossed before that verdict is
+\code{timeout}, with the designer's own message as \code{reason}.
 }
 \examples{
 genome <- read_genome_fasta(

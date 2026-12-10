@@ -698,11 +698,11 @@ marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = 
   if (length(dots)) {
     if (!"..." %in% fm) {
       dots <- dots[names(dots) %in% fm]
-    } else if (!"max_seconds" %in% fm) {
+    } else {
       # a `...`-forwarding designer raises "unused argument" when a helper down
-      # the chain has no `max_seconds` (the panel budget is an ARMS knob, not
-      # every scheme's, so it travels only where it is declared)
-      dots$max_seconds <- NULL
+      # the chain lacks the knob, so each travels only where it is declared
+      if (!"max_seconds" %in% fm) dots$max_seconds <- NULL
+      if (!"max_seconds_per_locus" %in% fm) dots$max_seconds_per_locus <- NULL
     }
   }
   out <- rlang::exec(f, genome, snp, !!!args, !!!dots)

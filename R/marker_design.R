@@ -204,6 +204,22 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
   p
 }
 
+# A budget crossed inside a designer is the same class as the ARMS projection
+# refusal, so the panel records `timeout` wherever it is raised: it is a clock,
+# not a verdict on the chemistry.
+design_budget_timeout <- function(where, budget) {
+  structure(
+    class = c("marker_locus_timeout", "error", "condition"),
+    list(
+      message = sprintf(
+        "crossed max_seconds_per_locus (%.1f s) while %s.", budget, where
+      ),
+      call = NULL,
+      budget = budget
+    )
+  )
+}
+
 #' Grid-search allele-specific primers maximising Taq-based discrimination
 #'
 #' For every strand, length, secondary-mismatch position and mismatch base we
@@ -257,6 +273,12 @@ make_as_primer <- function(window, anchor, length, allele, strand = "+",
 #' @param variant_offset bases between the variant block and the primer's 3'
 #'   terminus, as one non-negative whole number: `0` puts the block at the terminal base (KASP), `1` one base
 #'   inside it (ASQ's penultimate placement).
+#' @param max_seconds_per_locus wall-clock budget for this call, in seconds
+#'   (`Inf` disables it).  It is a deadline held inside the designer - the
+#'   DECIPHER batch is scored in slices and the deadline is checked between
+#'   them and before the 3'-stability map - so a crossed budget stops the work
+#'   and raises a `marker_locus_timeout` condition instead of returning a
+#'   partial design.  `panel_design_primers()` records it as `timeout`.
 #' @return a tibble, one row per primer configuration, with `strand`,
 #'   `as_length`, `stab_at`, `stab_base`, `ref_primer`, `alt_primer`,
 #'   `ref_on`/`ref_off`/`alt_on`/`alt_off`, `discrimination`, `tm`, `gc`,
@@ -269,8 +291,15 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
                               lengths = KASP_AS_LENGTHS, stab_ats = c(NA, 2L, 3L),
                               temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
                               linked = NULL, gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
-                              conditions = NULL, variant_offset = 0L) {
+                              conditions = NULL, variant_offset = 0L,
+                              max_seconds_per_locus = Inf) {
   strands <- check_strands(strands, "strands", multi = TRUE)
+  budget_ok <- is.numeric(max_seconds_per_locus) && length(max_seconds_per_locus) == 1L &&
+    !is.na(max_seconds_per_locus) && max_seconds_per_locus > 0
+  if (!budget_ok) {
+    abort_msg("`max_seconds_per_locus` must be one positive number or `Inf`.")
+  }
+  deadline <- proc.time()[["elapsed"]] + max_seconds_per_locus
   ref_len <- nchar(ref)
   alts <- unique(as.character(alt))
   alts <- alts[!is.na(alts) & nzchar(alts)]
@@ -498,9 +527,19 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
       purrr::list_rbind()
   }) |>
     purrr::list_rbind()
-  pairs$eff <- pcr_efficiency(pairs$primer, pairs$target,
-    temp = temp, P = P, ions = ions, cores = marker_ncores(BPPARAM)
-  )
+  # the DECIPHER batch is the expensive stage, so it is scored in slices with the
+  # deadline checked between them: a typical call is one slice (the batched call
+  # is kept), and a crossed budget stops before the rest is paid for
+  chunk <- 512L
+  pairs$eff <- numeric(nrow(pairs))
+  for (s in split(seq_len(nrow(pairs)), ceiling(seq_len(nrow(pairs)) / chunk))) {
+    if (proc.time()[["elapsed"]] > deadline) {
+      stop(design_budget_timeout("scoring primer efficiency", max_seconds_per_locus))
+    }
+    pairs$eff[s] <- pcr_efficiency(pairs$primer[s], pairs$target[s],
+      temp = temp, P = P, ions = ions, cores = marker_ncores(BPPARAM)
+    )
+  }
 
   # reduce each configuration over its ALT alleles: one physical primer must bind
   # every ALT, so take the worst on-target (min) and the worst off-target (max);
@@ -534,6 +573,10 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     ) |>
     dplyr::mutate(discrimination = ((.data$ref_on - .data$ref_off) + (.data$alt_on - .data$alt_off)) / 2)
 
+  # a deadline is held before the 3'-stability map, the last paid stage
+  if (proc.time()[["elapsed"]] > deadline) {
+    stop(design_budget_timeout("building the 3'-stability map", max_seconds_per_locus))
+  }
   # template-local footprint of the AS primer (genomic coords are added by the
   # caller, which knows the window offset)
   wide <- wide |>
