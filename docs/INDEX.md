@@ -497,6 +497,12 @@ Other vignettes:
   genome screen, and `failed` means every scheme and the LD proxy returned
   nothing.
 
+- [F-F2-MEMOISE metrics](metrics/f-f2-memoise-2026-12-10.md) — row 46's
+  `384`-candidate grid is keyed by the outer pair: `confirm()` memoises
+  `pair_screen_ok()`, the seam drops all 64 candidates of a rejected pair, and
+  the recorded `12828.5 s` (64 repeats of 6 screens) becomes `145.14 s` with
+  `4` distinct screens.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
