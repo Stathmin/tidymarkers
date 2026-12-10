@@ -388,6 +388,13 @@ Other vignettes:
   returned `NULL` with a message on 24 of 24 loci (23 inner, 1 outer), the
   `3c36ad12` wrapper wrote the generic string 24 of 24 because its `tryCatch()`
   did not listen, and `6b44f6f7` added the capture 15 min 52 s after the RDS.
+- [F-PANEL53-3-ATTR metrics](metrics/f-panel53-3-attr-2026-12-10.md) — the
+  attribution in the `F-PANEL53-3` summary is wrong twice: the writer was the
+  package (`3c36ad12:R/panel_primers.R:105`, taken while a message was present
+  24/24), not the driver, which has no generic string at all; and the old generic
+  column does not overstate arms-gate failures — both records name the same 24
+  loci (23 inner, 1 outer). The summary's "2 tetra" is a miscount: 3 tetra rows
+  came from old budget rows.
 
 ## Architecture decisions
 
