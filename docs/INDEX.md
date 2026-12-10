@@ -586,6 +586,11 @@ Other vignettes:
   after the call: `1 s` raises `marker_locus_timeout` in `1.68 s`, while
   unbounded and `600 s` return the same 182 rows.
 
+- [FBUD-2 metrics](metrics/fbud-2-2026-12-10.md) — `timeout` is its own status:
+  a `1 s` budget on the arms fixture yields `status=timeout` with the designer's
+  message and finite `elapsed = 3.1 s`, and `counts` reads
+  `0 designed / 0 failed / 1 timeout / 0 no_sequence`.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
