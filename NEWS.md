@@ -6,6 +6,7 @@
 
 ## 0.4.1 (в работе)
 
+- **53-локусная фикстура проверена end to end:** fail-fast, `PRIMER_SANITY`, лестница схем и LD-прокси прогнаны на фикстуре (не программной панели) Wm82.a4.v1: `48 designed / 5 failed / 0 no_sequence` за `1865.8 s` и 50 скринов, 346 вердиктов `(локус, схема)`, 11 отказов физического гейта за 0 скринов; таблицы воспроизводятся байт в байт из трёх CSV. Артефакт `docs/metrics/t-fixture-stress-2026-12-10.md`.
 - **§Current work под гейтом:** `dev/check-docs.R` сравнивает пулиты `AGENTS.md` §Current work с открытыми строками `ROADMAP.md` и печатает `current-work: <ID> ...` на каждое расхождение, поэтому закрытый id больше не может остаться в разделе; `panel_design_primers()` переведён в `user_facing = FALSE` по ADR 0225. Артефакт `docs/metrics/t-current-work-gate-2026-12-10.md`.
 - **Цена панели по реакциям:** `optimize_panel()` возвращает `n_reactions` и `cost_components` (`assays` + `reactions`), а `cost` теперь `sum(selected$cost) + n_reactions * reaction_cost` (`reaction_cost = 1` по умолчанию), поэтому план из 19 лунок не может отчитаться ценой плана из 6; `n_pots` и нумерация pots не тронуты.
 - **Одно окно KASP:** `marker_amplicon_window("kasp")` и `specificity_policy("kasp")$amplicon` читают `KASP_SNP_LIMITS$amplicon` (`50–150`), то же окно, что у дефолта `assemble_kasp_assay()`, поэтому продукт `100–150 bp` больше не проходит дизайнер и падает на гейте; `hrm`/`castpcr` сохраняют `50–100`. Артефакт `docs/metrics/nt02-close-f3-2026-12-10.md`.

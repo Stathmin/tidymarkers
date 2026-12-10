@@ -572,6 +572,14 @@ Other vignettes:
   to `1654.5 s`; row 46 is `206.4 s` and 6 screens, and the chemistry ladder
   on the same input is `48 / 5` in `2331.7 s`, both below `6000 s`.
 
+- [T-FIXTURE-STRESS metrics](metrics/t-fixture-stress-2026-12-10.md) — the
+  53-locus set is a fixture for large-genome debugging, not the programme
+  panel: `48 designed / 5 failed / 0 no_sequence` in `1865.8 s`, 50 screens,
+  346 ladder verdicts (a designed locus stops in 4–15, a failed one has all
+  18), 11 physical-gate refusals at 0 screens, and 0 LD proxies because the
+  handoff carries no haplotypes; the tables regenerate byte for byte from
+  three committed CSVs.
+
 - [PANEL-COST-NOT-REACTION-AWARE metrics](metrics/panel-cost-not-reaction-aware-2026-12-10.md) —
   `optimize_panel(reaction_cost = 1)` reports `n_reactions` and
   `cost_components`, so a 19-pot cross-dimer plan on the same 22 assays costs
