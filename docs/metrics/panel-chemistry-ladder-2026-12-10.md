@@ -218,11 +218,13 @@ F2 (только ARMS):  26 designed / 27 failed / 0 timeout   1654.5 s
 Весь локус — `31.1 s` лестницы. ARMS здесь не «дорогая химия, которая
 перебирала сетку»: её сетку снял физический гейт гомополимера за два
 секунды и ноль экранов, и это имя гейта стоит в причине локуса. Такой же
-отказ по гомополимеру ARMS получила ещё на восьми из 40 локусов, которые
-успел пройти отдельный ARMS-прогон (1 s бюджет, лог
-`/tmp/opencode/arms-probe.log`); восемь из них спроектированы другой химией
-(hrm или caps), девятый — `all:plant_height_cm:L05` — исчерпал все схемы и
-остался `failed`.
+отказ по гомополимеру ARMS получила на 11 из 53 локусов панели: отдельный
+ARMS-прогон с бюджетом `1 s` (`/tmp/opencode/arms-probe.log`,
+`arms-probe.csv`) снял её гейтом за `1.54–2.54 s` с нулём экранов. Десять
+из этих 11 локусов спроектированы другой химией в полной лестнице (hrm или
+caps), один — `all:plant_height_cm:L05` — исчерпал все 18 схем и остался
+`failed`. Без гейта эти 11 локусов платили бы за ARMS до `136.75 s` и
+четырёх экранов, как строка 46.
 
 ## 5. Приёмка
 
@@ -249,10 +251,22 @@ export R_LIBS_SITE=/opt/R-4.6.1/lib/R/library
 export TMPDIR=/root/development/.tmp-epic
 
 Rscript dev/test.R panel-primers
-Rscript /tmp/opencode/ladder-measure.R row46
-Rscript dev/panel-primers-shard.R 1 53 /tmp/opencode/panel-53.rds
+Rscript /tmp/opencode/ladder-measure.R row46      # по схеме, свежий кэш
+Rscript /tmp/opencode/arms-probe.R                # -> /tmp/opencode/arms-probe.csv
+
+# панель: 8 шардов по 7 локусов, затем сборка -> 48 / 5 / 0 / 0, 2331.7 s
+for i in 1 2 3 4 5 6 7 8; do
+  from=$(( (i - 1) * 7 + 1 )); to=$(( from + 6 ))
+  Rscript dev/panel-primers-shard.R "$from" "$to" /tmp/opencode/ladder-shards/s$i.rds
+done
+Rscript /tmp/opencode/collect-shards.R            # -> /tmp/opencode/panel-53-ladder.rds
+                                                  #    /tmp/opencode/panel-53-ladder-design.csv
+
 Rscript dev/check-docs.R
 ```
+
+`/tmp/opencode/panel-53.rds` — это прогон F2 (только ARMS, `26 / 27`), а не
+результат лестницы: у лестницы свой файл `panel-53-ladder.rds`.
 
 ## 7. Что этот замер не говорит
 
