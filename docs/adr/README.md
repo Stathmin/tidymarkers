@@ -292,3 +292,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0226](0226-target-scoped-traps-and-linkage.md) | Traps are target-scoped; the linkage fallback checks the linked target's own traps | accepted |
 | [0227](0227-rpa-anchor-score-stays-read-only.md) | The RPA anchor score stays a separate read-only output, never a gate | accepted |
 | [0228](0228-discrimination-is-a-contrast-over-an-avoid-set.md) | Discrimination is a contrast over an avoid set | accepted |
+| [0229](0229-design-system.md) | A marker system is one entry over alleles, chemistries, context and traps | proposed |

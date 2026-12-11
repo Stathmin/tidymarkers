@@ -60,6 +60,10 @@ Other vignettes:
   scale gate: runs, counts and the two open items.
 - [docs/plans/self-repair-log](plans/self-repair-log.md) — the append-only
   blocker and repair log for the programme.
+- [docs/plans/2026-12-12-design-system](plans/2026-12-12-design-system.md) —
+  the unified `design_system()` plan: the current-surface audit, the
+  `alleles` table, the system result, the zygosity-filter phase and the MCP
+  tool (ADR 0229).
 - [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
   — the T2 provenance check: which SNP a claim actually reads, the six linkage
   fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
@@ -1793,6 +1797,10 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   arguments
 - [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are
   target-scoped, and the linkage fallback checks the linked target's own traps
-- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
-- [ADR 0228](adr/0228-discrimination-is-a-contrast-over-an-avoid-set.md) — discrimination is a contrast over an avoid set: the objective scores the target ALT against an off set (REF, other alleles, homologs), so a 3'-model score cannot read 1.0 while the arms amplify every allele.
+- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
   score stays a separate read-only output; the weights rank, they do not gate
+- [ADR 0228](adr/0228-discrimination-is-a-contrast-over-an-avoid-set.md) — discrimination is a contrast over an avoid set: the objective scores the target ALT against an off set (REF, other alleles, homologs), so a 3'-model score cannot read 1.0 while the arms amplify every allele.
+- [ADR 0229](adr/0229-design-system.md) — a marker system is one entry over
+  alleles, chemistries, context and traps: a per-allele plan is reconciled into
+  one system, `marker_tech(task=)` narrows the ladder, and `design_system` is
+  the MCP shape (proposed).
