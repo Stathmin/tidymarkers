@@ -339,6 +339,8 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #'   with `scheme`, the designed marker is attached as the `"marker"` attribute.
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' # the 8 kb example region fits in memory, so the seed scan needs no index
+#' region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -349,9 +351,9 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #'   ref_genome = list(c(loci$ref, loci$alt)), consequence = "synonymous_variant"
 #' )
 #' gene <- tibble::tibble(chrom = loci$chrom)
-#' pick_target_snp(variants, genome, gene, specificity_candidates = 0L)
+#' pick_target_snp(variants, region, gene, specificity_candidates = 0L)
 #' # a target that designs specifically as a CAPS marker:
-#' pick_target_snp(variants, genome, gene, scheme = "caps")
+#' pick_target_snp(variants, region, gene, scheme = "caps")
 #' @family design
 #' @export
 pick_target_snp <- function(variants, genome, gene, clean_3p = 5L,

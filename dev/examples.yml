@@ -1,0 +1,134 @@
+# =============================================================================
+#  dev/examples.yml  --  the roster of example-code exceptions (man/, vignettes/)
+# =============================================================================
+#  An example in `man/` or a vignette is a promise to a reader: it uses the
+#  public entry, it does not carry a design copied out of a log, it does not
+#  launch an engine of its own, and it does not write where nobody will look.
+#  The rule this roster enforces (dev/check-examples-clean.R):
+#
+#    - `tidymarkers:::` may appear ONLY for a symbol listed under `internals`,
+#      with the reason (a seam the public grammar does not expose yet);
+#    - a literal oligo (`[ACGT]{18,}`) may appear ONLY when the entry lists
+#      `primers: true` (a fixture the example is about, not a copied design);
+#    - a subprocess engine (blastn, minimap2, samtools, makeblastdb) may be
+#      called ONLY when the entry lists `engine: true`;
+#    - a write must have a `tempfile()`/`tempdir()` target, or the entry lists
+#      `writes: true`;
+#    - an `\examples{}` block of 20+ code lines is a runnable script and needs
+#      a `#  <rd file>  --  <purpose>` lead comment and a `Run:` line.
+#
+#  Every entry carries a `reason`; an exception the example no longer needs
+#  fails as stale, the same rule the writer ledger uses.
+#
+#  A clean file needs no entry.  A vignette's header is its YAML front matter,
+#  so the `#  <file>  --  <purpose>` rule applies to Rd examples only.
+
+scope:
+  - "man/*.Rd"
+  - "vignettes/*.Rmd"
+
+entries:
+  - name: man/primer_thermo.Rd
+    primers: true
+    reason: >-
+      The 20-mer is the input the structural profile reports on; a placeholder
+      would hide what the row is about.
+
+  - name: man/primer_tm.Rd
+    primers: true
+    reason: >-
+      The oligos are the Tm inputs the example varies the conditions around.
+
+  - name: man/terminal_dg.Rd
+    primers: true
+    reason: >-
+      The 20-mer is the duplex end whose terminal dG is the answer.
+
+  - name: man/dimer_thermo.Rd
+    primers: true
+    reason: >-
+      The two oligos are the pair whose cross-dimer the example measures.
+
+  - name: man/oligo_dg.Rd
+    primers: true
+    reason: >-
+      The two oligos are the duplex the dG report describes.
+
+  - name: man/hairpin_dg_thermo.Rd
+    primers: true
+    reason: >-
+      The 20-mer is the sequence whose hairpin is folded and scored.
+
+  - name: man/amplicon_fold_check.Rd
+    primers: true
+    reason: >-
+      The repeated half is the amplicon whose fold the check reports on.
+
+  - name: man/fold_amplicon.Rd
+    primers: true
+    reason: >-
+      The palindromic amplicon and the RNA 23-mer are the structures folded.
+
+  - name: man/pcr_efficiency.Rd
+    primers: true
+    reason: >-
+      The two primers are the pair whose amplification efficiency is asked for.
+
+  - name: man/thermo_crosscheck.Rd
+    primers: true
+    reason: >-
+      The two oligos are the same inputs compared across the thermodynamic
+      engines; replacing them would compare nothing.
+
+  - name: man/primer_set_compatibility.Rd
+    primers: true
+    reason: >-
+      The AS pair is the set that shares one tube in the example.
+
+  - name: man/snp_template.Rd
+    primers: true
+    reason: >-
+      The synthetic template is the sequence the SNP window is cut from.
+
+  - name: man/strand_gc_hint.Rd
+    primers: true
+    reason: >-
+      The synthetic template is the sequence the strand/GC hint is read from.
+
+  - name: man/genome_index.Rd
+    primers: true
+    reason: >-
+      The synthetic sequence is the genome the in-memory index is built over.
+
+  - name: man/specificity_of.Rd
+    primers: true
+    reason: >-
+      The synthetic panels and the AS primer are the fixture whose
+      specificity is compared across genomes.
+
+  - name: man/specificity_verdict.Rd
+    primers: true
+    reason: >-
+      The repeated product is planted in a synthetic genome so the verdict has
+      a known hit; the sequence is the fixture.
+
+  - name: man/haplotypes_from_alignment.Rd
+    primers: true
+    reason: >-
+      The three short sequences are the alignment the haplotypes are read from.
+
+  - name: man/competitive_homologs.Rd
+    primers: true
+    reason: >-
+      The target and its one-base homolog are the fixture the screen is about.
+
+  - name: man/blast_primers.Rd
+    primers: true
+    reason: >-
+      The primer is the query the example screens against the demo genome.
+
+  - name: man/offtarget_profile.Rd
+    primers: true
+    reason: >-
+      The primer planted in the synthetic genome is the off-target fixture the
+      profile reports on.

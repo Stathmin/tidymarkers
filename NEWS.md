@@ -6,6 +6,15 @@
 
 ## 0.4.1 (в работе)
 
+- **Примеры — часть контракта чистых скриптов:** `dev/examples.yml` и
+  `dev/check-examples-clean.R` (шаг `2b2b` в `dev/check.R`) проверяют
+  `man/*.Rd` и `vignettes/*.Rmd` теми же правилами, что `dev/scripts.yml`:
+  никакого `tidymarkers:::` без строки в реестре, литеральный олиго только как
+  объявленная фикстура, никаких subprocess-движков, запись только в
+  `tempfile()`/`tempdir()`, а пример-скрипт (20+ строк кода) несёт шапку
+  `#  <файл>  --  <цель>` и строку `Run:`. Стейл-исключение — провал.
+  Примеры `pick_target_snp()` и `specificity_seed()` читают 8 kb демо-регион
+  в память, поэтому больше не требуют BLAST-индекса.
 - **Мокрые вызовы KASP импортируются, панель пока не валидирована:**
   `marker_calls_import()` читает `plate/sample/marker/call`, а
   `marker_validation_report()` даёт call rate и concordance на маркер и плату;

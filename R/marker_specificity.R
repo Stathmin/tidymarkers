@@ -98,8 +98,10 @@ seed_scan_cost_warn <- function(bp, n_primers) {
 #'   [marker_engine_stamp()]).
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
-#' specificity_seed(c(AS = primer), genome)
+#' # the 8 kb example region fits in memory, so the seed scan needs no index
+#' region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
+#' primer <- as.character(Biostrings::subseq(region[["Chr4"]], 1000, 1019))
+#' specificity_seed(c(AS = primer), region)
 #' @family specificity
 #' @export
 specificity_seed <- function(primers, genome, k = SEED_K, max_mismatch = SEED_MISMATCH,

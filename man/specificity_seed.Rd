@@ -62,8 +62,10 @@ than the in-memory one.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
-specificity_seed(c(AS = primer), genome)
+# the 8 kb example region fits in memory, so the seed scan needs no index
+region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
+primer <- as.character(Biostrings::subseq(region[["Chr4"]], 1000, 1019))
+specificity_seed(c(AS = primer), region)
 }
 \seealso{
 Other specificity:

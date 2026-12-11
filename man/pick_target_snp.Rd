@@ -83,6 +83,8 @@ complete ranking key.
 
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+# the 8 kb example region fits in memory, so the seed scan needs no index
+region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"
@@ -93,9 +95,9 @@ variants <- tibble::tibble(
   ref_genome = list(c(loci$ref, loci$alt)), consequence = "synonymous_variant"
 )
 gene <- tibble::tibble(chrom = loci$chrom)
-pick_target_snp(variants, genome, gene, specificity_candidates = 0L)
+pick_target_snp(variants, region, gene, specificity_candidates = 0L)
 # a target that designs specifically as a CAPS marker:
-pick_target_snp(variants, genome, gene, scheme = "caps")
+pick_target_snp(variants, region, gene, scheme = "caps")
 }
 \seealso{
 Other design:
