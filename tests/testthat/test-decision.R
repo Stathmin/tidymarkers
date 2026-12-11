@@ -448,7 +448,7 @@ test_that("a relaxed winner is graded at the relaxed bar, not the ideal (C5)", {
   mock <- function(sel) {
     list(
       assay = tibble::tibble(
-        amplicon = 115L, as_ref = p[[1]], as_alt = p[[2]], com = p[[3]],
+        amplicon = 160L, as_ref = p[[1]], as_alt = p[[2]], com = p[[3]],
         com_tm = 60, as_gc = 0.5, com_gc = 0.5, n_var = 0L, as_n_3p = 0L,
         as_n_var = 0L, as_dropout = 0, as_foot_dropout = 0, com_dropout = 0
       ),
@@ -462,11 +462,12 @@ test_that("a relaxed winner is graded at the relaxed bar, not the ideal (C5)", {
       selection = sel
     )
   }
-  # 115 bp is outside the ideal window, so an un-relaxed winner fails that check
+  # 160 bp is outside KASP_SNP_LIMITS$amplicon, c(50, 150), so an un-relaxed
+  # winner fails that check
   plain <- marker_design_checks(mock(NULL))
   expect_false(plain$pass[plain$criterion == "amplicon length (bp)"])
   expect_false(grepl("relaxed", plain$limit[plain$criterion == "amplicon length (bp)"]))
-  # ... but the ladder may widen it by 20 bp, so a relaxed (and warned) winner
+  # ... but the ladder may widen it by 20 bp (to 170), so a relaxed (and warned) winner
   # passes, at the bar the selection actually applied (no contradiction, C5)
   relaxed <- marker_design_checks(mock(list(relaxed = "gate_amplicon", violated = "gate_amplicon")))
   expect_true(relaxed$pass[relaxed$criterion == "amplicon length (bp)"])

@@ -283,6 +283,15 @@ TimingReporter <- R6::R6Class("TimingReporter",
         } else if ("expectation_success" %in% cls) {
           f$pass <- f$pass + 1L
         }
+        if (any(c("expectation_error", "expectation_failure") %in% cls)) {
+          # the count alone says "something failed" but not what: keep the first
+          # line of the condition, in the log and in the summary
+          msg <- tryCatch(conditionMessage(result), error = function(e) "")
+          first <- strsplit(msg, "\n", fixed = TRUE)[[1L]][1L]
+          line <- sprintf("%s | %s | %s", basename(self$file_name), test, first)
+          state$details <- c(state$details, line)
+          say(sprintf("!! %s", line))
+        }
         state$files[[key]] <- f
       }
       super$add_result(context, test, result)
@@ -410,6 +419,9 @@ summary_lines <- function(status) {
     ""
   )
   out <- c(out, slow_files_lines(slow_files), slow_tests_lines(test_rows))
+  if (length(state$details)) {
+    out <- c(out, "", "## Failures and errors", paste0("- ", state$details), "")
+  }
   gaps <- timing_gaps_line(rows)
   if (length(gaps)) {
     out <- c(out, gaps, "")

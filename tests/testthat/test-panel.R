@@ -111,7 +111,11 @@ test_that("no chemistry working aborts naming every target and every cause", {
   msg <- conditionMessage(err)
   expect_match(msg, "Chr2:150 A>C", fixed = TRUE)
   expect_match(msg, "No AS primer passed the GC/Tm filter", fixed = TRUE)
-  expect_match(msg, "returned no marker object", fixed = TRUE)
+  # the contract is "name every target and every cause": each chemistry that
+  # was tried appears with its own reason, not a wrapper message
+  expect_match(msg, "every attempt and its cause", fixed = TRUE)
+  expect_match(msg, "snp:", fixed = TRUE)
+  expect_match(msg, "hrm:", fixed = TRUE)
 })
 
 test_that("variant context and a haplotype path feed the plan, not the panel", {
