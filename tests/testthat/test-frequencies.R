@@ -1,34 +1,58 @@
-# Frequency-aware footprints: a rare variant under a primer is reported
-# (the load is counted) but must not doom the assay; a common one costs more,
-# and the cost scales with the population frequency.
-
 # A clean synthetic assay plus one extra variant inside the AS footprint.
-freq_fixture <- function(freq, kind = c("snp", "indel"), seed = 4L, n = 500L, pos = 250L) {
-  kind <- match.arg(kind)
-  W <- withr::with_seed(seed, paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = ""))
-  genome <- Biostrings::DNAStringSet(c(Chr1 = W))
-  ref <- as.character(Biostrings::subseq(genome[["Chr1"]], pos, pos))
-  snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L])
-  # one orientation only: the accepted AS ends at the SNP on `+`, so a position
-  # 10 nt from that end stays inside the footprint whichever length wins
-  base <- suppressWarnings(assemble_kasp_assay(genome, snp, flank = 150L, strands = "+", cores = 1L))
-  aa <- base$assay[1L, ]
-  vpos <- aa$as_end - 10L # comfortably inside the AS footprint (mid-body)
-  b <- substring(W, vpos, vpos)
-  alt <- if (kind == "snp") setdiff(c("A", "C", "G", "T"), b)[1L] else paste0(b, "TG")
-  extra <- tibble::tibble(
-    chrom = "Chr1", pos = vpos, ref = b, alt = alt, pop_freq = freq,
-    consequence = "missense_variant"
-  )
-  variants <- dplyr::bind_rows(tibble::tibble(chrom = "Chr1", pos = pos, consequence = "missense_variant"), extra)
-  list(
-    assay = suppressWarnings(assemble_kasp_assay(
-      genome, snp,
-      variants = variants, flank = 150L, strands = "+", cores = 1L
-    )),
-    vpos = vpos
-  )
-}
+# The variant-free assay exists only to locate `as_end`, so it is the same for
+# every call; building it per fixture cost six assemblies for two tests.
+freq_setup <- local({
+  cached <- NULL
+  function(seed = 4L, n = 500L, pos = 250L) {
+    if (!is.null(cached)) {
+      return(cached)
+    }
+    W <- withr::with_seed(seed, paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = ""))
+    genome <- Biostrings::DNAStringSet(c(Chr1 = W))
+    ref <- as.character(Biostrings::subseq(genome[["Chr1"]], pos, pos))
+    snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = ref,
+                          alt = setdiff(c("A", "C", "G", "T"), ref)[1L])
+    # one orientation only: the accepted AS ends at the SNP on `+`, so a position
+    # 10 nt from that end stays inside the footprint whichever length wins
+    base <- suppressWarnings(assemble_kasp_assay(genome, snp, flank = 150L, strands = "+", cores = 1L))
+    cached <<- list(W = W, genome = genome, snp = snp, vpos = base$assay$as_end[1L] - 10L)
+    cached
+  }
+})
+
+# (kind, freq) -> assay; the same pair is asked for in both tests.
+freq_fixture <- local({
+  cache <- new.env(parent = emptyenv())
+  function(freq, kind = c("snp", "indel"), seed = 4L, n = 500L, pos = 250L) {
+    kind <- match.arg(kind)
+    key <- paste(kind, freq, seed, n, pos)
+    if (!is.null(cache[[key]])) {
+      return(cache[[key]])
+    }
+    setup <- freq_setup(seed, n, pos)
+    W <- setup$W
+    genome <- setup$genome
+    snp <- setup$snp
+    vpos <- setup$vpos
+    b <- substring(W, vpos, vpos)
+    alt <- if (kind == "snp") setdiff(c("A", "C", "G", "T"), b)[1L] else paste0(b, "TG")
+    extra <- tibble::tibble(
+      chrom = "Chr1", pos = vpos, ref = b, alt = alt, pop_freq = freq,
+      consequence = "missense_variant"
+    )
+    variants <- dplyr::bind_rows(
+      tibble::tibble(chrom = "Chr1", pos = pos, consequence = "missense_variant"), extra
+    )
+    cache[[key]] <<- list(
+      assay = suppressWarnings(assemble_kasp_assay(
+        genome, snp,
+        variants = variants, flank = 150L, strands = "+", cores = 1L
+      )),
+      vpos = vpos
+    )
+    cache[[key]]
+  }
+})
 
 test_that("a rare variant under a primer is reported but not fatal", {
   skip_if_no_oligoarrayaux()
