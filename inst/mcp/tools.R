@@ -973,7 +973,8 @@ mcp_tool_specs <- function() {
         genome <- mcp_genome(args)
         sys <- design_system(
           alleles,
-          chemistries = mcp_arg(args, "schemes"),
+          # a JSON array arrives as a list; the scheme ids are a character vector
+          chemistries = unlist(mcp_arg(args, "schemes"), use.names = FALSE),
           context = marker_plan(genome),
           task = mcp_arg(args, "task") %||% "any",
           flank = mcp_arg(args, "flank") %||% 150L
