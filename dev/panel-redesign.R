@@ -18,14 +18,26 @@
 pkgload::load_all(".", quiet = TRUE)
 
 args <- commandArgs(trailingOnly = TRUE)
-panel_path <- if (length(args) >= 1L) args[[1L]] else
+panel_path <- if (length(args) >= 1L) {
+  args[[1L]]
+} else {
   "docs/metrics/validation-panel-2026-12-01/loci.csv"
-redesign_path <- if (length(args) >= 2L) args[[2L]] else
+}
+redesign_path <- if (length(args) >= 2L) {
+  args[[2L]]
+} else {
   "docs/metrics/panel-redesign-2026-12-05/redesign.csv"
-out_path <- if (length(args) >= 3L) args[[3L]] else
+}
+out_path <- if (length(args) >= 3L) {
+  args[[3L]]
+} else {
   "docs/metrics/panel-redesign-2026-12-05/redesign.csv"
-cache_dir <- if (length(args) >= 4L) args[[4L]] else
+}
+cache_dir <- if (length(args) >= 4L) {
+  args[[4L]]
+} else {
   "/root/development/.tmp-epic/validation-panel-windows"
+}
 
 panel <- utils::read.csv(panel_path, stringsAsFactors = FALSE)
 wave <- utils::read.csv(redesign_path, stringsAsFactors = FALSE)

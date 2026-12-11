@@ -21,7 +21,7 @@ A compact per-variant view of \code{\link[=screen_snp_targets]{screen_snp_target
 per SNP, coloured promising (green) / doomed (red), over the gene model.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

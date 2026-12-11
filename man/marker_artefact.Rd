@@ -53,7 +53,7 @@ with a deliberate mismatch), so the limit is recorded rather than discovered.
 two runs of the same plan share it and a changed input or parameter does not.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

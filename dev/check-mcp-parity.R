@@ -307,8 +307,10 @@ for (nm in tool_names) {
     note(nm, ": annotations disagree with MCP_MUTATING_TOOLS")
   }
 }
-ok("annotations: ", length(tool_names) - length(mutating), " read-only, ",
-  length(mutating), " mutating")
+ok(
+  "annotations: ", length(tool_names) - length(mutating), " read-only, ",
+  length(mutating), " mutating"
+)
 
 # -- 5. every handler call is a documented export --------------------------
 

@@ -99,7 +99,7 @@ no proxy cleared \code{ld_min}; a budget crossed before that verdict is
 \code{timeout}, with the designer's own message as \code{reason}.
 }
 \examples{
-genome <- read_genome_fasta(
+genome <- marker_genome(
   system.file("extdata", "example_region.fa", package = "tidymarkers")
 )
 panel <- data.frame(

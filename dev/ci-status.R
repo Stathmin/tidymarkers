@@ -41,8 +41,10 @@ tsv <- function(path, sel) {
   if (!length(lines)) {
     return(NULL)
   }
-  utils::read.delim(text = lines, header = FALSE, sep = "\t", quote = "",
-                    stringsAsFactors = FALSE, fill = TRUE)
+  utils::read.delim(
+    text = lines, header = FALSE, sep = "\t", quote = "",
+    stringsAsFactors = FALSE, fill = TRUE
+  )
 }
 
 secs <- function(from, to) {
@@ -73,7 +75,8 @@ job_diagnostics <- function(slug, job_id, max_lines = 8L) {
   # summary.  Setup tools also print WARNING, so match only those two shapes.
   hits <- suppressWarnings(system2("grep",
     c("-E", shQuote("(\\.\\.\\. (ERROR|WARNING|NOTE)$)|(Status: [0-9]+)"), shQuote(log)),
-    stdout = TRUE, stderr = FALSE))
+    stdout = TRUE, stderr = FALSE
+  ))
   utils::head(hits, max_lines)
 }
 
@@ -91,8 +94,10 @@ cat(sprintf("%s -- last %d run(s)\n\n", slug, nrow(runs)))
 
 for (i in seq_len(nrow(runs))) {
   r <- runs[i, ]
-  cat(sprintf("run %s  %s  [%s %s]  %s  %s\n",
-    r$id, r$name, r$branch, r$event, r$conclusion, r$created))
+  cat(sprintf(
+    "run %s  %s  [%s %s]  %s  %s\n",
+    r$id, r$name, r$branch, r$event, r$conclusion, r$created
+  ))
   jobs <- tsv(
     sprintf("repos/%s/actions/runs/%s/jobs?per_page=100", slug, r$id),
     ".jobs[] | [.id, .name, .conclusion, .started_at, .completed_at] | @tsv"
@@ -103,8 +108,10 @@ for (i in seq_len(nrow(runs))) {
     for (j in seq_len(nrow(jobs))) {
       ok <- identical(jobs$conclusion[[j]], "success")
       if (!ok || show_passing) {
-        cat(sprintf("  %-28s %-10s %s\n", jobs$name[[j]], jobs$conclusion[[j]],
-          secs(jobs$started[[j]], jobs$completed[[j]])))
+        cat(sprintf(
+          "  %-28s %-10s %s\n", jobs$name[[j]], jobs$conclusion[[j]],
+          secs(jobs$started[[j]], jobs$completed[[j]])
+        ))
       }
     }
     failed <- jobs[jobs$conclusion %in% c("failure", "cancelled"), , drop = FALSE]

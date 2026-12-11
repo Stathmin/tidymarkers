@@ -112,7 +112,13 @@ source(file.path(root, "dev", "check-reporter.R"))
 
 step <- function(name, code) {
   message("\n== ", name, " ==")
-  if (!is.null(step_result <- tryCatch({ code(); NULL }, error = function(e) e))) {
+  if (!is.null(step_result <- tryCatch(
+    {
+      code()
+      NULL
+    },
+    error = function(e) e
+  ))) {
     message("  FAIL ", conditionMessage(step_result))
     failed <<- c(failed, name)
   }
@@ -120,7 +126,9 @@ step <- function(name, code) {
 
 # 1. roxygen ----------------------------------------------------------------
 step("documentation in sync", function() {
-  if (!requireNamespace("roxygen2", quietly = TRUE)) return(message("  skip (roxygen2 not installed)"))
+  if (!requireNamespace("roxygen2", quietly = TRUE)) {
+    return(message("  skip (roxygen2 not installed)"))
+  }
   # compare before/after roxygenise (not against git HEAD, which a dirty tree
   # would flag); a new or changed man/ file means the sources drifted
   snapshot <- function() {
@@ -579,8 +587,12 @@ step("docs/artifacts", function() {
 
 # 3c. examples without the engine ----------------------------------------
 step("examples (no engine)", function() {
-  if (quick) return(message("  skip (--quick)"))
-  if (!requireNamespace("pkgload", quietly = TRUE)) return(message("  skip (pkgload not installed)"))
+  if (quick) {
+    return(message("  skip (--quick)"))
+  }
+  if (!requireNamespace("pkgload", quietly = TRUE)) {
+    return(message("  skip (pkgload not installed)"))
+  }
   # the macOS CI leg has no OligoArrayAux, so an example that reaches
   # pcr_efficiency() aborts there and R CMD check stops on that Rd file. This
   # host has the engine, so the only way to see the gap is to emulate the leg.
@@ -593,7 +605,9 @@ step("examples (no engine)", function() {
 # 3d. formal model (selftest) -----------------------------------------------
 step("formal model (selftest)", function() {
   python <- Sys.which("python3")
-  if (!nzchar(python)) return(message("  skip (python3 not installed)"))
+  if (!nzchar(python)) {
+    return(message("  skip (python3 not installed)"))
+  }
   # The CrossHair checks (dev/formal/README.md) need a venv and ~5 min; the
   # selftest needs nothing and catches an algebra regression in the model.
   out <- suppressWarnings(system2(
@@ -613,9 +627,15 @@ step("formal model (selftest)", function() {
 
 # 4. spelling ---------------------------------------------------------------
 step("spelling", function() {
-  if (quick && !spelling) return(message("  skip (--quick)"))
-  if (!spelling) return(message("  skip (pass --spelling)"))
-  if (!requireNamespace("spelling", quietly = TRUE)) return(message("  skip (spelling not installed)"))
+  if (quick && !spelling) {
+    return(message("  skip (--quick)"))
+  }
+  if (!spelling) {
+    return(message("  skip (pass --spelling)"))
+  }
+  if (!requireNamespace("spelling", quietly = TRUE)) {
+    return(message("  skip (spelling not installed)"))
+  }
   # English prose only: `NEWS.md` and `ROADMAP.md` are Russian and
   # `spell_check_package()` has no per-file exclusion. `inst/WORDLIST` holds the
   # technical terms (chemistries, package names, gene/locus IDs).
@@ -683,7 +703,9 @@ step("figures (auto-render)", function() {
 
 # 6. install smoke ----------------------------------------------------------
 step("install (smoke)", function() {
-  if (quick) return(message("  skip (--quick; the install smoke is in the default/release gate)"))
+  if (quick) {
+    return(message("  skip (--quick; the install smoke is in the default/release gate)"))
+  }
   lib <- tempfile("kasp-check-lib-")
   dir.create(lib)
   on.exit(unlink(lib, recursive = TRUE), add = TRUE)
@@ -702,7 +724,9 @@ step("install (smoke)", function() {
 
 # 7. BiocCheck --------------------------------------------------------------
 step("BiocCheck", function() {
-  if (!full) return(message("  skip (pass --full to run the Bioconductor gate)"))
+  if (!full) {
+    return(message("  skip (pass --full to run the Bioconductor gate)"))
+  }
   if (!requireNamespace("BiocCheck", quietly = TRUE)) {
     return(message("  skip (install it with BiocManager::install(\"BiocCheck\"))"))
   }
@@ -755,7 +779,9 @@ step("BiocCheck", function() {
 
 # 8. R CMD check ------------------------------------------------------------
 step("R CMD check", function() {
-  if (!full) return(message("  skip (pass --full to build and check)"))
+  if (!full) {
+    return(message("  skip (pass --full to build and check)"))
+  }
   # Run the suite through the parallel runner once (the SOCK files are sequenced
   # there); R CMD check's own serial rerun costs ~30 min for the same files.
   if (!identical(as.integer(system2("Rscript", c("dev/test.R", "--full"))), 0L)) {

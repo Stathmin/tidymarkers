@@ -311,7 +311,7 @@ hrm_flanking_pair <- function(seq, lo, hi, lengths, min_product, max_product,
 #'   `selection`), or `NULL` (with a message) when no flanking pair passes the
 #'   filters.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

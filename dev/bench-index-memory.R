@@ -52,4 +52,3 @@ if (!is.null(json)) {
   old <- if (fs::file_exists(json)) jsonlite::fromJSON(json, simplifyVector = FALSE) else list()
   writeLines(jsonlite::toJSON(c(old, list(record)), auto_unbox = TRUE, pretty = TRUE), json)
 }
-

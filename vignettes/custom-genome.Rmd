@@ -26,10 +26,10 @@ is built.
 
 ```{r, eval = FALSE}
 # Rsamtools index (.fai is created once) - read only the needed chromosomes
-genome <- read_genome_fasta("my_assembly.fa", seqids = c("chr1", "chr2"))
+genome <- marker_genome("my_assembly.fa", seqids = c("chr1", "chr2"))
 
 # or map "raw" names to convenient ones
-read_genome_fasta("my_assembly.fa",
+marker_genome("my_assembly.fa",
   chrom_map = c("1" = "chr1", "2" = "chr2")
 )
 ```

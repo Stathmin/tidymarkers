@@ -43,8 +43,10 @@ memoise <- function() {
   row <- cands[cands$locus == "shared:plant_height_cm:L03", ]
   stopifnot(nrow(row) == 1L)
   genome <- panel_genome()
-  cat("locus", row$locus, "chrom", row$chrom, "pos", row$pos, row$ref, ">", row$alt,
-      "build", genome$build, "\n")
+  cat(
+    "locus", row$locus, "chrom", row$chrom, "pos", row$pos, row$ref, ">", row$alt,
+    "build", genome$build, "\n"
+  )
 
   trace(tidymarkers:::select_flanking_pair, tracer = quote({
     grid_rows <<- nrow(grid)
@@ -72,8 +74,10 @@ memoise <- function() {
     "pair_screen_ok calls: %d (distinct outer pairs: %d, repeats: %d)\n",
     screens, length(unique(screen_keys)), screens - length(unique(screen_keys))
   ))
-  cat("screen starts (s since design start):",
-      paste(sprintf("%.2f", screen_starts - t0), collapse = " "), "\n")
+  cat(
+    "screen starts (s since design start):",
+    paste(sprintf("%.2f", screen_starts - t0), collapse = " "), "\n"
+  )
   cat(sprintf("status: %s\n", if (is.null(marker)) "failed" else "designed"))
   cat(sprintf("elapsed: %.2f s\n", elapsed))
   cat("terminal message:", tail(msgs, 1L), "\n")
@@ -128,41 +132,53 @@ sanity <- function() {
     sum(homopolymer), sum(res$screens[homopolymer]),
     min(res$secs[homopolymer]), max(res$secs[homopolymer])
   ))
-  cat(sprintf("total screens in the probe: %d, probe seconds: %.1f\n",
-              sum(res$screens), sum(res$secs)))
+  cat(sprintf(
+    "total screens in the probe: %d, probe seconds: %.1f\n",
+    sum(res$screens), sum(res$secs)
+  ))
 
   cat("\n--- ARMS refuses on the homopolymer gate, CAPS designs the locus ---\n")
   r <- cands[cands$locus == "all:days_flowering_end_to_ripening_start:L01", ]
   n0 <- screens
   t0 <- proc.time()[["elapsed"]]
   out2 <- suppressMessages(panel_design_primers(
-    r, genome, flank = 300L, on_failure = "collect",
+    r, genome,
+    flank = 300L, on_failure = "collect",
     schemes = c("arms", "caps"), max_seconds_per_locus = 21600
   ))
   print(as.data.frame(out2$design[, c("locus", "status", "scheme", "elapsed")]))
   print(as.data.frame(out2$attempts[, c("scheme", "cost", "ok")]))
   print(as.data.frame(out2$assays[, c("scheme", "tm", "amplicon", "cost")]))
-  cat(sprintf("screens paid: %d, wall: %.2f s\n",
-              screens - n0, proc.time()[["elapsed"]] - t0))
+  cat(sprintf(
+    "screens paid: %d, wall: %.2f s\n",
+    screens - n0, proc.time()[["elapsed"]] - t0
+  ))
 
   cat("\n--- the exhausted locus keeps the gate name in its reason ---\n")
   r <- cands[cands$locus == "all:plant_height_cm:L05", ]
   out3 <- suppressMessages(panel_design_primers(
-    r, genome, flank = 300L, on_failure = "collect", schemes = "arms"
+    r, genome,
+    flank = 300L, on_failure = "collect", schemes = "arms"
   ))
   cat(out3$design$reason[[1L]], "\n")
 }
 
 # F-LADDER-FAILFAST-CALLERS: the seam owns fail-fast; no caller can opt out.
 callers <- function() {
-  cat("select_flanking_pair formals:",
-      paste(names(formals(tidymarkers:::select_flanking_pair)), collapse = " "), "\n")
-  cat("select_with_ladder formals:",
-      paste(names(formals(tidymarkers:::select_with_ladder)), collapse = " "), "\n")
+  cat(
+    "select_flanking_pair formals:",
+    paste(names(formals(tidymarkers:::select_flanking_pair)), collapse = " "), "\n"
+  )
+  cat(
+    "select_with_ladder formals:",
+    paste(names(formals(tidymarkers:::select_with_ladder)), collapse = " "), "\n"
+  )
   cat("KASP_CONFIRM_WALK:", tidymarkers:::KASP_CONFIRM_WALK, "\n")
-  cat("clamp_confirm_walk: Inf ->", tidymarkers:::clamp_confirm_walk(Inf),
-      "| 40 ->", tidymarkers:::clamp_confirm_walk(40),
-      "| 0 ->", tidymarkers:::clamp_confirm_walk(0), "\n")
+  cat(
+    "clamp_confirm_walk: Inf ->", tidymarkers:::clamp_confirm_walk(Inf),
+    "| 40 ->", tidymarkers:::clamp_confirm_walk(40),
+    "| 0 ->", tidymarkers:::clamp_confirm_walk(0), "\n"
+  )
 }
 
 # F-LADDER-SCREEN-CACHE: the pair verdict lives in genome$cache, so the next
@@ -179,7 +195,8 @@ cache <- function() {
     n0 <- tidymarkers:::genome_screen_count(genome)
     t0 <- proc.time()[["elapsed"]]
     out <- suppressMessages(panel_design_primers(
-      row, genome, flank = 300L, on_failure = "collect",
+      row, genome,
+      flank = 300L, on_failure = "collect",
       max_seconds_per_locus = 21600
     ))
     list(
@@ -242,10 +259,13 @@ budget <- function() {
   ns <- asNamespace("tidymarkers")
   original_screen <- get("pair_screen_ok", envir = ns)
   original_select <- get("select_flanking_pair", envir = ns)
-  on.exit({
-    assignInNamespace("pair_screen_ok", original_screen, "tidymarkers")
-    assignInNamespace("select_flanking_pair", original_select, "tidymarkers")
-  }, add = TRUE)
+  on.exit(
+    {
+      assignInNamespace("pair_screen_ok", original_screen, "tidymarkers")
+      assignInNamespace("select_flanking_pair", original_select, "tidymarkers")
+    },
+    add = TRUE
+  )
   grid_rows <- NA_integer_
   assignInNamespace("select_flanking_pair", function(grid, ...) {
     grid_rows <<- nrow(grid)
@@ -266,7 +286,8 @@ budget <- function() {
     n0 <- tidymarkers:::genome_screen_count(genome)
     t0 <- proc.time()[["elapsed"]]
     out <- suppressMessages(panel_design_primers(
-      panel, genome, flank = 300L, on_failure = "collect",
+      panel, genome,
+      flank = 300L, on_failure = "collect",
       max_seconds_per_locus = max_seconds, schemes = schemes
     ))
     cat(sprintf(
@@ -297,7 +318,8 @@ budget <- function() {
   run_case(
     "budget 1 s", designed,
     data.frame(locus = "designed", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C"),
-    1, fail_screen = FALSE, schemes = NULL
+    1,
+    fail_screen = FALSE, schemes = NULL
   )
 
   cat("--- the 1818.5 s locus: selection-level verdict, no clock ---\n")
@@ -327,8 +349,10 @@ budget <- function() {
   ))
 }
 
-switch(
-  mode,
-  memoise = memoise(), sanity = sanity(), callers = callers(),
-  cache = cache(), budget = budget()
+switch(mode,
+  memoise = memoise(),
+  sanity = sanity(),
+  callers = callers(),
+  cache = cache(),
+  budget = budget()
 )

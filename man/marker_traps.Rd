@@ -34,7 +34,7 @@ is screened only against that set; every other target falls back to \code{"*"}.
 layer keeps every earlier verdict.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 marker_plan(genome) + marker_traps()
 }
 \seealso{

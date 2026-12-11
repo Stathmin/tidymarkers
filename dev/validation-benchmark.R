@@ -302,7 +302,8 @@ bench_measured_mm2020 <- function() {
     all(is.finite(c(res$r, res$rho, res$mean, res$sd))) &&
     res$r > 0.9 && res$rho > 0.85 &&
     res$mean > -25 && res$mean < -10 && res$sd < 2
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "test-tm-mm2020.R:88-113",
     "64 canonical duplexes; the level bias is the salt term, not corrected"
   )
@@ -330,7 +331,8 @@ bench_measured_primer3_tm <- function() {
     abs(mean(delta) - 3.92) < 0.05 &&
     stats::sd(delta) < 0.35 &&
     abs(max(delta) - 4.66) < 0.1
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "results/primer3-thermo.csv",
     "cross-tool offset recorded from a local primer3 run; additive, not modelled"
   )
@@ -349,7 +351,8 @@ bench_measured_primer3_design <- function() {
   n <- sum(flag %in% TRUE)
   observed <- sprintf("%d/%d", n, nrow(d))
   pass <- nrow(d) == 20L && n == 8L
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "results/primer3-design.csv",
     paste(
       "only one of the three loci in the VALIDATION.md claim is recorded here;",
@@ -381,7 +384,8 @@ bench_measured_specificity <- function() {
     sum(seed$equal %in% TRUE), nrow(seed),
     sum(pcr$equal %in% TRUE), nrow(pcr), recall
   )
-  bench_rows(task, family, expected, observed,
+  bench_rows(
+    task, family, expected, observed,
     bench_verdict(seed_ok && pcr_ok && blast_ok),
     "results/specificity-oracle.csv",
     "BLAST rows carry equal = NA by design; recall is compared instead"
@@ -434,7 +438,8 @@ bench_contract_raw_hits <- function() {
   }
   observed <- sprintf("once %d, twice %d", res[["once"]], res[["twice"]])
   pass <- identical(unname(res), c(1L, 2L))
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "R/marker_crispr.R:268",
     "counts forward and reverse-complement occurrences; the design subtracts 1"
   )
@@ -467,7 +472,8 @@ bench_contract_off_by_one <- function() {
   }
   observed <- sprintf("off_target %s, hits %s", format(res$off), format(res$hits))
   pass <- identical(as.integer(res$off), as.integer(res$hits) - 1L)
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "R/marker_crispr.R:471",
     "the on-target occurrence is not an off-target"
   )
@@ -494,7 +500,8 @@ bench_contract_crispr_flow <- function() {
     "rpa gate present: %s; preamp default: %s",
     "gate_rpa_structure" %in% res$gates, deparse(res$preamp)
   )
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "R/marker_crispr.R:600",
     "the vignette prose already matches this"
   )
@@ -548,7 +555,8 @@ bench_contract_duplex_na <- function() {
     "warned %s, gate_duplex_targets %s, verdict %s",
     res$warned, res$status, res$verdict
   )
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "R/marker_duplex.R:400-405",
     "an undeclared topology cannot pass, so the pairing fails"
   )
@@ -583,8 +591,10 @@ bench_contract_decision_graph <- function() {
           status(list(relaxed = bare)),
           status(list(violated = bare))
         )
-        list(ok = TRUE, pass = identical(got, c("ok", "relaxed", "violated")),
-          observed = sprintf("%s -> %s", node, paste(got, collapse = "/")))
+        list(
+          ok = TRUE, pass = identical(got, c("ok", "relaxed", "violated")),
+          observed = sprintf("%s -> %s", node, paste(got, collapse = "/"))
+        )
       } else {
         list(ok = FALSE, pass = FALSE, observed = "no known gate node on the snp graph")
       }
@@ -594,7 +604,8 @@ bench_contract_decision_graph <- function() {
   if (inherits(res, "error")) {
     return(bench_not_run(task, family, expected, conditionMessage(res)))
   }
-  bench_rows(task, family, expected, res$observed, bench_verdict(res$pass),
+  bench_rows(
+    task, family, expected, res$observed, bench_verdict(res$pass),
     "tests/testthat/test-falsifiable.R:405-440",
     "the graph reads the selection records; it does not restate the rules"
   )
@@ -634,7 +645,8 @@ bench_contract_ladder_na <- function() {
     if (is.null(res$na_best)) "NULL" else "non-NULL",
     if (is.null(res$ok_best)) "NULL" else "non-NULL"
   )
-  bench_rows(task, family, expected, observed, bench_verdict(pass),
+  bench_rows(
+    task, family, expected, observed, bench_verdict(pass),
     "R/marker_select.R:458-465",
     "an unmeasured margin is never a pass"
   )

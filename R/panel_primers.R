@@ -79,7 +79,7 @@
 #'   no proxy cleared `ld_min`; a budget crossed before that verdict is
 #'   `timeout`, with the designer's own message as `reason`.
 #' @examples
-#' genome <- read_genome_fasta(
+#' genome <- marker_genome(
 #'   system.file("extdata", "example_region.fa", package = "tidymarkers")
 #' )
 #' panel <- data.frame(

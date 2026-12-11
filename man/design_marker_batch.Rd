@@ -60,7 +60,7 @@ each worker would oversubscribe the machine (\code{k^2} processes), the same rul
 \code{\link[=design_kasp_markers]{design_kasp_markers()}} follows.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

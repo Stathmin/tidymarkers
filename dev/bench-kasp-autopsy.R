@@ -106,13 +106,17 @@ run_design <- function(snp, setting) {
     reason = if (doomed) {
       if (is.null(m$reason)) "doomed" else m$reason
     } else {
-      if (band == "pass") NA_character_ else if (length(failed)) {
+      if (band == "pass") {
+        NA_character_
+      } else if (length(failed)) {
         ev$criterion[[first]]
       } else {
         verdict
       }
     },
-    stage = if (doomed) (m$stage %||% NA_character_) else if (length(failed)) {
+    stage = if (doomed) {
+      (m$stage %||% NA_character_)
+    } else if (length(failed)) {
       ev$stage[[first]]
     } else {
       NA_character_
@@ -128,30 +132,42 @@ run_design <- function(snp, setting) {
 # acceptance table reads it (a wider window than the limits only produces
 # assays that fail their own report)
 lift <- list(
-  gc = function() list(
-    min_gc = 0.25, max_gc = 0.80,
-    limits = utils::modifyList(KASP_LIMITS, list(gc = c(0.25, 0.80)))
-  ),
-  tm = function() list(
-    tm_range = c(50, 70),
-    limits = utils::modifyList(KASP_LIMITS, list(as_tm = c(50, 70)))
-  ),
-  com_tm = function() list(
-    com_tm_range = c(50, 70),
-    limits = utils::modifyList(KASP_LIMITS, list(com_tm = c(50, 70)))
-  ),
+  gc = function() {
+    list(
+      min_gc = 0.25, max_gc = 0.80,
+      limits = utils::modifyList(KASP_LIMITS, list(gc = c(0.25, 0.80)))
+    )
+  },
+  tm = function() {
+    list(
+      tm_range = c(50, 70),
+      limits = utils::modifyList(KASP_LIMITS, list(as_tm = c(50, 70)))
+    )
+  },
+  com_tm = function() {
+    list(
+      com_tm_range = c(50, 70),
+      limits = utils::modifyList(KASP_LIMITS, list(com_tm = c(50, 70)))
+    )
+  },
   as_length = function() list(as_lengths = 18:32L),
-  max_run = function() list(
-    limits = utils::modifyList(KASP_LIMITS, list(max_run = 5L))
-  ),
+  max_run = function() {
+    list(
+      limits = utils::modifyList(KASP_LIMITS, list(max_run = 5L))
+    )
+  },
   com_gaps = function() list(com_gaps = 18:80),
-  amplicon = function() list(
-    limits = utils::modifyList(KASP_LIMITS, list(amplicon = c(50, 150)))
-  ),
-  disc = function() list(
-    min_disc = 0.4,
-    limits = utils::modifyList(KASP_LIMITS, list(discrimination = 0.4))
-  )
+  amplicon = function() {
+    list(
+      limits = utils::modifyList(KASP_LIMITS, list(amplicon = c(50, 150)))
+    )
+  },
+  disc = function() {
+    list(
+      min_disc = 0.4,
+      limits = utils::modifyList(KASP_LIMITS, list(discrimination = 0.4))
+    )
+  }
 )
 
 # the ladder is ordered from the cheapest, most local lift to the one that
@@ -188,7 +204,8 @@ physical <- function(res) {
   txt <- paste(res$reason, res$criterion)
   grepl(
     "3' mismatch|off-target|in-silico|inverted repeat|hairpin|duplex|homodimer",
-    txt, ignore.case = TRUE
+    txt,
+    ignore.case = TRUE
   )
 }
 

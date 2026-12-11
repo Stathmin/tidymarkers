@@ -28,7 +28,8 @@ monolith_limit <- tidymarkers:::BOWTIE_MONOLITH_LIMIT
 # 21.5 GiB at 1.34 B/bp is the ~16 Gb wheat case the ADR sizes the limit for
 check(
   monolith_limit / 1.34e9 > 16 && monolith_limit / 1.34e9 < 18,
-  sprintf("BOWTIE_MONOLITH_LIMIT is %.2f Gb at 1.34 B/bp, expected ~17 Gb",
+  sprintf(
+    "BOWTIE_MONOLITH_LIMIT is %.2f Gb at 1.34 B/bp, expected ~17 Gb",
     monolith_limit / 1.34e9
   )
 )
@@ -63,7 +64,8 @@ if (!length(shards)) {
     budget <- baseline_mb + BYTES_PER_BASE * bases / 1024^2
     check(
       peak <= budget,
-      sprintf("shard %s uses %.1f MB > %.1f MB (baseline + 5 B/bp)",
+      sprintf(
+        "shard %s uses %.1f MB > %.1f MB (baseline + 5 B/bp)",
         r$label %||% "?", peak, budget
       )
     )

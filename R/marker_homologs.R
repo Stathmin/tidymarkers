@@ -237,14 +237,41 @@ homolog_kmer <- function(target, genome) {
 # ---------------------------------------------------------------------------
 #  External engines: minimap2 PAF and blast tabular output
 # ---------------------------------------------------------------------------
+# One minimap2 index per genome FASTA, reused across calls.  Building it inside
+# every call cost minutes on a 14 Gb wheat assembly and the result was thrown
+# away; the index lives in the package cache and is keyed by path, size and mtime.
+homolog_mmi_index <- function(fa) {
+  dir.create(marker_cache_dir(), recursive = TRUE, showWarnings = FALSE)
+  st <- file.info(fa)
+  key <- sprintf(
+    "%s-%s-%s.mmi", tools::file_path_sans_ext(basename(fa)),
+    format(st$size, scientific = FALSE), as.integer(st$mtime)
+  )
+  mmi <- file.path(marker_cache_dir(), key)
+  if (file.exists(mmi)) {
+    return(mmi)
+  }
+  tmp <- paste0(mmi, ".tmp")
+  status <- system2("minimap2", c("-d", shQuote(tmp), "-x", "asm10", shQuote(fa)),
+    stdout = FALSE, stderr = FALSE
+  )
+  if (status != 0L || !file.exists(tmp)) {
+    unlink(tmp)
+    return(NULL)
+  }
+  file.rename(tmp, mmi)
+  mmi
+}
+
 homolog_minimap2 <- function(target, genome) {
   genome_fa <- homolog_genome_fasta(genome)
   target_fa <- tempfile(fileext = ".fa")
   on.exit(unlink(target_fa), add = TRUE)
   homolog_query_fasta(homolog_target_seq(target, genome), target_fa)
+  ref <- homolog_mmi_index(genome_fa)
   out <- system2(
     "minimap2",
-    c("-c", "-x", "asm10", "-t", "1", shQuote(genome_fa), shQuote(target_fa)),
+    c("-c", "-x", "asm10", "-t", "1", shQuote(if (is.null(ref)) genome_fa else ref), shQuote(target_fa)),
     stdout = TRUE, stderr = FALSE
   )
   if (!length(out)) {
@@ -272,14 +299,20 @@ homolog_minimap2 <- function(target, genome) {
 }
 
 homolog_blast <- function(target, genome, max_homologs) {
-  genome_fa <- homolog_genome_fasta(genome)
+  # `blast_db` is the index the rest of the package already uses (specificity,
+  # the KASP scan); scanning the FASTA with `-subject` ignored it and re-read a
+  # genome-sized file on every call.  Build it once beside the FASTA when absent.
+  db <- index_attached(genome, "blast_db")
+  if (is.null(db)) {
+    db <- marker_blast_index(genome)
+  }
   target_fa <- tempfile(fileext = ".fa")
   on.exit(unlink(target_fa), add = TRUE)
   homolog_query_fasta(homolog_target_seq(target, genome), target_fa)
   out <- system2(
     "blastn",
     c(
-      "-task", "blastn", "-query", shQuote(target_fa), "-subject", shQuote(genome_fa),
+      "-task", "blastn", "-query", shQuote(target_fa), "-db", shQuote(db),
       "-outfmt", shQuote("6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore"),
       "-evalue", "1e-5", "-max_target_seqs", as.character(max_homologs * 4L)
     ),

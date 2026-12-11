@@ -98,7 +98,8 @@ save_marker <- function(name, m, variants = NULL, genome = NULL, width = 12, hei
         " checks=", if (is.null(chk)) 0L else nrow(chk$data),
         " ok=", if (is.null(chk)) 0L else sum(chk$data$status == "ok", na.rm = TRUE),
         " broken=", if (is.null(chk)) 0L else sum(chk$data$status == "broken", na.rm = TRUE),
-        "\n", sep = ""
+        "\n",
+        sep = ""
       )
       TRUE
     },
@@ -122,7 +123,8 @@ build <- function(name, expr, variants = NULL, genome = NULL, width = 12, height
 # --- KASP family -------------------------------------------------------------
 f <- snp_fixture()
 a <- suppressWarnings(assemble_kasp_assay(
-  f$genome, f$snp, variants = variants_of(f), flank = 150L, cores = 1L
+  f$genome, f$snp,
+  variants = variants_of(f), flank = 150L, cores = 1L
 ))
 save_marker("snp", a, variants_of(f), f$genome)
 
@@ -145,8 +147,10 @@ for (p in clean) {
 if (exists("ai") && inherits(ai, "marker_assay")) {
   save_marker(
     "indel", ai,
-    tibble::tibble(chrom = "Chr1", pos = ai$snp$pos, ref = ai$snp$ref, alt = ai$snp$alt,
-      consequence = "intron_variant"),
+    tibble::tibble(
+      chrom = "Chr1", pos = ai$snp$pos, ref = ai$snp$ref, alt = ai$snp$alt,
+      consequence = "intron_variant"
+    ),
     gi
   )
 } else {
@@ -169,7 +173,8 @@ duplex_loci <- tibble::tibble(
   alt = vapply(bases, function(b) setdiff(c("A", "C", "G", "T"), b)[1L], character(1))
 )
 duplex_vars <- dplyr::mutate(duplex_loci, consequence = "missense_variant")
-build("duplex", quote(design_duplex(fd$genome, duplex_loci, flank = 150L, cores = 1L)),
+build(
+  "duplex", quote(design_duplex(fd$genome, duplex_loci, flank = 150L, cores = 1L)),
   duplex_vars, fd$genome, 12, 10
 )
 
@@ -182,7 +187,8 @@ if (nzchar(f_sat)) {
   build(
     "lax",
     quote(design_lax_marker(
-      chunk_genome(ch), lax_snp, flank = 150L, cores = 1L,
+      chunk_genome(ch), lax_snp,
+      flank = 150L, cores = 1L,
       haplotypes = chunk_haplotypes(ch)
     )),
     chunk_variants(ch), chunk_genome(ch), 12, 10
@@ -193,14 +199,16 @@ if (nzchar(f_sat)) {
 # A different fixture from the SNP figure, so the two panels are not identical.
 fa <- snp_fixture(n = 900L, seed = 4L, pos = 300L)
 a_asq <- suppressWarnings(design_asq_marker(
-  fa$genome, fa$snp, variants = variants_of(fa), flank = 200L, cores = 1L
+  fa$genome, fa$snp,
+  variants = variants_of(fa), flank = 200L, cores = 1L
 ))
 save_marker("asq", a_asq, variants_of(fa), fa$genome)
 
 # the marker-agnostic primer core
 fp <- snp_fixture()
 a_primer <- suppressWarnings(assemble_kasp_assay(
-  fp$genome, fp$snp, variants = variants_of(fp), flank = 150L, cores = 1L,
+  fp$genome, fp$snp,
+  variants = variants_of(fp), flank = 150L, cores = 1L,
   scheme = "primer"
 ))
 save_marker("primer", a_primer, variants_of(fp), fp$genome)
@@ -211,7 +219,8 @@ Wc <- fc$W
 substr(Wc, 300L, 305L) <- "GAATTC"
 fc$genome <- Biostrings::DNAStringSet(c(Chr1 = Wc))
 fc$snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
-build("caps", quote(design_caps_marker(fc$genome, fc$snp, flank = 250L)),
+build(
+  "caps", quote(design_caps_marker(fc$genome, fc$snp, flank = 250L)),
   variants_of(fc), fc$genome
 )
 
@@ -224,12 +233,14 @@ farms <- list(
     alt = setdiff(c("A", "C", "G", "T"), substr(Warms, 400L, 400L))[1L]
   )
 )
-build("arms", quote(design_arms_marker(farms$genome, farms$snp, flank = 250L)),
+build(
+  "arms", quote(design_arms_marker(farms$genome, farms$snp, flank = 250L)),
   variants_of(farms), farms$genome
 )
 
 fh <- snp_fixture()
-build("hrm", quote(design_hrm_marker(fh$genome, fh$snp, flank = 150L)),
+build(
+  "hrm", quote(design_hrm_marker(fh$genome, fh$snp, flank = 150L)),
   variants_of(fh), fh$genome
 )
 
@@ -241,42 +252,50 @@ fs <- list(
   genome = Biostrings::DNAStringSet(c(Chr1 = Ws)),
   snp = tibble::tibble(chrom = "Chr1", pos = at + nchar(ssr) %/% 2L, ref = "A", alt = "G")
 )
-build("ssr", quote(design_ssr_marker(fs$genome, fs$snp, flank = 250L)),
+build(
+  "ssr", quote(design_ssr_marker(fs$genome, fs$snp, flank = 250L)),
   NULL, fs$genome
 )
 
 fis <- snp_fixture(seed = 2L)
 ref_is <- substr(fis$W, 300L, 300L)
 fis$snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = ref_is, alt = paste0(ref_is, "TTTTTTTTTT"))
-build("indel_size", quote(design_indel_size_marker(fis$genome, fis$snp, flank = 250L, min_gap = 5L)),
+build(
+  "indel_size", quote(design_indel_size_marker(fis$genome, fis$snp, flank = 250L, min_gap = 5L)),
   variants_of(fis), fis$genome
 )
 
 # --- probe family ------------------------------------------------------------
 ft <- snp_fixture()
-build("taqman", quote(design_taqman_marker(ft$genome, ft$snp, flank = 150L)),
+build(
+  "taqman", quote(design_taqman_marker(ft$genome, ft$snp, flank = 150L)),
   variants_of(ft), ft$genome
 )
 fd2 <- snp_fixture(seed = 1L)
-build("dpcr", quote(design_dpcr_marker(fd2$genome, fd2$snp, flank = 150L)),
+build(
+  "dpcr", quote(design_dpcr_marker(fd2$genome, fd2$snp, flank = 150L)),
   variants_of(fd2), fd2$genome
 )
 fsn <- snp_fixture(n = 800L, seed = 1L, pos = 400L)
-build("snapshot", quote(design_snapshot_marker(fsn$genome, fsn$snp, flank = 250L)),
+build(
+  "snapshot", quote(design_snapshot_marker(fsn$genome, fsn$snp, flank = 250L)),
   variants_of(fsn), fsn$genome, 12, 10
 )
 fca <- snp_fixture()
-build("castpcr", quote(design_castpcr_marker(fca$genome, fca$snp, flank = 150L)),
+build(
+  "castpcr", quote(design_castpcr_marker(fca$genome, fca$snp, flank = 150L)),
   variants_of(fca), fca$genome
 )
 
 # --- isothermal --------------------------------------------------------------
 fl <- snp_fixture()
-build("lamp", quote(design_lamp_marker(fl$genome, fl$snp, flank = 150L)),
+build(
+  "lamp", quote(design_lamp_marker(fl$genome, fl$snp, flank = 150L)),
   variants_of(fl), fl$genome
 )
 fr <- snp_fixture()
-build("rpa", quote(design_rpa_marker(fr$genome, fr$snp, flank = 200L, design_probe = TRUE)),
+build(
+  "rpa", quote(design_rpa_marker(fr$genome, fr$snp, flank = 200L, design_probe = TRUE)),
   variants_of(fr), fr$genome
 )
 
@@ -288,7 +307,8 @@ fcr <- list(
   genome = Biostrings::DNAStringSet(c(Chr1 = Wcr)),
   snp = tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
 )
-build("crispr", quote(design_crispr_marker(fcr$genome, fcr$snp, flank = 200L, cas = "cas12a")),
+build(
+  "crispr", quote(design_crispr_marker(fcr$genome, fcr$snp, flank = 200L, cas = "cas12a")),
   variants_of(fcr), fcr$genome, 12, 10
 )
 
@@ -300,7 +320,8 @@ fsa <- list(
     alt = setdiff(c("A", "C", "G", "T"), substr(Wsa, 600L, 600L))[1L]
   )
 )
-build("sanger", quote(design_sanger_marker(fsa$genome, fsa$snp, flank = 500L)),
+build(
+  "sanger", quote(design_sanger_marker(fsa$genome, fsa$snp, flank = 500L)),
   variants_of(fsa), fsa$genome, 12, 10
 )
 

@@ -20,7 +20,7 @@ hit.  The policy is read by \code{\link[=marker_solve]{marker_solve()}}; it does
 unless a traps layer supplied a non-empty set.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 marker_plan(genome) + marker_trap_policy("report")
 }
 \seealso{

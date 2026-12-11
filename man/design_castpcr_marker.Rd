@@ -76,7 +76,7 @@ HONEST LIMIT: the blocker's suppression efficiency - and so the 0.1-1\% LOD the
 method papers report - is not simulated (see the file header).
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

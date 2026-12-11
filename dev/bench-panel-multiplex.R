@@ -29,10 +29,16 @@
 pkgload::load_all(".", quiet = TRUE)
 
 args <- commandArgs(trailingOnly = TRUE)
-input <- if (length(args) >= 1L) args[[1L]] else
+input <- if (length(args) >= 1L) {
+  args[[1L]]
+} else {
   "docs/metrics/validation-panel-2026-12-01/loci.csv"
-out_prefix <- if (length(args) >= 2L) args[[2L]] else
+}
+out_prefix <- if (length(args) >= 2L) {
+  args[[2L]]
+} else {
   "docs/metrics/panel-multiplex-2026-12-04"
+}
 redesign <- if (length(args) >= 3L) args[[3L]] else NULL
 
 panel <- utils::read.csv(input, stringsAsFactors = FALSE)
@@ -44,8 +50,11 @@ if (!is.null(redesign)) {
   old_key <- paste(panel$AS_ref, panel$AS_alt, panel$COM, sep = "|")
   for (i in seq_len(nrow(new))) {
     hit <- which(panel$locus == new$locus[[i]])
-    if (!length(hit)) stop("redesign locus not in the panel: ", new$locus[[i]],
-                           call. = FALSE)
+    if (!length(hit)) {
+      stop("redesign locus not in the panel: ", new$locus[[i]],
+        call. = FALSE
+      )
+    }
     group <- which(old_key == old_key[[hit[[1L]]]])
     for (col in c("AS_ref", "AS_alt", "COM", "com_tm", "amplicon_ref_bp")) {
       panel[[col]][group] <- new[[col]][[i]]
@@ -88,10 +97,16 @@ AMP_GAP <- 10
 MAX_MARKERS <- 4L
 
 group_fits <- function(members, i, use_cross) {
-  if (length(members) >= MAX_MARKERS) return(FALSE)
-  if (use_cross && !all(cross_ok[i, members])) return(FALSE)
+  if (length(members) >= MAX_MARKERS) {
+    return(FALSE)
+  }
+  if (use_cross && !all(cross_ok[i, members])) {
+    return(FALSE)
+  }
   current <- c(members, i)
-  if (max(tm[current]) - min(tm[current]) > TM_SPAN) return(FALSE)
+  if (max(tm[current]) - min(tm[current]) > TM_SPAN) {
+    return(FALSE)
+  }
   gaps <- abs(outer(amplicon[current], amplicon[current], "-"))
   min(gaps[upper.tri(gaps)]) >= AMP_GAP
 }
@@ -122,21 +137,34 @@ pack <- function(use_self, use_cross) {
 exact_pack <- function(eligible, use_cross, greedy, time_limit = 300) {
   idx <- which(eligible)
   m <- length(idx)
-  if (!m) return(list())
-  conflict <- if (use_cross) !cross_ok[idx, idx, drop = FALSE] else
+  if (!m) {
+    return(list())
+  }
+  conflict <- if (use_cross) {
+    !cross_ok[idx, idx, drop = FALSE]
+  } else {
     matrix(FALSE, m, m)
+  }
   ord <- order(-rowSums(conflict))
   orig <- idx[ord]
   conflict <- conflict[ord, ord, drop = FALSE]
   # Groups hold local positions 1..m; `orig` maps them back to assay rows.
   can_add <- function(members, pos) {
-    if (length(members) >= MAX_MARKERS) return(FALSE)
+    if (length(members) >= MAX_MARKERS) {
+      return(FALSE)
+    }
     if (length(members)) {
-      if (any(conflict[pos, members])) return(FALSE)
+      if (any(conflict[pos, members])) {
+        return(FALSE)
+      }
       current <- orig[c(members, pos)]
-      if (max(tm[current]) - min(tm[current]) > TM_SPAN) return(FALSE)
+      if (max(tm[current]) - min(tm[current]) > TM_SPAN) {
+        return(FALSE)
+      }
       gaps <- abs(outer(amplicon[current], amplicon[current], "-"))
-      if (min(gaps[upper.tri(gaps)]) < AMP_GAP) return(FALSE)
+      if (min(gaps[upper.tri(gaps)]) < AMP_GAP) {
+        return(FALSE)
+      }
     }
     TRUE
   }
@@ -164,7 +192,9 @@ exact_pack <- function(eligible, use_cross, greedy, time_limit = 300) {
         bins[[g]] <- c(bins[[g]], pos)
         rec(pos + 1L, bins)
         bins[[g]] <- bins[[g]][-length(bins[[g]])]
-        if (timed_out) return(invisible())
+        if (timed_out) {
+          return(invisible())
+        }
       }
     }
     if (length(bins) + 1L < best_n) {
@@ -173,8 +203,11 @@ exact_pack <- function(eligible, use_cross, greedy, time_limit = 300) {
     invisible()
   }
   rec(1L, list())
-  best_bins <- if (is.null(best_local)) greedy else
+  best_bins <- if (is.null(best_local)) {
+    greedy
+  } else {
     lapply(best_local, function(g) orig[g])
+  }
   attr(best_bins, "proven") <- !timed_out
   best_bins
 }
@@ -208,8 +241,11 @@ proven <- vapply(exact, function(g) isTRUE(attr(g, "proven")), logical(1))
 # Every group must pass the gates its policy claims, re-checked from scratch.
 for (name in c(names(policies), paste0("exact_", names(exact)))) {
   is_exact <- grepl("^exact_", name)
-  members_of <- if (is_exact) exact[[sub("^exact_", "", name)]] else
+  members_of <- if (is_exact) {
+    exact[[sub("^exact_", "", name)]]
+  } else {
     policies[[name]]
+  }
   use_cross <- !grepl("structural", name)
   for (members in members_of) {
     stopifnot(
@@ -287,6 +323,9 @@ message(
   " self-failing assays alone)",
   "; exact: ", exact_reactions[["strict"]],
   " (", length(exact$strict), " shared groups",
-  if (!proven[["strict"]]) ", best found within the time limit" else
-    ", proven minimum", ")"
+  if (!proven[["strict"]]) {
+    ", best found within the time limit"
+  } else {
+    ", proven minimum"
+  }, ")"
 )

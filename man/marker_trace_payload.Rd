@@ -26,7 +26,7 @@ Write it with \code{jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null", 
 rounds to 15 significant digits and the CSV would then differ.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

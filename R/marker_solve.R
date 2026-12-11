@@ -312,7 +312,7 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
 #' non-failing verdict to `"unknown"`: the screen did not run, so the target is
 #' not clean.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -417,7 +417,7 @@ print.marker_solved <- function(x, ...) {
 #' @param solved a `marker_solved` (see [marker_solve()]).
 #' @return a `ggplot`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -464,7 +464,7 @@ marker_plot <- function(solved) {
 #'   (default `TRUE`).
 #' @return `dir`, invisibly.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

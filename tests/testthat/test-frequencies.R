@@ -10,8 +10,10 @@ freq_setup <- local({
     W <- withr::with_seed(seed, paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = ""))
     genome <- Biostrings::DNAStringSet(c(Chr1 = W))
     ref <- as.character(Biostrings::subseq(genome[["Chr1"]], pos, pos))
-    snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = ref,
-                          alt = setdiff(c("A", "C", "G", "T"), ref)[1L])
+    snp <- tibble::tibble(
+      chrom = "Chr1", pos = pos, ref = ref,
+      alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
+    )
     # one orientation only: the accepted AS ends at the SNP on `+`, so a position
     # 10 nt from that end stays inside the footprint whichever length wins
     base <- suppressWarnings(assemble_kasp_assay(genome, snp, flank = 150L, strands = "+", cores = 1L))

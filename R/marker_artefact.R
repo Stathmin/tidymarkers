@@ -614,7 +614,7 @@ check_scenario <- function(scenario) {
 #'   rather than guess.
 #' @return a `marker_artefact`: `id`, `dir`, `manifest`, `decisions`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -805,7 +805,7 @@ artefact_recorded_replay <- function(dir, manifest) {
 #'   inside it.
 #' @return a `marker_artefact`: `id`, `dir`, `manifest`, `decisions`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -1021,7 +1021,7 @@ artefact_engine_match <- function(recorded, now = marker_engine_stamp()) {
 #'   target: `target`, `recorded_scheme`, `replayed_scheme`,
 #'   `recorded_verdict`, `replayed_verdict`, `match`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

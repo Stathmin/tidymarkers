@@ -619,7 +619,7 @@ lamp_variant_gate <- function(fip, alt, pos) {
 #'   dimer/hairpin screen over the whole primer set), or `NULL` (with a message)
 #'   when no primer set passes the filters.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

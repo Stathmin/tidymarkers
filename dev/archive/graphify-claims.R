@@ -383,10 +383,14 @@ md <- c(
     "No finding."
   },
   if (length(external)) {
-    c("", "## Named in docs, not defined in `R/`", "",
+    c(
+      "", "## Named in docs, not defined in `R/`", "",
       paste0("- ", external), "",
-      "Base, suggested packages and user-facing verbs; not auditable here.")
-  } else NULL,
+      "Base, suggested packages and user-facing verbs; not auditable here."
+    )
+  } else {
+    NULL
+  },
   if (length(failed)) c("", "## Failed", "", paste0("- ", failed)) else NULL
 )
 writeLines(md, REPORT)

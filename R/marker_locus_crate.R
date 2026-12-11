@@ -843,7 +843,7 @@ locus_claims_validate <- function(claims, doss) {
 #'
 #' @param dossier a `locus_dossiers` (see [marker_locus_dossier()]), a dossier
 #'   JSON file, or a directory of them.
-#' @param genome the reference genome, as [read_genome_fasta()] returns it or a
+#' @param genome the reference genome, as [marker_genome()] returns it or a
 #'   [marker_genome()].
 #' @param haplotypes,variants,chemistries,ld,costs,flank passed to
 #'   [marker_design_panel()].
@@ -859,7 +859,7 @@ locus_claims_validate <- function(claims, doss) {
 #'   `specificity`, `multiplex`, `provenance` and `artefact`.
 #' @examplesIf has_oligoarrayaux()
 #' dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
-#' genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
+#' genome <- marker_genome(file.path(dir, "soybean_windows.fa"))
 #' \dontrun{
 #' # the panel asks pcr_efficiency() for every candidate, and that needs
 #' # OligoArrayAux, which the macOS CI leg does not install

@@ -202,11 +202,13 @@ if ("--self-test" %in% commandArgs(trailingOnly = TRUE)) {
     "a declared pair passes" = length(body_ledger_problems(list(c("b", "a")), pair)) == 0L,
     "an undeclared group fails" = any(grepl(
       "not declared: c == d",
-      body_ledger_problems(list(c("c", "d")), declared), fixed = TRUE
+      body_ledger_problems(list(c("c", "d")), declared),
+      fixed = TRUE
     )),
     "a stale entry fails" = any(grepl(
       "no group: x == y",
-      body_ledger_problems(list(c("a", "b")), declared), fixed = TRUE
+      body_ledger_problems(list(c("a", "b")), declared),
+      fixed = TRUE
     )),
     "an entry without a reason fails" = any(grepl(
       "no reason",

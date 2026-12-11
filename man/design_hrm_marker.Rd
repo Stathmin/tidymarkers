@@ -52,7 +52,7 @@ It does \strong{not} simulate the melting curve (that needs uMELT/PolyMelt-class
 models), so it returns a well-formed amplicon, not a predicted melt profile.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (178 узлов, 928 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (177 узлов, 879 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,13 +23,13 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **177** |
+| Экспортов в `NAMESPACE` | **176** |
 | S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **234** |
-| Пользовательских (`user_facing = TRUE`) | **152** |
+| Всего записей в CSV | **233** |
+| Пользовательских (`user_facing = TRUE`) | **151** |
 | Служебных (`user_facing = FALSE`) | **82** |
-| Типизированных рёбер в графе | **928** |
-| Точек входа (нет типизированных входов) | **49** |
+| Типизированных рёбер в графе | **879** |
+| Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **97** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
 
@@ -70,7 +70,6 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `panel_from_gwas()` | да | path | min_maf, min_effect, loci, chrom | `path + tibble` → `panel_candidates` | GWAS handoff → filtered candidate panel with provenance |
 | `panel_design_primers()` | нет | panel, genome | flank, on_failure, … | `panel + genome` → `assays` | Candidate panel → ARMS assays with primers, ready for the cross-dimer screen |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
-| `read_genome_fasta()` | да | path | chrom_map, seqids, use_index, build | `path` → `genome` | Read an arbitrary genome FASTA, optionally normalising sequence names |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |
 | `read_variant_depth()` | да | path | sample | `path` → `depth` | Read per-sample depth (DP/AD/GT) from a VCF |
 | `read_variant_genotypes()` | да | path | samples | `path` → `genotypes` | Read GT/AD as long per-sample dosage rows for `marker_informativeness()` |
@@ -439,7 +438,7 @@ S3-методы не входят в граф как отдельные узлы
 Функции, которым нужны только данные (путь, строка, число), без объекта
 пакета:
 
-`ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `read_genome_fasta()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
+`ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
 
 Кэш и фазирование входят сюда же: `marker_beagle_jar()`,
 `marker_genome_cache_dir()`, `marker_genome_fetch()`, `marker_genome_source()`,
@@ -521,7 +520,6 @@ S3-методы не входят в граф как отдельные узлы
 906 рёбер графа — теоретическая совместимость классов.
 
 <!-- confirmed-edges:start -->
-- `read_genome_fasta` -> `assemble_kasp_assay` — README quickstart; vignettes/kasp-intro.Rmd
 - `marker_example` -> `design_kasp_markers` — README batch example
 - `ensembl_variants` -> `pick_target_snp` — README web quickstart
 - `pick_target_snp` -> `assemble_kasp_assay` — README web quickstart

@@ -31,7 +31,10 @@ The order of stages follows the LGC/KBioscience KASP guide (+ EasyKASP 2025).
 ```{r}
 #| label: setup
 suppressPackageStartupMessages({
-  library(tidymarkers); library(here); library(dplyr); library(ggplot2)
+  library(tidymarkers)
+  library(here)
+  library(dplyr)
+  library(ggplot2)
 })
 ```
 
@@ -55,10 +58,10 @@ one, what was checked and what was found.
 
 ```{r}
 #| label: data
-genome   <- ath_genome()                                   # TAIR10, cached in marker_cache_dir()
-gene     <- ensembl_gene("AT4G00650")                      # FRI
+genome <- ath_genome() # TAIR10, cached in marker_cache_dir()
+gene <- ensembl_gene("AT4G00650") # FRI
 variants <- ensembl_variants(gene$chrom, gene$start, gene$end)
-snp      <- pick_target_snp(variants, genome, gene)
+snp <- pick_target_snp(variants, genome, gene)
 snp |> dplyr::select(id, chrom, pos, ref, alt, consequence, n_3p, seed_hits)
 ```
 
@@ -97,16 +100,21 @@ base of the stabilising mismatch**, then keep those that land in the Tm/GC windo
 
 ```{r}
 #| label: design
-assay <- assemble_kasp_assay(genome, snp, variants = variants, flank = 150L,
-                             strands = c("+", "-"), tm_range = c(58, 64), clean_3p = 5L)
+assay <- assemble_kasp_assay(genome, snp,
+  variants = variants, flank = 150L,
+  strands = c("+", "-"), tm_range = c(58, 64), clean_3p = 5L
+)
 
 raw <- design_as_primers(assay$template$seq, assay$template$snp_i,
-                         snp$ref, snp$alt, strands = c("+", "-"))
+  snp$ref, snp$alt,
+  strands = c("+", "-")
+)
 tibble::tibble(
   placements     = nrow(raw),
   Tm_range       = glue::glue("{round(min(raw$tm),1)}-{round(max(raw$tm),1)} C"),
   pass_Tm_window = sum(dplyr::between(raw$tm, 58, 64)),
-  pass_GC_window = sum(dplyr::between(raw$gc, 0.35, 0.70))) |>
+  pass_GC_window = sum(dplyr::between(raw$gc, 0.35, 0.70))
+) |>
   knitr::kable()
 ```
 
@@ -121,14 +129,18 @@ see it shift.
 ```{r}
 #| label: as-choice
 ranked <- assay$as_candidates |>
-  dplyr::arrange(n_3p, n_var, dplyr::desc(discrimination), wobble,
-                 seed_hits, abs(tm - 60), dg_3p, as_length)
+  dplyr::arrange(
+    n_3p, n_var, dplyr::desc(discrimination), wobble,
+    seed_hits, abs(tm - 60), dg_3p, as_length
+  )
 cat("CHOSEN (row 1 of the ranking):\n")
-ranked |> dplyr::slice_head(n = 1) |>
+ranked |>
+  dplyr::slice_head(n = 1) |>
   dplyr::select(strand, as_length, tm, gc, discrimination, n_3p, n_var, seed_hits) |>
   knitr::kable(digits = 2)
 cat("\nHighest discrimination, but rejected:\n")
-ranked |> dplyr::slice_max(discrimination, n = 4) |>
+ranked |>
+  dplyr::slice_max(discrimination, n = 4) |>
   dplyr::select(strand, as_length, tm, gc, discrimination, n_3p, n_var, seed_hits) |>
   knitr::kable(digits = 2)
 ```
@@ -148,8 +160,10 @@ This answers "why 0.93 and not 0.97": not because 0.93 is "better", but because
 ```{r}
 #| label: eff
 assay$efficiency |>
-  knitr::kable(digits = 3,
-    caption = "ref_on/ref_off — AS-ref on its own/other allele; alt_* likewise")
+  knitr::kable(
+    digits = 3,
+    caption = "ref_on/ref_off — AS-ref on its own/other allele; alt_* likewise"
+  )
 ```
 
 Discrimination = (ref_on − ref_off + alt_on − alt_off) / 2, computed by `DECIPHER`
@@ -165,8 +179,10 @@ formula.
 ```{r}
 #| label: com
 assay$assay |>
-  dplyr::count(com_tm_ge_as = com_tm >= mean(assay$thermo$tm[assay$thermo$name != "COM"]),
-               amplicon_ok = dplyr::between(amplicon, 50, 100)) |>
+  dplyr::count(
+    com_tm_ge_as = com_tm >= mean(assay$thermo$tm[assay$thermo$name != "COM"]),
+    amplicon_ok = dplyr::between(amplicon, 50, 100)
+  ) |>
   knitr::kable(caption = "5 COM placements: how many close the amplicon and hold Tm")
 assay$assay |>
   dplyr::select(rank, strand, com, len, com_tm, n_var, amplicon) |>
@@ -185,8 +201,10 @@ requires COM Tm no lower than AS and a product shorter than 100 bp (EasyKASP).
 assay$thermo |>
   dplyr::select(primer, len, tm, gc, hairpin_dg, terminal_dg) |>
   knitr::kable(digits = 2, caption = "OligoArrayAux: hairpin and 3'-end dG37")
-pal <- find_palindromes(c(AS_ref = assay$assay$as_ref[1],
-                          AS_alt = assay$assay$as_alt[1], COM = assay$assay$com[1]))
+pal <- find_palindromes(c(
+  AS_ref = assay$assay$as_ref[1],
+  AS_alt = assay$assay$as_alt[1], COM = assay$assay$com[1]
+))
 data.frame(primer = names(pal), inverted_repeats = vapply(pal, nrow, integer(1)))
 ```
 
@@ -196,7 +214,8 @@ ggplot(assay$complementarity, aes(a, b, fill = dg)) +
   geom_tile(colour = "white", linewidth = 1) +
   geom_text(aes(label = round(dg, 1)), size = 4) +
   scale_fill_gradient(low = "firebrick", high = "white", name = "dG37") +
-  coord_equal() + labs(x = NULL, y = NULL, title = "Duplexes: cross- and self-dimers")
+  coord_equal() +
+  labs(x = NULL, y = NULL, title = "Duplexes: cross- and self-dimers")
 ```
 
 ::: {.notes}
@@ -233,8 +252,10 @@ full-primer FM scan.
 ```{r}
 #| label: fm
 fm <- marker_fm_index(genome, basename = fs::path(marker_cache_dir(), "tair10_fm"))
-fm_hits <- specificity_fm(c(AS_ref = assay$assay$as_ref[1], AS_alt = assay$assay$as_alt[1],
-                            COM = assay$assay$com[1]), fm, nthreads = 2L)
+fm_hits <- specificity_fm(c(
+  AS_ref = assay$assay$as_ref[1], AS_alt = assay$assay$as_alt[1],
+  COM = assay$assay$com[1]
+), fm, nthreads = 2L)
 fm_hits |> knitr::kable(caption = "Rsubread FM index: how many genomic loci the full primer matches")
 ```
 
@@ -291,28 +312,37 @@ implements it → our run.
 #| label: recs-struct
 chk <- marker_design_checks(assay)
 obs <- function(c) chk$observed[match(c, chk$criterion)]
-aa  <- assay$assay[1, ]
-wt  <- assay$as_candidates |>
+aa <- assay$assay[1, ]
+wt <- assay$as_candidates |>
   dplyr::arrange(n_3p, n_var, dplyr::desc(discrimination), wobble, seed_hits, abs(tm - 60), dg_3p, as_length) |>
   dplyr::slice_head(n = 1)
 
 tibble::tibble(
-  Recommendation = c("Short amplicon", "SNP at the terminal 3' base", "AS length",
-                     "AS Tm (own allele)", "AS GC", "Strand: GC≈45%, no repeats",
-                     "Stabilising mismatch −2/−3", "Last 5 nt free of other SNPs"),
-  Threshold = c("50–100 bp", "required", "20–28 nt", "55–65 °C", "40–60%",
-                "both strands", "1–3 nt from 3'", "0 variants"),
-  `In the package` = c("marker_design_checks()", "make_as_primer()", "design_as_primers()",
-                       "primer_tm() (TmCalculator)", "gc_frac()", "strand × lengths × search",
-                       "stab_ats (scan)", "n_3p: IRanges::countOverlaps"),
-  Run = c(glue::glue("{obs('amplicon length (bp)')} bp"),
-             glue::glue("{assay$snp$ref}>{assay$snp$alt}"),
-             glue::glue("{wt$as_length} nt"),
-             glue::glue("{round(obs('AS Tm (C)'),1)} °C"),
-             glue::glue("{round(100*obs('AS GC'),0)}%"),
-             glue::glue("{wt$strand} chosen"),
-             glue::glue("no mismatch needed"),
-             glue::glue("{aa$as_n_3p} variant(s)"))) |>
+  Recommendation = c(
+    "Short amplicon", "SNP at the terminal 3' base", "AS length",
+    "AS Tm (own allele)", "AS GC", "Strand: GC≈45%, no repeats",
+    "Stabilising mismatch −2/−3", "Last 5 nt free of other SNPs"
+  ),
+  Threshold = c(
+    "50–100 bp", "required", "20–28 nt", "55–65 °C", "40–60%",
+    "both strands", "1–3 nt from 3'", "0 variants"
+  ),
+  `In the package` = c(
+    "marker_design_checks()", "make_as_primer()", "design_as_primers()",
+    "primer_tm() (TmCalculator)", "gc_frac()", "strand × lengths × search",
+    "stab_ats (scan)", "n_3p: IRanges::countOverlaps"
+  ),
+  Run = c(
+    glue::glue("{obs('amplicon length (bp)')} bp"),
+    glue::glue("{assay$snp$ref}>{assay$snp$alt}"),
+    glue::glue("{wt$as_length} nt"),
+    glue::glue("{round(obs('AS Tm (C)'),1)} °C"),
+    glue::glue("{round(100*obs('AS GC'),0)}%"),
+    glue::glue("{wt$strand} chosen"),
+    glue::glue("no mismatch needed"),
+    glue::glue("{aa$as_n_3p} variant(s)")
+  )
+) |>
   knitr::kable()
 ```
 
@@ -327,21 +357,28 @@ on the right, the result of our run. Every value is live, none invented.
 #| label: recs-com
 obs_c <- function(label) chk$observed[match(label, chk$criterion)]
 tibble::tibble(
-  Recommendation = c("COM length", "COM GC", "COM Tm ≥ AS Tm", "Homopolymers < 4",
-                     "Hairpins (ΔG37)", "Any-pair dimers (ΔG37)", "Inverted repeats",
-                     "SSR 2–4 nt"),
+  Recommendation = c(
+    "COM length", "COM GC", "COM Tm ≥ AS Tm", "Homopolymers < 4",
+    "Hairpins (ΔG37)", "Any-pair dimers (ΔG37)", "Inverted repeats",
+    "SSR 2–4 nt"
+  ),
   Threshold = c("18–25 nt", "40–60%", "≥ AS Tm", "< 4 nt", "≥ −3", "≥ −9", "none", "none"),
-  `In the package` = c("design_common_primers()", "gc_frac()", "com_tm vs AS Tm",
-                     "has_run()", "primer_thermo()/OligoArrayAux", "dimer_thermo()/OligoArrayAux",
-                     "find_palindromes() (Biostrings)", "find_repeats()"),
-  Run = c(glue::glue("{aa$len} nt"),
-             glue::glue("{round(100*aa$com_gc,0)}%"),
-             glue::glue("{round(chk$observed[match('COM Tm >= AS Tm', chk$criterion)],1)} °C"),
-             glue::glue("{chk$observed[match('longest homopolymer (bp)', chk$criterion)]}"),
-             glue::glue("{round(chk$observed[match('worst hairpin dG37', chk$criterion)],1)}"),
-             glue::glue("{round(chk$observed[match('worst cross-dimer dG37', chk$criterion)],1)}"),
-             glue::glue("{chk$observed[match('inverted repeat (arms>=4, loop<=6)', chk$criterion)]}"),
-             glue::glue("{chk$observed[match('SSR (2-4 nt, >=3 copies)', chk$criterion)]}"))) |>
+  `In the package` = c(
+    "design_common_primers()", "gc_frac()", "com_tm vs AS Tm",
+    "has_run()", "primer_thermo()/OligoArrayAux", "dimer_thermo()/OligoArrayAux",
+    "find_palindromes() (Biostrings)", "find_repeats()"
+  ),
+  Run = c(
+    glue::glue("{aa$len} nt"),
+    glue::glue("{round(100*aa$com_gc,0)}%"),
+    glue::glue("{round(chk$observed[match('COM Tm >= AS Tm', chk$criterion)],1)} °C"),
+    glue::glue("{chk$observed[match('longest homopolymer (bp)', chk$criterion)]}"),
+    glue::glue("{round(chk$observed[match('worst hairpin dG37', chk$criterion)],1)}"),
+    glue::glue("{round(chk$observed[match('worst cross-dimer dG37', chk$criterion)],1)}"),
+    glue::glue("{chk$observed[match('inverted repeat (arms>=4, loop<=6)', chk$criterion)]}"),
+    glue::glue("{chk$observed[match('SSR (2-4 nt, >=3 copies)', chk$criterion)]}")
+  )
+) |>
   knitr::kable()
 ```
 
@@ -358,20 +395,27 @@ normal, not a defect.
 spec <- assay$specificity
 fm_n <- paste(fm_hits$hits, collapse = "/")
 tibble::tibble(
-  Recommendation = c("Discrimination on–off", "Avoid G:T / C:A wobble",
-                     "Specificity: exactly one product", "Pre-screen the 3' seed",
-                     "A full-primer off-target is fatal", "Variant annotation", "Validation: controls"),
-  `In the package` = c("pcr_efficiency() (DECIPHER, Taq)", "wobble_mismatch()",
-                     "in_silico_pcr() (matchProbePair)", "specificity_seed() (PDict)",
-                     "specificity_fm() (Rsubread FM index)", "annotate_variants() (TxDb/VEP)",
-                     "wet lab (not code)"),
-  Run = c(glue::glue("{round(assay$efficiency$ref_on,2)} on / {round(assay$efficiency$ref_off,2)} off"),
-             glue::glue("{assay$specificity$seed[1]} — G:T"),
-             glue::glue("REF 1 / ALT 0"),
-             glue::glue("seed hits: {spec$hits[1]}/{spec$hits[2]}/{spec$hits[3]}"),
-             glue::glue("{fm_n} locus/loci for AS-ref/alt/COM"),
-             glue::glue("stop_gained (AT4G00650)"),
-             glue::glue("REF / ALT / het / NTC"))) |>
+  Recommendation = c(
+    "Discrimination on–off", "Avoid G:T / C:A wobble",
+    "Specificity: exactly one product", "Pre-screen the 3' seed",
+    "A full-primer off-target is fatal", "Variant annotation", "Validation: controls"
+  ),
+  `In the package` = c(
+    "pcr_efficiency() (DECIPHER, Taq)", "wobble_mismatch()",
+    "in_silico_pcr() (matchProbePair)", "specificity_seed() (PDict)",
+    "specificity_fm() (Rsubread FM index)", "annotate_variants() (TxDb/VEP)",
+    "wet lab (not code)"
+  ),
+  Run = c(
+    glue::glue("{round(assay$efficiency$ref_on,2)} on / {round(assay$efficiency$ref_off,2)} off"),
+    glue::glue("{assay$specificity$seed[1]} — G:T"),
+    glue::glue("REF 1 / ALT 0"),
+    glue::glue("seed hits: {spec$hits[1]}/{spec$hits[2]}/{spec$hits[3]}"),
+    glue::glue("{fm_n} locus/loci for AS-ref/alt/COM"),
+    glue::glue("stop_gained (AT4G00650)"),
+    glue::glue("REF / ALT / het / NTC")
+  )
+) |>
   knitr::kable()
 ```
 

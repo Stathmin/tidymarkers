@@ -33,7 +33,7 @@ trustee over the same corpus gives the same pseudonyms, and a different salt
 gives different ones.  Nothing is sent anywhere; the export is files on disk.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

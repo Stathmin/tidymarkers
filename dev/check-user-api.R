@@ -131,8 +131,8 @@ exports <- read_exports(file.path(root, "NAMESPACE"))
 s3 <- read_s3(file.path(root, "NAMESPACE"))
 
 # 1. coverage both ways -------------------------------------------------------
-csv_export <- api[['function']][api$kind == "export"]
-csv_s3 <- api[['function']][api$kind == "s3method"]
+csv_export <- api[["function"]][api$kind == "export"]
+csv_s3 <- api[["function"]][api$kind == "s3method"]
 
 miss_exp <- setdiff(exports, csv_export)
 stale_exp <- setdiff(csv_export, exports)
@@ -143,8 +143,8 @@ if (length(miss_exp)) note("export without a CSV row: ", paste(miss_exp, collaps
 if (length(stale_exp)) note("CSV export row is stale: ", paste(stale_exp, collapse = ", "))
 if (length(miss_s3)) note("S3 method without a CSV row: ", paste(miss_s3, collapse = ", "))
 if (length(stale_s3)) note("CSV S3 row is stale: ", paste(stale_s3, collapse = ", "))
-if (anyDuplicated(api[['function']])) {
-  note("duplicate function rows: ", paste(unique(api[['function']][duplicated(api[['function']])]), collapse = ", "))
+if (anyDuplicated(api[["function"]])) {
+  note("duplicate function rows: ", paste(unique(api[["function"]][duplicated(api[["function"]])]), collapse = ", "))
 }
 if (!length(miss_exp) && !length(stale_exp) && !length(miss_s3) && !length(stale_s3)) {
   ok("CSV covers ", length(exports), " exports and ", length(s3), " S3 methods")
@@ -162,7 +162,7 @@ api_formals <- read_formals(file.path(root, "R"))
 arg_bad <- character()
 for (i in seq_len(nrow(api))) {
   if (api$kind[[i]] != "export") next
-  fn <- api[['function']][[i]]
+  fn <- api[["function"]][[i]]
   f <- api_formals[[fn]]
   if (is.null(f)) {
     arg_bad <- c(arg_bad, paste0(fn, ": no top-level definition in R/"))
@@ -208,9 +208,9 @@ bad_entry <- unique(api$entry_point[!api$entry_point %in% c("TRUE", "FALSE")])
 if (length(bad_entry)) note("entry_point is not TRUE/FALSE: ", paste(bad_entry, collapse = ", "))
 bad_leaf <- unique(api$leaf[!api$leaf %in% c("TRUE", "FALSE")])
 if (length(bad_leaf)) note("leaf is not TRUE/FALSE: ", paste(bad_leaf, collapse = ", "))
-empty_class <- api[['function']][!nzchar(api$output_class)]
+empty_class <- api[["function"]][!nzchar(api$output_class)]
 if (length(empty_class)) note("empty output_class: ", paste(empty_class, collapse = ", "))
-empty_inputs <- api[['function']][!nzchar(api$inputs)]
+empty_inputs <- api[["function"]][!nzchar(api$inputs)]
 if (length(empty_inputs)) note("empty inputs (use `none`): ", paste(empty_inputs, collapse = ", "))
 if (!length(bad_role) && !length(bad_kind) && !length(bad_bool) &&
   !length(bad_entry) && !length(bad_leaf) && !length(empty_class) &&
@@ -263,12 +263,12 @@ edge <- do.call(rbind, lapply(seq_len(nrow(nodes)), function(i) {
   if (!any(to)) {
     return(NULL)
   }
-  data.frame(from = nodes[['function']][[i]], to = nodes[['function']][to], class = out)
+  data.frame(from = nodes[["function"]][[i]], to = nodes[["function"]][to], class = out)
 }))
 if (is.null(edge)) edge <- data.frame(from = character(), to = character(), class = character())
 edge <- unique(edge)
-indeg <- table(factor(edge$to, levels = nodes[['function']]))
-outdeg <- table(factor(edge$from, levels = nodes[['function']]))
+indeg <- table(factor(edge$to, levels = nodes[["function"]]))
+outdeg <- table(factor(edge$from, levels = nodes[["function"]]))
 
 # confirmed edges ------------------------------------------------------------
 md_lines <- strsplit(md, "\n", fixed = TRUE)[[1L]]
@@ -291,11 +291,13 @@ if (is.na(start) || is.na(end) || end <= start) {
 }
 
 if (nrow(conf)) {
-  known <- c(nodes[['function']], "report", "panel")
+  known <- c(nodes[["function"]], "report", "panel")
   bad_end <- conf[!conf$from %in% known | !conf$to %in% known, , drop = FALSE]
   if (nrow(bad_end)) {
-    note("confirmed edge names an unknown function: ",
-      paste(unique(c(bad_end$from, bad_end$to)), collapse = ", "))
+    note(
+      "confirmed edge names an unknown function: ",
+      paste(unique(c(bad_end$from, bad_end$to)), collapse = ", ")
+    )
   }
   fit_ok <- vapply(seq_len(nrow(conf)), function(i) {
     a <- conf$from[[i]]
@@ -303,17 +305,21 @@ if (nrow(conf)) {
     if (a %in% c("report", "panel") || b %in% c("report", "panel")) {
       return(TRUE)
     }
-    out <- nodes$output_class[match(a, nodes[['function']])]
-    any(fits(out, split_inputs(nodes$inputs[match(b, nodes[['function']])])))
+    out <- nodes$output_class[match(a, nodes[["function"]])]
+    any(fits(out, split_inputs(nodes$inputs[match(b, nodes[["function"]])])))
   }, logical(1))
   if (!all(fit_ok)) {
-    note("confirmed edge does not fit by class: ",
-      paste(paste0(conf$from[!fit_ok], " -> ", conf$to[!fit_ok]), collapse = ", "))
+    note(
+      "confirmed edge does not fit by class: ",
+      paste(paste0(conf$from[!fit_ok], " -> ", conf$to[!fit_ok]), collapse = ", ")
+    )
   }
   in_graph <- paste(conf$from, conf$to) %in% paste(edge$from, edge$to)
   if (!all(in_graph)) {
-    note("confirmed edge missing from the generated graph: ",
-      paste(paste0(conf$from[!in_graph], " -> ", conf$to[!in_graph]), collapse = ", "))
+    note(
+      "confirmed edge missing from the generated graph: ",
+      paste(paste0(conf$from[!in_graph], " -> ", conf$to[!in_graph]), collapse = ", ")
+    )
   }
   if (all(fit_ok) && all(in_graph)) ok("all ", nrow(conf), " confirmed edges fit and are in the graph")
 }
@@ -345,13 +351,13 @@ dot <- c(
 for (role in ROLES) {
   idx <- which(nodes$role == role)
   if (!length(idx)) next
-  dot <- c(dot, sprintf('  subgraph cluster_%s {', role))
+  dot <- c(dot, sprintf("  subgraph cluster_%s {", role))
   dot <- c(dot, sprintf('    label="%s"; style="rounded,dashed"; color="#cccccc";', role))
   for (i in idx) {
     style <- if (nodes$user_facing[[i]] == "TRUE") "filled" else "filled,dashed"
     dot <- c(dot, sprintf(
       '    "%s" [label="%s", shape=%s, style="%s", fillcolor="%s"];',
-      dot_escape(nodes[['function']][[i]]), dot_escape(nodes[['function']][[i]]),
+      dot_escape(nodes[["function"]][[i]]), dot_escape(nodes[["function"]][[i]]),
       shape_of(i), style, palette[[role]]
     ))
   }
@@ -401,27 +407,31 @@ if (file.exists(paths_path)) {
     note("scenario paths.csv is missing columns: ", paste(miss, collapse = ", "))
   } else {
     allowed_service <- c("mcp_dispatch")
-    api_out <- setNames(api$output_class, api[['function']])
-    api_in <- setNames(api$inputs, api[['function']])
-    bad_fn <- paths[['function']][
-      !paths[['function']] %in% c(exports, s3, allowed_service)
+    api_out <- setNames(api$output_class, api[["function"]])
+    api_in <- setNames(api$inputs, api[["function"]])
+    bad_fn <- paths[["function"]][
+      !paths[["function"]] %in% c(exports, s3, allowed_service)
     ]
     if (length(bad_fn)) {
-      note("scenario names a function outside the export/S3 surface: ",
-        paste(unique(bad_fn), collapse = ", "))
+      note(
+        "scenario names a function outside the export/S3 surface: ",
+        paste(unique(bad_fn), collapse = ", ")
+      )
     }
-    bad_out <- paths[['function']][
-      paths[['function']] %in% names(api_out) &
-        paths$output_class != api_out[paths[['function']]]
+    bad_out <- paths[["function"]][
+      paths[["function"]] %in% names(api_out) &
+        paths$output_class != api_out[paths[["function"]]]
     ]
     if (length(bad_out)) {
-      note("scenario output_class disagrees with the CSV: ",
-        paste(unique(bad_out), collapse = ", "))
+      note(
+        "scenario output_class disagrees with the CSV: ",
+        paste(unique(bad_out), collapse = ", ")
+      )
     }
-    bad_in <- paths[['function']][
-      paths[['function']] %in% names(api_in) &
+    bad_in <- paths[["function"]][
+      paths[["function"]] %in% names(api_in) &
         !vapply(seq_len(nrow(paths)), function(i) {
-          fn <- paths[['function']][[i]]
+          fn <- paths[["function"]][[i]]
           if (!fn %in% names(api_in)) {
             return(TRUE)
           }
@@ -430,8 +440,10 @@ if (file.exists(paths_path)) {
         }, logical(1))
     ]
     if (length(bad_in)) {
-      note("scenario input_class is not an input of the function: ",
-        paste(unique(bad_in), collapse = ", "))
+      note(
+        "scenario input_class is not an input of the function: ",
+        paste(unique(bad_in), collapse = ", ")
+      )
     }
     day1 <- paths[paths$day == "1", , drop = FALSE]
     bad_edge <- character()
@@ -440,14 +452,16 @@ if (file.exists(paths_path)) {
       seen <- character()
       for (i in seq_len(nrow(s))) {
         if (i > 1L && !s$input_class[[i]] %in% seen) {
-          bad_edge <- c(bad_edge, paste0(sc, ":", s$step[[i]], " ", s[['function']][[i]]))
+          bad_edge <- c(bad_edge, paste0(sc, ":", s$step[[i]], " ", s[["function"]][[i]]))
         }
         seen <- c(seen, s$output_class[[i]])
       }
     }
     if (length(bad_edge)) {
-      note("scenario step does not consume an earlier output: ",
-        paste(bad_edge, collapse = ", "))
+      note(
+        "scenario step does not consume an earlier output: ",
+        paste(bad_edge, collapse = ", ")
+      )
     }
     missing_test <- character()
     no_metrics <- character()

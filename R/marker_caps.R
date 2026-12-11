@@ -283,7 +283,7 @@ digest_gap <- function(a, b) {
 #'   `resolvable`, sorted by
 #'   decreasing `resolvable` then `gap`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -373,7 +373,7 @@ dcaps_enzymes_empty <- function() {
 #'   digest `fragments_*`, `gap`, `resolvable` and `isoforms` (the other
 #'   catalogue enzymes that read the same sequence and cut it at the same place).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -738,7 +738,7 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
 #'   `start`/`end`, `motif`, `cut` offset and whether it is primer-introduced
 #'   (`dcaps`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

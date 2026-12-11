@@ -59,7 +59,9 @@ rng_primitive <- c(
   # `rfree1way()` is undocumented and absent from some R builds; scan it only
   # where the function exists so the self-test cannot fail on the build.
   if (exists("rfree1way", envir = baseenv(), mode = "function") ||
-      exists("rfree1way", envir = asNamespace("stats"), mode = "function")) "rfree1way"
+    exists("rfree1way", envir = asNamespace("stats"), mode = "function")) {
+    "rfree1way"
+  }
 )
 rng_wrapper <- c("with_seed", "with_preserve_seed")
 

@@ -40,7 +40,7 @@ as_primer_set <- function(x) {
 #' @param ... unused.
 #' @return a named character vector of oligos (may be empty).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -228,7 +228,7 @@ marker_primers.marker_sanger <- function(marker, ...) {
 #'   oligo pairs checked), `worst_run` (the longest inter-primer complementary
 #'   stretch) and `pass`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

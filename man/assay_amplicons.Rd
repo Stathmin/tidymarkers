@@ -34,7 +34,7 @@ ALT primer (the other base / the indel) should give none.  Uses the
 template-matched primers (no deliberate stabiliser), like \code{\link[=specificity_seed]{specificity_seed()}}.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

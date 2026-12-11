@@ -245,7 +245,7 @@ rocrate_graph <- function(artefact, dir, extra = character()) {
 #'   artefact directory and described as crate files.
 #' @return the crate directory, as a length-one character vector.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -312,7 +312,7 @@ marker_export_rocrate <- function(artefact, dir = tempfile("roc-crate"),
 #' @return a `marker_artefact`; see [marker_import_rocrate()]'s counterpart
 #'   [marker_export_rocrate()].
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

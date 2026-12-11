@@ -61,9 +61,9 @@
 #'   `three_prime_mismatch`, `seed_mismatch`, `three_prime_terminal`, `penalty`,
 #'   `f_penalty`, `r_penalty`, `score` (one row per product).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' f <- as.character(Biostrings::subseq(genome[["Chr4"]], 1000, 1019))
-#' r <- as.character(Biostrings::reverseComplement(Biostrings::subseq(genome[["Chr4"]], 1180, 1199)))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' f <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
+#' r <- as.character(Biostrings::reverseComplement(Biostrings::subseq(genome_seq(genome, "Chr4"), 1180, 1199)))
 #' in_silico_pcr(f, r, genome)
 #' in_silico_pcr(f, r, genome, scheme = "rpa")
 #' @family specificity
@@ -784,7 +784,7 @@ as_pcr_pairs <- function(assay) {
 #'   one virtual PCR).
 #' @return a tibble `primer`, `n_products`, `width`, one row per AS primer.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

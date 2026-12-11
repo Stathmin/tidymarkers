@@ -501,6 +501,26 @@ if (!length(not_listed) && !length(not_open)) {
   ok("AGENTS.md §Current work lists the ", length(open_ids), " open ROADMAP row(s)")
 }
 
+# One public genome constructor: `read_genome_fasta()` is internal, so an example
+# or a vignette that still calls it teaches the in-memory path this package moved
+# away from (it drops `path`, `blast_db`, `fm_index`, `bowtie_index`).
+leaky <- character(0)
+for (f in c(
+  list.files("R", pattern = "[.]R$", full.names = TRUE),
+  list.files("vignettes", pattern = "[.]Rmd$", full.names = TRUE)
+)) {
+  lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  hit <- grepl("read_genome_fasta", lines) &
+    (grepl("^\\s*#'", lines) | grepl("[.]Rmd$", f))
+  if (any(hit)) leaky <- c(leaky, sprintf("%s:%d", f, which(hit)[[1L]]))
+}
+if (length(leaky)) {
+  note(
+    "read_genome_fasta() is internal: teach marker_genome() instead (",
+    paste(leaky, collapse = ", "), ")"
+  )
+}
+
 if (length(failures)) {
   message("docs check FAILED:")
   for (f in failures) message("  - ", f)

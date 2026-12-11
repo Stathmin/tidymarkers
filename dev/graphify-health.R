@@ -253,10 +253,14 @@ node_loc <- vapply(nodes, function(n) n$source_location %||% "", character(1))
 line_cache <- list()
 indent_at <- function(file, loc) {
   ln <- suppressWarnings(as.integer(sub("^L", "", loc)))
-  if (is.na(ln) || !nzchar(file) || !file.exists(file)) return(NA_integer_)
+  if (is.na(ln) || !nzchar(file) || !file.exists(file)) {
+    return(NA_integer_)
+  }
   if (is.null(line_cache[[file]])) line_cache[[file]] <<- readLines(file, warn = FALSE)
   lines <- line_cache[[file]]
-  if (ln < 1L || ln > length(lines) || !nzchar(lines[[ln]])) return(0L)
+  if (ln < 1L || ln > length(lines) || !nzchar(lines[[ln]])) {
+    return(0L)
+  }
   x <- lines[[ln]]
   nchar(x) - nchar(sub("^[ \t]+", "", x))
 }

@@ -441,7 +441,8 @@ test_that("a genome without an index names the missing index, not an error (F-PA
   expect_identical(res$design$reason_code[[1L]], "no_index")
   expect_match(
     res$design$reason[[1L]],
-    "neither a bowtie index nor a BLAST database", fixed = TRUE
+    "neither a bowtie index nor a BLAST database",
+    fixed = TRUE
   )
   expect_false(grepl("it may have errored", res$design$reason[[1L]], fixed = TRUE))
 })

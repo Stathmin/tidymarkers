@@ -215,7 +215,7 @@ castpcr_blocker <- function(seq, si, strand, ref, alt, lengths, gc_range) {
 #'   `NULL` (with a message) when no ASP, mate, probe or blocker passes the
 #'   filters.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
