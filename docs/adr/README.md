@@ -291,3 +291,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0225](0225-public-api-is-the-plan-grammar.md) | The public API is the plan grammar; every public export has at most eight arguments | accepted |
 | [0226](0226-target-scoped-traps-and-linkage.md) | Traps are target-scoped; the linkage fallback checks the linked target's own traps | accepted |
 | [0227](0227-rpa-anchor-score-stays-read-only.md) | The RPA anchor score stays a separate read-only output, never a gate | accepted |
+| [0228](0228-discrimination-is-a-contrast-over-an-avoid-set.md) | Discrimination is a contrast over an avoid set | accepted |

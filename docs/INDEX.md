@@ -1793,5 +1793,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   arguments
 - [ADR 0226](adr/0226-target-scoped-traps-and-linkage.md) — traps are
   target-scoped, and the linkage fallback checks the linked target's own traps
-- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
+- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor- [ADR 0227](adr/0227-rpa-anchor-score-stays-read-only.md) — the RPA anchor
+- [ADR 0228](adr/0228-discrimination-is-a-contrast-over-an-avoid-set.md) — discrimination is a contrast over an avoid set: the objective scores the target ALT against an off set (REF, other alleles, homologs), so a 3'-model score cannot read 1.0 while the arms amplify every allele.
   score stays a separate read-only output; the weights rank, they do not gate
