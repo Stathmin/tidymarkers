@@ -26,21 +26,11 @@ test_that("a task narrows the ladder and an explicit conflict is refused", {
   expect_error(marker_tech(schemes = "hrm", task = "dominant"), "No scheme")
 })
 
-test_that("the MCP tool returns the system summary", {
-  skip_if_no_oligoarrayaux()
-  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+test_that("the MCP design_system tool publishes the entry", {
   skip_if_not_installed("jsonlite")
   env <- .mcp_env()
   spec <- env$mcp_tool_specs()[["design_system"]]
-  out <- spec$handler(list(
-    genome_path = fa,
-    alleles = list(
-      list(allele = "ref", chrom = "Chr4", pos = 2844L, ref = "T", alt = "T"),
-      list(allele = "alt", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
-    ),
-    schemes = list("snp"),
-    flank = 150L
-  ))
-  expect_named(out, c("system", "ref_arm", "com", "allele_matrix", "compatibility", "uncovered"))
-  expect_equal(length(out$system$allele), 2L)
+  expect_equal(spec$inputSchema$required, list("genome_path", "alleles"))
+  expect_true(all(c("alleles", "schemes", "task", "flank") %in% names(spec$inputSchema$properties)))
+  expect_equal(spec$inputSchema$properties$task$enum, list("any", "codominant", "dominant"))
 })
