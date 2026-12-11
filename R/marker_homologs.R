@@ -237,22 +237,27 @@ homolog_kmer <- function(target, genome) {
 # ---------------------------------------------------------------------------
 #  External engines: minimap2 PAF and blast tabular output
 # ---------------------------------------------------------------------------
-# One minimap2 index per genome FASTA, reused across calls.  Building it inside
-# every call cost minutes on a 14 Gb wheat assembly and the result was thrown
-# away; the index lives in the package cache and is keyed by path, size and mtime.
-homolog_mmi_index <- function(fa) {
-  dir.create(marker_cache_dir(), recursive = TRUE, showWarnings = FALSE)
-  st <- file.info(fa)
-  key <- sprintf(
-    "%s-%s-%s.mmi", tools::file_path_sans_ext(basename(fa)),
-    format(st$size, scientific = FALSE), as.integer(st$mtime)
-  )
-  mmi <- file.path(marker_cache_dir(), key)
-  if (file.exists(mmi)) {
+# One minimap2 index per genome FASTA, keyed by the content hash the rest of the
+# package uses for indexes (ADR 0005/0010): `declared_index()` owns the name,
+# `cache_present()` decides a hit, and a copy of the same FASTA under another
+# path or mtime reuses the build instead of paying minutes on a 14 Gb genome.
+homolog_mmi_index <- function(genome) {
+  src <- genome_fasta_source(genome, "competitive_homologs")
+  sha <- index_source_sha256(src$genome)
+  if (is.na(sha)) {
+    sha <- substr(genome_signature(src$genome), 1L, 16L)
+  }
+  fs::dir_create(marker_cache_dir())
+  prefix <- fs::path(marker_cache_dir(), paste0("mmi-", sha))
+  declared_index(prefix, ".mmi")
+  mmi <- paste0(prefix, ".mmi")
+  if (cache_present(mmi)) {
     return(mmi)
   }
   tmp <- paste0(mmi, ".tmp")
-  status <- system2("minimap2", c("-d", shQuote(tmp), "-x", "asm10", shQuote(fa)),
+  status <- system2(
+    "minimap2",
+    c("-d", shQuote(tmp), "-x", "asm10", shQuote(src$fasta)),
     stdout = FALSE, stderr = FALSE
   )
   if (status != 0L || !file.exists(tmp)) {
@@ -268,7 +273,7 @@ homolog_minimap2 <- function(target, genome) {
   target_fa <- tempfile(fileext = ".fa")
   on.exit(unlink(target_fa), add = TRUE)
   homolog_query_fasta(homolog_target_seq(target, genome), target_fa)
-  ref <- homolog_mmi_index(genome_fa)
+  ref <- homolog_mmi_index(genome)
   out <- system2(
     "minimap2",
     c("-c", "-x", "asm10", "-t", "1", shQuote(if (is.null(ref)) genome_fa else ref), shQuote(target_fa)),
