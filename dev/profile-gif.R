@@ -25,33 +25,39 @@ make_assay <- function(seed = 4L, n = 500L, pos = 250L) {
     set.seed(s)
     genome <- Biostrings::DNAStringSet(c(Chr1 = paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")))
     ref <- as.character(Biostrings::subseq(genome[["Chr1"]], pos, pos))
-    snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = ref,
-                          alt = setdiff(c("A", "C", "G", "T"), ref)[1L])
+    snp <- tibble::tibble(
+      chrom = "Chr1", pos = pos, ref = ref,
+      alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
+    )
     vs <- tibble::tibble(chrom = "Chr1", pos = pos, consequence = "missense_variant")
     a <- try(suppressWarnings(assemble_kasp_assay(genome, snp, variants = vs, flank = 150L)), silent = TRUE)
-    if (!inherits(a, "try-error") && !inherits(a, "marker_doomed")) return(list(assay = a, snp = snp, variants = vs))
+    if (!inherits(a, "try-error") && !inherits(a, "marker_doomed")) {
+      return(list(assay = a, snp = snp, variants = vs))
+    }
   }
   stop("no random genome assembled into an assay")
 }
 
-m     <- make_assay()
+m <- make_assay()
 frames <- design_search_frames(m$assay, m$variants, m$snp)
-n      <- nrow(frames$notes)
+n <- nrow(frames$notes)
 cat(sprintf("frames: %d steps\n\n", n))
 
-td <- fs::path_temp("marker_anim"); fs::dir_create(td)
+td <- fs::path_temp("marker_anim")
+fs::dir_create(td)
 pngs <- fs::path(td, sprintf("f%04d.png", seq_len(n)))
 
 draw <- function(device = NULL) {
   for (i in seq_len(n)) {
     ggplot2::ggsave(pngs[i], plot_design_search_step(frames, i),
-                    width = 8, height = 4.6, dpi = 110, bg = "white", device = device)
+      width = 8, height = 4.6, dpi = 110, bg = "white", device = device
+    )
   }
 }
 
 
 agg <- if (requireNamespace("ragg", quietly = TRUE)) ragg::agg_png else NULL
-tm  <- function(label, expr) {
+tm <- function(label, expr) {
   t <- system.time(expr)[["elapsed"]]
   cat(sprintf("  %-26s %6.2f s\n", label, t))
 }

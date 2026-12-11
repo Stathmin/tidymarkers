@@ -131,7 +131,7 @@ fitted here.
 
 ```r
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
-genome <- read_genome_fasta(fa) # Rsamtools index
+genome <- marker_genome(fa) # Rsamtools index
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 plan <- marker_plan(genome) +
   marker_targets(snp) +
@@ -142,7 +142,7 @@ marker_design_checks(assay) # row by row, what and why
 passes_all(assay) # one verdict over every row
 ```
 
-Any reference works: FASTA through `marker_genome()` / `read_genome_fasta()`,
+Any reference works: FASTA through `marker_genome()` / `marker_genome()`,
 a `DNAStringSet`, or a Bioconductor `BSgenome` (`vignette("custom-genome")`).
 `ath_genome()` is the cached TAIR10 demo.
 

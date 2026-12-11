@@ -34,7 +34,7 @@ from different designs are not comparable until a laboratory says they are.
 The corpus is the raw material of that decision, not the decision.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

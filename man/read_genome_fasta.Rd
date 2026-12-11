@@ -36,11 +36,6 @@ sequences are kept).
 \description{
 Read an arbitrary genome FASTA, optionally normalising sequence names
 }
-\examples{
-fa <- withr::local_tempfile(fileext = ".fa")
-writeLines(c(">1", "ACGTACGTACGT"), fa)
-read_genome_fasta(fa, chrom_map = c("1" = "Chr1"))
-}
 \seealso{
 Other input:
 \code{\link[=as_variant_row]{as_variant_row()}},
@@ -75,3 +70,4 @@ Other input:
 \code{\link[=write_variants_vcf]{write_variants_vcf()}}
 }
 \concept{input}
+\keyword{internal}

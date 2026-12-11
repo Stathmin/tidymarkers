@@ -65,7 +65,7 @@ zw1_check_drivers <- function() {
       a
     },
     amplicon = function(a) {
-      a$assay$amplicon <- 160L   # outside KASP_SNP_LIMITS$amplicon, c(50, 150)
+      a$assay$amplicon <- 160L # outside KASP_SNP_LIMITS$amplicon, c(50, 150)
       a
     },
     as_tm = function(a) {

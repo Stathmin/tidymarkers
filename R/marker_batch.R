@@ -44,7 +44,7 @@
 #'   (list-column of the returned object, `NULL` when the locus failed).  With
 #'   `keep = "summary"`, `chrom`, `pos`, `ref`, `alt`, `scheme` and `ok`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -193,7 +193,7 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
 #'   `marker_solved` (returned unchanged), or a `marker_panel` (its `solved`).
 #' @return a `marker_solved`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

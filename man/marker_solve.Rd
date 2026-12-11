@@ -48,7 +48,7 @@ designed marker objects (\code{report$marker}), which \code{\link[=marker_tubes]
 and \code{\link[=marker_export]{marker_export()}} consume.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

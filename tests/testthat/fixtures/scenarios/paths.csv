@@ -1,5 +1,5 @@
 scenario,day,step,function,input_class,output_class
-J1,1,1,read_genome_fasta,path,genome
+J1,1,1,marker_genome,path,genome
 J1,1,2,assemble_kasp_assay,genome,assay
 J1,1,3,marker_design_checks,assay,checks
 J1,1,4,marker_explain,checks,explain

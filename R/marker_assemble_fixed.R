@@ -140,7 +140,7 @@ normalise_fixed_primers <- function(primers) {
 #'   PCR-efficiency engine.
 #' @return a `marker_assay`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' tmpl <- snp_template(genome, "Chr4", 2844L, 150L)
 #' as_ref <- as.character(Biostrings::subseq(tmpl$seq, tmpl$snp_i - 24L, tmpl$snp_i))
 #' com <- as.character(Biostrings::reverseComplement(

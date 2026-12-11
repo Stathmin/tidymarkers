@@ -136,7 +136,7 @@ artefact_targets <- function(dir) {
 #' @return the outcome table after the append, invisibly (see
 #'   [marker_outcomes()]).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -247,7 +247,7 @@ marker_record_outcome <- function(artefact,
 #' @return a tibble with `id`, `recorded`, `target`, `scheme`, `result`,
 #'   `notes`, and `calibrated`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -290,7 +290,7 @@ marker_outcomes <- function(artefact) {
 #'   `root` attribute, because the relative `artefact` column alone cannot
 #'   locate a directory again; [marker_export_outcomes()] needs it.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

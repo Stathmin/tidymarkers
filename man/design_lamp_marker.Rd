@@ -76,7 +76,7 @@ discrimination model: no allele gap, Ct or call probability is predicted (see
 \code{data-raw/proposed/lamp_status.decision.md}).
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

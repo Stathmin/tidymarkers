@@ -570,7 +570,7 @@ sanger_seq_primers <- function(seq, si, start_f, end_r, flank_f, flank_r, min_di
 #'   `status = "not_modelled"` because this package designs the amplicon, it does
 #'   not call the trace.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

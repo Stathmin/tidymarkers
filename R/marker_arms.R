@@ -225,7 +225,7 @@ arms_budget_timeout <- function(projected, budget) {
 #'   `compatibility` - the joint dimer/hairpin screen over all four primers), or
 #'   `NULL` (with a message) when a pair cannot be built.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

@@ -311,7 +311,7 @@ marker_layer <- function(apply, label) {
 #'   sequencing depth, so low-confidence calls are dropped before design (Y5.3).
 #' @return a `marker_plan`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -358,7 +358,7 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
 #' @return a plan layer (add it with `+`).  Crate policy (linked candidates, LD
 #'   and MAF bounds, a locus dossier) lives in [marker_crate_policy()].
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -414,7 +414,7 @@ marker_targets <- function(data = NULL, chrom = NULL, pos = NULL, ref = NULL,
 #'   crate record.  It is evidence, not a filter.
 #' @return a plan layer (add it with `+`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' marker_plan(genome) +
 #'   marker_crate_policy(ld_min = 0.8, maf_min = 0.05) +
 #'   marker_targets(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
@@ -514,7 +514,7 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
 #'   Ordering only: no scheme is dropped and no verdict changes.
 #' @return a plan layer (add it with `+`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' marker_plan(genome) + marker_tech(preset = "lab", costs = marker_costs(hrm = 1.2))
 #' @family plan
 #' @export
@@ -678,7 +678,7 @@ global_traps <- function(sets) {
 #'   (default `1`).
 #' @return a plan layer (add it with `+`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' marker_plan(genome) + marker_traps()
 #' @family plan
 #' @export
@@ -711,7 +711,7 @@ marker_traps <- function(traps = NULL, max_mismatch = 1L) {
 #' @param policy what a trap hit does: `"reject"`, `"penalise"` or `"report"`.
 #' @return a plan layer (add it with `+`).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' marker_plan(genome) + marker_trap_policy("report")
 #' @family plan
 #' @export

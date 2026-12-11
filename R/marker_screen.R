@@ -54,7 +54,7 @@ screen_targets_empty <- function() {
 #'   (see [marker_site_class()]), `n_tried`, `n_ok`, `score` (`"7/8"`), `verdict`
 #'   and `reasons`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -250,7 +250,7 @@ screen_one_chrom <- function(g, chrom, genome, lengths, strands, clean_3p, hotzo
 #' @param threshold draw a line at this `n_ok` (default 1).
 #' @return a `ggplot`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

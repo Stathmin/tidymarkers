@@ -48,8 +48,10 @@ tmp <- fs::path(root, ".tmp")
 fs::dir_create(tmp)
 
 genome <- ath_genome()
-cat(sprintf("genome: %d sequences, %s Mb\n", length(genome),
-  formatC(sum(Biostrings::width(genome)) / 1e6, format = "f", digits = 1)))
+cat(sprintf(
+  "genome: %d sequences, %s Mb\n", length(genome),
+  formatC(sum(Biostrings::width(genome)) / 1e6, format = "f", digits = 1)
+))
 
 fmt <- function(x, d = 2L) formatC(x, format = "f", digits = d)
 rc <- function(s) as.character(Biostrings::reverseComplement(Biostrings::DNAString(s)))
@@ -106,8 +108,10 @@ fast <- specificity_seed(panel, genome)
 t_fast <- proc.time()[["elapsed"]] - t0
 
 cat("\n== ORACLE 1: 3'-seed screen (k = 15, <= 1 substitution, both strands) ==\n")
-cat(sprintf("primers %d; enumerated %s s, screen %s s\n", length(panel),
-  fmt(t_truth, 2L), fmt(t_fast, 2L)))
+cat(sprintf(
+  "primers %d; enumerated %s s, screen %s s\n", length(panel),
+  fmt(t_truth, 2L), fmt(t_fast, 2L)
+))
 cmp <- tibble::tibble(
   primer = names(panel), seq = unname(panel), truth = as.numeric(truth_hits),
   screen = as.numeric(fast$hits)
@@ -140,7 +144,6 @@ pcr_truth <- function(f, r) {
 }
 
 pairs <- list(
-  
   chr1_span120 = c(
     as.character(Biostrings::subseq(genome[["Chr1"]], 200000L, 200019L)),
     rc(as.character(Biostrings::subseq(genome[["Chr1"]], 200120L, 200139L)))
@@ -168,8 +171,10 @@ pcr <- purrr::imap_dfr(pairs, function(pr, nm) {
 t_pcr <- proc.time()[["elapsed"]] - t0
 cat("\n== ORACLE 2: exact in-silico PCR, enumerated ==\n")
 print(as.data.frame(pcr), row.names = FALSE)
-cat(sprintf("exact agreement: %d/%d; %s s for the three pairs\n",
-  sum(pcr$equal), nrow(pcr), fmt(t_pcr, 2L)))
+cat(sprintf(
+  "exact agreement: %d/%d; %s s for the three pairs\n",
+  sum(pcr$equal), nrow(pcr), fmt(t_pcr, 2L)
+))
 
 # --- ORACLE 3: BLAST+ baseline ----------------------------------------------
 fa <- fs::path(tmp, "tair10.fa")
@@ -177,11 +182,13 @@ Biostrings::writeXStringSet(genome, fa)
 db <- fs::path(tmp, "tair10db")
 if (any(!fs::file_exists(paste0(db, c(".nhr", ".nin", ".nsq"))))) {
   system2("makeblastdb", c("-in", fa, "-dbtype", "nucl", "-out", db),
-    stdout = TRUE, stderr = TRUE)
+    stdout = TRUE, stderr = TRUE
+  )
 }
 qfa <- fs::path(tmp, "specificity-primers.fa")
 Biostrings::writeXStringSet(
-  Biostrings::DNAStringSet(rlang::set_names(unname(panel), names(panel))), qfa, width = 60L
+  Biostrings::DNAStringSet(rlang::set_names(unname(panel), names(panel))), qfa,
+  width = 60L
 )
 
 t0 <- proc.time()[["elapsed"]]
@@ -191,8 +198,10 @@ blast <- system2("blastn", c(
   "-outfmt", shQuote("6 qseqid sseqid sstart send length nident mismatch gaps")
 ), stdout = TRUE, stderr = FALSE)
 t_blast <- proc.time()[["elapsed"]] - t0
-b <- utils::read.delim(text = blast, header = FALSE, stringsAsFactors = FALSE,
-  col.names = c("q", "sseqid", "sstart", "send", "length", "nident", "mismatch", "gaps"))
+b <- utils::read.delim(
+  text = blast, header = FALSE, stringsAsFactors = FALSE,
+  col.names = c("q", "sseqid", "sstart", "send", "length", "nident", "mismatch", "gaps")
+)
 # a full-length exact hit is what the enumeration counts
 exact <- dplyr::filter(b, .data$length == 20L, .data$nident == 20L, .data$gaps == 0L)
 qid <- sub(" .*$", "", exact$q)
@@ -212,19 +221,27 @@ blast_cmp <- tibble::tibble(
 )
 blast_cmp$recall <- blast_cmp$blast / pmax(blast_cmp$truth_full, 1)
 print(as.data.frame(blast_cmp), row.names = FALSE)
-cat(sprintf("BLAST recall over the panel: min %s, mean %s; %s s vs %s s for the seed screen\n",
+cat(sprintf(
+  "BLAST recall over the panel: min %s, mean %s; %s s vs %s s for the seed screen\n",
   fmt(min(blast_cmp$recall), 3L), fmt(mean(blast_cmp$recall), 3L),
-  fmt(t_blast, 2L), fmt(t_fast, 2L)))
+  fmt(t_blast, 2L), fmt(t_fast, 2L)
+))
 
 # --- the numbers -------------------------------------------------------------
 out <- dplyr::bind_rows(
-  tibble::tibble(test = "seed", item = cmp$primer, truth = cmp$truth,
-    found = cmp$screen, equal = cmp$equal, seconds = NA_real_),
-  tibble::tibble(test = "pcr", item = pcr$pair, truth = pcr$truth,
-    found = pcr$found, equal = pcr$equal, seconds = NA_real_),
-  tibble::tibble(test = "blast_full_length", item = blast_cmp$primer,
+  tibble::tibble(
+    test = "seed", item = cmp$primer, truth = cmp$truth,
+    found = cmp$screen, equal = cmp$equal, seconds = NA_real_
+  ),
+  tibble::tibble(
+    test = "pcr", item = pcr$pair, truth = pcr$truth,
+    found = pcr$found, equal = pcr$equal, seconds = NA_real_
+  ),
+  tibble::tibble(
+    test = "blast_full_length", item = blast_cmp$primer,
     truth = blast_cmp$truth_full, found = blast_cmp$blast,
-    equal = NA, seconds = NA_real_)
+    equal = NA, seconds = NA_real_
+  )
 )
 out$seconds[[1L]] <- t_fast
 out$seconds[[which(out$test == "pcr")[1L]]] <- t_pcr

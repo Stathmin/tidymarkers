@@ -97,8 +97,8 @@ seed_scan_cost_warn <- function(bp, n_primers) {
 #'   the call delegates to) and an `engine_stamp` attribute (see
 #'   [marker_engine_stamp()]).
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' primer <- as.character(Biostrings::subseq(genome[["Chr4"]], 1000, 1019))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
 #' specificity_seed(c(AS = primer), genome)
 #' @family specificity
 #' @export

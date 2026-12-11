@@ -17,6 +17,14 @@ test_that("initialize and tools/list speak JSON-RPC", {
   ))
 })
 
+test_that("the internal FASTA reader is not an MCP tool", {
+  skip_if_not_installed("jsonlite")
+  env <- .mcp_env()
+  listed <- env$mcp_dispatch(list(jsonrpc = "2.0", id = 9L, method = "tools/list"))
+  names <- vapply(listed$result$tools, `[[`, character(1), "name")
+  expect_false("read_genome_fasta" %in% names)
+})
+
 test_that("every tool advertises MCP annotations", {
   skip_if_not_installed("jsonlite")
   env <- .mcp_env()

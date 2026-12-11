@@ -189,8 +189,10 @@ ntthal_hairpin <- function(s) parse_ntthal_dg(ntthal_lines("HAIRPIN", s))
 self_check_ntthal <- function() {
   txt <- ntthal_lines("ANY", "AAAAAAAAAA", "TTTTTTTTTT", na = 50, mg = 0, dntp = 0)
   t <- 273.15 + COND$temperature
-  c(raw = first_field(txt, "dG") / 1000,
-    from_enthalpy = (first_field(txt, "dH") - t * first_field(txt, "dS")) / 1000)
+  c(
+    raw = first_field(txt, "dG") / 1000,
+    from_enthalpy = (first_field(txt, "dH") - t * first_field(txt, "dS")) / 1000
+  )
 }
 
 build_rows <- function(panel, kind) {
@@ -230,12 +232,16 @@ hetero_synth <- list(
   # a tailed KASP primer can form)
   tail_vs_tail_rc = c(KASP_TAIL_FAM, KASP_TAIL_HEX[1:1]),
   two_random = c(random20[[1L]], random20[[2L]]),
-  random_vs_rc = c(random20[[3L]],
-    as.character(Biostrings::reverseComplement(Biostrings::DNAString(random20[[3L]])))),
+  random_vs_rc = c(
+    random20[[3L]],
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(random20[[3L]])))
+  ),
   edge_pair = c(edge[["homo_g"]], edge[["homo_a"]])
 )
-hetero_synth[[1L]] <- c(KASP_TAIL_FAM,
-  as.character(Biostrings::reverseComplement(Biostrings::DNAString(KASP_TAIL_FAM))))
+hetero_synth[[1L]] <- c(
+  KASP_TAIL_FAM,
+  as.character(Biostrings::reverseComplement(Biostrings::DNAString(KASP_TAIL_FAM)))
+)
 
 synth_dimer <- hetero_rows(
   names(hetero_synth),
@@ -257,8 +263,10 @@ report1 <- function(tab, hetero, label) {
   dim_ <- dg_stats(hetero$pkg, hetero$p3, "heterodimer")
 
   cat(sprintf("\n===== PART 1 (%s) =====\n", label))
-  cat(sprintf("panel: %d oligos, length %d-%d nt; Tm stats on n = %d\n",
-    nrow(tab), min(tab$len), max(tab$len), nrow(u)))
+  cat(sprintf(
+    "panel: %d oligos, length %d-%d nt; Tm stats on n = %d\n",
+    nrow(tab), min(tab$len), max(tab$len), nrow(u)
+  ))
   if (length(bad)) cat("  excluded (non-physiological pkg Tm):", paste(bad, collapse = ", "), "\n")
   cat(sprintf(
     "Tm  oligotm - primer_tm  : mean %s C, sd %s C, range [%s, %s], max|d| %s; r = %s, rho = %s\n",
@@ -328,12 +336,16 @@ snv <- purrr::keep(recs, function(r) {
 })
 panel_rec <- purrr::keep(snv, function(r) {
   ch <- paste0("Chr", r$seq_region_name)
-  if (!ch %in% names(genome)) return(FALSE)
+  if (!ch %in% names(genome)) {
+    return(FALSE)
+  }
   base <- as.character(Biostrings::subseq(genome[[ch]], r$start, r$start))
   toupper(base) == toupper(r$alleles[[1L]])
 })
-cat(sprintf("cache: %d records, %d SNVs, %d with REF == TAIR10\n",
-  length(recs), length(snv), length(panel_rec)))
+cat(sprintf(
+  "cache: %d records, %d SNVs, %d with REF == TAIR10\n",
+  length(recs), length(snv), length(panel_rec)
+))
 
 N_LOCI <- as.integer(Sys.getenv("P3_N_LOCI", "20"))
 # thin to >= 1 kb apart so no locus falls inside another's 300 bp window
@@ -359,8 +371,10 @@ panel <- purrr::map_dfr(panel_rec, function(r) {
 panel$seq <- vapply(seq_len(nrow(panel)), function(i) {
   as.character(Biostrings::subseq(genome[[panel$chrom[[i]]]], panel$pos[[i]] - 149L, panel$pos[[i]] + 150L))
 }, character(1))
-cat(sprintf("panel: %d loci on %s\n", nrow(panel),
-  paste(names(table(panel$chrom)), as.integer(table(panel$chrom)), sep = "=", collapse = ", ")))
+cat(sprintf(
+  "panel: %d loci on %s\n", nrow(panel),
+  paste(names(table(panel$chrom)), as.integer(table(panel$chrom)), sep = "=", collapse = ", ")
+))
 
 # --- Primer3 on each 300 bp window -----------------------------------------
 FLANK <- 149L # SNP at 1-based 150 of the 300 bp window
@@ -401,9 +415,11 @@ primer3_one <- function(seq, snp_i, id, size_range = "60-150") {
       )
     })
   } else {
-    tibble::tibble(rank = integer(0), left = character(0), right = character(0),
+    tibble::tibble(
+      rank = integer(0), left = character(0), right = character(0),
       left_pos = integer(0), right_pos = integer(0), product = integer(0),
-      left_tm = numeric(0), right_tm = numeric(0))
+      left_tm = numeric(0), right_tm = numeric(0)
+    )
   }
   list(error = g("PRIMER_ERROR"), explain = g("PRIMER_PAIR_EXPLAIN"), pairs = pairs)
 }
@@ -417,12 +433,14 @@ for (i in seq_len(nrow(panel))) {
   p3_rows_k[[i]] <- primer3_one(panel$seq[[i]], FLANK + 1L, panel$id[[i]], "50-100")
   t_p3[[i]] <- proc.time()[["elapsed"]] - t0
 }
-cat(sprintf("primer3_core: %d loci x 2 runs; >= 1 pair: wide 60-150 %d, kasp 50-100 %d; %s s total (%s s/locus); errors: %s\n",
+cat(sprintf(
+  "primer3_core: %d loci x 2 runs; >= 1 pair: wide 60-150 %d, kasp 50-100 %d; %s s total (%s s/locus); errors: %s\n",
   nrow(panel),
   sum(vapply(p3_rows, function(x) nrow(x$pairs) > 0L, logical(1L))),
   sum(vapply(p3_rows_k, function(x) nrow(x$pairs) > 0L, logical(1L))),
   fmt(sum(t_p3), 1L), fmt(mean(t_p3), 2L),
-  paste(stats::na.omit(vapply(p3_rows, function(x) x$error %||% NA_character_, "")), collapse = " | ")))
+  paste(stats::na.omit(vapply(p3_rows, function(x) x$error %||% NA_character_, "")), collapse = " | ")
+))
 
 # --- tidymarkers on the same loci ------------------------------------------
 loci <- panel[c("chrom", "pos", "ref", "alt")]
@@ -431,9 +449,11 @@ cat(sprintf("design_kasp_markers(): %d loci, single core\n", n_loci))
 t_tm0 <- proc.time()[["elapsed"]]
 tm_design <- suppressWarnings(design_kasp_markers(genome, loci))
 t_tm_design <- proc.time()[["elapsed"]] - t_tm0
-cat(sprintf("tidymarkers: %s s total, %s s per locus (n = %d); verdicts: %s\n",
+cat(sprintf(
+  "tidymarkers: %s s total, %s s per locus (n = %d); verdicts: %s\n",
   fmt(t_tm_design, 1L), fmt(t_tm_design / n_loci, 1L), n_loci,
-  paste(names(table(tm_design$verdict)), as.integer(table(tm_design$verdict)), sep = "=", collapse = ", ")))
+  paste(names(table(tm_design$verdict)), as.integer(table(tm_design$verdict)), sep = "=", collapse = ", ")
+))
 
 # The assays (cheap: design_kasp_markers() is the expensive pass; this repeats
 # it once per locus to keep the primer sequences, which the table does not carry)
@@ -532,8 +552,10 @@ cmp <- purrr::map_dfr(seq_len(nrow(panel)), function(i) {
   ))
 })
 
-any_pair_gates <- c("p3_gc_ok", "p3_tm_ok", "p3_amp_ok", "p3_run_ok", "p3_3p_ok",
-  "p3_hairpin_ok", "p3_dimer_ok")
+any_pair_gates <- c(
+  "p3_gc_ok", "p3_tm_ok", "p3_amp_ok", "p3_run_ok", "p3_3p_ok",
+  "p3_hairpin_ok", "p3_dimer_ok"
+)
 cmp$p3_any_pair_pass <- ifelse(
   cmp$p3_n_pairs == 0L, NA,
   rowSums(as.matrix(cmp[any_pair_gates])) == length(any_pair_gates)
@@ -554,13 +576,16 @@ amp_d <- both$tm_amplicon - both$p3_product
 amp_rr <- reg(both$tm_amplicon, both$p3_product)
 cat(sprintf("\n--- amplicon: tidymarkers vs Primer3 product (n = %d loci with both) ---\n", nrow(both)))
 if (nrow(both)) {
-  cat(sprintf("  tidymarkers %d-%d bp (median %s); Primer3 %d-%d bp (median %s)\n",
+  cat(sprintf(
+    "  tidymarkers %d-%d bp (median %s); Primer3 %d-%d bp (median %s)\n",
     min(both$tm_amplicon), max(both$tm_amplicon), fmt(stats::median(both$tm_amplicon), 1L),
-    min(both$p3_product), max(both$p3_product), fmt(stats::median(both$p3_product), 1L)))
+    min(both$p3_product), max(both$p3_product), fmt(stats::median(both$p3_product), 1L)
+  ))
   cat(sprintf(
     "  difference (tidymarkers - Primer3): median %s bp, range [%d, %d]; within 25 bp: %d/%d; rho = %s\n",
     fmt(stats::median(amp_d), 1L), min(amp_d), max(amp_d),
-    sum(abs(amp_d) <= 25L), length(amp_d), fmt(amp_rr[["rho"]], 3L)))
+    sum(abs(amp_d) <= 25L), length(amp_d), fmt(amp_rr[["rho"]], 3L)
+  ))
 }
 
 # --- the shared question: does a tidymarkers gate reject an accepted pair? --
@@ -572,33 +597,45 @@ tm_only <- cmp[cmp$has_assay & !(cmp$p3_any_pair_pass %in% TRUE), ]
 n_no_pair <- sum(cmp$p3_n_pairs == 0L)
 
 cat(sprintf("\n--- Primer3 accepted, tidymarkers equivalent (n = %d loci on the panel) ---\n", nrow(cmp)))
-cat(sprintf("  Primer3 returned >= 1 pair        : %d/%d (%d loci with none)\n",
-  n_p3_loci, nrow(cmp), n_no_pair))
+cat(sprintf(
+  "  Primer3 returned >= 1 pair        : %d/%d (%d loci with none)\n",
+  n_p3_loci, nrow(cmp), n_no_pair
+))
 cat(sprintf("  ...that pair cleared all 7 gates  : %d/%d\n", nrow(tract), nrow(cmp)))
-cat(sprintf("  ...and tidymarkers also designed  : %s  <- agreement floor\n",
-  if (nrow(tract)) sprintf("%d/%d", sum(tract$has_assay), nrow(tract)) else "n/a (no such locus)"))
+cat(sprintf(
+  "  ...and tidymarkers also designed  : %s  <- agreement floor\n",
+  if (nrow(tract)) sprintf("%d/%d", sum(tract$has_assay), nrow(tract)) else "n/a (no such locus)"
+))
 n_wide_long <- sum(cmp$p3_product_wide > gate_amp[2L], na.rm = TRUE)
-cat(sprintf("  context: Primer3 on 60-150 bp would have used a product > %d bp at %d/%d loci\n",
-  as.integer(gate_amp[2L]), n_wide_long, nrow(cmp)))
-cat(sprintf("  Primer3 pair rejected by a gate   : %d/%d\n",
-  sum(cmp$p3_any_pair_pass %in% FALSE), nrow(cmp)))
+cat(sprintf(
+  "  context: Primer3 on 60-150 bp would have used a product > %d bp at %d/%d loci\n",
+  as.integer(gate_amp[2L]), n_wide_long, nrow(cmp)
+))
+cat(sprintf(
+  "  Primer3 pair rejected by a gate   : %d/%d\n",
+  sum(cmp$p3_any_pair_pass %in% FALSE), nrow(cmp)
+))
 cat(sprintf("  tidymarkers designed, no complete Primer3 pair: %d\n", nrow(tm_only)))
 
 if (nrow(rejected)) {
   # the note is a concatenation of criteria and warnings, with cli's ANSI codes
   clean_note <- function(x) {
-    if (is.na(x)) return("(no note)")
+    if (is.na(x)) {
+      return("(no note)")
+    }
     x <- gsub("\033\\[[0-9;]*m", "", x)
     x <- gsub("\\s+", " ", x)
     if (nchar(x) > 160L) paste0(substr(x, 1L, 157L), "...") else x
   }
   cat("\n  where they disagree (locus -> tidymarkers reason):\n")
   for (i in seq_len(nrow(rejected))) {
-    cat(sprintf("    %s:%d %s>%s  v=%s  n_fail=%s  %s\n",
+    cat(sprintf(
+      "    %s:%d %s>%s  v=%s  n_fail=%s  %s\n",
       rejected$chrom[[i]], rejected$pos[[i]], rejected$ref[[i]], rejected$alt[[i]],
       rejected$tm_verdict[[i]],
       ifelse(is.na(rejected$tm_n_fail[[i]]), "-", rejected$tm_n_fail[[i]]),
-      clean_note(rejected$tm_note[[i]])))
+      clean_note(rejected$tm_note[[i]])
+    ))
   }
 }
 
@@ -607,8 +644,10 @@ if (nrow(tm_only)) {
   cat("  barred the MOST Primer3 pairs at those loci: ")
   wg <- sort(table(tm_only$p3_worst_gate), decreasing = TRUE)
   cat(paste(names(wg), as.integer(wg), sep = "=", collapse = "; "), "\n")
-  cat(sprintf("  (of %d loci, %d had no Primer3 pair at all)\n",
-    nrow(tm_only), sum(is.na(tm_only$p3_worst_gate))))
+  cat(sprintf(
+    "  (of %d loci, %d had no Primer3 pair at all)\n",
+    nrow(tm_only), sum(is.na(tm_only$p3_worst_gate))
+  ))
 }
 
 # --- verdicts and where the assays sat inside the gates ---------------------
@@ -623,10 +662,15 @@ if (nrow(with_a)) {
     fmt(min(with_a$tm_discrimination), 2L), fmt(max(with_a$tm_discrimination), 2L),
     paste(sort(intersect(unique(with_a$tm_n_fail), with_a$tm_n_fail)), collapse = "/"),
     paste(ifelse(names(table(with_a$tm_strand)) == "-", "minus", "plus"),
-      as.integer(table(with_a$tm_strand)), sep = "=", collapse = ", ")))
+      as.integer(table(with_a$tm_strand)),
+      sep = "=", collapse = ", "
+    )
+  ))
   cat("  criteria named on the non-passing assays (from marker_design_checks()): ")
   failed <- purrr::map_dfr(tm_checks, function(chk) {
-    if (is.null(chk)) return(tibble::tibble(criterion = character()))
+    if (is.null(chk)) {
+      return(tibble::tibble(criterion = character()))
+    }
     tibble::tibble(criterion = chk$criterion[!is.na(chk$pass) & !chk$pass])
   })
   if (nrow(failed)) {
@@ -702,5 +746,7 @@ smry <- c(
   amp_within_25 = if (nrow(both)) sum(abs(amp_d) <= 25L) else 0L
 )
 print(round(smry, 3L))
-cat(sprintf("\nwrote %s and %s\n",
-  file.path("results", "primer3-thermo.csv"), file.path("results", "primer3-design.csv")))
+cat(sprintf(
+  "\nwrote %s and %s\n",
+  file.path("results", "primer3-thermo.csv"), file.path("results", "primer3-design.csv")
+))

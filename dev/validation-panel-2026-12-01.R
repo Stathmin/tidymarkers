@@ -34,7 +34,7 @@ loci_path <- arg(
 out_dir <- arg("--out", "docs/metrics/validation-panel-2026-12-01")
 cache_dir <- arg("--cache", "/root/development/.tmp-epic/validation-panel-windows")
 cores <- as.integer(arg("--cores", "12"))
-claims_n <- as.integer(arg("--claims-n", "0"))  # 0 = every designed locus
+claims_n <- as.integer(arg("--claims-n", "0")) # 0 = every designed locus
 flank <- 2000L
 alpha <- 0.05 / 101
 created <- "2026-12-01T00:00:00Z"
@@ -288,11 +288,14 @@ pcr_both <- function(x, alt) {
     ref <- pcr_pair(x$template_seq, x$template_snp_i, x$AS_ref, x$COM, as_forward = as_forward)
     if (ref[["n"]] > 0L) {
       alt_self <- pcr_pair(x$template_seq, x$template_snp_i, x$AS_alt, x$COM,
-                           alt = alt, as_forward = as_forward)
+        alt = alt, as_forward = as_forward
+      )
       ref_cross <- pcr_pair(x$template_seq, x$template_snp_i, x$AS_alt, x$COM,
-                            alt = alt, as_forward = as_forward)
+        alt = alt, as_forward = as_forward
+      )
       alt_cross <- pcr_pair(x$template_seq, x$template_snp_i, x$AS_ref, x$COM,
-                            as_forward = as_forward)
+        as_forward = as_forward
+      )
       return(list(ref = ref, alt = alt_self, ref_cross = ref_cross, alt_cross = alt_cross))
     }
   }
@@ -325,7 +328,9 @@ pcr_rows <- lapply(seq_along(assay_objects$default), function(i) {
 })
 pcr_rows <- c(pcr_rows, lapply(seq_along(assay_objects$plant_m), function(i) {
   x <- assay_objects$plant_m[[i]]
-  if (x$locus %in% best$locus[best$profile == "default"]) return(NULL)
+  if (x$locus %in% best$locus[best$profile == "default"]) {
+    return(NULL)
+  }
   pcr_row(x, sub("^.*>", "", x$variation))
 }))
 pcr <- dplyr::bind_rows(pcr_rows)
@@ -437,8 +442,9 @@ panel <- dplyr::left_join(panel, genome_summary, by = "locus")
 panel$design_verdict <- ifelse(
   panel$design_tier %in% c("A", "B"), "designed",
   ifelse(panel$locus %in% wide_design$locus[!wide_design$designed] &
-           panel$locus %in% default_design$locus[!default_design$designed],
-         "not designable", "not designed")
+    panel$locus %in% default_design$locus[!default_design$designed],
+  "not designable", "not designed"
+  )
 )
 doom <- dplyr::bind_rows(default_design, wide_design)
 doom <- doom[!doom$designed, ]
@@ -488,7 +494,8 @@ claims_one <- function(i) {
     dir = dir2, created = created, specificity_scope = "locus_windows"
   )
   pm <- utils::read.csv(file.path(out, "artefact", "patent-markers.csv"),
-                        check.names = FALSE, stringsAsFactors = FALSE)
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
   pm$panel_locus <- row$locus_id
   pm
 }
@@ -536,8 +543,10 @@ claims <- tibble::tibble(
 if (nrow(claims_api)) {
   take <- match(claims$locus, claims_api$panel_locus)
   has <- !is.na(take)
-  for (nm in c("target_source", "linked_from", "linkage_r2", "distance_bp",
-               "search_ring_bp", "linked_reason", "claim")) {
+  for (nm in c(
+    "target_source", "linked_from", "linkage_r2", "distance_bp",
+    "search_ring_bp", "linked_reason", "claim"
+  )) {
     if (nm %in% names(claims_api)) claims[[nm]][has] <- claims_api[[nm]][take[has]]
   }
 }

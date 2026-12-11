@@ -33,7 +33,7 @@ GWAS locus table; add this layer before or after \code{\link[=marker_targets]{ma
 dossier added later is attached to the GWAS context already in the plan.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 marker_plan(genome) +
   marker_crate_policy(ld_min = 0.8, maf_min = 0.05) +
   marker_targets(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")

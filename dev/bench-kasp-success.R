@@ -87,20 +87,20 @@ if (nzchar(cohort)) {
   snps <- utils::read.csv(cohort)
   snps$chrom <- as.character(snps$chrom)
 } else {
-while (length(snp_rows) < n && tries < n * 50L) {
-  tries <- tries + 1L
-  row <- pick_one()
-  if (is.null(row)) next
-  key <- paste(row$chrom, row$pos, row$ref, row$alt)
-  if (any(vapply(snp_rows, function(x) paste(x$chrom, x$pos, x$ref, x$alt) == key, logical(1)))) {
-    next
+  while (length(snp_rows) < n && tries < n * 50L) {
+    tries <- tries + 1L
+    row <- pick_one()
+    if (is.null(row)) next
+    key <- paste(row$chrom, row$pos, row$ref, row$alt)
+    if (any(vapply(snp_rows, function(x) paste(x$chrom, x$pos, x$ref, x$alt) == key, logical(1)))) {
+      next
+    }
+    snp_rows[[length(snp_rows) + 1L]] <- row
   }
-  snp_rows[[length(snp_rows) + 1L]] <- row
-}
-if (length(snp_rows) < n) {
-  stop("only sampled ", length(snp_rows), " of ", n, " SNPs", call. = FALSE)
-}
-snps <- dplyr::bind_rows(snp_rows)
+  if (length(snp_rows) < n) {
+    stop("only sampled ", length(snp_rows), " of ", n, " SNPs", call. = FALSE)
+  }
+  snps <- dplyr::bind_rows(snp_rows)
 }
 message("sampled ", nrow(snps), " SNPs")
 # the cohort is written next to the result so a re-run measures the same SNPs
@@ -404,7 +404,9 @@ one_design <- function(snp, setting) {
       as_gc = num(a$as_gc),
       com_gc = {
         com <- a$com[[1L]]
-        if (is.null(com)) NA_real_ else {
+        if (is.null(com)) {
+          NA_real_
+        } else {
           b <- strsplit(com, "", fixed = TRUE)[[1L]]
           mean(b %in% c("G", "C"))
         }

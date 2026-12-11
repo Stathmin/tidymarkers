@@ -25,7 +25,9 @@ top_reasons <- function(x, n = 8L) {
   paste(sprintf("| %s | %d |", gsub("[|\n]+", "/", names(t)), as.integer(t)), collapse = "\n")
 }
 md_table <- function(df, cols, heads = cols) {
-  if (!nrow(df)) return("_none_")
+  if (!nrow(df)) {
+    return("_none_")
+  }
   body <- vapply(seq_len(nrow(df)), function(i) {
     vals <- vapply(cols, function(cl) {
       v <- df[[cl]][[i]]
@@ -61,10 +63,14 @@ primer_tbl <- if (nrow(designed)) {
   d$checks <- ifelse(is.na(d$failed_checks), "pass", "fail")
   md_table(
     d,
-    c("locus", "trait", "maf", "design_tier", "AS_ref", "AS_alt", "COM",
-      "amplicon_ref_bp", "discrimination", "checks"),
-    c("locus", "trait", "MAF", "design tier", "AS ref", "AS alt", "common",
-      "amplicon bp", "discrimination", "own checks")
+    c(
+      "locus", "trait", "maf", "design_tier", "AS_ref", "AS_alt", "COM",
+      "amplicon_ref_bp", "discrimination", "checks"
+    ),
+    c(
+      "locus", "trait", "MAF", "design tier", "AS ref", "AS alt", "common",
+      "amplicon bp", "discrimination", "own checks"
+    )
   )
 } else {
   "_no assay designed_"
@@ -151,7 +157,8 @@ report <- c(
   sprintf("- Designed with `plant_m`: **%d/%d** (%s).", summary$designed_plant_m, n, pct(summary$designed_plant_m, n)),
   sprintf("- Any designed assay: **%d/%d** (%s).", summary$designed_any, n, pct(summary$designed_any, n)),
   sprintf("- Of the designed assays, **%d** clear every own check and **%d** still fail at least one (`evaluation$status == \"fail\"`); the tier is a design attempt, not a pass.", sum(is.na(designed$failed_checks)), sum(!is.na(designed$failed_checks))),
-  sprintf("- Final panel tier: A **%d**, B **%d**, C **%d**.",
+  sprintf(
+    "- Final panel tier: A **%d**, B **%d**, C **%d**.",
     sum(panel$tier == "A", na.rm = TRUE),
     sum(panel$tier == "B", na.rm = TRUE),
     sum(panel$tier == "C", na.rm = TRUE)
@@ -182,8 +189,10 @@ report <- c(
   "",
   "## Off-target scan (`Wm82.a2.v1`, bowtie)",
   "",
-  sprintf("- Assays scanned: **%d**; primers with `hits > 1`: **%d**.",
-    length(unique(spec$locus)), summary$genome_multihit_primers),
+  sprintf(
+    "- Assays scanned: **%d**; primers with `hits > 1`: **%d**.",
+    length(unique(spec$locus)), summary$genome_multihit_primers
+  ),
   sprintf("- Maximum hits for one primer: **%d**.", summary$genome_scan_max_hits),
   "- The scan is against a2, not a4, and against one cultivar.  It is the",
   "  ADR-approved digital screen, not a substitute for the second-cultivar",
@@ -203,8 +212,10 @@ report <- c(
   sprintf("| 288 | 0.20 | %d/%d |", power_cells(288, 0.20), n),
   "",
   sprintf("- MAF range: **%.3f–%.3f** (median %.3f).", min(panel$maf), max(panel$maf), stats::median(panel$maf)),
-  sprintf("- Power range at n=288, delta 0.20: **%.3f–%.3f**.",
-    min(panel$power_n288_d020), max(panel$power_n288_d020)),
+  sprintf(
+    "- Power range at n=288, delta 0.20: **%.3f–%.3f**.",
+    min(panel$power_n288_d020), max(panel$power_n288_d020)
+  ),
   "- The pilot (96/group) clears power 0.80 at no locus under this Bonferroni",
   "  threshold; the confirmatory stage (288/group) reaches it for 63 loci at",
   "  delta AF 0.15 and all 101 at 0.20.  Power is reported per locus, never as",
@@ -217,9 +228,11 @@ report <- c(
   "`marker_patent_markers()`; a locus the crate cannot design has no API row",
   "and keeps the valid lead-row default.",
   "",
-  sprintf("- Rows from the crate API: **%d**; rows kept as lead-row default: **%d**.",
+  sprintf(
+    "- Rows from the crate API: **%d**; rows kept as lead-row default: **%d**.",
     sum(claims$provenance_source == "marker_crate"),
-    sum(claims$provenance_source != "marker_crate")),
+    sum(claims$provenance_source != "marker_crate")
+  ),
   sprintf("- Claims with `target_source = linked`: **%d**.", sum(claims$target_source == "linked", na.rm = TRUE)),
   "- All rows record `target_source = lead`; `linked_from`, `linkage_r2`,",
   "  `distance_bp`, `search_ring_bp` and `linked_reason` are `NA` because each",

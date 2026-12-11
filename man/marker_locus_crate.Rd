@@ -25,7 +25,7 @@ marker_locus_crate(
 \item{dossier}{a \code{locus_dossiers} (see \code{\link[=marker_locus_dossier]{marker_locus_dossier()}}), a dossier
 JSON file, or a directory of them.}
 
-\item{genome}{the reference genome, as \code{\link[=read_genome_fasta]{read_genome_fasta()}} returns it or a
+\item{genome}{the reference genome, as \code{\link[=marker_genome]{marker_genome()}} returns it or a
 \code{\link[=marker_genome]{marker_genome()}}.}
 
 \item{haplotypes, variants, chemistries, ld, costs, flank}{passed to
@@ -58,7 +58,7 @@ the dossier named in its provenance.
 \examples{
 \dontshow{if (has_oligoarrayaux()) withAutoprint(\{ # examplesIf}
 dir <- system.file("extdata", "locus-crate", "soybean", package = "tidymarkers")
-genome <- read_genome_fasta(file.path(dir, "soybean_windows.fa"))
+genome <- marker_genome(file.path(dir, "soybean_windows.fa"))
 \dontrun{
 # the panel asks pcr_efficiency() for every candidate, and that needs
 # OligoArrayAux, which the macOS CI leg does not install

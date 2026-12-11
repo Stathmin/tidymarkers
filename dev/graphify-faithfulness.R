@@ -122,8 +122,10 @@ targets <- pool[intersect(exports, names(pool))]
 # deliberate deprecation forwarder as a contradiction, so aliases are dropped.
 aliases <- names(targets)[!vapply(targets, function(x) length(x$prose) > 0L, logical(1))]
 if (length(aliases)) {
-  cat(sprintf("%d @rdname alias(es) audited via their topic: %s\n",
-    length(aliases), paste(aliases, collapse = ", ")))
+  cat(sprintf(
+    "%d @rdname alias(es) audited via their topic: %s\n",
+    length(aliases), paste(aliases, collapse = ", ")
+  ))
 }
 targets <- targets[setdiff(names(targets), aliases)]
 if (!is.null(only)) {

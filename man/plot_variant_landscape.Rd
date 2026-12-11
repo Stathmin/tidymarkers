@@ -26,7 +26,7 @@ boxing the zoomed area on the full view - the "where is this SNP" picture that
 sits above the local \code{\link[=plot_primers]{plot_primers()}} map.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

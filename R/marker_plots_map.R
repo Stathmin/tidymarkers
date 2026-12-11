@@ -205,7 +205,7 @@ haplotype_layers <- function(assay, snp, span) {
 #'   sharing an x axis) beside the tumbler list from [plot_checks()].  For a
 #'   `marker_doomed` target, a single context plot with the reason instead.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -563,7 +563,7 @@ tumbler_plot <- function(chk) {
 #'   apply) is drawn neutral and shows `NA`; the prose explanation is kept in
 #'   `assay$evaluation$detail`, not in the figure.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -632,7 +632,7 @@ bump_points <- function(a, b, y0 = 0.7, h = 1, n = 40L) {
 #' @param min_armlength,max_looplength passed to [find_palindromes()].
 #' @return a `ggplot` faceted by oligo.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -766,7 +766,7 @@ plot_self_complementarity <- function(seq) {
 #' @return a `ggplot` object: the gene model and variant track, faceted by
 #'   `ggforce::facet_zoom()` into the full view and a zoom on the design window.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

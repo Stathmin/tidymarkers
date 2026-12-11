@@ -93,7 +93,7 @@ that is absent. For a VCF of your own,
 
 ```{r quickstart, warning = FALSE, eval = has_oligoarrayaux()}
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
-genome <- read_genome_fasta(fa) # Rsamtools index
+genome <- marker_genome(fa) # Rsamtools index
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 plan <- marker_plan(genome) +
   marker_targets(snp) +

@@ -65,7 +65,7 @@ PATENT_DISCLAIMER <- "draft documents; patent filing requires qualified patent a
 #'   `"application_draft.docx"` for the docx; the parent directory is created.
 #' @return the output path, invisibly.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -188,7 +188,7 @@ marker_patent_validate <- function(path, schema = patent_schema_path()) {
 #'   design, or a list of either.
 #' @return a length-one character vector of markdown.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -239,7 +239,7 @@ PATENT_MARKER_COLUMNS <- c(
 #'   `linkage_r2`, `distance_bp`, `search_ring_bp` and `linked_reason` are `NA`
 #'   for a lead marker; `claim` is the sentence a claims draft can quote.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

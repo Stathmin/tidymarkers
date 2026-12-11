@@ -68,7 +68,9 @@ if (!is.null(current)) items[[length(items) + 1L]] <- current
 closed <- Filter(function(it) identical(it$status, "x"), items)
 open_sub_re <- "(?m)^[ \t]+(?:-|[0-9]+\\.)[ \t]+\\[[ ~]\\]"
 hit_word <- function(body) {
-  if (grepl(open_sub_re, body, perl = TRUE)) return("open sub-item")
+  if (grepl(open_sub_re, body, perl = TRUE)) {
+    return("open sub-item")
+  }
   words <- regmatches(body, gregexpr(defer_re, body, perl = TRUE))[[1L]]
   if (identical(words, character(0))) NA_character_ else words[[1L]]
 }
@@ -95,8 +97,10 @@ if (length(unpointed)) {
 }
 
 if (check_mode && length(unpointed)) {
-  cat("\nFix: reword the note so it is not a deferral, or add",
-      "(`## Остатки в закрытых пунктах`, №N) / (`Запаркованные остатки`, `ID`).\n")
+  cat(
+    "\nFix: reword the note so it is not a deferral, or add",
+    "(`## Остатки в закрытых пунктах`, №N) / (`Запаркованные остатки`, `ID`).\n"
+  )
   quit(status = 1L)
 }
 invisible(NULL)

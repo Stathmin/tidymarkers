@@ -78,7 +78,7 @@ assay_output_base <- function(assay, gene) {
 #' @param gene gene record (used for the file base name).
 #' @param dir output directory.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -158,7 +158,7 @@ write_kasp_results <- function(...) {
 #'   `tail`, `tm`, `gc`, `length`) with the three assay oligos and their KASP
 #'   tails.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"
@@ -220,7 +220,7 @@ marker_primer_table <- function(assay, gene) {
 #' @return the tidy primer table (see [marker_primer_table()]), invisibly; called
 #'   for its side effect of writing the IDT/LGC/tidy order sheets.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

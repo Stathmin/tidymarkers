@@ -767,12 +767,8 @@ check_unique_sequences <- function(g, path) {
 #' @return a `DNAStringSet`; sequence names are stripped of their deflines and,
 #'   when `chrom_map` is given, replaced by the mapped names (only mapped
 #'   sequences are kept).
-#' @examples
-#' fa <- withr::local_tempfile(fileext = ".fa")
-#' writeLines(c(">1", "ACGTACGTACGT"), fa)
-#' read_genome_fasta(fa, chrom_map = c("1" = "Chr1"))
 #' @family input
-#' @export
+#' @keywords internal
 read_genome_fasta <- function(path, chrom_map = NULL, seqids = NULL,
                               use_index = TRUE, build = NULL) {
   path <- reader_path(path, "FASTA")

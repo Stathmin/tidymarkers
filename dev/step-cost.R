@@ -61,12 +61,18 @@ steps <- list(
   ),
   list(name = "targets-make-warm", script = "dev/targets.R", args = "--make", rerun = "gate"),
   list(name = "targets-check", script = "dev/targets.R", args = "--check", rerun = "change"),
-  list(name = "render-decision", script = "dev/render-decision.R", args = character(),
-    rerun = "change"),
-  list(name = "render-gallery", script = "dev/render-gallery.R", args = character(),
-    rerun = "change"),
-  list(name = "render-plots", script = "dev/render-plots.R", args = character(),
-    rerun = "change"),
+  list(
+    name = "render-decision", script = "dev/render-decision.R", args = character(),
+    rerun = "change"
+  ),
+  list(
+    name = "render-gallery", script = "dev/render-gallery.R", args = character(),
+    rerun = "change"
+  ),
+  list(
+    name = "render-plots", script = "dev/render-plots.R", args = character(),
+    rerun = "change"
+  ),
   list(name = "artifacts-check", script = "dev/artifacts.R", args = "--check", rerun = "gate"),
   list(name = "artifacts-write", script = "dev/artifacts.R", args = "--write", rerun = "change")
 )

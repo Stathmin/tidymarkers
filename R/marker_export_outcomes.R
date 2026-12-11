@@ -120,7 +120,7 @@ outcomes_attach <- function(crate, rows) {
 #'   a random 16-hex salt is used, so two exports are not linkable.
 #' @return the identity map, invisibly: `site`, `pseudonym`, `artefact_id`.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

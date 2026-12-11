@@ -150,7 +150,6 @@ print.locus_dossiers,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3
 print.marker_locus_crate,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 reaction_conditions,export,criteria,FALSE,,Na;Mg;dNTPs;DMSO;temperature,numeric,conditions,conditions,TRUE,FALSE,условия реакции
 read_genbank,export,ingest,TRUE,path,region,path,features,features,TRUE,FALSE,GenBank
-read_genome_fasta,export,ingest,TRUE,path,chrom_map;seqids;use_index;build,path,marker_genome,genome,TRUE,FALSE,FASTA (+.fai)
 read_transcripts,export,ingest,TRUE,path,merge_accessions,path,haplotypes,haplotypes,TRUE,FALSE,FASTA транскриптов
 read_variant_depth,export,ingest,TRUE,path,sample,path,depth,depth,TRUE,FALSE,DP/AD/GT
 read_variant_genotypes,export,ingest,TRUE,path,samples,path,genotypes,genotypes,TRUE,FALSE,GT/AD в длинный формат

@@ -405,7 +405,7 @@ haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = characte
 #' @param min_alt_freq population-frequency floor for the check column.
 #' @return the marker with `$haplotypes` and `$population` attached.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

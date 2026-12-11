@@ -22,7 +22,7 @@ not driven by a plan; \code{marker_artefact()} therefore needs a plan and the ba
 tables are exported with \code{marker_export(artefact = FALSE)}.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

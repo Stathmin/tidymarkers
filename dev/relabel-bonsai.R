@@ -142,7 +142,9 @@ batch_targets <- if (is.null(manual)) targets else setdiff(targets, as.integer(n
 # otherwise.  Run on every path, including "nothing to rename", so a graph
 # rebuilt without a relabel still picks up names curated in an earlier pass.
 propagate <- function() {
-  if (!file.exists(GRAPH)) return(invisible())
+  if (!file.exists(GRAPH)) {
+    return(invisible())
+  }
   g <- jsonlite::fromJSON(GRAPH, simplifyVector = FALSE)
   for (i in seq_along(g$nodes)) {
     cid <- as.character(g$nodes[[i]]$community %||% NA)

@@ -45,7 +45,8 @@ audit_one <- function(i) {
   ))
   a <- tryCatch(
     suppressWarnings(assemble_kasp_assay(
-      g, snp, variants = tibble::tibble(
+      g, snp,
+      variants = tibble::tibble(
         chrom = row$chrom, pos = as.integer(row$pos), ref = row$ref, alt = row$alt
       )
     )),
@@ -66,16 +67,22 @@ audit_one <- function(i) {
   if (is_kasp_doomed(a)) {
     return(empty("fail", a$reason))
   }
-  verdict <- tryCatch({
-    chk <- marker_design_checks(a)
-    st <- evaluation_row_status(chk)
-    if (any(st == "fail")) "warn" else if (any(st == "unknown")) "unknown" else "pass"
-  }, error = function(e) "error")
-  note <- tryCatch({
-    chk <- marker_design_checks(a)
-    st <- evaluation_row_status(chk)
-    paste(chk$criterion[st == "fail"], collapse = "; ")
-  }, error = function(e) NA_character_)
+  verdict <- tryCatch(
+    {
+      chk <- marker_design_checks(a)
+      st <- evaluation_row_status(chk)
+      if (any(st == "fail")) "warn" else if (any(st == "unknown")) "unknown" else "pass"
+    },
+    error = function(e) "error"
+  )
+  note <- tryCatch(
+    {
+      chk <- marker_design_checks(a)
+      st <- evaluation_row_status(chk)
+      paste(chk$criterion[st == "fail"], collapse = "; ")
+    },
+    error = function(e) NA_character_
+  )
   best <- a$assay[1L, ]
   primers <- c(AS_ref = best$as_ref, AS_alt = best$as_alt, COM = best$com)
   lo <- min(best$as_start, best$as_alt_start, best$com_start)
@@ -103,9 +110,13 @@ audit_one <- function(i) {
         )
       }
     }
-    co <- if (length(coords)) do.call(rbind, coords) else data.frame(
-      chrom = character(), start = integer(), end = integer(), strand = character()
-    )
+    co <- if (length(coords)) {
+      do.call(rbind, coords)
+    } else {
+      data.frame(
+        chrom = character(), start = integer(), end = integer(), strand = character()
+      )
+    }
     on <- co$chrom == row$chrom & co$start >= lo & co$end <= hi
     data.frame(
       snp_id = row$snp_id, chrom = row$chrom, pos = as.integer(row$pos),

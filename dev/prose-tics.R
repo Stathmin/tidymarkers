@@ -260,8 +260,10 @@ combine <- function(...) {
 }
 
 verbose_hit <- function(file, line, text, tier) {
-  data.frame(file = file, line = line, tier = tier, text = text,
-             stringsAsFactors = FALSE)
+  data.frame(
+    file = file, line = line, tier = tier, text = text,
+    stringsAsFactors = FALSE
+  )
 }
 
 # Long ordinary-comment blocks and over-wide comment lines.  Roxygen (`#'`) and
@@ -328,7 +330,8 @@ prose_verbosity <- function() {
         words <- length(strsplit(trimws(txt), "\\s+")[[1L]])
         linked <- grepl(
           "\\]\\(|https?://|\\bdoi\\b|\\\\code\\{|`|[[:alnum:]_]+\\(\\)",
-          txt, ignore.case = TRUE
+          txt,
+          ignore.case = TRUE
         )
         if ((words > 120L && !linked) || words > 150L) {
           why <- if (words > 150L) {
@@ -394,7 +397,8 @@ encoding_hits <- function() {
     list.files("R", pattern = "[.]R$", full.names = TRUE),
     list.files("tests", pattern = "[.][Rr]$", full.names = TRUE, recursive = TRUE),
     list.files(
-      "inst", pattern = "[.](csv|txt|md|yml|yaml)$",
+      "inst",
+      pattern = "[.](csv|txt|md|yml|yaml)$",
       full.names = TRUE, recursive = TRUE
     )
   )
@@ -458,7 +462,8 @@ results$comment <- combine(
 )
 if (!is.null(results$comment)) {
   results$comment <- results$comment[
-    !duplicated(results$comment[c("file", "line")]), , drop = FALSE
+    !duplicated(results$comment[c("file", "line")]), ,
+    drop = FALSE
   ]
 }
 results$comment_verbose <- comment_verbosity()

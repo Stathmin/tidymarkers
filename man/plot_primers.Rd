@@ -40,7 +40,7 @@ given - a thin genome-wide ideogram (\code{assay_ideogram()}) of exact primer hi
 and in-silico PCR products.  Right: a thin column of per-criterion tumblers.
 }
 \examples{
-genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

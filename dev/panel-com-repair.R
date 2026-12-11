@@ -17,14 +17,26 @@
 pkgload::load_all(".", quiet = TRUE)
 
 args <- commandArgs(trailingOnly = TRUE)
-panel_path <- if (length(args) >= 1L) args[[1L]] else
+panel_path <- if (length(args) >= 1L) {
+  args[[1L]]
+} else {
   "docs/metrics/validation-panel-2026-12-01/loci.csv"
-redesign_path <- if (length(args) >= 2L) args[[2L]] else
+}
+redesign_path <- if (length(args) >= 2L) {
+  args[[2L]]
+} else {
   "docs/metrics/panel-redesign-2026-12-06/redesign-r2t11.csv"
-out_path <- if (length(args) >= 3L) args[[3L]] else
+}
+out_path <- if (length(args) >= 3L) {
+  args[[3L]]
+} else {
   "docs/metrics/panel-redesign-2026-12-07/redesign-r2t12.csv"
-cache_dir <- if (length(args) >= 4L) args[[4L]] else
+}
+cache_dir <- if (length(args) >= 4L) {
+  args[[4L]]
+} else {
   "/root/development/.tmp-epic/validation-panel-windows"
+}
 flank <- 2000L
 bases <- c("A", "C", "G", "T")
 
@@ -59,7 +71,9 @@ pairs_for <- function(x, com, strand) {
 
 # products whose AS side is exact and whose COM side has at most one mismatch
 as_exact <- function(tbl, strand) {
-  if (!nrow(tbl)) return(tbl)
+  if (!nrow(tbl)) {
+    return(tbl)
+  }
   if (identical(strand, "+")) {
     tbl[lengths(tbl$f_mismatch_positions) == 0L &
       lengths(tbl$r_mismatch_positions) <= 1L, ]
@@ -78,9 +92,13 @@ strand_of <- function(x, com, genome) {
 }
 
 repair_one <- function(x, genome) {
-  if (!isTRUE(x$designed)) return(NULL)
+  if (!isTRUE(x$designed)) {
+    return(NULL)
+  }
   strand <- strand_of(x, x$COM, genome)
-  if (is.na(strand)) return(NULL)
+  if (is.na(strand)) {
+    return(NULL)
+  }
   com <- x$COM
   n <- nchar(com)
   cand <- list()
@@ -102,7 +120,9 @@ repair_one <- function(x, genome) {
       )
     }
   }
-  if (!length(cand)) return(NULL)
+  if (!length(cand)) {
+    return(NULL)
+  }
   # nearest Tm first, then the mismatch closest to the 5' end
   ord <- order(vapply(cand, `[[`, numeric(1), "dtm"), vapply(cand, `[[`, integer(1), "pos"))
   cand[[ord[[1L]]]]

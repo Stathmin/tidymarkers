@@ -177,8 +177,8 @@ hit_tables_per_chrom <- function(pattern, genome, chroms, max_mismatch, scheme, 
 #'   `start`/`end` are 1-based inclusive genomic coordinates in the genome's own
 #'   forward orientation.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' primer <- as.character(Biostrings::subseq(genome[["Chr4"]], 1000, 1019))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
 #' exact_hit_table(c(AS = primer), genome)
 #' @family specificity
 #' @export

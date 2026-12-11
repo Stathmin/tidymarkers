@@ -322,7 +322,7 @@ marker_doomed_checks <- function(assay) {
 #'   target *site*, each *feature* oligo, the *alignment*, and *off-target*
 #'   specificity - as far as the scheme has them.
 #' @examples
-#' genome <- read_genome_fasta(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
 #'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
 #'   colClasses = "character"

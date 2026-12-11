@@ -17,12 +17,21 @@
 pkgload::load_all(".", quiet = TRUE)
 
 args <- commandArgs(trailingOnly = TRUE)
-cohort <- if (length(args) >= 1L) args[[1L]] else
+cohort <- if (length(args) >= 1L) {
+  args[[1L]]
+} else {
   "dev/bench-kasp-success-2026-11-30-cohort.csv"
-out_prefix <- if (length(args) >= 2L) args[[2L]] else
+}
+out_prefix <- if (length(args) >= 2L) {
+  args[[2L]]
+} else {
   "/tmp/opencode/bench-kasp-wave"
-cores <- if (length(args) >= 3L) as.integer(args[[3L]]) else
+}
+cores <- if (length(args) >= 3L) {
+  as.integer(args[[3L]])
+} else {
   max(1L, min(16L, parallel::detectCores() - 1L))
+}
 limit <- suppressWarnings(as.integer(Sys.getenv("WAVE_LIMIT", "")))
 if (is.na(limit) || limit < 1L) limit <- Inf
 
@@ -112,8 +121,11 @@ grade_kasp <- function(m) {
   list(
     band = band, reason = reason, spec_ok = spec_ok,
     stage = if (inherits(m, "marker_doomed")) m$stage else NA_character_,
-    failed = if (length(failed)) paste(failed, collapse = "; ") else
+    failed = if (length(failed)) {
+      paste(failed, collapse = "; ")
+    } else {
       NA_character_
+    }
   )
 }
 
@@ -151,8 +163,11 @@ grade_caps <- function(m, genome) {
     error = function(e) NA_integer_
   )
   hits <- tryCatch(primer_hits(c(f, r), genome), error = function(e) NULL)
-  off_hits <- if (is.null(hits) || !nrow(hits)) 0L else
+  off_hits <- if (is.null(hits) || !nrow(hits)) {
+    0L
+  } else {
     max(table(hits$primer))
+  }
   spec_ok <- isTRUE(!is.na(products) && products == 1L && off_hits <= 1L)
   list(
     ok = TRUE, type = if (isTRUE(m$dcaps)) "dcaps" else "caps",
@@ -251,7 +266,8 @@ reasons <- res |>
   dplyr::filter(!.data$combined_ok) |>
   dplyr::count(
     .data$oracle_band, .data$kasp_stage, .data$kasp_reason,
-    .data$caps_type, sort = TRUE
+    .data$caps_type,
+    sort = TRUE
   )
 print(reasons, n = 40)
 

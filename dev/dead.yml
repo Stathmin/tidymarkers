@@ -119,3 +119,9 @@ entries:
         Duplex Tm through the thermo engine; a test oracle for `duplex_dg()`
         and the documented law of the thermodynamics layer, which calls the
         engine helpers instead (T-HOUSEKEEPING).
+  - symbol: read_genome_fasta
+    reason: >-
+        The in-memory FASTA reader the tests and fixtures use to build a
+        `DNAStringSet` by hand.  The public constructor is `marker_genome()`,
+        which keeps the path and the index slots; this one is internal since
+        2026-12-11, so no example or vignette may name it (dev/check-docs.R).
