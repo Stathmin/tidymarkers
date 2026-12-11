@@ -631,11 +631,18 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # The floors are the method's tolerances for a soft gate, so the relaxed bar is
   # still an accepted value; `limit` then shows the bar that was in force.
   relaxed <- unique(c(assay$selection$relaxed, assay$selection$violated, assay$selection$as))
+  # The relaxed bar must widen the window that is actually in force: for KASP that
+  # is KASP_SNP_LIMITS$amplicon (50-150), not the published KASP_LIMITS (50-100).
+  # Otherwise a relaxed winner passes the gate check and fails its own bar (C5).
+  scheme_limits <- utils::modifyList(
+    limits,
+    list(amplicon = marker_amplicon_window(marker_scheme(scheme)$family, limits))
+  )
   for (g in intersect(relaxed, names(KASP_GATE_CHECK))) {
     for (lab in KASP_GATE_CHECK[[g]]) {
       i <- match(lab, crit$label)
       if (is.na(i)) next
-      bar <- marker_gate_relaxed_bar(lab, limits)
+      bar <- marker_gate_relaxed_bar(lab, scheme_limits)
       limit[i] <- bar$limit
       pass[i] <- bar$test(observed[i])
     }
