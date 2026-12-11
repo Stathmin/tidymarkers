@@ -366,7 +366,7 @@ index_build_bowtie_shard <- function(genome, row, threads) {
 }
 
 index_build_blast_shard <- function(genome, row) {
-  if (cache_present(paste0(row$path, ".nsq"))) {
+  if (blast_db_present(row$path)) {
     return(row$path)
   }
   if (is.na(row$chrom) && inherits(genome, "marker_genome") && !is.null(genome$path)) {

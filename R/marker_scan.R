@@ -17,6 +17,14 @@
 # the database files BLAST+ creates for a nucleotide FASTA (ADR 0034)
 BLAST_INDEX_SUFFIXES <- c(".ndb", ".nhr", ".nin", ".njs", ".not", ".nsq", ".ntf", ".nto")
 
+# NCBI BLAST+ splits a large database into volumes (`<prefix>.00.nsq`,
+# `<prefix>.01.nsq`, ...), so the single-file check missed a finished 14 Gb wheat
+# build and re-ran makeblastdb on every call.
+blast_db_present <- function(prefix) {
+  cache_present(paste0(prefix, ".nsq")) ||
+    length(Sys.glob(paste0(prefix, ".[0-9][0-9].nsq"))) > 0L
+}
+
 #' Is NCBI BLAST+ available (for the indexed genome scan)?
 #'
 #' Looks for `blastn`/`makeblastdb` in `options(tidymarkers.blast)`, a project
@@ -78,7 +86,7 @@ marker_blast_index <- function(genome, path = NULL) {
     # 14.8 GB genome must not be re-indexed on every call.  Delete the index to
     # force a rebuild.
     declared_index(fasta, BLAST_INDEX_SUFFIXES)
-    if (!cache_present(paste0(fasta, ".nsq"))) {
+    if (!blast_db_present(fasta)) {
       with_blast(rBLAST::makeblastdb(fasta, dbtype = "nucl", verbose = FALSE))
     }
   } else {
@@ -88,7 +96,7 @@ marker_blast_index <- function(genome, path = NULL) {
     }
     fs::dir_create(fs::path_dir(path))
     declared_index(path, BLAST_INDEX_SUFFIXES)
-    if (!cache_present(paste0(path, ".nsq"))) {
+    if (!blast_db_present(path)) {
       declared_path(path)
       Biostrings::writeXStringSet(genome, path)
       with_blast(rBLAST::makeblastdb(path, dbtype = "nucl", verbose = FALSE))
