@@ -93,6 +93,7 @@ Other specificity:
 \code{\link[=has_blast]{has_blast()}},
 \code{\link[=has_bowtie]{has_bowtie()}},
 \code{\link[=homeolog_axes]{homeolog_axes()}},
+\code{\link[=index_build]{index_build()}},
 \code{\link[=marker_blast_index]{marker_blast_index()}},
 \code{\link[=marker_bowtie_index]{marker_bowtie_index()}},
 \code{\link[=marker_fm_index]{marker_fm_index()}},

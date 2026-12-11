@@ -232,3 +232,5 @@ marker_genome_index,export,specificity,TRUE,crop;build,strategy;cache_dir;chrom_
 marker_genome_source,export,ingest,TRUE,,crop;build,none,tibble,tibble,TRUE,FALSE,реестр источников
 marker_patent_markers,export,export,TRUE,assay_or_solved,,marker;solved,tibble,tibble,FALSE,FALSE,lead/linked строки claims
 marker_phase_locus,export,ingest,TRUE,vcf;locus,flank;window;cache_dir;maf;fallback;phasing,vcf+locus,haplotypes,haplotypes,TRUE,FALSE,локальное фазирование Beagle
+index_build,export,service,FALSE,index,,index,any,any,FALSE,FALSE,сборка шардов объявленного индекса
+marker_blast_index,export,specificity,FALSE,genome,path,genome,path,path,FALSE,FALSE,BLAST-база для генома

@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (177 узлов, 879 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (179 узлов, 886 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **176** |
+| Экспортов в `NAMESPACE` | **178** |
 | S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **233** |
+| Всего записей в CSV | **235** |
 | Пользовательских (`user_facing = TRUE`) | **151** |
-| Служебных (`user_facing = FALSE`) | **82** |
-| Типизированных рёбер в графе | **879** |
+| Служебных (`user_facing = FALSE`) | **84** |
+| Типизированных рёбер в графе | **886** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **97** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
@@ -142,6 +142,8 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `in_silico_pcr()` | да | f_primer, r_primer, genome | max_mismatch, BPPARAM, scheme | `primers + genome` → `hits` | In-silico PCR: every product a primer pair would amplify |
 | `marker_blast_index()` | — | genome | path | `genome` → `index` | Build (once) a BLAST database for a genome |
 | `marker_bowtie_index()` | — | genome | basename, threads, chroms | `genome` → `index` | Build a bowtie1 index for a genome (Rbowtie::bowtie_build) |
+| `marker_blast_index()` | — | genome | path | `genome` → `path` | Build a BLAST database for a genome (reused when it exists) |
+| `index_build()` | — | index | — | `index` → `any` | Build the missing shards a declared index names |
 | `marker_fm_index()` | — | genome | basename | `genome` → `index` | Build an FM-index for a genome (Rsubread::buildindex) |
 | `offtarget_profile()` | да | hits, genome | primers, scheme, seed_len | `hits + genome` → `tibble` | Grade an off-target locus by its 3'-end mismatches |
 | `specificity_blast()` | — | primers, db_path | k, BPPARAM | `primers + index` → `hits` | Genome-wide primer hit counts via a BLAST database (the indexed path) |

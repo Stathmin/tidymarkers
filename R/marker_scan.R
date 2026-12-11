@@ -64,6 +64,7 @@ blast_available <- function() {
 #'   session's temp directory.  Ignored for a `marker_genome`, whose own FASTA is
 #'   indexed in place, and for a `BSgenome`, which is keyed by its name and
 #'   lengths.
+#' @export
 #' @return the FASTA path the database was built from.  This is the database
 #'   *prefix* (NCBI BLAST+ writes `<path>.nhr/.nin/.nsq` next to it), the value
 #'   [specificity_blast()] expects; pass it as-is, do not append an extension.

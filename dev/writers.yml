@@ -80,9 +80,3 @@ entries:
       reason: >-
           Writes the target query into a `tempfile()` whose name the caller
           created; the name is random and only the external engine reads it.
-    - symbol: homolog_mmi_index
-      reason: >-
-          Writes the minimap2 index into `marker_cache_dir()`, a directory it
-          derives itself; the temporary name is `<index>.tmp` beside that path
-          and is renamed only after minimap2 exits 0, so no caller path is ever
-          written through a link.

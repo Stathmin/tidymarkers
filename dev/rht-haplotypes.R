@@ -53,8 +53,25 @@ haplotypes <- tibble::tribble(
 
 # ---- plan, traps, run -------------------------------------------------------
 # marker_genome() keeps the FASTA path and its index slots; read_genome_fasta()
-# without `seqids` returns the sequence set and silently drops them.
+# without `seqids` returns the sequence set and silently drops them.  A
+# marker_genome with neither `bowtie_index` nor `blast_db` refuses to design
+# ("This indexed genome has neither..."), because an unindexed scan of a 14 Gb
+# genome is not a specificity answer.  Build the index once; the second run
+# reads it.
+# One loader for every handle the run needs (ADR 0005/0010): genome_index()
+# declares the strategy and its shard manifest, index_build() builds only what
+# is missing and returns the value a scan queries.  A second run only verifies
+# presence.
+#
+#   blast   whole-primer specificity, the only strategy that fits a 14.5 Gb
+#           genome: bowtie1 refuses it ("more than 2^32-1 characters")
+#   fm      read mapper, not a specificity answer for a design scan
+#   minimap2 not a specificity strategy at all: it is the homolog engine, and
+#           competitive_homologs() resolves its sha-keyed index itself
 genome <- marker_genome(GENOME, build = "IWGSCv1.0")
+genome$blast_db <- tidymarkers:::index_build(
+  genome_index(genome, strategy = "blast", dir = "/root/genomes", threads = 4L)
+)
 
 # competitive_homologs() takes one region at a time; a trap set per target
 traps <- do.call(rbind, lapply(seq_len(nrow(loci)), function(i) {

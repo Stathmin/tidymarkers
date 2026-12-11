@@ -91,6 +91,7 @@ digraph user_api {
     "specificity_seed" [label="specificity_seed", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
     "specificity_verdict" [label="specificity_verdict", shape=box, style="filled", fillcolor="#ffe6cc"];
     "marker_genome_index" [label="marker_genome_index", shape=ellipse, style="filled", fillcolor="#ffe6cc"];
+    "marker_blast_index" [label="marker_blast_index", shape=ellipse, style="filled,dashed", fillcolor="#ffe6cc"];
   }
   subgraph cluster_assembly {
     label="assembly"; style="rounded,dashed"; color="#cccccc";
@@ -206,6 +207,7 @@ digraph user_api {
     "marker_install_tools" [label="marker_install_tools", shape=invhouse, style="filled,dashed", fillcolor="#f5f5f5"];
     "mask_positions" [label="mask_positions", shape=ellipse, style="filled,dashed", fillcolor="#f5f5f5"];
     "strand_gc_hint" [label="strand_gc_hint", shape=box, style="filled,dashed", fillcolor="#f5f5f5"];
+    "index_build" [label="index_build", shape=ellipse, style="filled,dashed", fillcolor="#f5f5f5"];
   }
   "snp_template" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];
@@ -387,6 +389,7 @@ digraph user_api {
   "ath_genome" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "blast_primers" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
   "blast_primers" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "design_arms_marker" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
@@ -711,6 +714,7 @@ digraph user_api {
   "genome_index" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "design_common_primers" [color="#c8c8c8", penwidth=0.6];
@@ -763,6 +767,7 @@ digraph user_api {
   "marker_attach_haplotypes" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "marker_bowtie_index" -> "blast_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_bowtie_index" -> "specificity_fm" [color="#c8c8c8", penwidth=0.6];
+  "marker_bowtie_index" -> "index_build" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
@@ -812,6 +817,7 @@ digraph user_api {
   "marker_bsgenome" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "marker_calls_import" -> "marker_validation_report" [color="#c8c8c8", penwidth=0.6];
   "marker_context" -> "design_auto_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_context" -> "+.marker_plan" [color="#222222", penwidth=2.2];
@@ -846,6 +852,7 @@ digraph user_api {
   "marker_features" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_fm_index" -> "blast_primers" [color="#c8c8c8", penwidth=0.6];
   "marker_fm_index" -> "specificity_fm" [color="#c8c8c8", penwidth=0.6];
+  "marker_fm_index" -> "index_build" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
@@ -895,6 +902,7 @@ digraph user_api {
   "marker_genome" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "marker_import_rocrate" -> "marker_export_rocrate" [color="#c8c8c8", penwidth=0.6];
   "marker_import_rocrate" -> "marker_outcomes" [color="#c8c8c8", penwidth=0.6];
   "marker_import_rocrate" -> "marker_record_outcome" [color="#c8c8c8", penwidth=0.6];
@@ -1073,6 +1081,7 @@ digraph user_api {
   "marker_genome_index" -> "specificity_seed" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome_index" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "design_lax_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "haplotype_cover" [color="#c8c8c8", penwidth=0.6];

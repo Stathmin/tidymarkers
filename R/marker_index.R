@@ -319,10 +319,23 @@ index_should_shard <- function(genome, strategy = "bowtie") {
   bases * 1.34 > BOWTIE_MONOLITH_LIMIT
 }
 
-# Build any missing shard and return the value the scan query takes: a basename
-# for a monolithic bowtie index, a named set for per-chromosome shards, a BLAST
-# prefix, or an FM basename.  Existing files are reused, so a second run only
-# verifies presence.
+#' Build the shards a declared index names
+#'
+#' Walks the manifest of a [genome_index()] and builds only the shards that are
+#' missing, then returns the handle a scan or a plan takes: the genome itself
+#' for the memory strategy, a basename for a monolithic bowtie index, a named
+#' set for per-chromosome shards, a BLAST prefix, or an FM basename.  The
+#' manifest is the contract (ADR 0005/0010): a shard is a chromosome, an
+#' existing build is reused, and the returned value names exactly what was
+#' verified.
+#' @param index a `genome_index` from [genome_index()].
+#' @return the scan handle for the strategy: a `character` for bowtie, blast and
+#'   fm, the genome itself for memory.
+#' @family specificity
+#' @export
+#' @examples
+#' seqs <- Biostrings::DNAStringSet(c(Chr1 = "ACGTACGTACGTACGT"))
+#' index_build(genome_index(seqs, strategy = "memory"))
 index_build <- function(index) {
   rows <- index$manifest
   switch(index$strategy,
