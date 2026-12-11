@@ -8,6 +8,7 @@ marker_context(
   variants = NULL,
   haplotypes = NULL,
   depth = NULL,
+  avoid = NULL,
   min_depth = 3L,
   min_weight = 0.5
 )
@@ -23,6 +24,12 @@ marker_context(
 \code{\link[=read_variant_depth]{read_variant_depth()}}) or a table with \code{chrom}, \code{pos}, \code{depth} (and
 optional \code{alt_depth}/\code{genotype}).  Stored as the plan's \code{depth} table after
 \code{\link[=variant_confidence]{variant_confidence()}}, so the solver can gate low-confidence calls.}
+
+\item{avoid}{an off set the design must discriminate against: a haplotype
+table (other alleles of the locus) or a \code{homolog_set} (sequences).  It is a
+term of the objective, not a post-hoc verdict: an allele under the AS
+primer's footprint lowers \code{discrimination} or removes the candidate
+(ADR 0228).  \code{NULL} leaves the number unchanged.}
 
 \item{min_depth, min_weight}{passed to \code{\link[=variant_confidence]{variant_confidence()}} (\code{3L} and \code{0.5}).}
 }

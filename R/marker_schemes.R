@@ -285,6 +285,43 @@ marker_schemes <- function() {
   structure(out, class = c("schemes", class(out)))
 }
 
+# A scheme's zygosity string is prose, not a field: "co-dominant",
+# "co-dominant or dominant", "dominant (mutant detection)", "co-dominant
+# (dominant for presence/absence)".  A task filter reads the WORD, not the
+# substring - a `dominant` query must not answer on "co-dominant" - so the
+# match is a lookbehind, not `grepl("dominant")`.
+scheme_task_match <- function(zygosity, task) {
+  z <- as.character(zygosity)
+  switch(task,
+    any = rep(TRUE, length(z)),
+    codominant = grepl("co-dominant", z, fixed = TRUE),
+    dominant = grepl("(?<!co-)dominant", z, perl = TRUE),
+    abort_msg("`task` must be one of \"any\", \"codominant\", \"dominant\".")
+  )
+}
+
+#' Chemistries that answer a zygosity task
+#'
+#' The registry's `zygosity` column is prose: `"co-dominant"`,
+#' `"co-dominant or dominant"`, `"dominant (mutant detection)"`.  This reads the
+#' word, not the substring, so a `"dominant"` query (a presence/absence screen)
+#' does not answer on `"co-dominant"` rows.  A row that says it can do both
+#' (`"co-dominant (dominant for presence/absence)"`) appears in both sets.
+#'
+#' @param task `"any"` (the whole registry), `"codominant"` (zygosity calling)
+#'   or `"dominant"` (presence/absence).
+#' @return the `marker_schemes()` table, filtered.
+#' @examples
+#' marker_schemes_for("dominant")$scheme
+#' @family checks
+#' @export
+marker_schemes_for <- function(task = c("any", "codominant", "dominant")) {
+  task <- match.arg(task)
+  reg <- marker_schemes()
+  keep <- scheme_task_match(reg$zygosity, task)
+  structure(reg[keep, , drop = FALSE], class = class(reg))
+}
+
 #' Scheme ids from a registry table or a character vector
 #'
 #' The registry answers "which chemistries exist"; the design layer asks "which

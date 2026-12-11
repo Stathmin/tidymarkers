@@ -54,6 +54,7 @@ Other checks:
 \code{\link[=marker_explain]{marker_explain()}},
 \code{\link[=marker_priors]{marker_priors()}},
 \code{\link[=marker_schemes]{marker_schemes()}},
+\code{\link[=marker_schemes_for]{marker_schemes_for()}},
 \code{\link[=passes_all]{passes_all()}},
 \code{\link[=plot_decision_tree]{plot_decision_tree()}}
 }

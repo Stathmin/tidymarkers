@@ -220,6 +220,54 @@ design_budget_timeout <- function(where, budget) {
   )
 }
 
+# Fold an avoid set into the discrimination margin.
+#
+# The ALT arm is the one that must fire only on the target allele, so the avoid
+# set is scored on the ALT arm alone: an allele the ALT arm binds better than
+# its own template is a false positive the 3' model cannot see.  The REF arm
+# binding another allele is not a failure - that allele is simply "not the
+# target" and the REF channel is expected to report it.
+#
+# The score is taken on the AS-binding segment (`mk_target`) of the same
+# window, because an efficiency measured on the whole template is not on the
+# same scale as `alt_on`.  A variant outside the segment leaves the segment
+# untouched, so its margin equals the baseline `alt_on - alt_off` and `pmin()`
+# changes nothing.  Reuses `pcr_efficiency()`: no new thermodynamics.
+add_avoid_margin <- function(wide, window, avoid, mk_target, temp, P, ions, BPPARAM) {
+  pos <- as.integer(avoid$pos)
+  alt <- as.character(avoid$alt)
+  base <- as.character(window)
+  n <- nchar(base)
+  keep <- !is.na(pos) & !is.na(alt) & nzchar(alt) &
+    pos >= 1L & pos <= n & alt != substring(base, pos, pos)
+  pos <- pos[keep]
+  alt <- alt[keep]
+  if (!length(pos) || !nrow(wide)) {
+    return(wide)
+  }
+  tmpl <- lapply(seq_along(pos), function(k) {
+    Biostrings::replaceAt(
+      Biostrings::DNAString(base),
+      IRanges::IRanges(pos[[k]], pos[[k]]), alt[[k]]
+    )
+  })
+  pairs <- tibble::tibble(
+    row = rep(seq_len(nrow(wide)), each = length(tmpl)),
+    primer = rep(wide$alt_primer, each = length(tmpl)),
+    strand = rep(wide$strand, each = length(tmpl)),
+    len = rep(wide$as_length, each = length(tmpl))
+  )
+  pairs$target <- vapply(seq_len(nrow(pairs)), function(i) {
+    mk_target(tmpl[[(i - 1L) %% length(tmpl) + 1L]], pairs$strand[[i]], pairs$len[[i]])
+  }, character(1))
+  pairs$eff <- pcr_efficiency(pairs$primer, pairs$target,
+    temp = temp, P = P, ions = ions, cores = marker_ncores(BPPARAM)
+  )
+  worst <- tapply(pairs$eff, pairs$row, max)
+  wide$discrimination <- pmin(wide$discrimination, wide$alt_on - as.numeric(worst))
+  wide
+}
+
 #' Grid-search allele-specific primers maximising Taq-based discrimination
 #'
 #' For every strand, length, secondary-mismatch position and mismatch base we
@@ -287,10 +335,13 @@ design_budget_timeout <- function(where, budget) {
 #'   ALT template; see ADR 0155).
 #' @family design
 #' @export
+
+
 design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
                               lengths = KASP_AS_LENGTHS, stab_ats = c(NA, 2L, 3L),
                               temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
-                              linked = NULL, gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
+                              linked = NULL, avoid = NULL,
+                              gc_range = NULL, tm_range = NULL, BPPARAM = NULL,
                               conditions = NULL, variant_offset = 0L,
                               max_seconds_per_locus = Inf) {
   strands <- check_strands(strands, "strands", multi = TRUE)
@@ -572,6 +623,19 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
       .groups = "drop"
     ) |>
     dplyr::mutate(discrimination = ((.data$ref_on - .data$ref_off) + (.data$alt_on - .data$alt_off)) / 2)
+
+  # An avoid allele is an off template like the REF one: a primer that binds it
+  # as well as its own template does not discriminate, whatever the 3' mismatch
+  # model says.  `discrimination` becomes the smallest margin over every off
+  # template (REF, each ALT, each avoid allele); without `avoid` the number is
+  # unchanged.
+  if (!is.null(avoid) && nrow(avoid)) {
+    # the ALT segment is the scale `alt_on` was measured on
+    mk_target <- function(w, strand, L) {
+      as.character(as_target(as_window(w, anchor_alt(strand), L, strand), strand))
+    }
+    wide <- add_avoid_margin(wide, window, avoid, mk_target, temp, P, ions, BPPARAM)
+  }
 
   # a deadline is held before the 3'-stability map, the last paid stage
   if (proc.time()[["elapsed"]] > deadline) {

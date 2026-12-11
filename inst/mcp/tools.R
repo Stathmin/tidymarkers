@@ -890,14 +890,30 @@ mcp_tool_specs <- function() {
       description = paste(
         "The selection object a design call accepts: the per-locus ladder",
         "(`per_locus`, the valid `scheme`/`schemes` ids), every registered scheme,",
-        "and the relative costs used to order the ladder."
+        "and the relative costs used to order the ladder.  `task` narrows the",
+        "registry to the chemistries that can answer a dominant or a codominant",
+        "question."
       ),
-      inputSchema = list(type = "object", properties = list()),
+      inputSchema = list(
+        type = "object",
+        properties = list(
+          task = list(
+            type = "string",
+            enum = list("any", "codominant", "dominant"),
+            description = paste(
+              "optional zygosity filter: a dominant (presence/absence) screen",
+              "or a codominant (zygosity-calling) assay"
+            )
+          )
+        )
+      ),
       handler = function(args) {
+        task <- mcp_arg(args, "task") %||% "any"
+        reg <- marker_schemes_for(task)
         list(
-          per_locus = rescue_strategy()$scheme,
-          all = marker_schemes()$scheme,
-          costs = marker_costs()
+          per_locus = intersect(rescue_strategy()$scheme, reg$scheme),
+          all = reg$scheme,
+          costs = marker_costs()[reg$scheme]
         )
       }
     ),

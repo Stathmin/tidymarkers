@@ -123,8 +123,38 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
     )
     return(m)
   }
+  if (!is.null(plan$avoid)) {
+    m$avoid <- plan$avoid
+  }
   if (is.null(st$traps)) {
     return(m)
+  }
+  # the plot draws the same set the verdict screened; it is a FIELD, like
+  # `$haplotypes`, so a saved design describes itself without attributes that a
+  # `dplyr` verb or `saveRDS` round trip can drop
+  m$traps <- st$traps
+  # how the layers were produced is a field too, not an attribute of the table:
+  # `dplyr::filter()` on a trap table drops its attributes, and a provenance that
+  # disappears when somebody subsets a table is not provenance (the stamp API has
+  # `marker_with_stamp()` for exactly that, a side field needs no restoring)
+  m$layer_provenance <- tibble::tibble(
+    layer = c("traps", "avoid"),
+    source = c(
+      attr(st$traps, "method") %||% NA_character_,
+      if (is.null(plan$avoid)) NA_character_ else "marker_context(avoid = )"
+    ),
+    target = c(
+      paste0(attr(st$traps, "target")$chrom %||% "", ":",
+        attr(st$traps, "target")$start %||% NA_integer_, "-",
+        attr(st$traps, "target")$end %||% NA_integer_),
+      if (is.null(plan$avoid)) NA_character_ else paste0(unique(plan$avoid$chrom), collapse = ",")
+    ),
+    n = c(nrow(st$traps), if (is.null(plan$avoid)) 0L else nrow(plan$avoid)),
+    policy = c(plan$trap_policy %||% NA_character_, NA_character_),
+    max_mismatch = c(plan$trap_max_mismatch %||% NA_integer_, NA_integer_)
+  )
+  if (!is.null(plan$avoid)) {
+    m$avoid <- plan$avoid
   }
   hits <- homolog_trap_hits(m, st$traps, plan$trap_max_mismatch %||% 1L)
   if (!nrow(hits)) {
@@ -221,6 +251,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       args <- c(list(plan$genome, snp, sc), dots)
       if (!is.null(plan$variants)) args$variants <- plan$variants
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
+      # the avoid set is an objective term, not a verdict: it rides with the
+      # assembly for every haplotype-capable scheme
+      if (!is.null(plan$avoid) && scheme_base(sc) %in% haplotype_schemes()) args$avoid <- plan$avoid
       # the error becomes a value, so `attempts` records it and the walk still
       # reaches the next scheme; a warning is muffled, not caught, so it cannot
       # change control flow.  A designer that refuses by returning NULL says why

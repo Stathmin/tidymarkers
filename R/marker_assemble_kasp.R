@@ -182,7 +182,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 max_footprint_variants = Inf,
                                 min_disc = 0.5, specificity_candidates = 10L,
                                 pair_screen = 3L,
-                                linked = NULL, haplotypes = NULL, run_blast = FALSE,
+                                linked = NULL, haplotypes = NULL, avoid = NULL,
+                                run_blast = FALSE,
                                 scheme = "snp", on_offtarget = NULL,
                                 cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
                                 diagnostic_positions = NULL,
@@ -303,11 +304,21 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # `COM Tm >= AS Tm` relaxed) into a doom — measured on the batch fixture locus
   # 260, which T1c's first cut lost.  The acceptance table names the out-of-window
   # primer; it never hides it.
+  # avoid variants arrive in genomic coordinates; the designer works in window
+  # offsets, where the target SNP sits at `tmpl$snp_i`
+  avoid_win <- if (!is.null(avoid) && nrow(avoid)) {
+    tibble::tibble(
+      pos = as.integer(avoid$pos) - off + 1L,
+      alt = as.character(avoid$alt)
+    )
+  } else {
+    NULL
+  }
   as_cand <- marker_as_candidates(
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
     conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
-    max_run = limits$max_run, stab_ats = as_stab_ats
+    max_run = limits$max_run, stab_ats = as_stab_ats, avoid = avoid_win
   )
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)
@@ -603,7 +614,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
           stats::setNames(paste0(rep(c("AS_ref", "AS_alt"), n), "_", rep(seq_len(n), each = 2L))) |>
           in_silico_pcr_pool(genome,
             max_mismatch = PCR_GATE_RADIUS, scheme = "pcr",
-            product_range = limits$amplicon, max_hits = max_hits
+            product_range = limits$amplicon, max_hits = max_hits,
+            BPPARAM = BPPARAM
           ),
         error = function(e) NULL
       )

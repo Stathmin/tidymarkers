@@ -225,6 +225,13 @@ step("hand-roll registry", function() {
 step("writer roster", function() {
   # every function that creates a file declares its names first (ADR 0029,
   # and its amendments 0030-0034); dev/writers.yml holds the justified helpers
+  # 2b2a. a working script is an example: header, no unregistered seam, no
+  # copied oligo, no engine subprocess, outputs under dev/out (dev/scripts.yml)
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-dev-scripts.R")
+  if (status != 0L) {
+    stop("dev/check-dev-scripts.R failed (status ", status, ")")
+  }
+
   status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-writers.R")
   if (!identical(as.integer(status), 0L)) {
     stop("dev/check-writers.R failed (status ", status, ")")

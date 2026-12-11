@@ -721,7 +721,17 @@
       },
       "design_chemistries": {
         "type": "object",
-        "properties": [],
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "any",
+              "codominant",
+              "dominant"
+            ],
+            "description": "optional zygosity filter: a dominant (presence/absence) screen or a codominant (zygosity-calling) assay"
+          }
+        },
         "additionalProperties": false
       },
       "design_scheme": {

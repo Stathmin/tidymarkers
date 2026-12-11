@@ -9,13 +9,13 @@ as_scheme_ids,export,decision,TRUE,x,,schemes;character,character,schemes,TRUE,T
 as_variant_row,export,ingest,TRUE,x,id;chrom;pos,variants,variant,variant,TRUE,TRUE,одна типизированная строка варианта
 asq_limits,export,criteria,FALSE,,amplicon;as_tm;com_tm,none,limits,limits,TRUE,FALSE,пороги ASQ
 assay_amplicons,export,specificity,TRUE,assay;genome,max_mismatch;BPPARAM;products,assay;genome,hits,hits,FALSE,FALSE,продукты по аллелям
-assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;specificity_candidates;pair_screen;linked;haplotypes;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_beam;as_lengths;engines;allow_palindromic_as;as_stab_ats,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер snp/indel/multi)
+assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;specificity_candidates;pair_screen;linked;haplotypes;avoid;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_beam;as_lengths;engines;allow_palindromic_as;as_stab_ats,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер snp/indel/multi)
 assemble_primer_assay,export,assembly,FALSE,genome;snp;primers,variants;flank;scheme;salt_method;cores;BPPARAM;diagnostic_positions;engines,genome;variant;primers,marker_assay,assay,FALSE,FALSE,внутренняя сборка из готовых праймеров (реестровый дизайнер)
 ath_genome,export,ingest,TRUE,,cache;release,none,marker_genome,genome,TRUE,FALSE,"TAIR10, кэш"
 blast_primers,export,specificity,TRUE,primers;db_path,,primers;index,hits,hits,FALSE,FALSE,BLAST-путь
 capabilities,export,service,FALSE,engine,capability;...,character,capabilities,capabilities,TRUE,TRUE,S3: default/genome_index/marker_engine(s)
 design_arms_marker,export,design,TRUE,genome;snp,flank;min_band_gap;max_seconds;max_seconds_per_locus;...,genome;variant,marker_arms,marker,FALSE,FALSE,тетра-праймер ARMS
-design_as_primers,export,design,FALSE,window;v_start;ref;alt,strands;lengths;stab_ats;temp;P;ions;linked;gc_range;tm_range;BPPARAM;conditions;variant_offset;max_seconds_per_locus,sequence;numeric,primer_candidates,primer_candidates,FALSE,FALSE,поиск AS-праймеров
+design_as_primers,export,design,FALSE,window;v_start;ref;alt,strands;lengths;stab_ats;temp;P;ions;linked;avoid;gc_range;tm_range;BPPARAM;conditions;variant_offset;max_seconds_per_locus,sequence;numeric,primer_candidates,primer_candidates,FALSE,FALSE,поиск AS-праймеров
 design_asq_marker,export,design,TRUE,genome;snp,variants;haplotypes;flank;BPPARAM;...,genome;variant;limits,marker_assay,assay,FALSE,FALSE,ASQ/PACE
 design_auto_marker,export,design,TRUE,genome;snp,strategy;schemes;context;...,genome;variant;context,auto_result,auto_result,FALSE,TRUE,лестница химий до первого успеха
 design_caps_marker,export,design,TRUE,genome;snp,flank;enzymes;min_gap;haplotypes,genome;variant;enzyme_table,marker_caps,marker,FALSE,FALSE,CAPS/dCAPS
@@ -26,7 +26,7 @@ design_dpcr_marker,export,design,FALSE,genome;snp,flank;min_product;max_product;
 design_duplex,export,design,TRUE,genome;loci,readout;homologous;...,genome;variants,marker_duplex,marker,FALSE,FALSE,дуплекс двух локусов
 design_hrm_marker,export,design,TRUE,genome;snp,flank;min_product;max_product;lengths;tm_range;gc_range,genome;variant,marker_hrm,marker,FALSE,FALSE,HRM
 design_indel_size_marker,export,design,FALSE,genome;snp,flank;min_gap;min_product;max_product;lengths;tm_range;gc_range;engines;...,genome;variant,marker_indel_size,marker,FALSE,FALSE,внутренний per-scheme дизайнер реестра; публичный вход — marker_plan() + marker_solve()
-design_kasp_markers,export,design,TRUE,genome;loci,variants;BPPARAM;traps;trap_policy;trap_max_mismatch;...,genome;variants;homolog_set,report,report,FALSE,TRUE,KASP-батч с вердиктами
+design_kasp_markers,export,design,TRUE,genome;loci,variants;BPPARAM;traps;avoid;trap_policy;trap_max_mismatch;...,genome;variants;homolog_set,report,report,FALSE,TRUE,KASP-батч с вердиктами
 competitive_homologs,export,specificity,TRUE,target;genome,max_homologs;min_identity;method,genome,homolog_set,homolog_set,FALSE,TRUE,поиск гомеологов и паралогов целевого участка для ловушек
 design_lamp_marker,export,design,FALSE,genome;snp,flank;arm_lengths;outer_lengths;outer_tm;inner_tm;gc_range;min_product;max_product;loop_primers;engines,genome;variant,marker_lamp,marker,FALSE,FALSE,внутренний per-scheme дизайнер реестра; публичный вход — marker_plan() + marker_solve()
 design_lax_marker,export,design,TRUE,genome;snp,haplotypes;...,genome;variant;haplotypes,marker_lax,marker,FALSE,FALSE,lax KASP по гаплотипам
@@ -67,7 +67,7 @@ marker_bowtie_index,export,specificity,FALSE,genome,basename;threads;chroms,geno
 marker_bsgenome,export,ingest,TRUE,,package,none,marker_genome,genome,TRUE,FALSE,BSgenome-источник
 marker_cache_dir,export,service,FALSE,,,none,path,path,TRUE,TRUE,кэш пользователя
 marker_calls_import,export,ingest,TRUE,path,,path,tibble,calls,FALSE,TRUE,импорт вызовов с платы
-marker_context,export,design,TRUE,,variants;haplotypes;depth;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
+marker_context,export,design,TRUE,,variants;haplotypes;depth;avoid;min_depth;min_weight,variants;haplotypes;depth,context,context,FALSE,FALSE,слой плана
 marker_costs,export,criteria,FALSE,,...,none,costs,costs,TRUE,FALSE,схема стоимости
 marker_crate,export,design,TRUE,plan,run;dir;created,plan;solved,character,files,FALSE,TRUE,solved plan -> panel artefact + RO-Crate; legacy data-and-policy signature builds a plan and warns
 marker_criteria,export,criteria,TRUE,,limits;scheme,none,marker_criteria,criteria,TRUE,TRUE,реестр критериев
@@ -110,6 +110,7 @@ marker_reprex,export,artefact,TRUE,x,path;preserve,marker,files,files,FALSE,TRUE
 marker_risk,export,criteria,TRUE,assay,limits,marker;limits,risk,risk,FALSE,TRUE,риск-вердикт
 marker_run_context,export,design,TRUE,,genome;variants;population;haplotypes;conditions;engines;options,genome;variants;haplotypes,context,context,FALSE,FALSE,контекст запуска
 marker_schemes,export,decision,TRUE,,,none,schemes,schemes,TRUE,TRUE,химии пакета
+marker_schemes_for,export,criteria,TRUE,,task,schemes,zygosity,criteria,FALSE,FALSE,схемы под доминантный/кодоминантный вопрос
 marker_site_class,export,criteria,FALSE,ref;alts,,character;character,character,character,TRUE,TRUE,класс аллелей
 marker_solve,export,decision,TRUE,plan,cache;all;progress;...,plan,marker_solved,solved,FALSE,FALSE,перебор химий
 marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;label;strand,variants,targets,targets,FALSE,FALSE,слой целей; политика crate — в marker_crate_policy()

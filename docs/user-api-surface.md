@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (179 узлов, 886 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (180 узлов, 890 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **178** |
+| Экспортов в `NAMESPACE` | **179** |
 | S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **235** |
-| Пользовательских (`user_facing = TRUE`) | **151** |
+| Всего записей в CSV | **236** |
+| Пользовательских (`user_facing = TRUE`) | **152** |
 | Служебных (`user_facing = FALSE`) | **84** |
-| Типизированных рёбер в графе | **886** |
+| Типизированных рёбер в графе | **890** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **97** |
 | Изолятов (ни входа, ни выхода по классам) | **21** |
@@ -216,6 +216,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_pareto()` | да | x | quality, linkage_risk, anchor, recombination, genotypes, haplotypes, min_lines | `solved + haplotypes` → `pareto` | A Pareto front over marker candidates |
 | `marker_plan()` | да | genome | targets, region | `genome + targets` → `plan` | Start a marker-design plan |
 | `marker_schemes()` | да | — | — | `—` → `tibble` | The marker chemistries this package can describe |
+| `marker_schemes_for()` | да | `task` | — | `schemes` → `tibble` | The chemistries that answer a dominant or a codominant question |
 | `marker_solve()` | да | plan | cache, all, progress | `plan` → `solved` | Solve a marker-design plan |
 | `marker_tech()` | да | — | schemes, costs, preset, exclude, priors | `character + costs + priors` → `tech` | Declare which chemistries a plan may use, and their costs |
 | `marker_technologies()` | — | — | — | `—` → `tibble` | List the composed technologies of this session |

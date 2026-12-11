@@ -253,7 +253,7 @@ verdict_cause <- function(failed = character(), unknown = character(),
 #' @family design
 #' @export
 design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, ...,
-                                traps = NULL,
+                                traps = NULL, avoid = NULL,
                                 trap_policy = c("reject", "penalise", "report"),
                                 trap_max_mismatch = 1L) {
   need_cols(loci, c("chrom", "pos", "ref", "alt"), arg = "loci")
@@ -261,6 +261,7 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
   # layer stack a user would, then read the resolved policy off it
   cfg <- marker_plan(genome) +
     marker_traps(traps, trap_max_mismatch) +
+    marker_context(avoid = avoid) +
     marker_trap_policy(trap_policy)
   # ADR 0226 keeps this entry point global: target-scoped sets are unioned and
   # every locus sees the same screen, exactly like the historical `traps=`.
@@ -363,6 +364,10 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
               verdict = verdict,
               trap_scope = trap_scope
             )
+            if (!is.null(traps) && nrow(traps)) {
+              # the plot draws the same set the verdict screened
+              attr(a, "traps") <- traps
+            }
             list(
               row = row(
                 strand = a$strand, amplicon = a$assay$amplicon[1],

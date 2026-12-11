@@ -109,3 +109,6 @@ tests/testthat/fixtures/scenarios/*.fai
 
 # linked worktrees belong beside the repo, never inside it (T-DEBT-CLEAN)
 .worktrees/
+
+# generated working artefacts of dev scripts
+dev/out/

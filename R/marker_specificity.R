@@ -800,7 +800,76 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #'   reads `hits[[pattern]][[chrom]]`.
 #' @keywords internal
 #' @noRd
-pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, max_hits = Inf) {
+#' Hits for a batch of patterns from a BLAST database
+#'
+#' The database answers the same question as the block walk: where each pattern
+#' occurs, at most `max_mismatch` substitutions and no gap.  One `blastn` pass
+#' carries every pattern, which is what makes a wheat-scale screen seconds
+#' instead of minutes.
+#' @param pats unique patterns.
+#' @param genome a `marker_genome` carrying `blast_db`.
+#' @param max_mismatch substitutions allowed per hit.
+#' @param chroms chromosomes to keep.
+#' @return per-pattern, per-chromosome `IRanges`.
+#' @keywords internal
+#' @noRd
+pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
+  out <- stats::setNames(
+    lapply(pats, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
+    pats
+  )
+  fa <- tempfile(fileext = ".fa")
+  on.exit(unlink(fa), add = TRUE)
+  Biostrings::writeXStringSet(
+    Biostrings::DNAStringSet(stats::setNames(pats, paste0("p", seq_along(pats)))), fa
+  )
+  args <- c(
+    "-task", "blastn-short", "-query", shQuote(fa), "-db", shQuote(genome$blast_db),
+    # the plain `6` preset: qseqid sseqid pident length mismatch gapopen qstart
+    # qend sstart send evalue bitscore.  A custom field list has to survive the
+    # shell, and a mangled one silently switches blastn to its default report.
+    "-outfmt", "6",
+    # a 21-mer exact match in a 14.5 Gb database has E ~ 150, so the usual
+    # short-query cutoff drops it; the length filter below is what rejects
+    # partial hits
+    "-evalue", "1000", "-word_size", "7", "-max_target_seqs", "20000",
+    "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1"
+  )
+  lines <- system2("blastn", args, stdout = TRUE, stderr = FALSE)
+  if (length(lines)) {
+    rows <- strsplit(lines, "\t", fixed = TRUE)
+    rows <- rows[lengths(rows) >= 12L]
+    for (row in rows) {
+      idx <- suppressWarnings(as.integer(sub("^p", "", row[[1L]])))
+      if (is.na(idx) || idx < 1L || idx > length(pats)) next
+      chrom <- row[[2L]]
+      if (!chrom %in% chroms) next
+      mism <- suppressWarnings(as.integer(row[[5L]]))
+      gaps <- suppressWarnings(as.integer(row[[6L]]))
+      len <- suppressWarnings(as.integer(row[[4L]]))
+      if (is.na(mism) || mism > max_mismatch) next
+      if (!is.na(gaps) && gaps > 0L) next
+      # a partial alignment is not an occurrence of the pattern
+      if (is.na(len) || len != nchar(pats[[idx]])) next
+      a <- suppressWarnings(as.integer(row[[9L]]))
+      b <- suppressWarnings(as.integer(row[[10L]]))
+      if (is.na(a) || is.na(b)) next
+      out[[pats[[idx]]]][[chrom]] <- c(
+        out[[pats[[idx]]]][[chrom]], IRanges::IRanges(min(a, b), max(a, b))
+      )
+    }
+  }
+  for (p in pats) {
+    for (chrom in chroms) {
+      r <- out[[p]][[chrom]]
+      out[[p]][[chrom]] <- if (length(r)) IRanges::reduce(do.call(c, r)) else IRanges::IRanges()
+    }
+  }
+  out
+}
+
+pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, max_hits = Inf,
+                                BPPARAM = NULL) {
   pats <- unique(patterns)
   all_chroms <- genome_chroms(genome)
   chroms <- chroms %||% all_chroms
@@ -857,6 +926,15 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, ma
     attr(out, "scan") <- "bowtie"
     return(out)
   }
+  # A genome carrying a BLAST database and no bowtie index answers the same
+  # question from the database: one blastn pass over every pattern instead of a
+  # block walk over every chromosome (a 14 Gb wheat genome is minutes in R and
+  # seconds in BLAST+).
+  if (inherits(genome, "marker_genome") && !is.null(genome$blast_db) && !indexed) {
+    out <- pattern_hits_blast(pats, genome, max_mismatch, chroms)
+    attr(out, "scan") <- "blast"
+    return(out)
+  }
   out <- empty_out()
   if (!length(pats)) {
     attr(out, "scan") <- "biostrings"
@@ -864,17 +942,30 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, ma
   }
   # one search per (chromosome, width): `matchPattern()` needs equal widths
   widths <- sort(unique(nchar(pats)))
-  for (chrom in chroms) {
+  scan_chrom <- function(chrom) {
     worker_biostrings()
     subject <- genome_seq(genome, chrom)
     bl <- unambiguous_blocks(subject)
     bl_len <- bl$end - bl$start + 1L
+    hit <- stats::setNames(vector("list", length(pats)), pats)
     for (w in widths) {
       group <- pats[nchar(pats) == w]
       found <- batch_probe(group, subject, bl, bl_len, w, max_mismatch)
       for (p in group) {
-        out[[p]][[chrom]] <- found[[p]]
+        hit[[p]] <- found[[p]]
       }
+    }
+    hit
+  }
+  per_chrom <- if (!is.null(BPPARAM) && length(chroms) > 1L) {
+    BiocParallel::bplapply(chroms, scan_chrom, BPPARAM = BPPARAM)
+  } else {
+    lapply(chroms, scan_chrom)
+  }
+  names(per_chrom) <- chroms
+  for (chrom in chroms) {
+    for (p in pats) {
+      out[[p]][[chrom]] <- per_chrom[[chrom]][[p]]
     }
   }
   attr(out, "scan") <- "biostrings"

@@ -442,6 +442,29 @@ marker_crate_policy <- function(allow_linked_targets = FALSE, ld_min = NULL,
   )
 }
 
+# An avoid set enters the objective as rows the designer can place in the
+# window: a position and the base to substitute.  A set of sequences has no
+# offsets, so it belongs to the trap layer, which aligns it to the target.
+check_avoid <- function(avoid) {
+  if (!is.data.frame(avoid)) {
+    abort_msg("`avoid` must be a data frame of variants or sequences.")
+  }
+  if (!all(c("pos", "alt") %in% names(avoid))) {
+    abort_msg(c(
+      "`avoid` must be a variant table with `pos` and `alt`.",
+      "i" = "Homolog or paralog sequences go to `marker_traps()`, which aligns them to the target window."
+    ))
+  }
+  bad <- is.na(suppressWarnings(as.integer(avoid$pos)))
+  if (any(bad)) {
+    abort_msg("`avoid$pos` must be whole numbers: {sum(bad)} row(s) are not.")
+  }
+  if (any(is.na(as.character(avoid$alt)))) {
+    abort_msg("`avoid$alt` must carry a base for every row.")
+  }
+  invisible(avoid)
+}
+
 #' Add variant / haplotype context to a plan
 #'
 #' The design should know what else is polymorphic where it works: `variants`
@@ -452,6 +475,11 @@ marker_crate_policy <- function(allow_linked_targets = FALSE, ld_min = NULL,
 #'   `ref_genome`; optional `pop_freq`), e.g. from [ensembl_variants()].
 #' @param haplotypes a tidy haplotype table (`haplotype`, `freq`, `chrom`,
 #'   `pos`, `ref`, `alt`).
+#' @param avoid an off set the design must discriminate against: a haplotype
+#'   table (other alleles of the locus) or a `homolog_set` (sequences).  It is a
+#'   term of the objective, not a post-hoc verdict: an allele under the AS
+#'   primer's footprint lowers `discrimination` or removes the candidate
+#'   (ADR 0228).  `NULL` leaves the number unchanged.
 #' @param depth optional per-site sequencing depth: a VCF path (read with
 #'   [read_variant_depth()]) or a table with `chrom`, `pos`, `depth` (and
 #'   optional `alt_depth`/`genotype`).  Stored as the plan's `depth` table after
@@ -471,11 +499,13 @@ marker_crate_policy <- function(allow_linked_targets = FALSE, ld_min = NULL,
 #' @family plan
 #' @export
 marker_context <- function(variants = NULL, haplotypes = NULL,
-                           depth = NULL, min_depth = 3L, min_weight = 0.5) {
+                           depth = NULL, avoid = NULL,
+                           min_depth = 3L, min_weight = 0.5) {
   marker_layer(
     function(plan) {
       if (!is.null(variants)) plan$variants <- variants
       if (!is.null(haplotypes)) plan$haplotypes <- haplotypes
+      if (!is.null(avoid)) plan$avoid <- check_avoid(avoid)
       if (!is.null(depth)) {
         depth_tbl <- if (is.character(depth) && length(depth) == 1L && !is.na(depth) && nzchar(depth)) {
           read_variant_depth(depth)

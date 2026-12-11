@@ -1,3 +1,15 @@
+# an avoid row carries whatever name its table has: a haplotype table says
+# `haplotype`, a caller's allele table says `label`, a homolog set says
+# `homolog_id`; the row label is that name, never the generic "avoid"
+avoid_label <- function(av, i) {
+  for (col in c("haplotype", "label", "homolog_id")) {
+    if (col %in% names(av) && !is.na(av[[col]][[i]]) && nzchar(as.character(av[[col]][[i]]))) {
+      return(as.character(av[[col]][[i]]))
+    }
+  }
+  "avoid"
+}
+
 # =============================================================================
 #  marker_plots_map.R  --  gene/primer maps, haplotype layers, plot_primers()
 # =============================================================================
@@ -177,6 +189,159 @@ haplotype_layers <- function(assay, snp, span) {
       panel.grid.major.y = ggplot2::element_blank(),
       axis.text = ggplot2::element_text(colour = "black")
     )
+}
+
+#' Homolog-trap track: each trap as a haplotype row, coloured by its product
+#'
+#' A trap is not an allele: it is a sequence the assay should *not* amplify.
+#' It still gets the haplotype treatment — aligned to the target window and drawn
+#' row by row — because that is how a reader sees where the primer sits on the
+#' homolog.  The row itself is red when the pair yields an in-silico product on
+#' that copy and green when it does not; the label carries the SNP base the trap
+#' has and the product widths of the REF and ALT arms.
+#' @keywords internal
+#' @noRd
+trap_layers <- function(assay, snp, span, genome = NULL) {
+  tr <- assay$traps %||% attr(assay, "traps")
+  av <- assay$avoid %||% attr(assay, "avoid")
+  if (is.null(tr) || !nrow(tr)) {
+    tr <- NULL
+  }
+  if (is.null(av) || !nrow(av)) {
+    av <- NULL
+  }
+  if (is.null(tr) && is.null(av)) {
+    return(NULL)
+  }
+  # the object carries the template window it was designed on, so the layer is
+  # drawn from the object alone: a saved design plots without the genome, which
+  # is what "self-describing" has to mean for a figure
+  target <- NULL
+  if (!is.null(assay$template) && !is.null(assay$template$seq)) {
+    win <- assay$template$seq
+    win_start <- snp$pos - (assay$template$snp_i - 1L)
+    # this Biostrings build has no width() for a single DNAString; the window is
+    # a few hundred bases, so reading its length off the string is free
+    win_end <- win_start + nchar(as.character(win)) - 1L
+    lo <- max(win_start, span[1L])
+    hi <- min(win_end, span[2L])
+    if (hi >= lo) {
+      target <- as.character(Biostrings::subseq(win, lo - win_start + 1L, hi - win_start + 1L))
+      span <- c(lo, hi)
+    }
+  }
+  if (is.null(target)) {
+    if (is.null(genome)) {
+      return(NULL)
+    }
+    target <- as.character(genome_seq(genome, snp$chrom)[span[1L]:span[2L]])
+  }
+  ref_p <- assay$assay$as_ref[1L]
+  alt_p <- assay$assay$as_alt[1L]
+  com <- assay$assay$com[1L]
+  if (any(is.na(c(ref_p, alt_p, com)))) {
+    return(NULL)
+  }
+  rows <- list()
+  if (!is.null(tr)) {
+    for (i in seq_len(nrow(tr))) {
+      seq <- toupper(as.character(tr$sequence[[i]]))
+      if (is.na(seq) || !nzchar(seq)) next
+      msa <- as.matrix(DECIPHER::AlignSeqs(
+        Biostrings::DNAStringSet(c(target = target, trap = seq)),
+        verbose = FALSE
+      ))
+      ref <- msa["target", ]
+      pos <- cumsum(ref != "-")
+      col <- which(pos == (snp$pos - span[1L] + 1L))[1]
+      base <- if (length(col)) msa["trap", col] else "?"
+      r_prod <- product_width(seq, ref_p, com)
+      a_prod <- product_width(seq, alt_p, com)
+      product <- !is.na(r_prod) || !is.na(a_prod)
+      # the row label stays short: the coordinates, the SNP base and the product
+      # widths are data (the trap table), not pixels
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        y = -i,
+        label = tr$homolog_id[[i]] %||% paste0("H", i),
+        product = product,
+        col = if (product) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
+        chrom = tr$chrom[[i]] %||% NA_character_,
+        start = tr$start[[i]] %||% NA_integer_,
+        end = tr$end[[i]] %||% NA_integer_,
+        snp_base = base,
+        ref_bp = r_prod,
+        alt_bp = a_prod,
+        x = if (length(col)) span[1L] + pos[col] - 1L else NA_real_
+      )
+    }
+  }
+  # an avoid allele is one more negative row: the same colour rule, the same
+  # short label; its base is applied to the target window before the screen
+  if (!is.null(av)) {
+    for (i in seq_len(nrow(av))) {
+      p0 <- as.integer(av$pos[[i]]) - span[1L] + 1L
+      base <- as.character(av$alt[[i]])
+      if (is.na(p0) || p0 < 1L || p0 > nchar(target) || is.na(base)) next
+      s <- strsplit(target, "")[[1L]]
+      s[[p0]] <- base
+      seq <- paste(s, collapse = "")
+      r_prod <- product_width(seq, ref_p, com)
+      a_prod <- product_width(seq, alt_p, com)
+      product <- !is.na(r_prod) || !is.na(a_prod)
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        y = -length(rows) - 1L,
+        label = as.character(avoid_label(av, i)),
+        product = product,
+        col = if (product) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
+        chrom = av$chrom[[i]] %||% NA_character_,
+        start = av$pos[[i]], end = av$pos[[i]],
+        snp_base = base, ref_bp = r_prod, alt_bp = a_prod,
+        x = av$pos[[i]]
+      )
+    }
+  }
+  if (!length(rows)) {
+    return(NULL)
+  }
+  d <- dplyr::bind_rows(rows)
+  ggplot2::ggplot(d) +
+    ggplot2::geom_segment(
+      ggplot2::aes(
+        x = span[1L], xend = span[2L], y = .data$y, yend = .data$y,
+        colour = .data$col
+      ),
+      linewidth = 2.2, alpha = 0.75, show.legend = FALSE
+    ) +
+    ggplot2::geom_point(
+      ggplot2::aes(.data$x, .data$y, colour = .data$col),
+      size = 2.2, show.legend = FALSE
+    ) +
+    ggplot2::scale_colour_identity() +
+    ggplot2::scale_y_reverse(breaks = d$y, labels = d$label) +
+    ggplot2::coord_cartesian(xlim = span) +
+    ggplot2::labs(x = NULL, y = NULL) +
+    ggplot2::theme_minimal(base_size = 8) +
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(),
+      axis.text = ggplot2::element_text(colour = "black"),
+      legend.position = "none"
+    )
+}
+
+# Product width for one primer pair on one sequence, or NA when the pair does
+# not sit on this copy at a size inside the assay's window.
+product_width <- function(seq, fwd, rev, slack = 60L) {
+  s <- Biostrings::DNAString(seq)
+  f <- Biostrings::matchPattern(Biostrings::DNAString(fwd), s)
+  r <- Biostrings::matchPattern(
+    Biostrings::reverseComplement(Biostrings::DNAString(rev)), s
+  )
+  if (!length(f) || !length(r)) {
+    return(NA_integer_)
+  }
+  d <- outer(IRanges::end(r), IRanges::start(f), function(a, b) a - b + 1L)
+  d <- d[d > 0L & abs(d - 99L) <= slack]
+  if (length(d)) d[[1L]] else NA_integer_
 }
 
 #' Local assay map: styled primers, Tm, and the acceptance checks
@@ -467,6 +632,7 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
   # genome-wide ideogram: where the primers hit and where in-silico PCR amplifies
   p_ideo <- assay_ideogram(assay, snp, genome)
   p_hap <- haplotype_layers(assay, snp, span)
+  p_trap <- trap_layers(assay, snp, span, genome)
 
   # primer rows are packed tight; the feature row sits at the bottom
   parts <- list(p_map, p_var)
@@ -474,6 +640,10 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
   if (!is.null(p_hap)) {
     parts <- c(parts, list(p_hap))
     heights <- c(heights, 0.22 * length(unique(assay$haplotypes$haplotype)))
+  }
+  if (!is.null(p_trap)) {
+    parts <- c(parts, list(p_trap))
+    heights <- c(heights, 0.22 * nrow(assay$traps %||% attr(assay, "traps")))
   }
   if (!is.null(p_ideo)) {
     parts <- c(parts, list(p_ideo))

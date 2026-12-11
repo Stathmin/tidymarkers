@@ -12,6 +12,12 @@
 # reason names the declaring function, so the roster stays auditable.
 
 entries:
+    - symbol: pattern_hits_blast
+      reason: >-
+          Writes the primer set as a FASTA under `tempfile()` in the session
+          temp directory; the name is random and never a caller path, and the
+          file is unlinked on exit. The hits come back on a pipe.
+
     - symbol: decision_solve
       reason: >-
           Writes the layout request to `tempfile()` in the session temp directory;

@@ -20,6 +20,7 @@ assemble_kasp_assay(
   pair_screen = 3L,
   linked = NULL,
   haplotypes = NULL,
+  avoid = NULL,
   run_blast = FALSE,
   scheme = "snp",
   on_offtarget = NULL,

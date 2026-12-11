@@ -263,7 +263,7 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
   rev <- vapply(pairs, function(x) x[["R"]], character(1)) |>
     lapply(function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))) |>
     unlist(use.names = FALSE)
-  hits <- pattern_hits_batch(c(fwd, rev), genome, radius, max_hits = max_hits)
+  hits <- pattern_hits_batch(c(fwd, rev), genome, radius, max_hits = max_hits, BPPARAM = BPPARAM)
   # A pattern that reaches the cap has at least `max_hits` near-matches on one
   # chromosome (the index reports the first `max_hits` per read per
   # chromosome).  Its ranges are a truncated report, so no product may be built

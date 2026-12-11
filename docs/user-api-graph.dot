@@ -119,6 +119,7 @@ digraph user_api {
     "marker_priors" [label="marker_priors", shape=invhouse, style="filled,dashed", fillcolor="#fff2b3"];
     "marker_readout" [label="marker_readout", shape=box, style="filled", fillcolor="#fff2b3"];
     "marker_risk" [label="marker_risk", shape=box, style="filled", fillcolor="#fff2b3"];
+    "marker_schemes_for" [label="marker_schemes_for", shape=ellipse, style="filled", fillcolor="#fff2b3"];
     "marker_site_class" [label="marker_site_class", shape=invhouse, style="filled,dashed", fillcolor="#fff2b3"];
     "marker_tubes" [label="marker_tubes", shape=box, style="filled", fillcolor="#fff2b3"];
     "oligo_dg" [label="oligo_dg", shape=box, style="filled", fillcolor="#fff2b3"];
@@ -255,6 +256,7 @@ digraph user_api {
   "as_limits" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
   "as_primer_set" -> "dimer_thermo" [color="#c8c8c8", penwidth=0.6];
   "as_primer_set" -> "primer_set_compatibility" [color="#c8c8c8", penwidth=0.6];
+  "as_scheme_ids" -> "marker_schemes_for" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
@@ -924,6 +926,9 @@ digraph user_api {
   "marker_run_context" -> "design_auto_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_run_context" -> "+.marker_plan" [color="#c8c8c8", penwidth=0.6];
   "marker_schemes" -> "as_scheme_ids" [color="#c8c8c8", penwidth=0.6];
+  "marker_schemes" -> "marker_schemes_for" [color="#c8c8c8", penwidth=0.6];
+  "marker_schemes_for" -> "as_limits" [color="#c8c8c8", penwidth=0.6];
+  "marker_schemes_for" -> "marker_design_checks" [color="#c8c8c8", penwidth=0.6];
   "marker_solve" -> "as_marker_solved" [color="#c8c8c8", penwidth=0.6];
   "marker_solve" -> "marker_artefact" [color="#222222", penwidth=2.2];
   "marker_solve" -> "marker_crate" [color="#c8c8c8", penwidth=0.6];

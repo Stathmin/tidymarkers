@@ -16,6 +16,7 @@ design_as_primers(
   P = PCR_EFF$P,
   ions = PCR_EFF$ions,
   linked = NULL,
+  avoid = NULL,
   gc_range = NULL,
   tm_range = NULL,
   BPPARAM = NULL,

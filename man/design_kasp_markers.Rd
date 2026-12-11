@@ -11,6 +11,7 @@ design_kasp_markers(
   BPPARAM = NULL,
   ...,
   traps = NULL,
+  avoid = NULL,
   trap_policy = c("reject", "penalise", "report"),
   trap_max_mismatch = 1L
 )

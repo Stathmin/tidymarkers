@@ -1,0 +1,68 @@
+# =============================================================================
+#  dev/scripts.yml  --  the roster of working scripts (ADR: clean scripts)
+# =============================================================================
+#  A `dev/*.R` script that a person is expected to run is an example, not a
+#  scratch pad.  The rule this roster enforces (dev/check-dev-scripts.R):
+#
+#    - the file is listed here, with a one-line usage, or it fails as
+#      unregistered;
+#    - the header follows the layout of dev/rht-haplotypes.R: shebang, a
+#      `# ====` banner, `#  <file>  --  <purpose>`, a `Run:` line;
+#    - `tidymarkers:::` may be used ONLY for a symbol listed under `internals`,
+#      with the reason (a seam the public grammar does not expose yet);
+#    - a literal oligo (`[ACGT]{18,}`) may appear ONLY when the entry lists
+#      `primers: true` (a fixture the script is about, not a copied design);
+#    - a subprocess engine (blastn, minimap2, samtools, makeblastdb) may be
+#      called ONLY when the entry lists `engine: true` (a probe script whose
+#      job is to look at raw tool output);
+#    - every path written by the script must be under `dev/out/` or a
+#      `tempfile()`.
+#
+#  A registered symbol that the file no longer uses fails as stale, the same
+#  rule the writer ledger uses.
+
+scope:
+  - "rht-*.R"
+
+scripts:
+  - name: rht-haplotypes.R
+    kind: example
+    usage: "Rscript dev/rht-haplotypes.R <Rht-B1b|Rht-B1e|Rht-B1p|Rht-D1b> [reject|penalise] [inspect|loose]"
+    internals:
+      - symbol: index_build
+        reason: >-
+          The genome handle needs its BLAST index before any design; the plan
+          grammar does not expose index construction, and building it from the
+          script is the documented path (ADR 0005/0010).
+
+  - name: rht-alleles.R
+    kind: helper
+    usage: "sourced by the Rht scripts; allele_differences() gives the avoid layer"
+
+  - name: rht-allele-cds.R
+    kind: example
+    usage: "Rscript dev/rht-allele-cds.R [records.fa ...]"
+    primers: true   # the AS-ref motif is the anchor these comparisons key on
+
+  - name: rht-allele-variants.R
+    kind: example
+    usage: "Rscript dev/rht-allele-variants.R [records.fa ...]"
+    primers: true   # same anchor
+
+  - name: rht-pair-b1b.R
+    kind: example
+    usage: "Rscript dev/rht-pair-b1b.R [genome.fna] [n_finalists]"
+    internals:
+      - symbol: design_as_primers
+        reason: >-
+          Only the AS pair is missing when the COM is frozen, and the public
+          grammar always designs the whole trio.  This is the seam the plan
+          grammar should grow a `com =` argument for; until then the script
+          calls it, and the call is one line.
+    primers: false
+
+  - name: rht-offtargets.R
+    kind: probe
+    usage: "Rscript dev/rht-offtargets.R [genome.fna] [chr:pos:ref:alt]"
+    engine: true
+    primers: true
