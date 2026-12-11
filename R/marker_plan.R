@@ -539,6 +539,8 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
 #' @param preset a bundle name in `KASP_TECH_PRESETS` (`"kasp"`, `"gel"`,
 #'   `"lab"`, `"field"`).
 #' @param exclude scheme ids to drop from the allowed set.
+#' @param task "any", "codominant" or "dominant": narrows the ladder to the
+#'   chemistries that answer that zygosity question (see [marker_schemes_for()]).
 #' @param priors a table from [marker_priors()] with `outcomes = `; it moves a
 #'   scheme with more laboratory successes ahead of one with more failures.
 #'   Ordering only: no scheme is dropped and no verdict changes.
@@ -549,7 +551,27 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
 #' @family plan
 #' @export
 marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = NULL,
-                        priors = NULL) {
+                        priors = NULL, task = c("any", "codominant", "dominant")) {
+  task <- match.arg(task)
+  # a zygosity task narrows the ladder before anything else reads it: a
+  # presence/absence screen must not land on a zygosity-calling chemistry by
+  # accident, and an explicitly named scheme outside the task is a refusal, not
+  # a silent drop (ADR 0229)
+  if (!identical(task, "any")) {
+    allowed <- marker_schemes_for(task)$scheme
+    if (is.null(schemes)) {
+      schemes <- allowed
+    } else {
+      picked <- intersect(as_scheme_ids(schemes), allowed)
+      if (!length(picked)) {
+        abort_msg(gettextf(
+          "No scheme in `schemes` answers the `%s` task. See marker_schemes_for().",
+          task
+        ))
+      }
+      schemes <- picked
+    }
+  }
   schemes <- as_scheme_ids(schemes)
   exclude <- if (is.null(exclude)) NULL else as_scheme_ids(exclude)
   # `costs` and `priors` below name their unknown ids; `exclude` did not, and

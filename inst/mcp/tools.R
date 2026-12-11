@@ -917,6 +917,77 @@ mcp_tool_specs <- function() {
         )
       }
     ),
+    design_system = list(
+      title = "Design a marker system over the alleles at one locus",
+      description = paste(
+        "One entry for the whole locus: every allele, the chemistries the lab",
+        "can run, and the zygosity task. Returns a marker per non-reference",
+        "allele, the shared REF arm and COM, the allele x arm product matrix,",
+        "the one-tube dimer table and the alleles left uncovered."
+      ),
+      inputSchema = list(
+        type = "object",
+        properties = list(
+          genome_path = list(type = "string", description = "FASTA file, plain or gzipped"),
+          blast_db = list(type = "string", description = "optional BLAST database prefix"),
+          fm_index = list(type = "string", description = "optional FM-index prefix"),
+          chrom_map = list(type = "object", description = "optional defline -> name map"),
+          alleles = list(
+            type = "array",
+            description = "one row per allele: {allele, chrom, pos, ref, alt}; exactly one row has alt == ref",
+            items = list(
+              type = "object",
+              properties = list(
+                allele = list(type = "string"),
+                chrom = list(type = "string"),
+                pos = list(type = "integer"),
+                ref = list(type = "string"),
+                alt = list(type = "string")
+              ),
+              required = list("allele", "chrom", "pos", "ref", "alt")
+            )
+          ),
+          schemes = list(
+            type = "array",
+            items = list(type = "string", enum = mcp_scheme_ids(design = TRUE)),
+            description = "optional allow-list of chemistries"
+          ),
+          task = list(
+            type = "string",
+            enum = list("any", "codominant", "dominant"),
+            description = "zygosity task: narrows the chemistries (default any)"
+          ),
+          flank = list(type = "integer", description = "template half-width (default 150)")
+        ),
+        required = list("genome_path", "alleles")
+      ),
+      handler = function(args) {
+        rows <- mcp_arg(args, "alleles")
+        alleles <- tibble::tibble(
+          allele = vapply(rows, function(r) as.character(r$allele), character(1)),
+          chrom = vapply(rows, function(r) as.character(r$chrom), character(1)),
+          pos = vapply(rows, function(r) as.integer(r$pos), integer(1)),
+          ref = vapply(rows, function(r) as.character(r$ref), character(1)),
+          alt = vapply(rows, function(r) as.character(r$alt), character(1))
+        )
+        genome <- mcp_genome(args)
+        sys <- design_system(
+          alleles,
+          chemistries = mcp_arg(args, "schemes"),
+          context = marker_plan(genome),
+          task = mcp_arg(args, "task") %||% "any",
+          flank = mcp_arg(args, "flank") %||% 150L
+        )
+        list(
+          system = as.list(sys$system),
+          ref_arm = sys$ref_arm,
+          com = sys$com,
+          allele_matrix = as.list(as.data.frame(sys$allele_matrix)),
+          compatibility = as.list(sys$compatibility),
+          uncovered = sys$uncovered
+        )
+      }
+    ),
     design_scheme = list(
       title = "Design a marker with one scheme",
       description = paste(

@@ -98,6 +98,7 @@ marker_outcomes,export,artefact,TRUE,artefact,,artefact,tibble,outcomes,FALSE,TR
 marker_pareto,export,decision,TRUE,x,quality;linkage_risk;anchor;recombination;genotypes;haplotypes;min_lines,solved;panel;haplotypes,tibble,pareto,FALSE,TRUE,фронт cost/quality/linkage
 marker_patent_export,export,export,TRUE,assay_or_solved,format;output,marker;solved,files,files,FALSE,TRUE,ST.26/docx
 marker_patent_validate,export,export,FALSE,path,schema,path,logical,logical,TRUE,TRUE,XSD-проверка
+design_system,export,design,TRUE,alleles,chemistries;context;traps;policy;task;...,alleles;plan,system,system,FALSE,FALSE,система маркеров на все аллели
 marker_plan,export,decision,TRUE,genome,targets;region,genome;targets,marker_plan,plan,FALSE,FALSE,старт плана
 marker_plot,export,export,TRUE,solved,,solved,plot,plot,FALSE,TRUE,карта решения
 marker_primer_table,export,export,TRUE,assay;gene,,assay;gene,tibble,tibble,FALSE,TRUE,олиго с хвостами
@@ -115,7 +116,7 @@ marker_site_class,export,criteria,FALSE,ref;alts,,character;character,character,
 marker_solve,export,decision,TRUE,plan,cache;all;progress;...,plan,marker_solved,solved,FALSE,FALSE,перебор химий
 marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;label;strand,variants,targets,targets,FALSE,FALSE,слой целей; политика crate — в marker_crate_policy()
 marker_crate_policy,export,design,TRUE,,allow_linked_targets;ld_min;maf_min;dossier,gwas;dossier,crate policy,policy,FALSE,FALSE,"слой политики crate: linked-кандидаты, LD/MAF, досье"
-marker_tech,export,decision,TRUE,,schemes;costs;preset;exclude;priors,character;costs;priors,tech,tech,FALSE,FALSE,слой химий и стоимости
+marker_tech,export,decision,TRUE,,schemes;costs;preset;exclude;priors;task,character;costs;priors,tech,tech,FALSE,FALSE,слой химий и стоимости
 marker_technologies,export,decision,FALSE,,,none,tibble,tibble,TRUE,TRUE,технологии сессии
 marker_technology,export,decision,FALSE,name,base;params;blocks;specificity;label;verdict;overwrite,spec,technology,technology,FALSE,TRUE,регистрация в сессии
 marker_trace_from_artefact,export,artefact,TRUE,x,,artefact,trace,trace,FALSE,FALSE,trace из артефакта

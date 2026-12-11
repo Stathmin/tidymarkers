@@ -9,7 +9,8 @@ marker_tech(
   costs = NULL,
   preset = NULL,
   exclude = NULL,
-  priors = NULL
+  priors = NULL,
+  task = c("any", "codominant", "dominant")
 )
 }
 \arguments{
@@ -25,6 +26,9 @@ marker_tech(
 \item{priors}{a table from \code{\link[=marker_priors]{marker_priors()}} with \verb{outcomes = }; it moves a
 scheme with more laboratory successes ahead of one with more failures.
 Ordering only: no scheme is dropped and no verdict changes.}
+
+\item{task}{"any", "codominant" or "dominant": narrows the ladder to the
+chemistries that answer that zygosity question (see \code{\link[=marker_schemes_for]{marker_schemes_for()}}).}
 }
 \value{
 a plan layer (add it with \code{+}).
@@ -48,6 +52,7 @@ marker_plan(genome) + marker_tech(preset = "lab", costs = marker_costs(hrm = 1.2
 \seealso{
 Other plan:
 \code{\link[=as_primer_set]{as_primer_set()}},
+\code{\link[=design_system]{design_system()}},
 \code{\link[=marker_artefact]{marker_artefact()}},
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
 \code{\link[=marker_calls_import]{marker_calls_import()}},

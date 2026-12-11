@@ -22,6 +22,7 @@ as_primer_set(c(forward = "ACGT", reverse = "TGCA"))
 }
 \seealso{
 Other plan:
+\code{\link[=design_system]{design_system()}},
 \code{\link[=marker_artefact]{marker_artefact()}},
 \code{\link[=marker_artefact_read]{marker_artefact_read()}},
 \code{\link[=marker_calls_import]{marker_calls_import()}},

@@ -68,6 +68,7 @@ digraph user_api {
     "marker_design_summary" [label="marker_design_summary", shape=box, style="filled", fillcolor="#d9f2d9"];
     "marker_design_panel" [label="marker_design_panel", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_locus_crate" [label="marker_locus_crate", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
+    "design_system" [label="design_system", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_run_context" [label="marker_run_context", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_targets" [label="marker_targets", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "marker_crate_policy" [label="marker_crate_policy", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
@@ -916,6 +917,7 @@ digraph user_api {
   "marker_outcome_corpus" -> "marker_export_outcomes" [color="#222222", penwidth=2.2];
   "marker_outcomes" -> "marker_priors" [color="#c8c8c8", penwidth=0.6];
   "marker_plan" -> "marker_crate" [color="#c8c8c8", penwidth=0.6];
+  "marker_plan" -> "design_system" [color="#c8c8c8", penwidth=0.6];
   "marker_plan" -> "marker_solve" [color="#222222", penwidth=2.2];
   "marker_plan" -> "write_marker_crate" [color="#c8c8c8", penwidth=0.6];
   "marker_plan" -> "+.marker_plan" [color="#c8c8c8", penwidth=0.6];
@@ -1098,6 +1100,7 @@ digraph user_api {
   "marker_phase_locus" -> "marker_pareto" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "marker_run_context" [color="#c8c8c8", penwidth=0.6];
   "+.marker_plan" -> "marker_crate" [color="#c8c8c8", penwidth=0.6];
+  "+.marker_plan" -> "design_system" [color="#c8c8c8", penwidth=0.6];
   "+.marker_plan" -> "marker_solve" [color="#222222", penwidth=2.2];
   "+.marker_plan" -> "write_marker_crate" [color="#c8c8c8", penwidth=0.6];
 }

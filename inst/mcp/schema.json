@@ -734,6 +734,84 @@
         },
         "additionalProperties": false
       },
+      "design_system": {
+        "type": "object",
+        "properties": {
+          "genome_path": {
+            "type": "string",
+            "description": "FASTA file, plain or gzipped"
+          },
+          "blast_db": {
+            "type": "string",
+            "description": "optional BLAST database prefix"
+          },
+          "fm_index": {
+            "type": "string",
+            "description": "optional FM-index prefix"
+          },
+          "chrom_map": {
+            "type": "object",
+            "description": "optional defline -> name map"
+          },
+          "alleles": {
+            "type": "array",
+            "description": "one row per allele: {allele, chrom, pos, ref, alt}; exactly one row has alt == ref",
+            "items": {
+              "type": "object",
+              "properties": {
+                "allele": {
+                  "type": "string"
+                },
+                "chrom": {
+                  "type": "string"
+                },
+                "pos": {
+                  "type": "integer"
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "allele",
+                "chrom",
+                "pos",
+                "ref",
+                "alt"
+              ]
+            }
+          },
+          "schemes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"]
+            },
+            "description": "optional allow-list of chemistries"
+          },
+          "task": {
+            "type": "string",
+            "enum": [
+              "any",
+              "codominant",
+              "dominant"
+            ],
+            "description": "zygosity task: narrows the chemistries (default any)"
+          },
+          "flank": {
+            "type": "integer",
+            "description": "template half-width (default 150)"
+          }
+        },
+        "required": [
+          "genome_path",
+          "alleles"
+        ],
+        "additionalProperties": false
+      },
       "design_scheme": {
         "type": "object",
         "properties": {
@@ -844,8 +922,8 @@
   "properties": {
     "tools": {
       "type": "array",
-      "minItems": 38,
-      "maxItems": 38,
+      "minItems": 39,
+      "maxItems": 39,
       "items": {
         "type": "object",
         "required": ["name", "title", "description", "inputSchema", "annotations"],
@@ -853,7 +931,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["primer_tm", "oligo_dg", "terminal_dg", "marker_schemes", "marker_criteria", "marker_technologies", "marker_technology", "marker_priors", "kasp_mix_recipe", "specificity_policy", "genome_info", "read_variants", "in_silico_pcr", "design_marker", "variant_type", "marker_site_class", "mask_positions", "asq_limits", "reaction_conditions", "scheme_conditions", "primer_thermo", "primer_set_compatibility", "dimer_thermo", "hairpin_dg_thermo", "fold_amplicon", "pcr_efficiency", "wobble_mismatch", "find_palindromes", "has_palindrome", "find_caps_enzymes", "rescue_strategy", "marker_decision_text", "screen_snp_targets", "engine_status", "engine_capabilities", "design_chemistries", "design_scheme", "design_markers"],
+            "enum": ["primer_tm", "oligo_dg", "terminal_dg", "marker_schemes", "marker_criteria", "marker_technologies", "marker_technology", "marker_priors", "kasp_mix_recipe", "specificity_policy", "genome_info", "read_variants", "in_silico_pcr", "design_marker", "variant_type", "marker_site_class", "mask_positions", "asq_limits", "reaction_conditions", "scheme_conditions", "primer_thermo", "primer_set_compatibility", "dimer_thermo", "hairpin_dg_thermo", "fold_amplicon", "pcr_efficiency", "wobble_mismatch", "find_palindromes", "has_palindrome", "find_caps_enzymes", "rescue_strategy", "marker_decision_text", "screen_snp_targets", "engine_status", "engine_capabilities", "design_chemistries", "design_system", "design_scheme", "design_markers"],
             "description": "the registered tool name"
           },
           "title": {

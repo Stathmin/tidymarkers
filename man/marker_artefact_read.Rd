@@ -37,6 +37,7 @@ str(marker_artefact_read(dir), max.level = 1)
 \seealso{
 Other plan:
 \code{\link[=as_primer_set]{as_primer_set()}},
+\code{\link[=design_system]{design_system()}},
 \code{\link[=marker_artefact]{marker_artefact()}},
 \code{\link[=marker_calls_import]{marker_calls_import()}},
 \code{\link[=marker_context]{marker_context()}},
