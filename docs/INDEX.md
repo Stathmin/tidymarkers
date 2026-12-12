@@ -661,6 +661,13 @@ Other vignettes:
   candidates, 60 -> 5 seed screens, and one recorded `blastn` report-limit
   saturation on the seed tie-break.
 
+- [Case archive metrics](metrics/case-archive-2026-12-13.md) — five complete
+  literature cases (Bhoite 2023 wheat and the TAIR10 oracle locus) carry the
+  paper's claim, the published trio in silico and the redesigned system; the
+  agreement table names `published_primers` when the arms cannot separate the
+  alleles.  Three cases cannot run: two are partial and name the missing field,
+  one is abstract-only and is listed, never run (ADR 0231).
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
