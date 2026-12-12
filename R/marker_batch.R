@@ -175,7 +175,7 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
   snp <- locus_row(loc)
   dots$cores <- 1L
   if (is.null(design)) {
-    return(rlang::exec(design_auto_marker, genome, snp, !!!dots))
+    return(rlang::exec(design_auto_marker_engine, genome, snp, !!!dots))
   }
   rlang::exec(marker_design_at, genome, snp, design, !!!dots)
 }
@@ -199,8 +199,11 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
+#' \dontrun{
+#' # deprecated batch entry: the plan grammar returns the marker objects
 #' solved <- as_marker_solved(design_kasp_markers(genome, loci[1, ], flank = 150L))
 #' solved
+#' }
 #' @family design
 #' @export
 as_marker_solved <- function(x) {

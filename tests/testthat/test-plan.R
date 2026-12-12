@@ -571,7 +571,7 @@ test_that("a scheme whose design errors is an attempt row that carries the cause
   # errors.  A faulty engine now reaches the report as a message instead of
   # vanishing into a NULL
   testthat::local_mocked_bindings(
-    design_caps_marker = function(...) stop("Tm engine exploded"),
+    design_caps_marker_engine = function(...) stop("Tm engine exploded"),
     .package = "tidymarkers"
   )
   solved <- suppressWarnings(marker_solve(plan, flank = 100L, progress = FALSE))
@@ -606,8 +606,8 @@ test_that("a target where every scheme fails reports every reason, one per row (
   }
   testthat::local_mocked_bindings(
     assemble_kasp_assay = fail_with("snp"),
-    design_caps_marker = fail_with("caps"),
-    design_hrm_marker = fail_with("hrm"),
+    design_caps_marker_engine = fail_with("caps"),
+    design_hrm_marker_engine = fail_with("hrm"),
     .package = "tidymarkers"
   )
   solved <- suppressWarnings(marker_solve(plan, progress = FALSE))

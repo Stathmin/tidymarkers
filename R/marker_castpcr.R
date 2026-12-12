@@ -236,6 +236,31 @@ design_castpcr_marker <- function(genome, snp, flank = 150L,
                                   min_product = KASP_LIMITS$amplicon[1L],
                                   max_product = KASP_LIMITS$amplicon[2L],
                                   tm_range = KASP_LIMITS$as_tm, gc_range = KASP_LIMITS$gc) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_castpcr_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_castpcr_marker"
+  )
+  design_castpcr_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    as_lengths = as_lengths, mate_lengths = mate_lengths,
+    probe_lengths = probe_lengths, blocker_lengths = blocker_lengths,
+    probe_margin = probe_margin, probe_tm_max = probe_tm_max,
+    min_product = min_product, max_product = max_product,
+    tm_range = tm_range, gc_range = gc_range
+  )
+}
+
+design_castpcr_marker_engine <- function(genome, snp, flank = 150L,
+                                         as_lengths = 18:27, mate_lengths = 18:25,
+                                         probe_lengths = 18:32,
+                                         blocker_lengths = CASTPCR_BLOCKER_LENGTHS,
+                                         probe_margin = CASTPCR_PROBE_MARGIN,
+                                         probe_tm_max = CASTPCR_PROBE_TM_MAX,
+                                         min_product = KASP_LIMITS$amplicon[1L],
+                                         max_product = KASP_LIMITS$amplicon[2L],
+                                         tm_range = KASP_LIMITS$as_tm, gc_range = KASP_LIMITS$gc) {
   # a percent, NA or reversed window reached the candidate filter as a fact and
   # the caller saw only "no primer" (ADR 0088, ZV118; amplicon ADR 0091, ZV121)
   tm_range <- check_window(tm_range, "tm_range")

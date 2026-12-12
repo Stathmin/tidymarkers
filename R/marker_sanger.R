@@ -576,7 +576,10 @@ sanger_seq_primers <- function(seq, si, start_f, end_r, flank_f, flank_r, min_di
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' sanger <- design_sanger_marker(genome, loci[1, ], flank = 500)
+#' sanger <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "sanger"),
+#'   flank = 500, progress = FALSE
+#' )$report$marker[[1]]
 #' sanger$primers
 #' @family Sanger
 #' @export
@@ -588,6 +591,29 @@ design_sanger_marker <- function(genome, snp, flank = 500L,
                                  lengths = 18:25, tm_range = KASP_SANGER_LIMITS$tm,
                                  gc_range = KASP_SANGER_LIMITS$gc,
                                  check_unique = TRUE, population = NULL, ..., engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_sanger_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_sanger_marker"
+  )
+  design_sanger_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_dist = min_dist, read_length = read_length,
+    min_product = min_product, max_product = max_product, lengths = lengths,
+    tm_range = tm_range, gc_range = gc_range, check_unique = check_unique,
+    population = population, ..., engines = engines
+  )
+}
+
+design_sanger_marker_engine <- function(genome, snp, flank = 500L,
+                                        min_dist = KASP_SANGER_LIMITS$min_dist,
+                                        read_length = KASP_SANGER_LIMITS$read_length,
+                                        min_product = KASP_SANGER_LIMITS$amplicon[1L],
+                                        max_product = KASP_SANGER_LIMITS$amplicon[2L],
+                                        lengths = 18:25, tm_range = KASP_SANGER_LIMITS$tm,
+                                        gc_range = KASP_SANGER_LIMITS$gc,
+                                        check_unique = TRUE, population = NULL, ..., engines = NULL) {
   min_dist <- check_base_pairs(min_dist, "min_dist")
   # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
   tm_range <- check_window(tm_range, "tm_range")

@@ -44,7 +44,7 @@ test_that("an equal-length (substitution) target is declined with a message", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(400L, 4L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "G")
-  expect_message(design_indel_size_marker(genome, snp), "same length")
+  expect_message(design_indel_size_marker_engine(genome, snp), "same length")
 })
 
 test_that("a sub-resolvable size difference is declined with a message", {
@@ -52,7 +52,7 @@ test_that("a sub-resolvable size difference is declined with a message", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(400L, 5L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "AT") # 1 bp
   # below even the 3 bp capillary floor, so no ladder can reach it
-  expect_message(design_indel_size_marker(genome, snp, min_gap = 5L), "min_gap")
+  expect_message(design_indel_size_marker_engine(genome, snp, min_gap = 5L), "min_gap")
 })
 
 test_that("a fractional min_gap is refused before it is truncated", {
@@ -118,7 +118,7 @@ test_that("a duplicated locus dooms the design through the hard uniqueness gate 
   ref <- substr(W, 200L, 200L)
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = ref, alt = paste0(ref, "TTTTTTTTTT"))
   expect_message(
-    expect_null(design_indel_size_marker(genome, snp, flank = 150L)),
+    expect_null(design_indel_size_marker_engine(genome, snp, flank = 150L)),
     "unique 3' ends"
   )
 })

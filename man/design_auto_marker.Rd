@@ -53,7 +53,10 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
+\dontrun{
+# deprecated entry: use marker_plan() + marker_tech() + marker_solve()
 design_auto_marker(genome, loci[1, ])$tried
+}
 }
 \seealso{
 Other design:

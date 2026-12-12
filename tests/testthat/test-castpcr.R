@@ -94,7 +94,7 @@ test_that("design_castpcr_marker declines non-substitution alleles", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
   expect_message(
-    suppressWarnings(design_castpcr_marker(genome, snp, flank = 15L)),
+    suppressWarnings(design_castpcr_marker_engine(genome, snp, flank = 15L)),
     "single-base"
   )
   # §W: the refusal is also a DAG criterion, not only a message

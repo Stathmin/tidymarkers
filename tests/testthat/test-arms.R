@@ -30,7 +30,7 @@ test_that("design_arms_marker declines non-substitution alleles", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
-  expect_message(suppressWarnings(design_arms_marker(genome, snp, flank = 40L)), "single-base")
+  expect_message(suppressWarnings(design_arms_marker_engine(genome, snp, flank = 40L)), "single-base")
   # §W: the refusal is also a DAG criterion, not only a message
   expect_true("family_single_base" %in% marker_criteria(scheme = "arms")$id)
 })
@@ -132,7 +132,7 @@ test_that("an inner primer on only one strand returns NULL, with a message", {
   )
   res <- NULL
   expect_message(
-    res <- design_arms_marker(genome, snp, flank = 250L),
+    res <- design_arms_marker_engine(genome, snp, flank = 250L),
     "An inner primer is missing on one strand."
   )
   expect_null(res)
@@ -212,7 +212,7 @@ test_that("a below-floor design is doomed, never handed to a second pass", {
   local_mocked_bindings(design_as_primers = function(...) low, .package = "tidymarkers")
   warn <- capture_warnings(
     expect_message(
-      m <- design_arms_marker(genome, snp, flank = 250L),
+      m <- design_arms_marker_engine(genome, snp, flank = 250L),
       "No tetra-primer set cleared even the relaxed constraints",
       fixed = TRUE
     )

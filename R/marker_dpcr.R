@@ -180,6 +180,47 @@ design_dpcr_marker <- function(genome, snp, flank = 150L,
                                tm_range = c(44, 50), gc_range = c(0.40, 0.60),
                                probe_lengths = 18:25, probe_gc = c(0.40, 0.60),
                                probe_tm_margin = 8, engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_dpcr_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_dpcr_marker"
+  )
+  design_dpcr_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_product = min_product, max_product = max_product, lengths = lengths,
+    # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
+    # primer_tm()'s -16.86 C bias, which decomposes
+    # into the salt term (-16.9 C), the NN-consistent
+    # table (-9.6 C) and the source's 1 uM strand
+    # (~-5.4 C).  None is a correction yet.  Not the
+    # textbook 58-62 C; do not move it until ZW3.4
+    # closes.
+    tm_range = # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
+    # primer_tm()'s -16.86 C bias, which decomposes
+    # into the salt term (-16.9 C), the NN-consistent
+    # table (-9.6 C) and the source's 1 uM strand
+    # (~-5.4 C).  None is a correction yet.  Not the
+    # textbook 58-62 C; do not move it until ZW3.4
+    # closes.
+      tm_range,
+    gc_range = gc_range, probe_lengths = probe_lengths, probe_gc = probe_gc,
+    probe_tm_margin = probe_tm_margin, engines = engines
+  )
+}
+
+design_dpcr_marker_engine <- function(genome, snp, flank = 150L,
+                                      min_product = 60L, max_product = 150L, lengths = 18:25,
+                                      # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
+                                      # primer_tm()'s -16.86 C bias, which decomposes
+                                      # into the salt term (-16.9 C), the NN-consistent
+                                      # table (-9.6 C) and the source's 1 uM strand
+                                      # (~-5.4 C).  None is a correction yet.  Not the
+                                      # textbook 58-62 C; do not move it until ZW3.4
+                                      # closes.
+                                      tm_range = c(44, 50), gc_range = c(0.40, 0.60),
+                                      probe_lengths = 18:25, probe_gc = c(0.40, 0.60),
+                                      probe_tm_margin = 8, engines = NULL) {
   # the pair and probe windows filter candidates; judge them before the
   # template so a percent, NA or reversed window names itself (ADR 0088, ZV118)
   tm_range <- check_window(tm_range, "tm_range")
@@ -395,7 +436,7 @@ marker_map_dpcr <- function(marker, scheme = NULL, ...) {
 scheme_def_dpcr <- function() {
   # the windows the designer applies, read from its formals so the two cannot
   # drift (formals() gives the *default expression*, hence eval())
-  fm <- formals(design_dpcr_marker)
+  fm <- formals(design_dpcr_marker_engine)
   amp <- c(eval(fm$min_product), eval(fm$max_product))
   tm <- eval(fm$tm_range)
   gc <- eval(fm$probe_gc)

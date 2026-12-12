@@ -147,6 +147,27 @@ design_indel_size_marker <- function(genome, snp, flank = 250L,
                                      lengths = 18:25,
                                      tm_range = KASP_INDEL_SIZE_LIMITS$tm,
                                      gc_range = KASP_LIMITS$gc, ..., engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_indel_size_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_indel_size_marker"
+  )
+  design_indel_size_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_gap = min_gap, min_product = min_product, max_product = max_product,
+    lengths = lengths, tm_range = tm_range, gc_range = gc_range, ...,
+    engines = engines
+  )
+}
+
+design_indel_size_marker_engine <- function(genome, snp, flank = 250L,
+                                            min_gap = KASP_INDEL_SIZE_LIMITS$min_gap,
+                                            min_product = KASP_INDEL_SIZE_LIMITS$amplicon[1L],
+                                            max_product = KASP_INDEL_SIZE_LIMITS$amplicon[2L],
+                                            lengths = 18:25,
+                                            tm_range = KASP_INDEL_SIZE_LIMITS$tm,
+                                            gc_range = KASP_LIMITS$gc, ..., engines = NULL) {
   min_gap <- check_base_pairs(min_gap, "min_gap")
   # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
   tm_range <- check_window(tm_range, "tm_range")

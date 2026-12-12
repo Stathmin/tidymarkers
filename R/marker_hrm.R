@@ -317,7 +317,10 @@ hrm_flanking_pair <- function(seq, lo, hi, lengths, min_product, max_product,
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' hrm <- design_hrm_marker(genome, loci[1, ])
+#' hrm <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "hrm"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' hrm$primers
 #' @family HRM
 #' @export
@@ -325,6 +328,23 @@ design_hrm_marker <- function(genome, snp, flank = 150L,
                               min_product = KASP_LIMITS$amplicon[1L],
                               max_product = KASP_LIMITS$amplicon[2L], lengths = 18:25,
                               tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_hrm_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_hrm_marker"
+  )
+  design_hrm_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_product = min_product, max_product = max_product, lengths = lengths,
+    tm_range = tm_range, gc_range = gc_range
+  )
+}
+
+design_hrm_marker_engine <- function(genome, snp, flank = 150L,
+                                     min_product = KASP_LIMITS$amplicon[1L],
+                                     max_product = KASP_LIMITS$amplicon[2L], lengths = 18:25,
+                                     tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
   # the same windows reach primer_candidates() directly; judge them before the
   # template (ADR 0088, ZV118)
   tm_range <- check_window(tm_range, "tm_range")

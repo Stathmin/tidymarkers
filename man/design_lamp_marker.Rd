@@ -82,7 +82,10 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
-lamp <- design_lamp_marker(genome, loci[1, ])
+lamp <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "lamp"),
+  progress = FALSE
+)$report$marker[[1]]
 lamp$primers
 }
 \concept{LAMP}

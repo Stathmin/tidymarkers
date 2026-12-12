@@ -206,6 +206,26 @@ design_ssr_marker <- function(genome, snp, flank = 250L,
                               lengths = 18:25, units = 2:4,
                               min_copies = KASP_SSR_LIMITS$min_copies,
                               tm_range = KASP_SSR_LIMITS$tm, gc_range = KASP_SSR_LIMITS$gc, ...) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_ssr_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_ssr_marker"
+  )
+  design_ssr_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_product = min_product, max_product = max_product, lengths = lengths,
+    units = units, min_copies = min_copies, tm_range = tm_range,
+    gc_range = gc_range, ...
+  )
+}
+
+design_ssr_marker_engine <- function(genome, snp, flank = 250L,
+                                     min_product = KASP_SSR_LIMITS$amplicon[1L],
+                                     max_product = KASP_SSR_LIMITS$amplicon[2L],
+                                     lengths = 18:25, units = 2:4,
+                                     min_copies = KASP_SSR_LIMITS$min_copies,
+                                     tm_range = KASP_SSR_LIMITS$tm, gc_range = KASP_SSR_LIMITS$gc, ...) {
   # a malformed window reached `mean()` and the filters as a fact (ADR 0088)
   tm_range <- check_window(tm_range, "tm_range")
   gc_range <- check_window(gc_range, "gc_range", unit = c(0, 1))

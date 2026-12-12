@@ -28,8 +28,11 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
+\dontrun{
+# deprecated batch entry: the plan grammar returns the marker objects
 solved <- as_marker_solved(design_kasp_markers(genome, loci[1, ], flank = 150L))
 solved
+}
 }
 \seealso{
 Other design:

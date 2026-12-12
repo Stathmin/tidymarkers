@@ -109,7 +109,10 @@ SNAPSHOT_STRUCT_RELAX <- 3
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' design_snapshot_marker(genome, loci[1, ])
+#' marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "snapshot"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' @family SNaPshot
 #' @export
 design_snapshot_marker <- function(genome, snp, flank = 250L,
@@ -122,6 +125,31 @@ design_snapshot_marker <- function(genome, snp, flank = 250L,
                                    ext_tm = SNAPSHOT_EXT_TM,
                                    ext_gc = SNAPSHOT_EXT_GC,
                                    limits = KASP_LIMITS, engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_snapshot_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_snapshot_marker"
+  )
+  design_snapshot_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    amp_lengths = amp_lengths, min_amplicon = min_amplicon,
+    max_amplicon = max_amplicon, amp_tm = amp_tm, amp_gc = amp_gc,
+    ext_lengths = ext_lengths, ext_tm = ext_tm, ext_gc = ext_gc,
+    limits = limits, engines = engines
+  )
+}
+
+design_snapshot_marker_engine <- function(genome, snp, flank = 250L,
+                                          amp_lengths = SNAPSHOT_AMP_LENGTHS,
+                                          min_amplicon = SNAPSHOT_AMPLICON[1L],
+                                          max_amplicon = SNAPSHOT_AMPLICON[2L],
+                                          amp_tm = KASP_LIMITS$com_tm,
+                                          amp_gc = KASP_LIMITS$gc,
+                                          ext_lengths = SNAPSHOT_EXT_LENGTHS,
+                                          ext_tm = SNAPSHOT_EXT_TM,
+                                          ext_gc = SNAPSHOT_EXT_GC,
+                                          limits = KASP_LIMITS, engines = NULL) {
   # both pairs of windows filter candidates; judge them before the template so
   # a percent, NA or reversed window names itself (ADR 0088, ZV118)
   amp_tm <- check_window(amp_tm, "amp_tm")
@@ -411,7 +439,7 @@ scheme_def_snapshot <- function() {
     # the numeric windows the engine scores against (so gate margins and the
     # declared limits cannot drift) and the ladder's floors in margin units
     amplicon_window = SNAPSHOT_AMPLICON,
-    primer_tm_window = eval(formals(design_snapshot_marker)$amp_tm),
+    primer_tm_window = eval(formals(design_snapshot_marker_engine)$amp_tm),
     ext_tm_window = SNAPSHOT_EXT_TM,
     ext_gc_window = SNAPSHOT_EXT_GC,
     gate_floor = c(

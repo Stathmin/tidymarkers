@@ -155,7 +155,12 @@ extra_decision_stages <- function(scheme = NULL) {
 #' @noRd
 extra_scheme_designer <- function(scheme) {
   ns <- asNamespace("tidymarkers")
-  nm <- paste0("design_", scheme, "_marker")
+  # the deprecated `design_<scheme>_marker()` is a shim over this engine; the
+  # internal dispatch must reach the engine, so a plan solve never warns
+  nm <- paste0("design_", scheme, "_marker_engine")
+  if (!exists(nm, envir = ns, inherits = FALSE)) {
+    nm <- paste0("design_", scheme, "_marker")
+  }
   if (exists(nm, envir = ns, inherits = FALSE)) {
     return(get(nm, envir = ns))
   }
@@ -212,13 +217,13 @@ scheme_designer <- function(scheme) {
     snp = ,
     indel = ,
     multi = assemble_kasp_assay,
-    caps = design_caps_marker,
-    arms = design_arms_marker,
-    hrm = design_hrm_marker,
-    duplex = design_duplex_marker,
-    taqman = design_taqman_marker,
-    dpcr = design_dpcr_marker,
-    rpa = design_rpa_marker,
+    caps = design_caps_marker_engine,
+    arms = design_arms_marker_engine,
+    hrm = design_hrm_marker_engine,
+    duplex = design_duplex_marker_engine,
+    taqman = design_taqman_marker_engine,
+    dpcr = design_dpcr_marker_engine,
+    rpa = design_rpa_marker_engine,
     extra_scheme_designer(scheme)
   )
 }

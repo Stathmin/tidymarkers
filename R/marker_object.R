@@ -20,7 +20,10 @@ is_marker_assay <- function(x) inherits(x, "marker_assay")
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' assay <- design_hrm_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "hrm"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' # FALSE here: the off-target checks are `unknown` without a BLAST index
 #' passes_all(assay)
 #' @family checks
@@ -256,6 +259,13 @@ design_kasp_markers <- function(genome, loci, variants = loci, BPPARAM = NULL, .
                                 traps = NULL, avoid = NULL,
                                 trap_policy = c("reject", "penalise", "report"),
                                 trap_max_mismatch = 1L) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_kasp_markers()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_kasp_markers"
+  )
+
   need_cols(loci, c("chrom", "pos", "ref", "alt"), arg = "loci")
   # the flags are a compatibility wrapper over the plan layers: build the same
   # layer stack a user would, then read the resolved policy off it

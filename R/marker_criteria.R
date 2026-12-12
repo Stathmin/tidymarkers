@@ -90,15 +90,15 @@ marker_amplicon_window <- function(family = "kasp", limits = KASP_LIMITS) {
     caps = caps_limits()$amplicon,
     arms = as.numeric(KASP_ARMS_WINDOW$control),
     asq = ASQ_AMPLICON,
-    crispr = product_window(design_crispr_marker),
-    dpcr = product_window(design_dpcr_marker),
+    crispr = product_window(design_crispr_marker_engine),
+    dpcr = product_window(design_dpcr_marker_engine),
     indel_size = KASP_INDEL_SIZE_LIMITS$amplicon,
-    lamp = product_window(design_lamp_marker),
+    lamp = product_window(design_lamp_marker_engine),
     rpa = RPA_AMPLICON,
     sanger = KASP_SANGER_LIMITS$amplicon,
     snapshot = SNAPSHOT_AMPLICON,
     ssr = KASP_SSR_LIMITS$amplicon,
-    taqman = product_window(design_taqman_marker),
+    taqman = product_window(design_taqman_marker_engine),
     limits$amplicon
   )
 }

@@ -113,6 +113,20 @@ asq_limits <- function(amplicon = ASQ_AMPLICON, as_tm = ASQ_AS_TM_LIMITS,
 #' @export
 design_asq_marker <- function(genome, snp, variants = NULL, haplotypes = NULL,
                               flank = 200L, BPPARAM = NULL, ...) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_asq_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_asq_marker"
+  )
+  design_asq_marker_engine(
+    genome = genome, snp = snp, variants = variants,
+    haplotypes = haplotypes, flank = flank, BPPARAM = BPPARAM, ...
+  )
+}
+
+design_asq_marker_engine <- function(genome, snp, variants = NULL, haplotypes = NULL,
+                                     flank = 200L, BPPARAM = NULL, ...) {
   # the penultimate placement is defined for a substitution block; a
   # length-changing indel junction is a different geometry, so doom it rather
   # than silently designing a terminal (KASP) indel under the ASQ name

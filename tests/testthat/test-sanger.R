@@ -12,7 +12,7 @@ test_that("design_sanger_marker returns a unique amplicon with the variant insid
   # no population variants: the primer-over-variant check did not run, which must
   # be said out loud rather than passed silently
   expect_warning(
-    m <- design_sanger_marker(genome, snp, flank = 500L),
+    m <- design_sanger_marker_engine(genome, snp, flank = 500L),
     "allele dropout is not checked"
   )
   expect_identical(m$allele_dropout_risk, NA)
@@ -93,7 +93,7 @@ test_that("design_sanger_marker declines when no pair keeps the variant off the 
   )
   # the hard `dist` gate dooms every candidate: no pair leaves >= 50 bp on both
   # sides of the variant in a 300 bp template
-  expect_message(design_sanger_marker(genome, snp, flank = 20L), "read starts")
+  expect_message(design_sanger_marker_engine(genome, snp, flank = 20L), "read starts")
 })
 
 test_that("the amplicon gate is really evaluated and relaxes to its floor (C7)", {
@@ -124,7 +124,7 @@ test_that("a variant beyond the usable read is warned about, not silently paired
   # so the design must say which side cannot call it
   expect_warning(
     m <- withCallingHandlers(
-      design_sanger_marker(genome, snp, flank = 500L, read_length = 100L),
+      design_sanger_marker_engine(genome, snp, flank = 500L, read_length = 100L),
       warning = function(w) {
         if (grepl("allele dropout", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
       }
@@ -233,7 +233,7 @@ test_that("a duplicated locus dooms the design through the hard uniqueness gate 
     chrom = "Chr1", pos = 200L, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
   expect_message(
-    expect_null(design_sanger_marker(genome, snp, flank = 150L)),
+    expect_null(design_sanger_marker_engine(genome, snp, flank = 150L)),
     "unique 3' ends"
   )
 })
@@ -275,7 +275,7 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
   snp <- tibble::tibble(
     chrom = "Chr1", pos = 600L, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
-  base <- suppressWarnings(design_sanger_marker(genome, snp, flank = 500L))
+  base <- suppressWarnings(design_sanger_marker_engine(genome, snp, flank = 500L))
   expect_identical(base$allele_dropout_risk, NA)
   # a known variant inside the forward PCR primer, on a haplotype that also
   # carries the target ALT (so the population is not monomorphic at the target)
@@ -283,7 +283,7 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
     haplotype = c("X", "X"), freq = c(0.2, 0.2), chrom = "Chr1",
     pos = c(base$amplicon$start + 2L, snp$pos), ref = c("A", ref), alt = c("G", snp$alt)
   )
-  expect_warning(m <- design_sanger_marker(genome, snp, flank = 500L, population = under), "allele-dropout")
+  expect_warning(m <- design_sanger_marker_engine(genome, snp, flank = 500L, population = under), "allele-dropout")
   expect_true(m$allele_dropout_risk)
   expect_equal(nrow(m$allele_dropout), 1L)
   expect_equal(m$allele_dropout$pos, base$amplicon$start + 2L)
@@ -294,7 +294,7 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
     haplotype = c("Y", "Y"), freq = c(0.3, 0.3), chrom = "Chr1",
     pos = c(base$amplicon$start + 100L, snp$pos), ref = c("A", ref), alt = c("G", snp$alt)
   )
-  m2 <- design_sanger_marker(genome, snp, flank = 500L, population = clear)
+  m2 <- design_sanger_marker_engine(genome, snp, flank = 500L, population = clear)
   expect_false(m2$allele_dropout_risk)
   expect_equal(nrow(m2$allele_dropout), 0L)
   expect_named(m2$allele_dropout, c("primer", "start", "end", "pos", "haplotype", "freq", "risk"))
@@ -323,7 +323,7 @@ test_that("a template gap in the scan window is skipped, not fatal", {
   snp <- tibble::tibble(
     chrom = "Chr1", pos = 600L, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
-  expect_warning(m <- design_sanger_marker(genome, snp, flank = 500L), "allele dropout")
+  expect_warning(m <- design_sanger_marker_engine(genome, snp, flank = 500L), "allele dropout")
   expect_s3_class(m, "marker_sanger")
   expect_false(grepl("[^ACGT]", paste0(m$primers$forward, m$primers$reverse)))
   # the uncertain window is dropped by the shared screener, not just avoided here

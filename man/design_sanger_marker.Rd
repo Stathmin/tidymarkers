@@ -91,7 +91,10 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
-sanger <- design_sanger_marker(genome, loci[1, ], flank = 500)
+sanger <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "sanger"),
+  flank = 500, progress = FALSE
+)$report$marker[[1]]
 sanger$primers
 }
 \concept{Sanger}

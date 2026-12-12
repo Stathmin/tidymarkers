@@ -370,6 +370,19 @@ lax_selection <- function(lax, designs = list()) {
 #' @family design
 #' @export
 design_lax_marker <- function(genome, snp, haplotypes = NULL, ...) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_lax_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_lax_marker"
+  )
+  design_lax_marker_engine(
+    genome = genome, snp = snp,
+    haplotypes = haplotypes, ...
+  )
+}
+
+design_lax_marker_engine <- function(genome, snp, haplotypes = NULL, ...) {
   if (is.null(haplotypes)) {
     # no haplotype table: a single, ordinary ALT primer (pure-KASP behaviour).
     # There is no haplotype set to cover, no linked allele to bake and no second

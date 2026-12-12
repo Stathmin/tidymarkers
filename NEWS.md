@@ -6,21 +6,15 @@
 
 ## 0.4.1 (в работе)
 
-- **Цепочка входов и запрет молчаливого вывода:** `marker_plan$layers` — это и
-  есть цепочка: упорядоченный список записей, по одной на вход (регион, цели,
-  линки, варианты, гаплотипы, глубина, avoid, ловушки, схемы/задача, приоры,
-  политики). Каждая запись называет конструктор слоя, вход и то, что он
-  получил; `plan_layer_names()` отдаёт только имена. `marker_assay$chain` и
-  `marker_system$chain` копируют её и добавляют входы времени дизайна (`flank`,
-  `strands`, `specificity_candidates`, `com_tm_range`, `options`, `limits`).
-  `marker_decision_text()` печатает цепочку для плана, решения или ассея;
-  `print/summary/plot.marker_system`, `write_marker_crate()` и
-  `marker_trace_from_artefact()` проверяют её. Вход, который терминал не умеет
-  представить, — ошибка класса `marker_unrepresented_input` с перечислением
-  имён; настоящее исключение регистрируется в `dev/terminals.yml` с причиной,
-  а `dev/check-terminals.R` (шаг `2b2c`) падает на стейл-строке. Заодно
-  `marker_tech(task=)` пишет задачу на план, поэтому сужение лестницы больше не
-  теряется.
+- **Семейство `design_*_marker` — deprecated, публичный вход один:** все
+  `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч
+  `design_kasp_markers()`) помечены `lifecycle::deprecate_warn()` с указанием
+  `marker_plan() + marker_tech() + marker_solve()` и переведены в
+  `user_facing = FALSE`; вызов по-прежнему проектирует маркер. Внутренние
+  вызывающие (`marker_solve()`, `design_markers()`,
+  `design_marker_batch()`) ходят в недепрекированные движки
+  `design_<scheme>_marker_engine`, поэтому план-грамматика предупреждение не
+  печатает. Примеры переведены на план-грамматику или закрыты `\dontrun{}`.
 - **Настройки вместо флагов (ADR 0229 §9):** `kasp_options()` собирает и
   проверяет весь грид `assemble_kasp_assay()`, а `kasp_design(genome, snp,
   context, options, ...)` и `kasp_assemble(genome, snp, primers, options)`

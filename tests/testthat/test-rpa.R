@@ -81,7 +81,7 @@ test_that("design_rpa_marker declines non-substitution alleles", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
   expect_message(
-    suppressWarnings(design_rpa_marker(genome, snp, flank = 15L)),
+    suppressWarnings(design_rpa_marker_engine(genome, snp, flank = 15L)),
     "single-base"
   )
 })

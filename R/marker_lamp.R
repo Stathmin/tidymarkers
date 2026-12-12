@@ -204,8 +204,8 @@ scheme_def_lamp <- function() {
     tiers = LAMP_TIERS,
     # the windows the designer applies, read from its formals so the two cannot
     # drift (formals() gives the *default expression*, hence eval())
-    primer_tm_window = eval(formals(design_lamp_marker)$inner_tm),
-    outer_tm_window = eval(formals(design_lamp_marker)$outer_tm),
+    primer_tm_window = eval(formals(design_lamp_marker_engine)$inner_tm),
+    outer_tm_window = eval(formals(design_lamp_marker_engine)$outer_tm),
     gate_short = c(
       gate_lamp_variant = "variant at a primer 3' end",
       gate_lamp_inner_tm = "FIP/BIP Tm",
@@ -625,7 +625,10 @@ lamp_variant_gate <- function(fip, alt, pos) {
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' lamp <- design_lamp_marker(genome, loci[1, ])
+#' lamp <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "lamp"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' lamp$primers
 #' @family LAMP
 #' @export
@@ -635,6 +638,27 @@ design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
                                gc_range = KASP_LIMITS$gc,
                                min_product = 120L, max_product = 300L,
                                loop_primers = TRUE, engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_lamp_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_lamp_marker"
+  )
+  design_lamp_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    arm_lengths = arm_lengths, outer_lengths = outer_lengths,
+    outer_tm = outer_tm, inner_tm = inner_tm, gc_range = gc_range,
+    min_product = min_product, max_product = max_product,
+    loop_primers = loop_primers, engines = engines
+  )
+}
+
+design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
+                                      outer_lengths = 21:24,
+                                      outer_tm = c(55, 62), inner_tm = c(55, 65),
+                                      gc_range = KASP_LIMITS$gc,
+                                      min_product = 120L, max_product = 300L,
+                                      loop_primers = TRUE, engines = NULL) {
   # `safe_candidates()` turns every error from the shared grid into an empty
   # set, so a fractional length surfaced only as "no LAMP set passed" (ADR
   # 0057).  Check the caller's values here, where the names are theirs.

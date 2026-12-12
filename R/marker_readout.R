@@ -148,7 +148,10 @@ readout_assumption <- function(scheme) {
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' marker <- design_hrm_marker(genome, loci[1, ])
+#' marker <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "hrm"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' str(marker_readout(marker), max.level = 1)
 #' @family design
 #' @export

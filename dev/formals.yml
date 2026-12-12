@@ -39,9 +39,9 @@ entries:
           The default method answers "unknown" for an engine that declares no
           capabilities; it names the object to match the generic and reads nothing.
 
-    - symbol: design_duplex_marker
+    - symbol: design_duplex_marker_engine
       formals: [genome, marker, snp]
       reason: >-
           Documented no-op adapter (`@param ... ignored; see design_duplex()`):
-          the scheme registry calls it with the design signature, and the body
-          returns `NULL` by contract.
+          the scheme registry calls this engine with the design signature, and
+          the body returns `NULL` by contract.

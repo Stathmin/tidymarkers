@@ -744,12 +744,29 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' caps <- design_caps_marker(genome, loci[1, ], flank = 250)
+#' caps <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "caps"),
+#'   flank = 250, progress = FALSE
+#' )$report$marker[[1]]
 #' caps$enzyme
 #' @family CAPS
 #' @export
 design_caps_marker <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
                                min_gap = 50L, haplotypes = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_caps_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_caps_marker"
+  )
+  design_caps_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    enzymes = enzymes, min_gap = min_gap, haplotypes = haplotypes
+  )
+}
+
+design_caps_marker_engine <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
+                                      min_gap = 50L, haplotypes = NULL) {
   # `min_gap` is the cheap *scanning* pre-filter (see find_caps_enzymes()); the
   # gate that decides is the band gap measured on the real product (`caps_limits()`)
   limits <- caps_limits()

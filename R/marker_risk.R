@@ -64,7 +64,10 @@ discrimination_band <- function(disc, limits = KASP_LIMITS) {
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' assay <- design_hrm_marker(genome, loci[1, ])
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "hrm"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' marker_risk(assay)
 #' @family checks
 #' @export

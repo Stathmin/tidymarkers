@@ -74,7 +74,10 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
-rpa <- design_rpa_marker(genome, loci[1, ])
+rpa <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "rpa"),
+  progress = FALSE
+)$report$marker[[1]]
 rpa$primers
 }
 \concept{RPA}

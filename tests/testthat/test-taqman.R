@@ -202,7 +202,7 @@ test_that("the mismatch dG threshold is a package rule and says so", {
 test_that("an unmeasured probe Tm is unknown, not the measured probe's gap", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- design_taqman_marker(f$genome, f$snp, flank = 150L)
+  m <- design_taqman_marker_engine(f$genome, f$snp, flank = 150L)
   gap_row <- function(x) {
     chk <- marker_design_checks(x)
     chk[chk$criterion == "probe Tm - primer Tm (C)", ]

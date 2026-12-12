@@ -555,7 +555,10 @@ rpa_variant_gate <- function(under, pos, fwd_end = NA_real_, rev_start = NA_real
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
-#' rpa <- design_rpa_marker(genome, loci[1, ])
+#' rpa <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "rpa"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' rpa$primers
 #' @family RPA
 #' @export
@@ -568,6 +571,30 @@ design_rpa_marker <- function(genome, snp, flank = 200L,
                               gc_range = RPA_GC,
                               tm_range = RPA_NO_TM,
                               BPPARAM = NULL, engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_rpa_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_rpa_marker"
+  )
+  design_rpa_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    primer_len = primer_len, min_product = min_product,
+    max_product = max_product, design_probe = design_probe,
+    probe_len = probe_len, gc_range = gc_range, tm_range = tm_range,
+    BPPARAM = BPPARAM, engines = engines
+  )
+}
+
+design_rpa_marker_engine <- function(genome, snp, flank = 200L,
+                                     primer_len = RPA_PRIMER_LEN,
+                                     min_product = RPA_AMPLICON[1L],
+                                     max_product = RPA_AMPLICON[2L],
+                                     design_probe = FALSE,
+                                     probe_len = RPA_PROBE_LEN,
+                                     gc_range = RPA_GC,
+                                     tm_range = RPA_NO_TM,
+                                     BPPARAM = NULL, engines = NULL) {
   # RPA_NO_TM is itself a valid open window (c(0, 200)); any other malformed
   # window is refused by name before the template (ADR 0088, ZV118)
   tm_range <- check_window(tm_range, "tm_range")

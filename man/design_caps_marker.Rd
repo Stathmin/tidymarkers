@@ -51,7 +51,10 @@ loci <- utils::read.csv(
   colClasses = "character"
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
-caps <- design_caps_marker(genome, loci[1, ], flank = 250)
+caps <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "caps"),
+  flank = 250, progress = FALSE
+)$report$marker[[1]]
 caps$enzyme
 }
 \seealso{

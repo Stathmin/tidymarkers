@@ -242,7 +242,7 @@ test_that("soybean panel: the AGP10 indel doom is the indel motif filter", {
   expect_equal(k$reason_kind, "unevaluated")
   expect_match(k$reason, "No indel AS primer passed the homopolymer/SSR filter")
   expect_message(
-    expect_null(design_arms_marker(genome, indel)),
+    expect_null(design_arms_marker_engine(genome, indel)),
     "single-base substitutions only"
   )
   # the named rescue designs on the same assembly

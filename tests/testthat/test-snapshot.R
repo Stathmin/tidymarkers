@@ -121,7 +121,7 @@ test_that("the extension primer lies inside the amplicon between the primer 3' e
 
 test_that("a non-substitution target is refused with a message", {
   indel <- tibble::tibble(chrom = "Chr1", pos = 400L, ref = "AC", alt = "A")
-  expect_message(m <- design_snapshot_marker(snap_genome, indel, flank = snap_flank))
+  expect_message(m <- design_snapshot_marker_engine(snap_genome, indel, flank = snap_flank))
   expect_null(m)
 })
 

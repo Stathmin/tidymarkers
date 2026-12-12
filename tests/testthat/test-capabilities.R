@@ -76,7 +76,7 @@ test_that("a machine without OligoArrayAux cannot grade SNaPshot structure", {
   # the structure margin is NA for every candidate: the design reports the
   # unevaluable gate by name and returns no marker - never a pass
   expect_message(
-    m <- design_snapshot_marker(f$genome, f$snp, flank = 250L),
+    m <- design_snapshot_marker_engine(f$genome, f$snp, flank = 250L),
     "gate_snapshot_structure"
   )
   expect_null(m)
@@ -107,7 +107,7 @@ test_that("a per-call engines override decides the gate, not the session registr
   # same override through the public designer: the structure gate becomes
   # unevaluable and is reported by name, never passed
   expect_message(
-    m <- suppressWarnings(design_snapshot_marker(f$genome, f$snp, flank = 250L, engines = off)),
+    m <- suppressWarnings(design_snapshot_marker_engine(f$genome, f$snp, flank = 250L, engines = off)),
     "gate_snapshot_structure"
   )
   expect_null(m)
@@ -117,7 +117,7 @@ test_that("generic checks report NA, never TRUE, without the structure engine", 
   f <- snp_fixture()
   local_mocked_bindings(has_oligoarrayaux = function() FALSE, .package = "tidymarkers")
   expect_warning(
-    m <- design_sanger_marker(f$genome, f$snp, flank = 250L),
+    m <- design_sanger_marker_engine(f$genome, f$snp, flank = 250L),
     "allele dropout is not checked"
   )
   skip_if(is.null(m), "no Sanger design at this fixture")

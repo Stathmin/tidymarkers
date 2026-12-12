@@ -756,11 +756,28 @@ is_target_designable <- function(marker) {
 #'   colClasses = "character"
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
+#' \dontrun{
+#' # deprecated entry: use marker_plan() + marker_tech() + marker_solve()
 #' design_auto_marker(genome, loci[1, ])$tried
+#' }
 #' @family design
 #' @export
 design_auto_marker <- function(genome, snp, strategy = NULL, schemes = NULL, ...,
                                context = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_auto_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_auto_marker"
+  )
+  design_auto_marker_engine(
+    genome = genome, snp = snp, strategy = strategy,
+    schemes = schemes, ..., context = context
+  )
+}
+
+design_auto_marker_engine <- function(genome, snp, strategy = NULL, schemes = NULL, ...,
+                                      context = NULL) {
   # the order to try is the rescue policy (see rescue_strategy()); a plain vector
   # keeps the historical KASP -> CAPS -> ARMS -> HRM ladder
   if (is.null(schemes)) {
@@ -786,6 +803,11 @@ design_auto_marker <- function(genome, snp, strategy = NULL, schemes = NULL, ...
 #' @rdname design_auto_marker
 #' @export
 design_marker <- function(...) {
-  lifecycle::deprecate_warn("0.4.1", "tidymarkers::design_marker()", "tidymarkers::design_auto_marker()")
-  design_auto_marker(...)
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_marker"
+  )
+  design_auto_marker_engine(...)
 }

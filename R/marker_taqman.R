@@ -169,6 +169,30 @@ design_taqman_marker <- function(genome, snp, flank = 150L,
                                  probe_modification = c("none", "mgb", "lna"),
                                  gc_range = KASP_LIMITS$gc, min_centrality = 0.5,
                                  engines = NULL) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_taqman_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_taqman_marker"
+  )
+  design_taqman_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_product = min_product, max_product = max_product,
+    primer_lengths = primer_lengths, probe_lengths = probe_lengths,
+    primer_tm = primer_tm, probe_tm = probe_tm,
+    probe_modification = probe_modification, gc_range = gc_range,
+    min_centrality = min_centrality, engines = engines
+  )
+}
+
+design_taqman_marker_engine <- function(genome, snp, flank = 150L,
+                                        min_product = 60L, max_product = 150L,
+                                        primer_lengths = 18:25, probe_lengths = 18:25,
+                                        primer_tm = KASP_LIMITS$com_tm,
+                                        probe_tm = c(56, 72),
+                                        probe_modification = c("none", "mgb", "lna"),
+                                        gc_range = KASP_LIMITS$gc, min_centrality = 0.5,
+                                        engines = NULL) {
   # a primer/probe window is a promise about the candidates; judge each one
   # under its own name before the template (ADR 0088, ZV118)
   primer_tm <- check_window(primer_tm, "primer_tm")
@@ -367,7 +391,7 @@ marker_map_taqman <- function(marker, scheme = NULL, ...) {
 scheme_def_taqman <- function() {
   # the windows the designer applies, read from its formals so the two cannot
   # drift (formals() gives the *default expression*, hence eval())
-  fm <- formals(design_taqman_marker)
+  fm <- formals(design_taqman_marker_engine)
   amp <- c(eval(fm$min_product), eval(fm$max_product))
   primer_tm <- eval(fm$primer_tm)
   probe_tm <- eval(fm$probe_tm)

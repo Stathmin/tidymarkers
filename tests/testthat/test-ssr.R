@@ -43,7 +43,7 @@ test_that("design_ssr_marker declines when no repeat is in the window", {
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G")
   # 20 tandem copies cannot occur by chance in a 201 bp window
   expect_message(
-    expect_null(design_ssr_marker(genome, snp, flank = 100L, min_copies = 20L)),
+    expect_null(design_ssr_marker_engine(genome, snp, flank = 100L, min_copies = 20L)),
     "No SSR"
   )
 })
@@ -121,7 +121,7 @@ test_that("a duplicated locus dooms the design through the hard flank-uniqueness
   genome <- Biostrings::DNAStringSet(c(Chr1 = paste0(W, W)))
   snp <- tibble::tibble(chrom = "Chr1", pos = at + 5L, ref = "A", alt = "G")
   expect_message(
-    expect_null(design_ssr_marker(genome, snp, flank = 150L)),
+    expect_null(design_ssr_marker_engine(genome, snp, flank = 150L)),
     "unique enough"
   )
 })

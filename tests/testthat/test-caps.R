@@ -100,7 +100,7 @@ test_that("design_caps_marker returns a classed marker whose pair spans the site
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
   expect_warning(
-    m <- design_caps_marker(genome, snp, flank = 250L),
+    m <- design_caps_marker_engine(genome, snp, flank = 250L),
     "restriction-site frequency"
   )
   expect_s3_class(m, "marker_caps")
@@ -185,7 +185,7 @@ test_that("plot_caps_gel draws a monochrome, Poisson-width two-lane readout", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
   expect_warning(
-    m <- design_caps_marker(genome, snp, flank = 250L),
+    m <- design_caps_marker_engine(genome, snp, flank = 250L),
     "restriction-site frequency"
   )
   p <- plot_caps_gel(m)
@@ -245,7 +245,7 @@ test_that("design_caps_marker evaluates the caps gates and reports the product g
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
   expect_warning(
-    m <- design_caps_marker(genome, snp, flank = 250L),
+    m <- design_caps_marker_engine(genome, snp, flank = 250L),
     "restriction-site frequency"
   )
   # the gates are *evaluated*, not decorative (C7): the marker carries the outcome

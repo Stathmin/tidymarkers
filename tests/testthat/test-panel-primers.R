@@ -66,7 +66,7 @@ test_that("panel_design_primers keeps the design reason when it stops", {
     locus = "mock", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C"
   )
   local_mocked_bindings(
-    design_arms_marker = function(...) {
+    design_arms_marker_engine = function(...) {
       message("An inner primer is missing on one strand.")
       NULL
     },
@@ -135,7 +135,7 @@ test_that("the 1818.5 s locus fails on its own gates, not on a clock", {
     .package = "tidymarkers"
   )
   expect_message(
-    marker <- design_arms_marker(genome, snp, flank = 300L, max_seconds = 21600),
+    marker <- design_arms_marker_engine(genome, snp, flank = 300L, max_seconds = 21600),
     "No tetra-primer set cleared even the relaxed constraints."
   )
   expect_null(marker)
@@ -332,8 +332,8 @@ test_that("a locus is designed by another chemistry after ARMS is exhausted", {
     class = c("marker_ssr", "marker")
   )
   local_mocked_bindings(
-    design_arms_marker = function(...) NULL,
-    design_sanger_marker = function(...) fake,
+    design_arms_marker_engine = function(...) NULL,
+    design_sanger_marker_engine = function(...) fake,
     .package = "tidymarkers"
   )
   out <- suppressMessages(panel_design_primers(

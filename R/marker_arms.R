@@ -239,6 +239,21 @@ arms_budget_timeout <- function(projected, budget) {
 #' @export
 design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
                                max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
+  lifecycle::deprecate_warn(
+    "0.4.1",
+    "tidymarkers::design_arms_marker()",
+    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
+    id = "tidymarkers-0.4.1-design_arms_marker"
+  )
+  design_arms_marker_engine(
+    genome = genome, snp = snp, flank = flank,
+    min_band_gap = min_band_gap, max_seconds = max_seconds,
+    max_seconds_per_locus = max_seconds_per_locus, ...
+  )
+}
+
+design_arms_marker_engine <- function(genome, snp, flank = 300L, min_band_gap = 20L,
+                                      max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
   budget_ok <- is.numeric(max_seconds) && length(max_seconds) == 1L &&
     !is.na(max_seconds) && max_seconds > 0
   if (!budget_ok) {

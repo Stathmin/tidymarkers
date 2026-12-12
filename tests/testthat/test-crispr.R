@@ -8,7 +8,7 @@ test_that("design_crispr_marker builds a Cas12a guide with a TTTV PAM and an amp
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
   expect_warning(
-    m <- design_crispr_marker(genome, snp, flank = 200L, cas = "cas12a"),
+    m <- design_crispr_marker_engine(genome, snp, flank = 200L, cas = "cas12a"),
     "guide/PAM conservation is not checked"
   )
   expect_s3_class(m, "marker_crispr")
@@ -118,7 +118,7 @@ test_that("Cas13b warns that its 3' NAN/NNA PFS is not enforced", {
   f <- snp_fixture()
   expect_warning(
     expect_warning(
-      m <- design_crispr_marker(f$genome, f$snp, flank = 200L, cas = "cas13b"),
+      m <- design_crispr_marker_engine(f$genome, f$snp, flank = 200L, cas = "cas13b"),
       "3' PFS"
     ),
     "guide/PAM conservation is not checked"
@@ -142,14 +142,14 @@ test_that("design_crispr_marker refuses a spacer length it would have truncated"
   # 20.9 used to become 20, so the caller got a guide one base shorter
   for (bad in list(c(20.9, 21.5), 20.5, 0L, -1L, NA, Inf, c(20L, NA))) {
     expect_error(
-      design_crispr_marker(genome, snp, spacer_lengths = bad),
+      design_crispr_marker_engine(genome, snp, spacer_lengths = bad),
       "positive whole numbers of nucleotides"
     )
   }
   # the same whole series still designs a guide of a named length
   skip_if_no_oligoarrayaux()
   expect_warning(
-    m <- design_crispr_marker(genome, snp, flank = 200L, cas = "cas12a", spacer_lengths = 20:23),
+    m <- design_crispr_marker_engine(genome, snp, flank = 200L, cas = "cas12a", spacer_lengths = 20:23),
     "guide/PAM conservation is not checked"
   )
   expect_true(nchar(m$guide) %in% 20:23)
@@ -158,7 +158,7 @@ test_that("design_crispr_marker refuses a spacer length it would have truncated"
 test_that("design_crispr_marker informs and returns NULL when no guide passes", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("AT", 300L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
-  expect_message(m <- design_crispr_marker(genome, snp, flank = 200L, cas = "cas12a"), "guide")
+  expect_message(m <- design_crispr_marker_engine(genome, snp, flank = 200L, cas = "cas12a"), "guide")
   expect_null(m)
 })
 
