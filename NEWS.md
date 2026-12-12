@@ -20,6 +20,12 @@
   not represented by this chemistry` в `attempts`, а поле `$avoid_used` на
   маркере отделяет вход от утверждения, что он прочитан. Тест
   `test-silent-drops.R`.
+- **Слой ловушек у не-KASP химии записан, а не потерян:** `marker_apply_traps()`
+  на маркере без `$assay` больше не возвращает объект молча: он ставит
+  `$trap_scope`, `$trap_n`, `$trap_note` и поле `$trap_unrepresented` класса
+  `marker_unrepresented_input` (`represented = FALSE`, класс маркера, сколько
+  копий), поэтому отчёт видит, что объявленный слой не был проверен. Тест
+  `test-silent-drops.R`.
 
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч

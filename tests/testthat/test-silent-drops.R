@@ -37,6 +37,24 @@ test_that("solve_one records a knob the scheme cannot take instead of dropping i
   expect_identical(res$attempts$unsupported[[1L]], "not_a_caps_knob")
 })
 
+## 3. A trap layer a chemistry cannot screen is recorded, not silently skipped --
+
+test_that("a non-assay marker records the trap layer it cannot screen", {
+  plan <- marker_plan(Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 100L))))
+  plan$traps <- list(lead = tibble::tibble(homolog_id = "hom1"))
+  plan$trap_max_mismatch <- 1L
+  caps <- structure(list(scheme = "caps"), class = c("marker_caps", "marker"))
+
+  out <- tidymarkers:::marker_apply_traps(caps, plan, target_id = "lead")
+  expect_identical(out$trap_scope, "target")
+  expect_identical(out$trap_n, 1L)
+  expect_match(out$trap_note, "not screened")
+  expect_s3_class(out$trap_unrepresented, "marker_unrepresented_input")
+  expect_false(out$trap_unrepresented$represented)
+  expect_identical(out$trap_unrepresented$class, "marker_caps")
+})
+
+
 ## 2. An avoid set reaches every chemistry that can use it, or the plan refuses --
 
 test_that("avoid is a declared capability, not something a scheme merely accepts", {

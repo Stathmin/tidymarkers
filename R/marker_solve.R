@@ -105,12 +105,32 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   if (is.null(m) || !is_target_designable(m)) {
     return(m)
   }
+  id <- target_id %||% m$target_id %||% m$label
+  st <- trap_layer_state(plan$traps, id)
   if (!inherits(m, "marker_assay") || is.null(m$assay)) {
+    # a non-KASP chemistry has no trap screen.  The declared layer is still an
+    # input the design carries, so it is recorded as unrepresented rather than
+    # dropped (wave 2026-12-12 #3).
+    if (is.null(plan$traps) || !length(plan$traps)) {
+      return(m)
+    }
+    m$trap_scope <- st$scope
+    m$trap_n <- st$n
+    if (!is.null(st$traps)) m$traps <- st$traps
+    m$trap_note <- paste0(
+      gettextf("homolog trap: class %s has no trap screen", class(m)[[1L]]),
+      gettextf("; %d copy/copies recorded, not screened", st$n),
+      "; trap_scope = ", st$scope
+    )
+    m$trap_unrepresented <- structure(
+      list(
+        represented = FALSE, class = class(m)[[1L]],
+        scope = st$scope, n = st$n
+      ),
+      class = "marker_unrepresented_input"
+    )
     return(m)
   }
-  sets <- plan$traps
-  id <- target_id %||% m$target_id %||% m$label
-  st <- trap_layer_state(sets, id)
   m$trap_scope <- st$scope
   m$trap_n <- st$n
   if (identical(st$scope, "empty")) {
