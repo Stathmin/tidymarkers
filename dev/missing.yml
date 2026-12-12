@@ -31,3 +31,7 @@ entries:
     reason: "`primer_tm()` answers `NA` for a primer whose Tm is unmeasured; the row's Tm is the mean over measured primers, and a marker with none cannot be designed."
   - symbol: panel_counts
     reason: "`status` holds `NA` only for a locus after a fail-fast stop; the counts report the loci reached, so an unreached locus is no verdict yet."
+  - symbol: layer_window
+    reason: "an amplicon endpoint that is `NA` is an absent coordinate, not a measured zero; the window falls back to the target plus the caller's flank."
+  - symbol: layer_products
+    reason: "the same absent amplicon endpoint: an `NA` range cannot be copied, so virtual PCR is the documented fallback."

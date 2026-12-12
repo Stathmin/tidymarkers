@@ -152,9 +152,8 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   }
   if (!is.null(plan$avoid)) {
     m$avoid <- plan$avoid
-    # the input is recorded either way; whether this chemistry's objective read
-    # it is a separate, checkable claim (wave 2026-12-12 #3)
-    m$avoid_used <- !is.null(m$scheme) && scheme_uses_avoid(m$scheme)
+    # every scheme now reads the layer (ADR 0231)
+    m$avoid_used <- TRUE
   }
   if (is.null(st$traps)) {
     return(m)
@@ -223,6 +222,9 @@ attempt_cause <- function(m, ok, fallback = NULL) {
   }
   if (inherits(m, "marker_doomed")) {
     return(paste(m$stage, m$reason, sep = ": "))
+  }
+  if (!is.null(m$layer_note)) {
+    return(m$layer_note)
   }
   if (!is.null(m$trap_note)) {
     return(m$trap_note)
@@ -294,9 +296,6 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   scope <- state$scope
   trap_n <- state$n
   trap_hits_n <- 0L
-  # a scheme the caller named explicitly is a promise the plan must keep; a
-  # scheme the default ladder picks is narrowed to the ones that can honour it
-  explicit_schemes <- !is.null(plan$schemes)
   for (sc in schemes) {
     sc <- resolve_scheme(sc)$scheme
     # `lax` is a preset of `kasp`, so the knob split and the dispatch must both
@@ -307,25 +306,6 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       scheme_designer(sc)
     }
     knobs <- design_knobs_for(sc, dots, designer = designer)
-    if (!is.null(plan$avoid) && nrow(plan$avoid) > 0L && !scheme_uses_avoid(sc)) {
-      # a chemistry whose objective has no off-template contrast is recorded
-      # and skipped: traps and the allele x arm matrix are what speak about it,
-      # and the system names the gap in `avoid_unread` (ADR 0229 gap 2).  A
-      # caller's explicit single scheme keeps the refusal unless the system
-      # authorised the skip.
-      if (explicit_schemes && !isTRUE(plan$skip_avoid_unsupported)) {
-        abort_msg(
-          "Scheme {sc} cannot use the plan's avoid set; only {paste(avoid_schemes(), collapse = ', ')} read it.",
-          class = "marker_avoid_unsupported"
-        )
-      }
-      attempts[[length(attempts) + 1L]] <- tibble::tibble(
-        scheme = sc, cost = scheme_cost(sc, costs), ok = FALSE,
-        cause = avoid_unread_cause(),
-        unsupported = NA_character_
-      )
-      next
-    }
     ck <- paste(kk, sc, knobs_key(dots), sep = "||")
     # ZY2: a design that errored is cached as NULL, so its message is kept beside
     # it - otherwise a re-solve of the same target loses the one thing that says
@@ -354,10 +334,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       }
       if (!is.null(plan$variants)) args$variants <- plan$variants
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
-      # the avoid set is an objective term, not a verdict: it rides with the
-      # assembly for every haplotype-capable scheme
+      # the avoid set is an objective term for the efficiency readout; every
+      # other chemistry gets it in the layer screen after the design
       avoid_here <- !is.null(plan$avoid) && nrow(plan$avoid) > 0L
-      if (avoid_here && scheme_base(sc) %in% haplotype_schemes()) {
+      if (avoid_here && identical(scheme_avoid_mode(sc), "efficiency")) {
         args$avoid <- plan$avoid
       }
       # the error becomes a value, so `attempts` records it and the walk still
@@ -392,6 +372,8 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # apply the plan's trap layers to a copy: the cache keeps the raw design, so
     # a later solve with a different policy screens it again
     m <- marker_apply_traps(m, plan, target_id = tid)
+    # the avoid set is graded in the chemistry's own readout
+    m <- apply_layer_screen(m, plan_full, snp)
     ok <- marker_ok(m)
     if (is.null(cause)) {
       fallback <- if (length(designer_msgs)) designer_msgs[[length(designer_msgs)]] else NULL

@@ -1830,3 +1830,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   searches every declared range and every chromosome it names: one row is one
   site, a region is a set of intervals, `ref == alt` rows are not targets, and
   an empty region is a named refusal.
+- [ADR 0231](adr/0231-every-chemistry-reads-the-layer.md) — every chemistry
+  reads the avoid set, the traps and the haplotypes through its own readout
+  (`scheme_avoid_mode()`), so a single-scheme plan is screened, never refused.

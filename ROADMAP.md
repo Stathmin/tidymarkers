@@ -7370,6 +7370,18 @@ total locus seconds 1654.5
       alleles are still all covered.  Report
       `docs/metrics/exact-speed-2026-12-12.md`.
 
+## LAYERS-ALL-CHEM: every chemistry reads avoid, traps and haplotypes (2026-12-13)
+
+- [x] **The refusal is gone, not moved.** `scheme_avoid_mode()` names each
+      chemistry's readout (`efficiency`, `fragment`, `presence`, `melt`,
+      `size`); `solve_one()` screens the designed marker on REF, ALT, every
+      avoid row and every haplotype instead of aborting a single-scheme plan
+      with `marker_avoid_unsupported`. ADR 0231; test `test-layer-semantics.R`.
+- [x] **Whole-genome range equivalence.** The same final primers, every
+      chromosome, 1/5/50 Mb: off-target hits and in-silico PCR products are
+      byte-identical under `serialize()`. ADR 0232; test
+      `test-genome-range-equivalence.R`.
+
 ## Архив
 
 206 закрытых секций вынесены в

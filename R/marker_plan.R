@@ -36,19 +36,43 @@ KASP_TECH_PRESETS <- list(
 # schemes whose designer understands a haplotype table (the KASP assembly family)
 haplotype_schemes <- function() c("kasp")
 
-# The schemes whose designer folds the avoid set into the objective: every
-# chemistry whose chain reaches `assemble_kasp_assay()` / `design_as_primers()`.
-# The other designers have no off-template contrast, so an avoid set they cannot
-# use is a refusal, never a field they merely accept (wave 2026-12-12 #3).
-avoid_schemes <- function() c("kasp", "asq", "duplex")
+# The readout a chemistry uses to tell an avoid template from the target ALT.
+# Every chemistry has one: "there is no representable layer" is not an answer,
+# only a hole.  `efficiency` is the AS-arm margin (KASP family), `fragment` a
+# digest/gel band set (CAPS, ARMS, SSR, InDel-size), `presence` a signal that is
+# there or not (TaqMan, dPCR, LAMP, RPA, CRISPR, castPCR), `melt` a curve whose
+# shape follows the amplicon sequence (HRM), and `size` a read/peak whose
+# position follows the product (Sanger, SNaPshot).
+AVOID_MODES <- c(
+  primer = "presence", kasp = "efficiency", duplex = "efficiency",
+  asq = "efficiency", caps = "fragment", arms = "fragment", ssr = "fragment",
+  indel_size = "fragment", hrm = "melt", crispr = "presence",
+  taqman = "presence", dpcr = "presence", lamp = "presence", rpa = "presence",
+  castpcr = "presence", sanger = "size", snapshot = "size"
+)
 
-#' Does this scheme's objective read the avoid set?
-#' @param scheme a scheme id (see [marker_schemes()]).
-#' @return a single logical.
+#' How a scheme represents an avoid template in its readout
+#'
+#' The avoid set is not one number for every chemistry: a KASP arm avoids a
+#' template when its 3' margin survives, a CAPS pair when the digest differs, a
+#' presence chemistry when no signal appears, HRM when the curve shifts and
+#' Sanger/SNaPshot when the read or peak moves.  `solve_one()` and the layer
+#' screen read this, so no scheme refuses the plan's avoid set (wave
+#' 2026-12-13).
+#' @param scheme a scheme id (see [marker_schemes()]); a composed technology
+#'   answers with its base chemistry's mode.
+#' @return one of `"efficiency"`, `"fragment"`, `"presence"`, `"melt"`,
+#'   `"size"`.
 #' @keywords internal
 #' @noRd
-scheme_uses_avoid <- function(scheme) {
-  scheme_base(scheme) %in% avoid_schemes()
+scheme_avoid_mode <- function(scheme) {
+  sc <- tryCatch(resolve_scheme(scheme)$scheme, error = function(e) scheme)
+  base <- scheme_base(sc)
+  mode <- unname(AVOID_MODES[base])
+  if (length(mode) != 1L || is.na(mode)) {
+    abort_msg("Scheme {scheme} has no declared avoid readout; add it to AVOID_MODES.")
+  }
+  mode
 }
 
 #' The recorded reason a scheme could not read the plan's avoid set

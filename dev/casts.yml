@@ -111,3 +111,17 @@ entries:
     reason: "`variant` is a guarded target row: `panel_design_primers()` judges `panel$pos` before building it, and a proxy row comes from `panel_ld_proxy()`'s normalised callset."
   - symbol: panel_ld_proxy
     reason: "`haplotypes` are normalised by `normalise_haplotypes()` at the top of `panel_design_primers()`, and `locus` is a row of the guarded target table."
+  - symbol: layer_products
+    reason: "`amp$start`/`amp$end` are the designed amplicon endpoints recorded by the marker; the cast only maps them into the copied layer window."
+  - symbol: layer_arms_bands/band
+    reason: "`p$start`/`p$end` are the ARMS inner primer's intervals as the designer recorded them; the cast only indexes the template window."
+  - symbol: layer_efficiency_screen
+    reason: "`av$pos` is judged by `check_avoid()` at `marker_context()` and `snp$pos` is a validated target row; the cast only compares the two."
+  - symbol: layer_screen
+    reason: "`av$pos` is the plan's avoid table judged by `check_avoid()`; the cast only labels the row."
+  - symbol: layer_window
+    reason: "`flank` is the caller's design flank (a counted base-pair value) and `tmpl$snp_i` is a coordinate the designer recorded inside its own template; the cast only maps the window."
+  - symbol: layer_apply_variants
+    reason: "`vars$pos` is a normalised avoid or haplotype row (`check_avoid()`/`normalise_haplotypes()`), so every position is whole before the offset."
+  - symbol: layer_screen/
+    reason: "`snp$pos` is a validated target row (and the same value `target_snp()` cast); the cast only builds the variant row applied to the window."
