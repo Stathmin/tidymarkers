@@ -147,7 +147,6 @@ solve_at <- function(com_tm_range = NULL) {
     # on chr4D that side carries a difference 14 bp from the 3' end (the + strand
     # sees none), so the orientations are not interchangeable
     flank = 150L, strands = c("+", "-"), cores = 8L, progress = TRUE,
-    specificity_candidates = if (LOOSE) 3L else 12L,
     com_tm_range = com_tm_range
   )
 }

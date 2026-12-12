@@ -834,10 +834,19 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
     # a 21-mer exact match in a 14.5 Gb database has E ~ 150, so the usual
     # short-query cutoff drops it; the length filter below is what rejects
     # partial hits
-    "-evalue", "1000", "-word_size", "7", "-max_target_seqs", "20000",
+    "-evalue", "1000", "-word_size", "7",
     "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1"
   )
   lines <- system2("blastn", args, stdout = TRUE, stderr = FALSE)
+  # blastn's default -max_target_seqs is 500 and it truncates silently.  Ask for
+  # every target the e-value allows and refuse a truncated answer instead of
+  # returning a screen that never saw the rest.
+  if (length(lines) >= 500L) {
+    abort_msg(
+      "blastn returned at least 500 hits; the screen may be truncated. Raise the account or narrow the patterns.",
+      class = "marker_screen_saturated"
+    )
+  }
   if (length(lines)) {
     rows <- strsplit(lines, "\t", fixed = TRUE)
     rows <- rows[lengths(rows) >= 12L]
