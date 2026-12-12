@@ -36,3 +36,53 @@ test_that("solve_one records a knob the scheme cannot take instead of dropping i
   expect_true("unsupported" %in% names(res$attempts))
   expect_identical(res$attempts$unsupported[[1L]], "not_a_caps_knob")
 })
+
+## 2. An avoid set reaches every chemistry that can use it, or the plan refuses --
+
+test_that("avoid is a declared capability, not something a scheme merely accepts", {
+  expect_true(tidymarkers:::scheme_uses_avoid("snp"))
+  expect_true(tidymarkers:::scheme_uses_avoid("asq"))
+  expect_false(tidymarkers:::scheme_uses_avoid("caps"))
+  expect_false(tidymarkers:::scheme_uses_avoid("hrm"))
+})
+
+test_that("a plan that names a chemistry which cannot use the avoid set refuses", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 100L)))
+  plan <- marker_plan(genome) +
+    marker_targets(chrom = "Chr1", pos = 50L, ref = "A", alt = "C") +
+    marker_tech(schemes = "caps") +
+    marker_context(avoid = tibble::tibble(
+      haplotype = "other", freq = NA_real_, chrom = "Chr1",
+      pos = 50L, ref = "A", alt = "G"
+    ))
+  expect_error(
+    marker_solve(plan, progress = FALSE),
+    "caps",
+    class = "marker_avoid_unsupported"
+  )
+})
+
+test_that("the default ladder skips an avoid-incapable scheme and records why", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  loci <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
+  avoid <- tibble::tibble(
+    haplotype = "paralog", freq = NA_real_, chrom = "Chr4",
+    pos = 2844L - 120L, ref = "A", alt = "G"
+  )
+  plan <- marker_plan(genome) + marker_targets(loci) +
+    marker_context(avoid = avoid)
+  res <- tidymarkers:::solve_one(
+    plan, plan$targets, c("snp", "caps"),
+    list(flank = 150L, strands = "+", cores = 1L),
+    new.env(parent = emptyenv()),
+    all = TRUE
+  )
+  expect_true(res$ok)
+  expect_identical(res$marker$avoid, plan$avoid)
+  expect_true(isTRUE(res$marker$avoid_used))
+  skipped <- res$attempts[res$attempts$scheme == "caps", , drop = FALSE]
+  expect_false(skipped$ok[[1L]])
+  expect_match(skipped$cause[[1L]], "avoid")
+})

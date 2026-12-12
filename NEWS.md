@@ -12,6 +12,14 @@
   `marker_unused_knob`; `solve_one()` и `design_auto_marker()` передают только
   принятые имена и пишут остальные в `attempts$unsupported`/`tried$unsupported`,
   поэтому knob не исчезает без следа. Тест `test-silent-drops.R`.
+- **Набор `avoid` — это объявленная способность химии:** `scheme_uses_avoid()`
+  отвечает, читает ли дизайнер `avoid` в своей цели (KASP-семейство, ASQ,
+  duplex); `solve_one()` передаёт его только такой химии, а явно названную
+  неспособную схему отвергает классом `marker_avoid_unsupported`. Схемы,
+  выбранные лестницей по умолчанию, пропускаются с причиной `the avoid set is
+  not represented by this chemistry` в `attempts`, а поле `$avoid_used` на
+  маркере отделяет вход от утверждения, что он прочитан. Тест
+  `test-silent-drops.R`.
 
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч

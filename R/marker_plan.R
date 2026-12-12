@@ -33,6 +33,21 @@ KASP_TECH_PRESETS <- list(
 # schemes whose designer understands a haplotype table (the KASP assembly family)
 haplotype_schemes <- function() c("snp", "indel", "multi", "lax")
 
+# The schemes whose designer folds the avoid set into the objective: every
+# chemistry whose chain reaches `assemble_kasp_assay()` / `design_as_primers()`.
+# The other designers have no off-template contrast, so an avoid set they cannot
+# use is a refusal, never a field they merely accept (wave 2026-12-12 #3).
+avoid_schemes <- function() c("snp", "indel", "multi", "lax", "asq", "duplex")
+
+#' Does this scheme's objective read the avoid set?
+#' @param scheme a scheme id (see [marker_schemes()]).
+#' @return a single logical.
+#' @keywords internal
+#' @noRd
+scheme_uses_avoid <- function(scheme) {
+  scheme_base(scheme) %in% avoid_schemes()
+}
+
 #' Is a pairing of a scheme's primers skipped on a genome-level failure of the
 #' leading one?  (The opt-out of the two-pass design, roadmap X.)
 #'

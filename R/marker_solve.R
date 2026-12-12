@@ -125,6 +125,9 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   }
   if (!is.null(plan$avoid)) {
     m$avoid <- plan$avoid
+    # the input is recorded either way; whether this chemistry's objective read
+    # it is a separate, checkable claim (wave 2026-12-12 #3)
+    m$avoid_used <- !is.null(m$scheme) && scheme_uses_avoid(m$scheme)
   }
   if (is.null(st$traps)) {
     return(m)
@@ -155,9 +158,6 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
     policy = c(plan$trap_policy %||% NA_character_, NA_character_),
     max_mismatch = c(plan$trap_max_mismatch %||% NA_integer_, NA_integer_)
   )
-  if (!is.null(plan$avoid)) {
-    m$avoid <- plan$avoid
-  }
   hits <- homolog_trap_hits(m, st$traps, plan$trap_max_mismatch %||% 1L)
   if (!nrow(hits)) {
     return(m)
@@ -233,7 +233,25 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   scope <- state$scope
   trap_n <- state$n
   trap_hits_n <- 0L
+  # a scheme the caller named explicitly is a promise the plan must keep; a
+  # scheme the default ladder picks is narrowed to the ones that can honour it
+  explicit_schemes <- !is.null(plan$schemes)
   for (sc in schemes) {
+    knobs <- design_knobs_for(sc, dots)
+    if (!is.null(plan$avoid) && !scheme_uses_avoid(sc)) {
+      if (explicit_schemes) {
+        abort_msg(
+          "Scheme {sc} cannot use the plan's avoid set; only {paste(avoid_schemes(), collapse = ', ')} read it.",
+          class = "marker_avoid_unsupported"
+        )
+      }
+      attempts[[length(attempts) + 1L]] <- tibble::tibble(
+        scheme = sc, cost = scheme_cost(sc, costs), ok = FALSE,
+        cause = gettext("the avoid set is not represented by this chemistry"),
+        unsupported = NA_character_
+      )
+      next
+    }
     ck <- paste(kk, sc, knobs_key(dots), sep = "||")
     # ZY2: a design that errored is cached as NULL, so its message is kept beside
     # it - otherwise a re-solve of the same target loses the one thing that says
@@ -249,7 +267,6 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # a cached error carries its message; a cached NULL may have none, so this
     # starts empty and is filled only by the call below
     designer_msgs <- character()
-    knobs <- design_knobs_for(sc, dots)
     if (!known) {
       args <- c(list(plan$genome, snp, sc), knobs$used)
       if (!is.null(plan$variants)) args$variants <- plan$variants
