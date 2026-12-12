@@ -448,10 +448,27 @@ plot_decision_tree <- function(x = NULL, scheme = NULL, out = NULL,
 #' @family checks
 #' @export
 marker_decision_text <- function(scheme = "snp", evidence = FALSE) {
-  scheme <- if (inherits(scheme, c("marker_assay", "marker_doomed"))) {
-    scheme$scheme %||% "snp"
+  chain <- NULL
+  if (inherits(scheme, "marker_plan")) {
+    # a plan carries the chain of inputs; render it, or refuse (see below)
+    chain <- plan_chain_of(scheme)
+    picked <- plan_schemes(scheme)
+    scheme <- if (length(picked)) picked[[1L]] else "snp"
+  } else if (inherits(scheme, "marker_solved")) {
+    chain <- scheme$chain
+    if (is.null(chain) || !length(chain)) chain <- plan_chain_of(scheme$plan)
+    picked <- scheme$report$scheme
+    picked <- picked[!is.na(picked)]
+    scheme <- if (length(picked)) picked[[1L]] else "snp"
+  } else if (is.list(scheme) && !is.null(scheme$chain)) {
+    chain <- scheme$chain
+    scheme <- scheme$scheme %||% "snp"
   } else {
-    scheme
+    scheme <- if (inherits(scheme, c("marker_assay", "marker_doomed"))) {
+      scheme$scheme %||% "snp"
+    } else {
+      scheme
+    }
   }
   info <- marker_scheme(scheme)
   crit <- marker_criteria(scheme = scheme)
@@ -534,6 +551,10 @@ marker_decision_text <- function(scheme = "snp", evidence = FALSE) {
       " | zygosity: {info$zygosity} | loci: {info$loci} | amplicon: {info$amplicon}"
     ), ""
   )
+  if (!is.null(chain)) {
+    chain_require("marker_decision_text", chain)
+    out <- c(out, "== inputs the design received ==", chain_lines(chain), "")
+  }
   # Z8.5: a scheme that reports analytical limits lists each one separately.
   # One "sensitivity" line would make "detectable" a claim with no referent.
   aq <- scheme_analytical(scheme)

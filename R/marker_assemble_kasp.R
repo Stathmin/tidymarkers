@@ -1138,5 +1138,8 @@ kasp_design_impl <- function(genome, snp, options) {
   # filled); the subgenome axis is read against the caller-supplied mask and is
   # never guessed from the one genome.
   out <- set_homeolog_axes(out, mask)
+  # the design-time inputs this object was built from; the solver prepends the
+  # plan's own chain, so a marker names what entered it end to end
+  out$chain <- design_chain(options)
   contract_assay_output(structure(out, class = c("marker_assay", "marker")), call)
 }

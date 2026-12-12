@@ -326,19 +326,22 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
   if (is.null(genome)) {
     abort_msg("`genome` is required (see marker_genome()).")
   }
-  structure(
+  out <- structure(
     list(
       genome = genome,
       targets = if (is.null(targets)) empty_targets() else normalise_targets(targets),
       region = if (is.null(region)) NULL else normalise_region(region),
       variants = NULL, haplotypes = NULL, depth = NULL,
-      schemes = NULL, costs = NULL, exclude = NULL,
+      schemes = NULL, costs = NULL, exclude = NULL, task = "any",
       traps = NULL, trap_policy = "reject", trap_max_mismatch = 1L,
       allow_linked_targets = FALSE, ld_min = NULL, maf_min = NULL,
-      crate = NULL, layers = character(0)
+      crate = NULL, layers = character(0), chain = list()
     ),
     class = "marker_plan"
   )
+  # a plan seeded with targets/region already carries those inputs
+  out$chain <- plan_chain(out)
+  out
 }
 
 #' Add target loci to a plan
@@ -631,6 +634,9 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
       if (!is.null(costs)) plan$costs <- costs
       if (!is.null(exclude)) plan$exclude <- exclude
       if (!is.null(priors)) plan$priors <- priors
+      # the zygosity task narrowed the ladder above; keep it on the plan, or a
+      # reader cannot tell why a chemistry is absent
+      plan$task <- task
       plan
     },
     label = "tech"
@@ -824,6 +830,8 @@ marker_costs <- function(...) {
   }
   out <- e2$apply(e1)
   out$layers <- c(out$layers, e2$label)
+  # one record per layer, so a reader prints the whole chain from the plan alone
+  out$chain <- plan_chain(out)
   out
 }
 
@@ -835,6 +843,10 @@ print.marker_plan <- function(x, ...) {
     cat(glue::glue(
       "  region: {x$region$chrom}:{x$region$start}-{x$region$end}\n"
     ))
+  }
+  chain <- plan_chain_of(x)
+  if (length(chain)) {
+    cat(glue::glue("  chain: {paste(names(chain), collapse = ', ')}\n"))
   }
   if (n) {
     print(utils::head(x$targets[, c("label", "chrom", "pos", "ref", "alt")], 8L))

@@ -268,10 +268,13 @@ marker_trace_from_artefact <- function(x) {
   }
   if (inherits(x, "marker_artefact")) {
     files <- x$manifest$files %||% list()
+    chain_require("marker_trace_from_artefact", x$manifest$plan$chain)
     signals <- artefact_sidecar(x$dir, files$signals, function() NULL)
     return(trace_from_manifest(x$manifest, decisions = x$decisions, signals = signals))
   }
   if (inherits(x, "marker_solved")) {
+    chain <- if (length(x$chain)) x$chain else plan_chain_of(x$plan)
+    chain_require("marker_trace_from_artefact", chain)
     return(trace_from_solved(x))
   }
   abort_msg(

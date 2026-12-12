@@ -157,12 +157,19 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   shared_com <- length(unique(vapply(
     designs[ok], function(m) as.character(m$assay$com[[1L]]), character(1)
   ))) == 1L
+  # the system's chain is the plan's chain over every allele, plus the
+  # design-time inputs the anchor marker recorded
+  chain <- plan_chain_of(plan)
+  chain$targets <- list(n = nrow(al), labels = as.character(al$allele))
+  anchor_chain <- anchor$chain %||% list()
+  chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
       system = system, markers = designs, arms = system_arms(designs[ok], ref_arm, com, ref_row$allele[[1L]]),
       ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = matrix, compatibility = compatibility,
       uncovered = system$allele[!system$ok],
+      chain = chain,
       provenance = list(
         schemes = unique(rep$scheme[ok]),
         limits = anchor$limits,
@@ -207,12 +214,14 @@ system_arms <- function(designs, ref_arm, com, ref_name) {
 #' @family plan
 #' @export
 print.marker_system <- function(x, ...) {
+  chain_require("print.marker_system", x$chain)
   cat("<marker_system>", nrow(x$system), "alleles,", length(x$markers), "marker(s)\n")
   print(x$system[, c("allele", "role", "scheme", "ok", "verdict", "discrimination")], ...)
   cat(
     "uncovered:",
     if (length(x$uncovered)) paste(x$uncovered, collapse = ", ") else "none", "\n"
   )
+  cat("chain:", if (length(x$chain)) paste(names(x$chain), collapse = ", ") else "none", "\n")
   invisible(x)
 }
 
@@ -228,9 +237,10 @@ print.marker_system <- function(x, ...) {
 #' @family plan
 #' @export
 summary.marker_system <- function(object, ...) {
+  chain_require("summary.marker_system", object$chain)
   designed <- which(!vapply(object$markers, is.null, logical(1)))
   anchor <- if (length(designed)) object$markers[[designed[[1L]]]]$evaluation else NULL
-  dplyr::bind_rows(lapply(seq_len(nrow(object$system)), function(i) {
+  out <- dplyr::bind_rows(lapply(seq_len(nrow(object$system)), function(i) {
     row <- object$system[i, ]
     ev <- if (row$allele %in% names(object$markers)) {
       object$markers[[row$allele]]$evaluation
@@ -250,6 +260,8 @@ summary.marker_system <- function(object, ...) {
       }
     )
   }))
+  attr(out, "chain") <- object$chain
+  out
 }
 
 #' Plot the allele x arm product matrix
@@ -262,18 +274,26 @@ summary.marker_system <- function(object, ...) {
 #' @family plan
 #' @export
 plot.marker_system <- function(x, ...) {
+  chain_require("plot.marker_system", x$chain)
   m <- x$allele_matrix
   d <- tibble::tibble(
     allele = rep(rownames(m), times = ncol(m)),
     arm = rep(colnames(m), each = nrow(m)),
     width = as.vector(m)
   )
+  caption <- if (length(x$chain)) {
+    paste("inputs:", paste(names(x$chain), collapse = ", "))
+  } else {
+    NULL
+  }
   ggplot2::ggplot(d, ggplot2::aes(.data$arm, .data$allele, fill = .data$width)) +
     ggplot2::geom_tile(colour = "white") +
     ggplot2::scale_fill_gradient(
       low = "#e8f3ff", high = "#2c7fb8", na.value = "grey90"
     ) +
-    ggplot2::labs(x = "arm", y = "allele", fill = "product (bp)") +
+    ggplot2::labs(
+      x = "arm", y = "allele", fill = "product (bp)", caption = caption
+    ) +
     ggplot2::theme_minimal()
 }
 

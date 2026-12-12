@@ -84,6 +84,7 @@ write_marker_crate <- function(plan, run, dir = tempfile("marker-crate")) {
   if (!inherits(run, "marker_solved")) {
     abort_msg("`run` must be a marker_solved (see marker_solve()).")
   }
+  chain_require("write_marker_crate", run$chain %||% plan_chain_of(run$plan))
   crate_write(plan, run, dir)
 }
 

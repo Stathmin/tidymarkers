@@ -6,6 +6,19 @@
 
 ## 0.4.1 (в работе)
 
+- **Цепочка входов и запрет молчаливого вывода:** `marker_plan$chain` называет
+  каждый вход слоя (регион, цели, линки, варианты, гаплотипы, глубина, avoid,
+  ловушки, схемы/задача, приоры, политики), а `marker_assay$chain` и
+  `marker_system$chain` добавляют входы времени дизайна (`flank`, `strands`,
+  `specificity_candidates`, `com_tm_range`, `options`, `limits`).
+  `marker_decision_text()` печатает цепочку для плана, решения или ассея;
+  `print/summary/plot.marker_system`, `write_marker_crate()` и
+  `marker_trace_from_artefact()` проверяют её. Вход, который терминал не умеет
+  представить, — ошибка класса `marker_unrepresented_input` с перечислением
+  имён; настоящее исключение регистрируется в `dev/terminals.yml` с причиной,
+  а `dev/check-terminals.R` (шаг `2b2c`) падает на стейл-строке. Заодно
+  `marker_tech(task=)` пишет задачу на план, поэтому сужение лестницы больше не
+  теряется.
 - **Настройки вместо флагов (ADR 0229 §9):** `kasp_options()` собирает и
   проверяет весь грид `assemble_kasp_assay()`, а `kasp_design(genome, snp,
   context, options, ...)` и `kasp_assemble(genome, snp, primers, options)`

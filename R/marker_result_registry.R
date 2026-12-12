@@ -81,6 +81,7 @@ marker_registry_lookup <- function(registry, x, what) {
 plot.marker <- function(x, variants = NULL, genome = NULL, features = NULL, ...) {
   # same formals as the retired methods, so a positional `plot(m, variants)`
   # still binds `variants` instead of being swallowed by the generic's `y`
+  chain_require("plot.marker", x$chain)
   marker_plot_layout(
     marker_registry_lookup(marker_plot_registry(), x, "plot"),
     x, variants, genome, features, ...
@@ -89,6 +90,7 @@ plot.marker <- function(x, variants = NULL, genome = NULL, features = NULL, ...)
 
 #' @export
 print.marker <- function(x, ...) {
+  chain_require("print.marker", x$chain)
   # marker_explain prepends a headline and then prints the wrapped result
   if (inherits(x, "marker_explain")) {
     cat(attr(x, "headline"), "\n", sep = "")

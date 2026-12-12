@@ -12,6 +12,13 @@
 # =============================================================================
 
 entries:
+  - symbol: terminals_judge
+    reason: >-
+        The terminal-exception roster judge.  It is called by
+        dev/check-terminals.R and test-chain.R, not from a package body: the
+        runtime path is chain_require(), which reads the same constant.  The
+        judge must stay in R/ so the gate sources one definition, not a copy.
+
   - symbol: system_graph
     reason: >-
         The S3 generic for the marker-system meta-graph (ADR 0229 §8).  No

@@ -1,0 +1,154 @@
+# Terminal chain exceptions.
+#
+# A terminal that renders or exports a design names every chain entry it
+# carries.  When it genuinely does not draw or write one, the pair is
+# registered here with the reason; `dev/check-terminals.R` fails when a row is
+# stale (the terminal actually represents the entry, or the pair moved), so a
+# silent drop cannot hide behind an old exception.
+#
+# Mirror of `TERMINAL_IGNORES` in R/marker_chain.R.  Keep the two equal.
+entries:
+  - terminal: plot.marker_system
+    entry: priors
+    reason: >-
+      A matrix plot draws the allele x arm products; this entry has no tile in it.
+  - terminal: plot.marker_system
+    entry: policies
+    reason: >-
+      A matrix plot draws the allele x arm products; this entry has no tile in it.
+  - terminal: plot.marker
+    entry: region
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: targets
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: linked
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: variants
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: haplotypes
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: depth
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: avoid
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: traps
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: tech
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: priors
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: policies
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: flank
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: strands
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: specificity_candidates
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: com_tm_range
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: options
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: plot.marker
+    entry: limits
+    reason: >-
+      The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
+  - terminal: print.marker
+    entry: region
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: targets
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: linked
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: variants
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: haplotypes
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: depth
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: avoid
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: traps
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: tech
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: priors
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: policies
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: flank
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: strands
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: specificity_candidates
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: com_tm_range
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: options
+    reason: >-
+      The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: limits
+    reason: >-
+      The marker printout summarises the assay; it names no input line.

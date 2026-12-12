@@ -144,9 +144,11 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
       if (is.null(plan$avoid)) NA_character_ else "marker_context(avoid = )"
     ),
     target = c(
-      paste0(attr(st$traps, "target")$chrom %||% "", ":",
+      paste0(
+        attr(st$traps, "target")$chrom %||% "", ":",
         attr(st$traps, "target")$start %||% NA_integer_, "-",
-        attr(st$traps, "target")$end %||% NA_integer_),
+        attr(st$traps, "target")$end %||% NA_integer_
+      ),
       if (is.null(plan$avoid)) NA_character_ else paste0(unique(plan$avoid$chrom), collapse = ",")
     ),
     n = c(nrow(st$traps), if (is.null(plan$avoid)) 0L else nrow(plan$avoid)),
@@ -303,6 +305,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   } else {
     as.integer(trap_hits_n)
   }
+  if (!is.null(marker)) {
+    # the plan's entries first, then the design-time inputs the builder recorded
+    marker$chain <- c(plan_chain_of(plan), marker$chain %||% list())
+  }
   list(
     scheme = chosen, cost = scheme_cost(chosen, costs), ok = !is.na(chosen),
     marker = marker, trap_scope = scope, trap_n = as.integer(trap_n),
@@ -428,7 +434,8 @@ marker_solve <- function(plan, ..., cache = NULL, all = FALSE, progress = intera
   structure(
     list(
       report = report, attempts = attempts, plan = plan, schemes = schemes,
-      cache = cache, knobs = dots, signals = signals
+      cache = cache, knobs = dots, signals = signals,
+      chain = plan_chain_of(plan)
     ),
     class = "marker_solved"
   )

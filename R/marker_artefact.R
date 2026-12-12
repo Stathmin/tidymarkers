@@ -489,12 +489,17 @@ artefact_replay_table <- function(solved) {
 #' @keywords internal
 #' @noRd
 artefact_plan <- function(solved, targets) {
+  chain <- solved$chain
+  if (is.null(chain) || !length(chain)) chain <- plan_chain_of(solved$plan)
   list(
     layers = solved$plan$layers,
     targets = nrow(targets),
     schemes_available = solved$schemes,
     costs = as.list(solved$plan$costs %||% NA),
     ld = solved$plan$ld %||% "not_applied",
+    # the chain of inputs the design received; a trace carries it, so a reader
+    # can name every input without replaying the run
+    chain = chain,
     # written by marker_design_panel(), absent for a plain solved plan
     panel = solved$plan$panel
   )

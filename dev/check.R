@@ -14,6 +14,8 @@
 #   2b2b. man/ examples and vignettes follow the clean-script contract: no
 #         unregistered seam, no copied oligo, no engine subprocess, no write
 #         outside tempdir (dev/examples.yml)
+#   2b2c. every rendering/exporting terminal names the chain of inputs it
+#         carries, or registers the entry it cannot represent (dev/terminals.yml)
 #   2b3. every position cast is guarded or registered with a reason (dev/check-casts.R)
 #   2b3b. every formal is read or registered, and an exported `...` is read (dev/check-formals.R)
 #   2b3c. every random draw is seeded or preserves the caller's stream (dev/check-rng.R)
@@ -252,6 +254,18 @@ step("example code contract", function() {
     stop("dev/check-examples-clean.R failed (status ", status, ")")
   }
   ok("man/ examples and vignettes follow the clean-script contract")
+})
+
+# 2b2c. terminal chain -------------------------------------------------------
+step("terminal chain", function() {
+  # every terminal that renders or exports a design names the chain it carries;
+  # an entry it cannot represent is registered in dev/terminals.yml with a
+  # reason, and a stale row fails
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-terminals.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-terminals.R failed (status ", status, ")")
+  }
+  ok("every terminal names the chain it carries, or registers the entry it cannot represent")
 })
 
 # 2b3. position-cast roster --------------------------------------------------
