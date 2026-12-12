@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (181 узлов, 892 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (186 узлов, 961 ребро): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,15 +23,15 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **180** |
+| Экспортов в `NAMESPACE` | **185** |
 | S3-методов (включая `+.marker_plan`) | **61** |
-| Всего записей в CSV | **241** |
+| Всего записей в CSV | **246** |
 | Пользовательских (`user_facing = TRUE`) | **157** |
-| Служебных (`user_facing = FALSE`) | **84** |
-| Типизированных рёбер в графе | **892** |
+| Служебных (`user_facing = FALSE`) | **89** |
+| Типизированных рёбер в графе | **961** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **97** |
-| Изолятов (ни входа, ни выхода по классам) | **21** |
+| Изолятов (ни входа, ни выхода по классам) | **23** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -217,6 +217,11 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_plan()` | да | genome | targets, region | `genome + targets` → `plan` | Start a marker-design plan |
 | `marker_schemes()` | да | — | — | `—` → `tibble` | The marker chemistries this package can describe |
 | `design_system()` | да | `alleles` | `chemistries`; `context`; `traps`; `policy`; `task`; `...` | `alleles`; `plan` → `system` | One marker system over every allele at a locus |
+| `as_design()` | нет | `window`, `v_start`, `ref`, `alt` | `options` | `sequence` → `tibble` | AS-primer design with the geometry in one settings object |
+| `as_options()` | нет | — | окна GC/Tm, длины, `stab_ats` | `—` → `list` | Validated settings for `as_design()` |
+| `kasp_assemble()` | нет | `genome`, `snp`, `primers` | `options` | `genome`; `primers` → `marker_assay` | Assemble a given KASP trio against a settings object |
+| `kasp_design()` | нет | `genome`, `snp` | `context`, `options` | `genome` → `marker_assay` | Design one KASP assay with the grid in a settings object |
+| `kasp_options()` | нет | — | окна GC/Tm, длины, гэпы, движки | `—` → `list` | Validated settings for `kasp_design()` / `kasp_assemble()` |
 | `marker_schemes_for()` | да | `task` | — | `schemes` → `tibble` | The chemistries that answer a dominant or a codominant question |
 | `marker_solve()` | да | plan | cache, all, progress | `plan` → `solved` | Solve a marker-design plan |
 | `marker_tech()` | да | — | schemes, costs, preset, exclude, priors | `character + costs + priors` → `tech` | Declare which chemistries a plan may use, and their costs |
