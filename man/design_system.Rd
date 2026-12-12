@@ -39,10 +39,12 @@ on a zygosity-calling chemistry by accident.}
 \item{...}{passed to \code{\link[=marker_solve]{marker_solve()}} (\code{flank}, \code{cores}, \code{BPPARAM}, ...).}
 }
 \value{
-a list of class \code{marker_system}: \code{system} (one row per allele),
-\code{designs} (per allele), \code{ref_arm}, \code{com}, \code{allele_matrix} (allele x arm
-product widths), \code{compatibility} (the one-tube dimer table) and
-\code{uncovered}.
+a list of class \code{marker_system}: \code{markers} (the full marker objects,
+one per non-reference allele), \code{arms} (one row per primer: \code{primer},
+\code{role}, \code{allele}, \code{tm}, \code{gc}, \code{strand}), \code{system} (one row per allele),
+\code{ref_arm}, \code{com}, \code{shared_com}, \code{allele_matrix} (allele x arm product
+widths), \code{compatibility} (the one-tube dimer table), \code{uncovered} and
+\code{provenance} (schemes, limits, avoid source and trap engine).
 }
 \description{
 A single allele-design call answers one REF/ALT question.  A breeding panel
@@ -94,6 +96,9 @@ Other plan:
 \code{\link[=marker_validation_report]{marker_validation_report()}},
 \code{\link[=panel_design_primers]{panel_design_primers()}},
 \code{\link[=panel_from_gwas]{panel_from_gwas()}},
+\code{\link[=plot.marker_system]{plot.marker_system()}},
+\code{\link[=print.marker_system]{print.marker_system()}},
+\code{\link[=summary.marker_system]{summary.marker_system()}},
 \code{\link[=write_marker_crate]{write_marker_crate()}}
 }
 \concept{plan}

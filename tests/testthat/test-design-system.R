@@ -13,8 +13,7 @@ test_that("design_system designs one marker per allele and reports the arms", {
     flank = 150L, cores = 1L, progress = FALSE
   )
   expect_s3_class(sys, "marker_system")
-  expect_true(all(c("system", "designs", "ref_arm", "com", "allele_matrix", "compatibility") %in%
-    names(sys)))
+  expect_true(all(c("system", "markers", "ref_arm", "com", "allele_matrix", "compatibility") %in% names(sys)))
   expect_equal(nrow(sys$system), 2L)
   expect_true(is.matrix(sys$allele_matrix))
   expect_true("COM" %in% c(sys$compatibility$a, sys$compatibility$b))

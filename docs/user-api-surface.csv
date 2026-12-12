@@ -205,6 +205,7 @@ marker_primers.marker_sanger,s3method,service,FALSE,,,any,internal,none,FALSE,FA
 marker_primers.marker_snapshot,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: marker_primers
 marker_primers.marker_taqman,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: marker_primers
 plot.marker,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: plot
+plot.marker_system,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: plot
 print.marker,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_artefact,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_chunk,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
@@ -219,8 +220,11 @@ print.marker_panel_candidates,s3method,export,TRUE,,,any,invisible(x),none,FALSE
 print.marker_plan,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_replay,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.marker_solved,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
+print.marker_system,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.specificity_policy,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
 print.specificity_verdict,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print
+summary.marker_system,s3method,export,TRUE,,,marker_system,tibble,tibble,FALSE,FALSE,S3: summary
+system_graph.marker_system,s3method,export,TRUE,,,marker_system,tbl_graph,decision,FALSE,FALSE,S3: system_graph
 vctrs::vec_cast.marker_criteria.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_cast
 vctrs::vec_cast.marker_criteria.tbl_df,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_cast
 vctrs::vec_cast.tbl_df.marker_criteria,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: vctrs::vec_cast

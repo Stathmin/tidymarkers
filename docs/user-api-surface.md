@@ -24,9 +24,9 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | Что | Число |
 |---|---|
 | Экспортов в `NAMESPACE` | **180** |
-| S3-методов (включая `+.marker_plan`) | **57** |
-| Всего записей в CSV | **237** |
-| Пользовательских (`user_facing = TRUE`) | **153** |
+| S3-методов (включая `+.marker_plan`) | **61** |
+| Всего записей в CSV | **241** |
+| Пользовательских (`user_facing = TRUE`) | **157** |
 | Служебных (`user_facing = FALSE`) | **84** |
 | Типизированных рёбер в графе | **892** |
 | Точек входа (нет типизированных входов) | **48** |
@@ -355,6 +355,7 @@ S3-методы не входят в граф как отдельные узлы
 | `marker_primers.marker_snapshot` | `marker_primers` | service | служебный |
 | `marker_primers.marker_taqman` | `marker_primers` | service | служебный |
 | `plot.marker` | `plot` | export | пользовательский |
+| `plot.marker_system` | `plot` | export | пользовательский |
 | `print.marker` | `print` | export | пользовательский |
 | `print.marker_artefact` | `print` | export | пользовательский |
 | `print.marker_chunk` | `print` | export | пользовательский |
@@ -367,8 +368,11 @@ S3-методы не входят в граф как отдельные узлы
 | `print.marker_plan` | `print` | export | пользовательский |
 | `print.marker_replay` | `print` | export | пользовательский |
 | `print.marker_solved` | `print` | export | пользовательский |
+| `print.marker_system` | `print` | export | пользовательский |
 | `print.specificity_policy` | `print` | export | пользовательский |
 | `print.specificity_verdict` | `print` | export | пользовательский |
+| `summary.marker_system` | `summary` | export | пользовательский |
+| `system_graph.marker_system` | `system_graph` | export | пользовательский |
 | `vctrs::vec_cast.marker_criteria.marker_criteria` | `vctrs::vec_cast` | service | служебный |
 | `vctrs::vec_cast.marker_criteria.tbl_df` | `vctrs::vec_cast` | service | служебный |
 | `vctrs::vec_cast.tbl_df.marker_criteria` | `vctrs::vec_cast` | service | служебный |

@@ -84,6 +84,9 @@ Other plan:
 \code{\link[=marker_validation_report]{marker_validation_report()}},
 \code{\link[=panel_design_primers]{panel_design_primers()}},
 \code{\link[=panel_from_gwas]{panel_from_gwas()}},
+\code{\link[=plot.marker_system]{plot.marker_system()}},
+\code{\link[=print.marker_system]{print.marker_system()}},
+\code{\link[=summary.marker_system]{summary.marker_system()}},
 \code{\link[=write_marker_crate]{write_marker_crate()}}
 }
 \concept{plan}

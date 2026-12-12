@@ -23,10 +23,12 @@
 #'   through [marker_schemes_for()], so a presence/absence screen does not land
 #'   on a zygosity-calling chemistry by accident.
 #' @param ... passed to [marker_solve()] (`flank`, `cores`, `BPPARAM`, ...).
-#' @return a list of class `marker_system`: `system` (one row per allele),
-#'   `designs` (per allele), `ref_arm`, `com`, `allele_matrix` (allele x arm
-#'   product widths), `compatibility` (the one-tube dimer table) and
-#'   `uncovered`.
+#' @return a list of class `marker_system`: `markers` (the full marker objects,
+#'   one per non-reference allele), `arms` (one row per primer: `primer`,
+#'   `role`, `allele`, `tm`, `gc`, `strand`), `system` (one row per allele),
+#'   `ref_arm`, `com`, `shared_com`, `allele_matrix` (allele x arm product
+#'   widths), `compatibility` (the one-tube dimer table), `uncovered` and
+#'   `provenance` (schemes, limits, avoid source and trap engine).
 #' @family plan
 #' @export
 design_system <- function(alleles, chemistries = NULL, context = NULL,
@@ -89,8 +91,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   runs <- lapply(seq_len(nrow(alt_rows)), function(i) {
     avoid_i <- avoid[avoid$haplotype != alt_rows$allele[[i]], , drop = FALSE]
     p <- marker_plan(genome) + marker_targets(targets[i, , drop = FALSE])
-    if (!is.null(context$variants) || !is.null(context$haplotypes) ||
-      !is.null(context$depth)) {
+    if (!is.null(context$variants) || !is.null(context$haplotypes) || !is.null(context$depth)) {
       p <- p + marker_context(
         variants = context$variants, haplotypes = context$haplotypes,
         depth = context$depth
@@ -146,17 +147,261 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       if (is.data.frame(ev) && "verdict" %in% names(ev)) ev$verdict[[1L]] else NA_character_
     }, character(1)),
     discrimination = vapply(at, function(i) {
-      if (is.na(i) || is.null(designs[[i]])) NA_real_ else
+      if (is.na(i) || is.null(designs[[i]])) {
+        NA_real_
+      } else {
         designs[[i]]$efficiency$discrimination[[1L]]
+      }
     }, numeric(1))
   )
+  shared_com <- length(unique(vapply(
+    designs[ok], function(m) as.character(m$assay$com[[1L]]), character(1)
+  ))) == 1L
   structure(
     list(
-      system = system, designs = designs, ref_arm = ref_arm, com = com,
+      system = system, markers = designs, arms = system_arms(designs[ok], ref_arm, com, ref_row$allele[[1L]]),
+      ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = matrix, compatibility = compatibility,
-      uncovered = system$allele[!system$ok], plan = plan
+      uncovered = system$allele[!system$ok],
+      provenance = list(
+        schemes = unique(rep$scheme[ok]),
+        limits = anchor$limits,
+        avoid_source = "alleles",
+        trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",
+        trap_method = if (is.null(traps)) "none" else "vmatchPattern",
+        traps = traps
+      ),
+      plan = plan
     ),
     class = c("marker_system", "list")
+  )
+}
+
+#' One row per primer the system uses
+#' @keywords internal
+#' @noRd
+system_arms <- function(designs, ref_arm, com, ref_name) {
+  arm_row <- function(primer, role, allele, strand) {
+    tibble::tibble(
+      primer = as.character(primer), role = role, allele = allele,
+      tm = as.numeric(primer_tm(primer)), gc = as.numeric(gc_frac(primer)),
+      strand = strand
+    )
+  }
+  alt_rows <- dplyr::bind_rows(lapply(names(designs), function(nm) {
+    arm_row(designs[[nm]]$assay$as_alt[[1L]], "alt", nm, designs[[nm]]$strand)
+  }))
+  dplyr::bind_rows(
+    arm_row(ref_arm, "ref", ref_name, designs[[1L]]$strand),
+    alt_rows,
+    arm_row(com, "com", NA_character_, if (identical(designs[[1L]]$strand, "-")) "+" else "-")
+  )
+}
+
+#' Print a marker system
+#'
+#' The compact table of one row per allele plus the uncovered set.
+#' @param x a `marker_system` from [design_system()].
+#' @param ... passed to the tibble print.
+#' @return `x`, invisibly.
+#' @family plan
+#' @export
+print.marker_system <- function(x, ...) {
+  cat("<marker_system>", nrow(x$system), "alleles,", length(x$markers), "marker(s)\n")
+  print(x$system[, c("allele", "role", "scheme", "ok", "verdict", "discrimination")], ...)
+  cat(
+    "uncovered:",
+    if (length(x$uncovered)) paste(x$uncovered, collapse = ", ") else "none", "\n"
+  )
+  invisible(x)
+}
+
+#' Summarise a marker system
+#'
+#' The acceptance checks of the marker designed for each allele, counted by
+#' status.  The reference allele carries the shared REF arm, so its checks are
+#' the anchor marker's.
+#' @param object a `marker_system` from [design_system()].
+#' @param ... unused.
+#' @return a tibble with `allele`, `role`, `scheme`, `verdict`, `n_pass`,
+#'   `n_fail`, `n_unknown` and `failed` (the failed criterion labels).
+#' @family plan
+#' @export
+summary.marker_system <- function(object, ...) {
+  designed <- which(!vapply(object$markers, is.null, logical(1)))
+  anchor <- if (length(designed)) object$markers[[designed[[1L]]]]$evaluation else NULL
+  dplyr::bind_rows(lapply(seq_len(nrow(object$system)), function(i) {
+    row <- object$system[i, ]
+    ev <- if (row$allele %in% names(object$markers)) {
+      object$markers[[row$allele]]$evaluation
+    } else {
+      anchor
+    }
+    st <- if (is.data.frame(ev) && nrow(ev)) evaluation_row_status(ev) else character()
+    tibble::tibble(
+      allele = row$allele, role = row$role, scheme = row$scheme,
+      verdict = row$verdict,
+      n_pass = sum(st == "pass"), n_fail = sum(st == "fail"),
+      n_unknown = sum(st == "unknown"),
+      failed = if (any(st == "fail")) {
+        paste(ev$criterion[st == "fail"], collapse = "; ")
+      } else {
+        NA_character_
+      }
+    )
+  }))
+}
+
+#' Plot the allele x arm product matrix
+#'
+#' One tile per (allele, arm) pair: the product width, or `NA` when the pair
+#' did not amplify.
+#' @param x a `marker_system` from [design_system()].
+#' @param ... unused.
+#' @return a ggplot.
+#' @family plan
+#' @export
+plot.marker_system <- function(x, ...) {
+  m <- x$allele_matrix
+  d <- tibble::tibble(
+    allele = rep(rownames(m), times = ncol(m)),
+    arm = rep(colnames(m), each = nrow(m)),
+    width = as.vector(m)
+  )
+  ggplot2::ggplot(d, ggplot2::aes(.data$arm, .data$allele, fill = .data$width)) +
+    ggplot2::geom_tile(colour = "white") +
+    ggplot2::scale_fill_gradient(
+      low = "#e8f3ff", high = "#2c7fb8", na.value = "grey90"
+    ) +
+    ggplot2::labs(x = "arm", y = "allele", fill = "product (bp)") +
+    ggplot2::theme_minimal()
+}
+
+#' The meta-level decision graph of a marker system
+#'
+#' Projects the system's tables into the node/edge shape
+#' [plot_decision_tree()] renders: nodes are the alleles, the chemistries, the
+#' shared COM, the acceptance gates and the traps; edges are `targets`,
+#' `shares_com`, `blocked_by_trap` and `uncovered`.
+#' @param x a `marker_system` from [design_system()].
+#' @param ... unused.
+#' @return a `tidygraph::tbl_graph`.
+#' @keywords internal
+#' @noRd
+system_graph <- function(x, ...) UseMethod("system_graph")
+
+#' @export
+system_graph.marker_system <- function(x, ...) {
+  rlang::check_installed("tidygraph", reason = gettext("for the system graph"))
+  sys <- x$system
+  buf <- new.env(parent = emptyenv())
+  buf$nodes <- list()
+  buf$edges <- list()
+  add_node <- function(...) buf$nodes[[length(buf$nodes) + 1L]] <- tibble::tibble(...)
+  add_edge <- function(from, to, kind) {
+    buf$edges[[length(buf$edges) + 1L]] <- tibble::tibble(
+      from = from, to = to, kind = kind
+    )
+  }
+
+  allele_id <- paste0("allele:", sys$allele)
+  allele_status <- rep("violated", nrow(sys))
+  allele_status[!is.na(sys$ok) & sys$ok] <- "ok"
+  add_node(
+    name = allele_id, label = sys$allele, stage = "alleles",
+    kind = "allele", node_class = "allele", hard = FALSE,
+    status = allele_status
+  )
+  schemed <- sys[!is.na(sys$scheme) & sys$role != "ref", , drop = FALSE]
+  for (scheme in unique(schemed$scheme)) {
+    hit_ok <- schemed$ok[schemed$scheme == scheme]
+    chem_status <- if (any(is.na(hit_ok)) || any(!hit_ok)) "violated" else "ok"
+    add_node(
+      name = paste0("chemistry:", scheme), label = scheme,
+      stage = "chemistries", kind = "chemistry", node_class = "chemistry",
+      hard = FALSE, status = chem_status
+    )
+  }
+  if (isTRUE(x$shared_com)) {
+    add_node(
+      name = "com", label = "shared COM", stage = "com", kind = "merge",
+      node_class = "com", hard = FALSE, status = "ok"
+    )
+  }
+
+  ev_all <- dplyr::bind_rows(lapply(x$markers, function(m) m$evaluation))
+  crit <- unique(ev_all$criterion)
+  for (criterion in crit) {
+    st <- evaluation_row_status(ev_all[ev_all$criterion == criterion, , drop = FALSE])
+    add_node(
+      name = paste0("gate:", criterion), label = criterion, stage = "gates",
+      kind = "check", node_class = "gate", hard = FALSE,
+      status = if (any(st == "fail")) {
+        "violated"
+      } else if (any(st == "unknown")) {
+        "unknown"
+      } else {
+        "ok"
+      }
+    )
+  }
+  add_node(
+    name = "gate:coverage", label = "all alleles covered", stage = "gates",
+    kind = "gate", node_class = "gate", hard = TRUE,
+    status = if (length(x$uncovered)) "violated" else "ok"
+  )
+
+  trap_tbl <- x$provenance$traps
+  if (is.list(trap_tbl) && !is.data.frame(trap_tbl)) {
+    trap_tbl <- dplyr::bind_rows(trap_tbl)
+  }
+  if (is.data.frame(trap_tbl) && nrow(trap_tbl)) {
+    for (i in seq_len(nrow(trap_tbl))) {
+      add_node(
+        name = paste0("trap:", i), label = paste("trap", i), stage = "traps",
+        kind = "trap", node_class = "trap", hard = FALSE, status = "neutral"
+      )
+    }
+  }
+
+  for (i in seq_len(nrow(sys))) {
+    if (sys$role[[i]] == "ref") next
+    if (!is.na(sys$scheme[[i]])) {
+      add_edge(allele_id[[i]], paste0("chemistry:", sys$scheme[[i]]), "targets")
+    }
+  }
+  for (i in seq_len(nrow(sys))) {
+    m <- x$markers[[sys$allele[[i]]]]
+    ev <- if (is.null(m)) NULL else m$evaluation
+    for (criterion in unique(ev$criterion)) {
+      add_edge(allele_id[[i]], paste0("gate:", criterion), "targets")
+    }
+    add_edge(
+      allele_id[[i]], "gate:coverage",
+      if (sys$allele[[i]] %in% x$uncovered) "uncovered" else "targets"
+    )
+  }
+  if (isTRUE(x$shared_com)) {
+    for (id in allele_id) add_edge(id, "com", "shares_com")
+  }
+  blocked <- names(x$markers)[vapply(
+    x$markers, function(m) !is.null(m$trap_note), logical(1)
+  )]
+  if (length(blocked) && is.data.frame(trap_tbl) && nrow(trap_tbl)) {
+    for (i in seq_len(nrow(trap_tbl))) {
+      for (allele in blocked) {
+        add_edge(paste0("trap:", i), paste0("allele:", allele), "blocked_by_trap")
+      }
+    }
+  }
+  edges <- if (length(buf$edges)) {
+    dplyr::bind_rows(buf$edges)
+  } else {
+    tibble::tibble(from = character(), to = character(), kind = character())
+  }
+  tidygraph::tbl_graph(
+    nodes = dplyr::bind_rows(buf$nodes), edges = edges,
+    directed = TRUE, node_key = "name"
   )
 }
 
@@ -168,6 +413,9 @@ normalise_system_alleles <- function(alleles) {
     abort_msg("`alleles` must be a data frame with `allele`, `chrom`, `pos`, `ref`, `alt`.")
   }
   al <- tibble::as_tibble(alleles)
+  if (any(bad_position(al$pos))) {
+    abort_msg("Every `pos` in `alleles` must be a positive whole number.")
+  }
   al$pos <- as.integer(al$pos)
   if (!"role" %in% names(al)) {
     al$role <- ifelse(al$alt == al$ref, "ref", "alt")
@@ -211,7 +459,8 @@ system_allele_matrix <- function(windows, designs, ref_arm, com) {
     vapply(designs, function(m) m$assay$as_alt[[1L]], character(1))
   )
   out <- matrix(
-    NA_integer_, nrow = length(windows), ncol = length(arms),
+    NA_integer_,
+    nrow = length(windows), ncol = length(arms),
     dimnames = list(names(windows), names(arms))
   )
   for (a in names(arms)) {

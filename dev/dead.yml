@@ -12,6 +12,13 @@
 # =============================================================================
 
 entries:
+  - symbol: system_graph
+    reason: >-
+        The S3 generic for the marker-system meta-graph (ADR 0229 §8).  No
+        body calls it because dispatch is the caller: the registered method
+        `system_graph.marker_system()` is the only implementation, and the
+        generic must stay for `S3method(system_graph, marker_system)` to load.
+
   - symbol: two_pass_schemes
     reason: >-
         The schemes whose design walks a genome-level second pass, in one list;
