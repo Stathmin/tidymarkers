@@ -295,3 +295,5 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0229](0229-design-system.md) | A marker system is one entry over alleles, chemistries, context and traps | proposed |
 | [0230](0230-a-system-searches-every-declared-range.md) | A system searches every declared range and every chromosome it names | accepted |
 | [0231](0231-literature-cases-are-a-validation-contour.md) | A published marker is a case, and a case is a validation contour | proposed |
+| [0232](0232-primer-is-a-value-gates-are-the-plan.md) | A primer is a value, a gate is the plan's, and BLAST runs once | accepted |
+| [0233](0233-delete-instead-of-deprecate.md) | Delete instead of deprecate | accepted |
