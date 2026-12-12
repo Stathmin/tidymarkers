@@ -27,11 +27,11 @@ test_that("design_system returns the complete marker system", {
   ))
   expect_length(sys$markers, 1L)
   expect_s3_class(sys$markers[[1L]], "marker_assay")
-  expect_named(sys$arms, c("primer", "role", "allele", "tm", "gc", "strand"))
+  expect_named(sys$arms, c("primer", "role", "allele", "scheme", "tm", "gc", "strand"))
   expect_setequal(sys$arms$role, c("ref", "alt", "com"))
   expect_true(all(c("schemes", "limits", "avoid_source", "trap_engine") %in% names(sys$provenance)))
   expect_equal(nrow(sys$system), 2L)
-  expect_true(sys$shared_com)
+  expect_true(sys$shared_com[["kasp"]])
 })
 
 test_that("print and summary of a marker system do not error", {

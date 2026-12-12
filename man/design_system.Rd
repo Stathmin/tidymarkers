@@ -47,15 +47,19 @@ context plan's task.}
 }
 \value{
 a list of class \code{marker_system}: \code{markers} (the full marker objects,
-one per non-reference allele), \code{arms} (one row per primer: \code{primer},
-\code{role}, \code{allele}, \code{tm}, \code{gc}, \code{strand}), \code{system} (one row per allele with
-its own \code{chrom}/\code{pos}), \code{ref_arm}, \code{com}, \code{shared_com}, \code{allele_matrix}
-(allele x arm product widths), \code{compatibility} (the one-tube dimer table),
-\code{uncovered}, \code{region_results} (every other region candidate that was
-designed), \code{avoid_unread} (schemes whose objective cannot read the avoid
-set), \code{avoid_skipped} (allele rows on another chromosome, screened by
-traps and the allele matrix rather than by the objective), \code{chain},
-\code{provenance} and \code{plan}.
+one per designed allele and chemistry, named \code{allele|scheme}), \code{arms} (one
+row per primer: \code{primer}, \code{role}, \code{allele}, \code{scheme}, \code{tm}, \code{gc},
+\code{strand}), \code{system} (one row per allele and requested chemistry, with
+\code{ok}, \code{verdict} and the \code{cause} when a chemistry was refused), \code{ref_arm}
+and \code{com} (named by chemistry; \code{NA} for a chemistry without a KASP-style
+REF/COM), \code{shared_com} (named logical), \code{allele_matrix} (a named list of
+allele x arm product matrices, one per chemistry), \code{matrix_notes} (why a
+chemistry has no matrix), \code{compatibility} (the one-tube dimer table),
+\code{uncovered} (alleles no requested chemistry designed), \code{region_results}
+(every other region candidate that was designed), \code{avoid_unread} (schemes
+whose objective cannot read the avoid set), \code{avoid_skipped} (allele rows on
+another chromosome, screened by traps and the allele matrix rather than by
+the objective), \code{chain}, \code{provenance} and \code{plan}.
 }
 \description{
 A single allele-design call answers one REF/ALT question.  A breeding panel

@@ -7329,6 +7329,14 @@ total locus seconds 1654.5
       `design_system()` carries `context$region` into the solve plan, so the
       allele sites are a subset of the region's candidates; the extra
       candidates are reported in `region_results`. Test `test-region-targets.R`.
+- [x] **One row per allele x chemistry.** `design_system()` runs every
+      requested `scheme` on every allele instead of stopping the ladder at the
+      first winner, so a requested CAPS is either designed or reported as a
+      failed row with `verdict` and `cause`. The allele x arm matrix is a named
+      list, one matrix per chemistry with that chemistry's own REF/COM (or F/R
+      pair); a zero-row avoid slice no longer skips a chemistry, and the finite
+      `max_footprint_variants` cap now keeps `n_var = NA` candidates so capped
+      and uncapped runs agree. Tests `test-design-system.R`.
 - [x] **Speed.** The wheat run (chr4B:30 860 000–30 863 000, kasp+caps, three
       alt alleles) profiles as ~18 s R CPU inside `kasp_design_impl`
       (`dplyr::mutate` ~7 s, S4 construction ~6 s) and the rest in `blastn`

@@ -31,15 +31,19 @@
 #'   context plan's task.
 #' @param ... passed to [marker_solve()] (`flank`, `cores`, `BPPARAM`, ...).
 #' @return a list of class `marker_system`: `markers` (the full marker objects,
-#'   one per non-reference allele), `arms` (one row per primer: `primer`,
-#'   `role`, `allele`, `tm`, `gc`, `strand`), `system` (one row per allele with
-#'   its own `chrom`/`pos`), `ref_arm`, `com`, `shared_com`, `allele_matrix`
-#'   (allele x arm product widths), `compatibility` (the one-tube dimer table),
-#'   `uncovered`, `region_results` (every other region candidate that was
-#'   designed), `avoid_unread` (schemes whose objective cannot read the avoid
-#'   set), `avoid_skipped` (allele rows on another chromosome, screened by
-#'   traps and the allele matrix rather than by the objective), `chain`,
-#'   `provenance` and `plan`.
+#'   one per designed allele and chemistry, named `allele|scheme`), `arms` (one
+#'   row per primer: `primer`, `role`, `allele`, `scheme`, `tm`, `gc`,
+#'   `strand`), `system` (one row per allele and requested chemistry, with
+#'   `ok`, `verdict` and the `cause` when a chemistry was refused), `ref_arm`
+#'   and `com` (named by chemistry; `NA` for a chemistry without a KASP-style
+#'   REF/COM), `shared_com` (named logical), `allele_matrix` (a named list of
+#'   allele x arm product matrices, one per chemistry), `matrix_notes` (why a
+#'   chemistry has no matrix), `compatibility` (the one-tube dimer table),
+#'   `uncovered` (alleles no requested chemistry designed), `region_results`
+#'   (every other region candidate that was designed), `avoid_unread` (schemes
+#'   whose objective cannot read the avoid set), `avoid_skipped` (allele rows on
+#'   another chromosome, screened by traps and the allele matrix rather than by
+#'   the objective), `chain`, `provenance` and `plan`.
 #' @family plan
 #' @export
 design_system <- function(alleles, chemistries = NULL, context = NULL,
@@ -110,13 +114,17 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   # row on 4D never becomes a 4A offset (ADR 0230)
   avoid_union <- system_avoid_union(al, context_avoid)
 
-  # one shared design cache: the region candidates are the same table for every
-  # allele, and the avoid set a target reads is deterministic from its own row,
-  # so a cache hit is the same design, not one built under another objective
-  cache <- new.env(parent = emptyenv())
-  runs <- lapply(seq_len(nrow(alt_rows)), function(i) {
-    tgt <- targets[i, , drop = FALSE]
-    av <- system_avoid(al, tgt, context_avoid)
+  # every requested chemistry is run on every allele: a target's ladder would
+  # stop at the first winner, which is why a second requested chemistry used to
+  # vanish (the system table had one scheme per allele, not one row per
+  # allele x scheme).  `chemistries_for_task` keeps the refused ids so they can
+  # be reported, instead of marker_tech() dropping them silently when one
+  # compatible scheme survives.
+  chem <- normalise_system_chemistries(chemistries, context)
+  task_allowed <- marker_schemes_for(task)$scheme
+  allowed <- intersect(chem, task_allowed)
+
+  plan_for <- function(tgt, schemes, avoid_tbl, plan_task = task) {
     p <- marker_plan(genome, region = context$region) + marker_targets(tgt)
     if (!is.null(context$variants) || !is.null(context$haplotypes) || !is.null(context$depth)) {
       p <- p + marker_context(
@@ -124,14 +132,14 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
         depth = context$depth
       )
     }
-    if (nrow(av$table)) {
-      p <- p + marker_context(avoid = av$table)
+    if (nrow(avoid_tbl)) {
+      p <- p + marker_context(avoid = avoid_tbl)
     }
     # the solver narrows this union per target (chromosome and self); the plan's
     # `avoid` field keeps the loop target's own table for provenance, and each
     # marker records the slice it actually screened
     p$avoid_union <- avoid_union
-    p <- p + marker_tech(schemes = chemistries, task = task)
+    p <- p + marker_tech(schemes = schemes, task = plan_task)
     if (!is.null(context$costs)) p <- p + marker_tech(costs = context$costs)
     if (!is.null(traps)) {
       p <- p + marker_traps(traps) + marker_trap_policy(policy)
@@ -142,63 +150,123 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     # the final whole-primer screen is batched across the system's markers, so
     # each KASP design skips its own pass and the system runs one (item 3)
     p$defer_specificity <- TRUE
-    list(
-      plan = p, run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
-      avoid_skipped = av$skipped
-    )
-  })
-  plan <- runs[[1L]]$plan
+    p
+  }
 
-  # one report row per non-reference allele, found by its own target key: the
-  # solve report also carries the region candidates, and the alleles are a
-  # subset of them, not the only targets (ADR 0230)
+  # one shared design cache: the region candidates are the same table for every
+  # allele and scheme, and the avoid set a target reads is deterministic from its
+  # own row, so a cache hit is the same design, not one built under another
+  # objective
+  cache <- new.env(parent = emptyenv())
+  runs <- list()
+  for (i in seq_len(nrow(alt_rows))) {
+    tgt <- targets[i, , drop = FALSE]
+    av <- system_avoid(al, tgt, context_avoid)
+    target_key_i <- target_key(tgt)
+    for (sc in chem) {
+      key <- paste(alt_rows$allele[[i]], sc, sep = "|")
+      if (!sc %in% allowed) {
+        runs[[length(runs) + 1L]] <- list(
+          allele = alt_rows$allele[[i]], scheme = sc, key = key,
+          target = target_key_i, plan = NULL, run = NULL,
+          skip_cause = gettextf(
+            "scheme `%s` does not answer the `%s` task", sc, task
+          ),
+          avoid_skipped = av$skipped
+        )
+        next
+      }
+      p <- plan_for(tgt, sc, av$table)
+      runs[[length(runs) + 1L]] <- list(
+        allele = alt_rows$allele[[i]], scheme = sc, key = key,
+        target = target_key_i, plan = p,
+        run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
+        skip_cause = NA_character_, avoid_skipped = av$skipped
+      )
+    }
+  }
+  # the returned plan names the whole requested ladder.  marker_tech() still
+  # narrows a task mismatch, so build the provenance plan from the schemes that
+  # passed the task and let the system table report the refused ones.
+  base_schemes <- if (length(allowed)) intersect(chem, allowed) else chem
+  base_task <- if (length(allowed)) task else "any"
+  base_avoid <- system_avoid(al, targets[1L, , drop = FALSE], context_avoid)$table
+  plan <- plan_for(targets[1L, , drop = FALSE], base_schemes, base_avoid, base_task)
+  plan$task <- task
+
+  # one report row per (allele, scheme), found by its own target key: the solve
+  # report also carries the region candidates, and the alleles are a subset of
+  # them, not the only targets (ADR 0230).  A refused or skipped scheme still
+  # gets a row with its cause, so no requested chemistry disappears.
   alt_key <- target_key(targets)
-  rep <- dplyr::bind_rows(lapply(seq_along(runs), function(i) {
-    r <- runs[[i]]$run$report
-    hit <- match(alt_key[[i]], target_key(r))
-    if (is.na(hit)) {
-      abort_msg(gettextf(
-        "The design for allele %s is missing from its own solve report.",
-        alt_rows$allele[[i]]
+  designs_info <- dplyr::bind_rows(lapply(runs, function(r) {
+    if (is.null(r$run)) {
+      return(tibble::tibble(
+        allele = r$allele, scheme = r$scheme, key = r$key,
+        ok = FALSE, cause = r$skip_cause, verdict = "fail",
+        discrimination = NA_real_, marker = list(NULL)
       ))
     }
-    r[hit, , drop = FALSE]
+    rr <- r$run$report
+    hit <- match(r$target, target_key(rr))
+    if (is.na(hit)) {
+      abort_msg(gettextf(
+        "The design for allele %s (%s) is missing from its own solve report.",
+        r$allele, r$scheme
+      ))
+    }
+    m <- rr$marker[[hit]]
+    ok <- isTRUE(rr$ok[[hit]]) && !is.null(m)
+    a <- r$run$attempts
+    a <- a[a$label == r$allele & a$scheme == r$scheme, , drop = FALSE]
+    cause <- if (ok) {
+      NA_character_
+    } else if (nrow(a) && !is.na(a$cause[[1L]])) {
+      as.character(a$cause[[1L]])
+    } else {
+      gettext("the scheme returned no marker and gave no reason")
+    }
+    tibble::tibble(
+      allele = r$allele, scheme = r$scheme, key = r$key,
+      ok = ok, cause = cause, verdict = system_verdict(m, ok),
+      discrimination = system_discrimination(m), marker = list(m)
+    )
   }))
 
-  designs <- rep$marker
-  names(designs) <- rep$label
-  ok <- vapply(designs, function(m) !is.null(m), logical(1))
+  markers <- designs_info$marker
+  names(markers) <- designs_info$key
   # one whole-primer screen for the whole system, not one per allele.  The
   # backend is the one the designs used: `cores` is what a single design turned
   # into a BPPARAM, and the batch must not fall back to a serial query.
   bp <- dots$BPPARAM %||% marker_bpparam(dots$cores %||% getOption("tidymarkers.cores", 1L))
-  designs <- system_specificity(designs, genome, BPPARAM = bp)
+  markers <- system_specificity(markers, genome, BPPARAM = bp)
+  designs_info$marker <- markers
 
-  # the shared REF arm and COM: the first allele the ladder solved is the anchor
-  anchor <- if (any(ok)) designs[ok][[1L]] else NULL
-  ref_arm <- if (is.null(anchor)) NA_character_ else anchor$assay$as_ref[[1L]]
-  com <- if (is.null(anchor)) NA_character_ else anchor$assay$com[[1L]]
-
-  windows <- system_windows(genome, al, anchor)
-  matrix <- if (is.null(anchor)) {
-    matrix(
-      NA_integer_,
-      nrow = length(windows$seq), ncol = 0L,
-      dimnames = list(names(windows$seq), character())
-    )
-  } else {
-    system_allele_matrix(windows, designs[ok], ref_arm)
-  }
-  pool <- c(
-    `REF` = ref_arm,
-    stats::setNames(
-      vapply(designs[ok], function(m) m$assay$as_alt[[1L]], character(1)),
-      paste0("ALT_", names(designs[ok]))
-    ),
-    COM = com
+  # one matrix and one arm set per chemistry: a REF arm or COM from one
+  # chemistry never appears in another chemistry's matrix
+  scheme_info <- lapply(chem, function(sc) system_scheme_info(genome, al, sc, designs_info))
+  names(scheme_info) <- chem
+  ref_arm <- stats::setNames(
+    vapply(chem, function(sc) scheme_info[[sc]]$ref_arm, character(1)), chem
   )
-  pool <- pool[!is.na(pool) & nzchar(pool)]
-  pool <- pool[!duplicated(pool)]
+  com <- stats::setNames(
+    vapply(chem, function(sc) scheme_info[[sc]]$com, character(1)), chem
+  )
+  shared_com <- stats::setNames(
+    vapply(chem, function(sc) scheme_info[[sc]]$shared_com, logical(1)), chem
+  )
+  allele_matrix <- lapply(scheme_info, `[[`, "matrix")
+  matrix_notes <- stats::setNames(
+    vapply(chem, function(sc) scheme_info[[sc]]$note, character(1)), chem
+  )
+  arms <- dplyr::bind_rows(lapply(scheme_info, `[[`, "arms"))
+  if (is.null(arms) || !nrow(arms)) arms <- empty_system_arms()
+  pool <- arms[!is.na(arms$primer) & nzchar(arms$primer), , drop = FALSE]
+  pool <- pool[!duplicated(pool$primer), , drop = FALSE]
+  pool <- stats::setNames(
+    pool$primer,
+    paste(pool$scheme, pool$role, pool$allele, sep = ":")
+  )
   compatibility <- if (length(pool)) {
     primer_set_compatibility(pool)
   } else {
@@ -208,49 +276,61 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     )
   }
 
-  # one row per allele, reference included: the reference is covered by the
-  # shared REF arm by construction, so it has no ALT design of its own
-  at <- match(al$allele, rep$label)
-  sys_ok <- ifelse(al$role == "ref", !is.null(anchor), ok[at])
-  sys_scheme <- rep(NA_character_, nrow(al))
-  sys_scheme[al$role == "ref"] <- if (is.null(anchor)) NA_character_ else anchor$scheme
-  sys_scheme[al$role == "alt"] <- rep$scheme[at[al$role == "alt"]]
-  system <- tibble::tibble(
-    allele = al$allele,
-    role = al$role,
-    chrom = al$chrom,
-    pos = al$pos,
-    ref = al$ref,
-    alt = al$alt,
-    scheme = sys_scheme,
-    ok = sys_ok,
-    verdict = vapply(at, function(i) {
-      if (is.na(i) || is.null(designs[[i]])) {
-        return(NA_character_)
+  # one row per allele and requested chemistry, reference included: the
+  # reference row says whether that chemistry produced an anchor arm at all
+  sys_rows <- list()
+  for (i in seq_len(nrow(al))) {
+    for (sc in chem) {
+      if (al$role[[i]] == "ref") {
+        dr <- designs_info[designs_info$scheme == sc & designs_info$ok, , drop = FALSE]
+        ok_ref <- nrow(dr) > 0L
+        causes <- designs_info$cause[designs_info$scheme == sc]
+        causes <- causes[!is.na(causes) & nzchar(causes)]
+        cause <- if (ok_ref) {
+          NA_character_
+        } else if (length(causes)) {
+          causes[[1L]]
+        } else {
+          gettextf("no non-reference allele was designed with `%s`", sc)
+        }
+        sys_rows[[length(sys_rows) + 1L]] <- tibble::tibble(
+          allele = al$allele[[i]], role = al$role[[i]],
+          chrom = al$chrom[[i]], pos = al$pos[[i]],
+          ref = al$ref[[i]], alt = al$alt[[i]], scheme = sc,
+          ok = ok_ref, verdict = if (ok_ref) "pass" else "fail",
+          discrimination = NA_real_, cause = cause
+        )
+        next
       }
-      ev <- designs[[i]]$evaluation
-      if (is.data.frame(ev) && "verdict" %in% names(ev)) ev$verdict[[1L]] else NA_character_
-    }, character(1)),
-    discrimination = vapply(at, function(i) {
-      if (is.na(i) || is.null(designs[[i]])) {
-        NA_real_
-      } else {
-        designs[[i]]$efficiency$discrimination[[1L]]
+      j <- match(paste(al$allele[[i]], sc, sep = "|"), designs_info$key)
+      if (is.na(j)) {
+        abort_msg(gettextf(
+          "The design row for allele %s (%s) is missing from the system table.",
+          al$allele[[i]], sc
+        ))
       }
-    }, numeric(1))
-  )
-  shared_com <- length(unique(vapply(
-    designs[ok], function(m) as.character(m$assay$com[[1L]]), character(1)
-  ))) == 1L
+      sys_rows[[length(sys_rows) + 1L]] <- tibble::tibble(
+        allele = al$allele[[i]], role = al$role[[i]],
+        chrom = al$chrom[[i]], pos = al$pos[[i]],
+        ref = al$ref[[i]], alt = al$alt[[i]], scheme = sc,
+        ok = designs_info$ok[[j]], verdict = designs_info$verdict[[j]],
+        discrimination = designs_info$discrimination[[j]],
+        cause = designs_info$cause[[j]]
+      )
+    }
+  }
+  system <- dplyr::bind_rows(sys_rows)
 
   # every other region candidate that was solved, named so a caller can see the
   # search did not stop at the allele sites (ADR 0230); the allele targets are
   # already reported above, so they are removed by key
   region_results <- NULL
   if (!is.null(context$region)) {
-    rr <- dplyr::bind_rows(lapply(runs, function(r) r$run$report))
+    rr <- dplyr::bind_rows(lapply(runs, function(r) {
+      if (is.null(r$run)) NULL else r$run$report
+    }))
     rr <- rr[!target_key(rr) %in% alt_key, , drop = FALSE]
-    rr <- rr[!duplicated(target_key(rr)), , drop = FALSE]
+    rr <- rr[!duplicated(paste(target_key(rr), rr$scheme)), , drop = FALSE]
     region_results <- tibble::tibble(
       label = rr$label, chrom = rr$chrom, pos = rr$pos,
       ref = rr$ref, alt = rr$alt, scheme = rr$scheme,
@@ -260,6 +340,9 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
 
   # the schemes that were reached but whose objective cannot read the avoid set
   avoid_unread <- unique(unlist(lapply(runs, function(r) {
+    if (is.null(r$run)) {
+      return(character())
+    }
     a <- r$run$attempts
     if (!nrow(a)) {
       return(character())
@@ -271,7 +354,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     if (!nrow(s)) {
       return(NULL)
     }
-    s$target <- alt_rows$allele[[i]]
+    s$target <- runs[[i]]$allele
     s
   }))
   if (is.null(avoid_skipped) || !nrow(avoid_skipped)) {
@@ -282,32 +365,31 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   }
 
   # the system's chain is the plan's chain over every allele, plus the
-  # design-time inputs the anchor marker recorded
+  # design-time inputs the first designed marker recorded
   chain <- plan_chain_of(plan)
   chain$targets <- list(n = nrow(al), labels = as.character(al$allele))
+  designed <- which(!vapply(markers, is.null, logical(1)))
+  anchor <- if (length(designed)) markers[[designed[[1L]]]] else NULL
   anchor_chain <- if (is.null(anchor)) list() else anchor$chain %||% list()
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
-      system = system, markers = designs,
-      arms = if (is.null(anchor)) {
-        tibble::tibble(
-          primer = character(), role = character(), allele = character(),
-          tm = numeric(), gc = numeric(), strand = character()
-        )
-      } else {
-        system_arms(designs[ok], ref_arm, com, ref_row$allele[[1L]])
-      },
+      system = system, markers = markers,
+      arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
-      allele_matrix = matrix, compatibility = compatibility,
-      uncovered = system$allele[!system$ok],
+      allele_matrix = allele_matrix, matrix_notes = matrix_notes,
+      compatibility = compatibility,
+      uncovered = unique(al$allele[!vapply(
+        al$allele,
+        function(a) any(system$ok[system$allele == a]), logical(1)
+      )]),
       region_results = region_results,
       avoid_unread = avoid_unread,
       avoid_skipped = avoid_skipped,
       region = context$region,
       chain = chain,
       provenance = list(
-        schemes = unique(rep$scheme[ok]),
+        schemes = unique(designs_info$scheme[designs_info$ok]),
         limits = if (is.null(anchor)) NULL else anchor$limits,
         avoid_source = if (is.null(context_avoid)) "alleles" else "alleles + context",
         trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",
@@ -315,7 +397,9 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
         traps = traps
       ),
       plan = plan,
-      attempts = dplyr::bind_rows(lapply(runs, function(r) r$run$attempts))
+      attempts = dplyr::bind_rows(lapply(runs, function(r) {
+        if (is.null(r$run)) NULL else r$run$attempts
+      }))
     ),
     class = c("marker_system", "list")
   )
@@ -392,26 +476,6 @@ system_specificity <- function(designs, genome, BPPARAM = NULL) {
   designs
 }
 
-#' One row per primer the system uses
-#' @keywords internal
-#' @noRd
-system_arms <- function(designs, ref_arm, com, ref_name) {
-  arm_row <- function(primer, role, allele, strand) {
-    tibble::tibble(
-      primer = as.character(primer), role = role, allele = allele,
-      tm = as.numeric(primer_tm(primer)), gc = as.numeric(gc_frac(primer)),
-      strand = strand
-    )
-  }
-  alt_rows <- dplyr::bind_rows(lapply(names(designs), function(nm) {
-    arm_row(designs[[nm]]$assay$as_alt[[1L]], "alt", nm, designs[[nm]]$strand)
-  }))
-  dplyr::bind_rows(
-    arm_row(ref_arm, "ref", ref_name, designs[[1L]]$strand),
-    alt_rows,
-    arm_row(com, "com", NA_character_, if (identical(designs[[1L]]$strand, "-")) "+" else "-")
-  )
-}
 
 #' Print a marker system
 #'
@@ -423,9 +487,12 @@ system_arms <- function(designs, ref_arm, com, ref_name) {
 #' @export
 print.marker_system <- function(x, ...) {
   chain_require("print.marker_system", x$chain)
-  cat("<marker_system>", nrow(x$system), "alleles,", length(x$markers), "marker(s)\n")
+  cat(
+    "<marker_system>", nrow(x$system), "allele x chemistry row(s),",
+    length(x$markers), "marker(s)\n"
+  )
   print(x$system[, c(
-    "allele", "role", "chrom", "pos", "scheme", "ok", "verdict", "discrimination"
+    "allele", "role", "scheme", "ok", "verdict", "discrimination", "cause"
   )], ...)
   cat(
     "uncovered:",
@@ -448,15 +515,34 @@ print.marker_system <- function(x, ...) {
 #' @export
 summary.marker_system <- function(object, ...) {
   chain_require("summary.marker_system", object$chain)
-  designed <- which(!vapply(object$markers, is.null, logical(1)))
-  anchor <- if (length(designed)) object$markers[[designed[[1L]]]]$evaluation else NULL
+  keys <- names(object$markers)
+  marker_for <- function(row) {
+    key <- paste(row$allele, row$scheme, sep = "|")
+    m <- object$markers[[key]]
+    if (!is.null(m)) {
+      return(m)
+    }
+    if (row$role == "ref") {
+      cand <- keys[sub("^.*\\|", "", keys) == row$scheme]
+      if (length(cand)) {
+        return(object$markers[[cand[[1L]]]])
+      }
+    }
+    NULL
+  }
+  eval_for <- function(m) {
+    if (is.null(m)) {
+      return(NULL)
+    }
+    ev <- m$evaluation
+    if (is.data.frame(ev)) {
+      return(ev)
+    }
+    tryCatch(marker_design_checks(m), error = function(e) NULL)
+  }
   out <- dplyr::bind_rows(lapply(seq_len(nrow(object$system)), function(i) {
     row <- object$system[i, ]
-    ev <- if (row$allele %in% names(object$markers)) {
-      object$markers[[row$allele]]$evaluation
-    } else {
-      anchor
-    }
+    ev <- eval_for(marker_for(row))
     st <- if (is.data.frame(ev) && nrow(ev)) evaluation_row_status(ev) else character()
     tibble::tibble(
       allele = row$allele, role = row$role, scheme = row$scheme,
@@ -485,18 +571,32 @@ summary.marker_system <- function(object, ...) {
 #' @export
 plot.marker_system <- function(x, ...) {
   chain_require("plot.marker_system", x$chain)
-  m <- x$allele_matrix
-  d <- tibble::tibble(
-    allele = rep(rownames(m), times = ncol(m)),
-    arm = rep(colnames(m), each = nrow(m)),
-    width = as.vector(m)
-  )
+  mats <- x$allele_matrix
+  rows <- lapply(names(mats), function(sc) {
+    m <- mats[[sc]]
+    if (!ncol(m)) {
+      return(NULL)
+    }
+    tibble::tibble(
+      allele = rep(rownames(m), times = ncol(m)),
+      arm = rep(colnames(m), each = nrow(m)),
+      width = as.vector(m), scheme = sc
+    )
+  })
+  d <- dplyr::bind_rows(rows)
+  if (!nrow(d)) {
+    d <- tibble::tibble(
+      allele = rep(x$system$allele, length(mats)),
+      arm = NA_character_, width = NA_integer_,
+      scheme = rep(names(mats), each = nrow(x$system))
+    )
+  }
   caption <- if (length(x$chain)) {
     paste("inputs:", paste(names(x$chain), collapse = ", "))
   } else {
     NULL
   }
-  ggplot2::ggplot(d, ggplot2::aes(.data$arm, .data$allele, fill = .data$width)) +
+  p <- ggplot2::ggplot(d, ggplot2::aes(.data$arm, .data$allele, fill = .data$width)) +
     ggplot2::geom_tile(colour = "white") +
     ggplot2::scale_fill_gradient(
       low = "#e8f3ff", high = "#2c7fb8", na.value = "grey90"
@@ -505,6 +605,10 @@ plot.marker_system <- function(x, ...) {
       x = "arm", y = "allele", fill = "product (bp)", caption = caption
     ) +
     ggplot2::theme_minimal()
+  if (length(mats) > 1L) {
+    p <- p + ggplot2::facet_wrap(~scheme, scales = "free_x")
+  }
+  p
 }
 
 #' The meta-level decision graph of a marker system
@@ -535,32 +639,42 @@ system_graph.marker_system <- function(x, ...) {
     )
   }
 
-  allele_id <- paste0("allele:", sys$allele)
-  allele_status <- rep("violated", nrow(sys))
-  allele_status[!is.na(sys$ok) & sys$ok] <- "ok"
+  allele_rows <- sys[!duplicated(sys$allele), , drop = FALSE]
+  allele_status <- vapply(allele_rows$allele, function(a) {
+    if (any(sys$ok[sys$allele == a])) "ok" else "violated"
+  }, character(1))
+  allele_id <- paste0("allele:", allele_rows$allele)
   add_node(
-    name = allele_id, label = sys$allele, stage = "alleles",
+    name = allele_id, label = allele_rows$allele, stage = "alleles",
     kind = "allele", node_class = "allele", hard = FALSE,
     status = allele_status
   )
-  schemed <- sys[!is.na(sys$scheme) & sys$role != "ref", , drop = FALSE]
-  for (scheme in unique(schemed$scheme)) {
-    hit_ok <- schemed$ok[schemed$scheme == scheme]
-    chem_status <- if (any(is.na(hit_ok)) || any(!hit_ok)) "violated" else "ok"
+  for (scheme in unique(sys$scheme)) {
+    hit_ok <- sys$ok[sys$scheme == scheme]
+    chem_status <- if (length(hit_ok) && all(hit_ok)) "ok" else "violated"
     add_node(
       name = paste0("chemistry:", scheme), label = scheme,
       stage = "chemistries", kind = "chemistry", node_class = "chemistry",
       hard = FALSE, status = chem_status
     )
   }
-  if (isTRUE(x$shared_com)) {
+  com_schemes <- names(x$shared_com)[!is.na(x$shared_com) & x$shared_com]
+  for (scheme in com_schemes) {
     add_node(
-      name = "com", label = "shared COM", stage = "com", kind = "merge",
-      node_class = "com", hard = FALSE, status = "ok"
+      name = paste0("com:", scheme), label = paste("shared COM", scheme),
+      stage = "com", kind = "merge", node_class = "com", hard = FALSE,
+      status = "ok"
     )
   }
 
-  ev_all <- dplyr::bind_rows(lapply(x$markers, function(m) m$evaluation))
+  ev_all <- dplyr::bind_rows(lapply(x$markers, function(m) {
+    ev <- m$evaluation
+    if (is.null(ev)) {
+      tryCatch(marker_design_checks(m), error = function(e) NULL)
+    } else {
+      ev
+    }
+  }))
   crit <- unique(ev_all$criterion)
   for (criterion in crit) {
     st <- evaluation_row_status(ev_all[ev_all$criterion == criterion, , drop = FALSE])
@@ -595,33 +709,53 @@ system_graph.marker_system <- function(x, ...) {
     }
   }
 
+  allele_node <- function(a) allele_id[match(a, allele_rows$allele)]
   for (i in seq_len(nrow(sys))) {
     if (sys$role[[i]] == "ref") next
     if (!is.na(sys$scheme[[i]])) {
-      add_edge(allele_id[[i]], paste0("chemistry:", sys$scheme[[i]]), "targets")
+      add_edge(
+        allele_node(sys$allele[[i]]),
+        paste0("chemistry:", sys$scheme[[i]]), "targets"
+      )
     }
   }
   for (i in seq_len(nrow(sys))) {
-    m <- x$markers[[sys$allele[[i]]]]
-    ev <- if (is.null(m)) NULL else m$evaluation
+    key <- paste(sys$allele[[i]], sys$scheme[[i]], sep = "|")
+    m <- x$markers[[key]]
+    if (is.null(m) && sys$role[[i]] == "ref") {
+      cand <- names(x$markers)[
+        sub("^.*\\|", "", names(x$markers)) == sys$scheme[[i]]
+      ]
+      if (length(cand)) m <- x$markers[[cand[[1L]]]]
+    }
+    ev <- if (is.null(m)) {
+      NULL
+    } else if (is.data.frame(m$evaluation)) {
+      m$evaluation
+    } else {
+      tryCatch(marker_design_checks(m), error = function(e) NULL)
+    }
     for (criterion in unique(ev$criterion)) {
-      add_edge(allele_id[[i]], paste0("gate:", criterion), "targets")
+      add_edge(allele_node(sys$allele[[i]]), paste0("gate:", criterion), "targets")
     }
     add_edge(
-      allele_id[[i]], "gate:coverage",
+      allele_node(sys$allele[[i]]), "gate:coverage",
       if (sys$allele[[i]] %in% x$uncovered) "uncovered" else "targets"
     )
   }
-  if (isTRUE(x$shared_com)) {
-    for (id in allele_id) add_edge(id, "com", "shares_com")
+  if (length(com_schemes)) {
+    for (scheme in com_schemes) {
+      for (id in allele_id) add_edge(id, paste0("com:", scheme), "shares_com")
+    }
   }
   blocked <- names(x$markers)[vapply(
     x$markers, function(m) !is.null(m$trap_note), logical(1)
   )]
   if (length(blocked) && is.data.frame(trap_tbl) && nrow(trap_tbl)) {
+    blocked_alleles <- unique(sub("\\|.*$", "", blocked))
     for (i in seq_len(nrow(trap_tbl))) {
-      for (allele in blocked) {
-        add_edge(paste0("trap:", i), paste0("allele:", allele), "blocked_by_trap")
+      for (allele in blocked_alleles) {
+        add_edge(paste0("trap:", i), allele_node(allele), "blocked_by_trap")
       }
     }
   }
@@ -636,6 +770,32 @@ system_graph.marker_system <- function(x, ...) {
   )
   attr(out, "chain") <- x$chain
   out
+}
+
+#' The requested chemistries, resolved but not silently narrowed
+#'
+#' `marker_tech()` drops an explicitly requested scheme that does not answer the
+#' task when at least one compatible scheme remains.  A system must report that
+#' refusal as a row, so the system resolves the ids here and checks the task in
+#' the loop instead.
+#' @param chemistries the caller's allow-list, or `NULL`.
+#' @param context the plan whose `schemes` are inherited when the argument is
+#'   `NULL`.
+#' @return a unique character vector of canonical scheme ids.
+#' @keywords internal
+#' @noRd
+normalise_system_chemistries <- function(chemistries, context) {
+  ids <- chemistries %||% context$schemes %||% per_locus_schemes()
+  if (!length(ids)) {
+    abort_msg("At least one chemistry must be requested.")
+  }
+  out <- vapply(
+    as.character(ids),
+    function(s) resolve_scheme(s)$scheme,
+    character(1),
+    USE.NAMES = FALSE
+  )
+  unique(out)
 }
 
 #' @keywords internal
@@ -739,134 +899,4 @@ system_avoid <- function(al, target, context_avoid = NULL) {
     }
   }
   list(table = out, skipped = skipped)
-}
-
-#' Allele templates on each allele's own design window (internal)
-#'
-#' One window per allele: the genome interval around that row's own
-#' `chrom`/`pos` with that row's `alt` substituted.  Reading each distinct
-#' window once per call keeps a homoeolog set from re-reading the chromosome
-#' per allele; a row on another chromosome gets its own window, not a base
-#' offset into the anchor's.
-#' @keywords internal
-#' @noRd
-system_windows <- function(genome, al, anchor = NULL) {
-  flank <- if (is.null(anchor)) {
-    150L
-  } else {
-    t <- anchor$template
-    max(
-      as.integer(t$snp_i) - 1L,
-      nchar(as.character(t$seq)) - as.integer(t$snp_i)
-    )
-  }
-  cache <- new.env(parent = emptyenv())
-  snp_i <- integer(nrow(al))
-  out <- vapply(seq_len(nrow(al)), function(i) {
-    k <- paste(al$chrom[[i]], al$pos[[i]], sep = ":")
-    tmpl <- if (exists(k, envir = cache, inherits = FALSE)) {
-      get(k, envir = cache, inherits = FALSE)
-    } else {
-      t <- snp_template(genome, al$chrom[[i]], al$pos[[i]], flank)
-      assign(k, t, envir = cache)
-      t
-    }
-    s <- as.character(tmpl$seq)
-    j <- tmpl$snp_i
-    snp_i[[i]] <<- j
-    ref <- al$ref[[i]]
-    alt <- al$alt[[i]]
-    if (!identical(alt, ref)) {
-      left <- if (j > 1L) substr(s, 1L, j - 1L) else ""
-      right_from <- j + nchar(ref)
-      right <- if (right_from <= nchar(s)) substr(s, right_from, nchar(s)) else ""
-      s <- paste0(left, alt, right)
-    }
-    s
-  }, character(1))
-  list(seq = stats::setNames(out, al$allele), snp_i = snp_i, pos = as.integer(al$pos))
-}
-
-#' Allele x arm product matrix
-#'
-#' The shipped AS primers carry a deliberate stabilising mismatch, so an exact
-#' virtual PCR of them finds no product at all.  The matrix rebuilds the
-#' template-matched AS primer for each arm (the same `make_as_primer()` the
-#' design's own amplicon screen uses) on every allele's window, so the tile
-#' answers "does this arm product on this allele" without the stabiliser
-#' confusing the answer.  A 3'-terminal mismatch is still no product: the arm
-#' is required to product on its own allele only.
-#' @keywords internal
-#' @noRd
-system_allele_matrix <- function(windows, designs, ref_arm) {
-  seqs <- Biostrings::DNAStringSet(windows$seq)
-  arms <- c(
-    REF = ref_arm,
-    vapply(designs, function(m) m$assay$as_alt[[1L]], character(1))
-  )
-  out <- matrix(
-    NA_integer_,
-    nrow = length(windows$seq), ncol = length(arms),
-    dimnames = list(names(windows$seq), names(arms))
-  )
-  # the reference arm shares the anchor's AS geometry (length, strand, offset);
-  # every ALT arm uses its own design's geometry.  The allele base written into
-  # the primer is the reference base for REF and that arm's allele for ALT.
-  anchor <- designs[[1L]]
-  geometry <- function(d, bases) {
-    list(
-      len = as.integer(d$assay$as_len[[1L]]),
-      strand = as.character(d$assay$strand[[1L]]),
-      voff = as.integer(d$as_variant_offset %||% 0L),
-      bases = bases,
-      ref_len = as.integer(nchar(as.character(d$snp$ref[[1L]]))),
-      pos = as.integer(d$snp$pos[[1L]]),
-      com = as.character(d$assay$com[[1L]])
-    )
-  }
-  # a shared arm carries ONE allele base: the reference base for REF and that
-  # arm's own alt for each ALT.  Applying the row's own alt to every arm made
-  # the ALT arm match the reference window (it was built with the reference
-  # base there), which is the opposite of discrimination.
-  specs <- list(REF = geometry(
-    anchor, rep(as.character(anchor$snp$ref[[1L]]), length(windows$seq))
-  ))
-  for (nm in names(designs)) {
-    specs[[nm]] <- geometry(
-      designs[[nm]],
-      rep(as.character(designs[[nm]]$snp$alt[[1L]]), length(windows$seq))
-    )
-  }
-  for (a in names(specs)) {
-    sp <- specs[[a]]
-    primers <- vapply(seq_along(windows$seq), function(i) {
-      anchor_i <- as_anchor(windows$snp_i[[i]], sp$ref_len, sp$strand, sp$voff)
-      make_as_primer(
-        windows$seq[[i]], anchor_i, sp$len, sp$bases[[i]],
-        strand = sp$strand, variant_offset = sp$voff
-      )
-    }, character(1))
-    # the pool is one call per arm: the shared COM is scanned once, and each
-    # arm's products land on the allele rows they came from.  An arm designed
-    # at a different site is not applicable to this allele's window: a primer
-    # anchored at the wrong position answers nothing, so the tile stays NA
-    # rather than reporting a false negative (ADR 0230).
-    for (i in seq_along(primers)) {
-      if (!identical(as.integer(windows$pos[[i]]), sp$pos)) {
-        next
-      }
-      # the AS primer binds its own strand: on a minus-strand design it is the
-      # reverse primer of the virtual PCR, with the COM on the plus strand
-      pair <- if (identical(sp$strand, "-")) {
-        c(F = sp$com, R = primers[[i]])
-      } else {
-        c(F = primers[[i]], R = sp$com)
-      }
-      res <- suppressWarnings(in_silico_pcr(pair[["F"]], pair[["R"]], seqs[i]))
-      if (nrow(res)) {
-        out[i, a] <- res$width[[1L]]
-      }
-    }
-  }
-  out
 }

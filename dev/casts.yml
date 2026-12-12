@@ -37,11 +37,13 @@ entries:
     reason: "`vars` is the normalised allele table; normalise_system_alleles() judged every `pos` before this cast."
   - symbol: plan_target_avoid
     reason: "`av` is the plan's avoid table, judged by check_avoid() when marker_context(avoid=) stored it; `row` is a normalised target row."
-  - symbol: system_windows
-    reason: "`al` is the normalised allele table; normalise_system_alleles() judged every `pos` before this cast."
-  - symbol: system_allele_matrix
-    reason: "each arm's `snp$pos` is a normalised target row's position, built by target_snp()."
-  - symbol: system_allele_matrix/geometry
+  - symbol: system_haplotype_windows
+    reason: "`positions` and `al` are the normalised allele table and arm sites; normalise_system_alleles() judged every `pos`, and each arm's `snp$pos` comes from target_snp()."
+  - symbol: system_kasp_matrix/spec
+    reason: "each arm's `snp$pos` is a normalised target row's position, and `ref_len` is `nchar()` of that row's ref."
+  - symbol: system_pair_matrix
+    reason: "`d$snp$pos` is a normalised target row's position, and `res$width` is an in-silico PCR product width."
+  - symbol: system_pair_matrix/#2
     reason: "`d$snp$pos` is a normalised target row's position, built by target_snp()."
   - symbol: region_signals/
     reason: "`ok` is the per-target report table, built from validated targets."

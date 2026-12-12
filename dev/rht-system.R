@@ -18,7 +18,7 @@
 
 suppressPackageStartupMessages({
   library(Biostrings)
-  library(tidymarkers)
+  pkgload::load_all(".", quiet = TRUE)
   library(ggplot2)
 })
 
@@ -65,20 +65,34 @@ plan <- marker_plan(genome, region = REGION) +
   marker_trap_policy("penalise")
 
 # ---- the system -------------------------------------------------------------
+started <- proc.time()[["elapsed"]]
 sys <- design_system(alleles, context = plan, flank = 150L, cores = 8L, progress = TRUE)
+wall <- proc.time()[["elapsed"]] - started
 
 cat("\n== system\n")
 print(sys$system)
-cat("\nshared COM:", if (is.null(sys$com)) "none" else sys$com, "\n")
+cat("\nwall:", round(wall, 1), "s\n")
+cat("\nref arms:", paste(names(sys$ref_arm), sys$ref_arm, sep = "="), "\n")
+cat("COMs:", paste(names(sys$com), sys$com, sep = "="), "\n")
+cat(
+  "shared COM:",
+  paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n"
+)
 cat("uncovered:", if (length(sys$uncovered)) paste(sys$uncovered, collapse = ", ") else "none", "\n")
 cat("avoid unread by:", if (length(sys$avoid_unread)) paste(sys$avoid_unread, collapse = ", ") else "none", "\n")
-cat("\n== allele x arm\n")
+cat("\n== allele x arm (one matrix per chemistry)\n")
 print(sys$allele_matrix)
+cat("matrix notes:", paste(names(sys$matrix_notes), sys$matrix_notes, sep = "="), "\n")
 
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
 utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
-utils::write.csv(as.data.frame(sys$allele_matrix), file.path(OUT_DIR, "rht-system-arms.csv"))
+for (sc in names(sys$allele_matrix)) {
+  utils::write.csv(
+    as.data.frame(sys$allele_matrix[[sc]]),
+    file.path(OUT_DIR, paste0("rht-system-arms-", sc, ".csv"))
+  )
+}
 utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
 ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
 cat("\nwritten:", file.path(OUT_DIR, "rht-system.rds"), "and rht-system.png\n")

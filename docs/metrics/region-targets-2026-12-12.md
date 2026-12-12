@@ -10,34 +10,48 @@
 
 ## 1. What the system answers
 
-| allele | role | chrom | pos | ref | alt | scheme | ok | discrimination |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rht-B1a | ref | chr4B | 30 861 562 | A | A | kasp | TRUE | — |
-| Rht-B1b | alt | chr4B | 30 861 571 | C | T | kasp | TRUE | 0.675 |
-| Rht-B1e | alt | chr4B | 30 861 562 | A | T | kasp | TRUE | 0.985 |
-| Rht-B1p | alt | chr4B | 30 861 559 | C | T | kasp | TRUE | 0.632 |
+The run was `Rscript dev/rht-system.R kasp,caps` on the same inputs;
+wall clock **363.2 s**.
 
-`uncovered: none`. `shared_com: TGGGTGGCGAAGCTGTCGTC`. Every allele is designed
-on `kasp`; `caps` was in the allow-list but not needed (`avoid_unread: none`,
-because the ladder never reached it).
+| allele | role | chrom | pos | ref | alt | scheme | ok | verdict | discrimination | cause |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rht-B1a | ref | chr4B | 30 861 562 | A | A | kasp | TRUE | pass | — | — |
+| Rht-B1a | ref | chr4B | 30 861 562 | A | A | caps | FALSE | fail | — | the avoid set is not represented by this chemistry |
+| Rht-B1b | alt | chr4B | 30 861 571 | C | T | kasp | TRUE | fail | 0.675 | — |
+| Rht-B1b | alt | chr4B | 30 861 571 | C | T | caps | FALSE | fail | — | the avoid set is not represented by this chemistry |
+| Rht-B1e | alt | chr4B | 30 861 562 | A | T | kasp | TRUE | fail | 0.985 | — |
+| Rht-B1e | alt | chr4B | 30 861 562 | A | T | caps | FALSE | fail | — | the avoid set is not represented by this chemistry |
+| Rht-B1p | alt | chr4B | 30 861 559 | C | T | kasp | TRUE | fail | 0.632 | — |
+| Rht-B1p | alt | chr4B | 30 861 559 | C | T | caps | FALSE | fail | — | the avoid set is not represented by this chemistry |
 
-The allele × arm product matrix is the template-matched screen (the shipped AS
-primers carry a deliberate stabiliser, so the matrix rebuilds the arm with
-`make_as_primer()`):
+`uncovered: none`. `avoid_unread: caps`: CAPS is a reported failed row, not a
+silent omission. Its objective cannot read the avoid set the other alleles
+create, so the plan records the cause instead of pretending it designed.
 
-| allele | REF | Rht-B1b | Rht-B1e | Rht-B1p |
+`ref_arm: kasp = CGTGGCGCAGAAGCTGGAGC, caps = NA`;
+`com: kasp = TGGGTGGCGAAGCTGTCGTC, caps = NA`;
+`shared_com: kasp = FALSE, caps = NA`.  The KASP designs do **not** share one
+COM: each allele is a different site, so the REF/COM shown are the anchor
+(Rht-B1b) design's, and the arms table carries every design's own trio.
+
+The allele x arm product matrix is a named list, one matrix per chemistry.  The
+KASP matrix pairs each arm with its own design's COM and rebuilds the AS primer
+with `make_as_primer()` on every allele's haplotype at that arm's site:
+
+| allele | REF | ALT_Rht-B1b | ALT_Rht-B1e | ALT_Rht-B1p |
 | --- | --- | --- | --- | --- |
-| Rht-B1a | — | — | — | — |
+| Rht-B1a | 90 | — | — | — |
 | Rht-B1b | — | 90 | — | — |
-| Rht-B1e | — | — | 142 | — |
-| Rht-B1p | — | — | — | 157 |
+| Rht-B1e | 90 | — | 142 | — |
+| Rht-B1p | 90 | — | — | 157 |
 
-A dash is not a failed product: the arm was designed at a different allele site,
-so it is not applicable to that row's window (the alleles are four sites in the
-gene, not one SNP). The diagonal is the discrimination.
+The CAPS matrix has no columns because no CAPS allele was designed; `matrix_notes`
+says `caps = no allele was designed with 'caps'`.  It is present, not dropped.
+A dash is a tested non-product (a 3'-terminal mismatch), not an inapplicable
+cell.
 
-The one-tube dimer table has three cross failures, so the system does **not**
-claim a clean four-arm tube:
+The one-tube dimer table is still the KASP arms' table; with
+`shared_com = FALSE` the system does not claim a clean one-tube KASP mix.
 
 ```
 REF x ALT_Rht-B1e   -7.762  FALSE
@@ -82,7 +96,12 @@ batching switch.
 | run | final specificity | wall |
 | --- | --- | --- |
 | before | one pass per allele (3 passes) | **402 s** |
-| after | one pass over all 9 arm primers (1 pass) | **389 s** |
+| after batching | one pass over all 9 arm primers (1 pass) | **389 s** |
+| after allele x chemistry | every requested scheme on every allele | **363.2 s** |
+
+The 363.2 s run is the current `dev/rht-system.R kasp,caps` on 8 cores; it is not
+a controlled comparison with the 389 s row (host load and the added per-scheme
+loop both move), but it is the number the system reports now.
 
 The 13 s (3.2 %) is the two removed genome passes and the per-marker `BPPARAM`
 reused by the batch; it is small because the three designs' seed and pair

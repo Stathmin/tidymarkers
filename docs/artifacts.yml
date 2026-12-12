@@ -385,7 +385,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 2b1783f9924240d01f58f2e65ebf81db
+  input_hash: d8702ade529d57e87b84060692d2a478
   output_hash: 5477946d9149103810a4f47183c572e7
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -490,7 +490,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 2b1783f9924240d01f58f2e65ebf81db
+  input_hash: d8702ade529d57e87b84060692d2a478
   output_hash: 2d508080e7245543088be4551c7dfcb0
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -550,7 +550,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 2b1783f9924240d01f58f2e65ebf81db
+  input_hash: d8702ade529d57e87b84060692d2a478
   output_hash: 93d98ee00bf4e40dc5d049fad987922f
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -565,7 +565,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 2b1783f9924240d01f58f2e65ebf81db
+  input_hash: d8702ade529d57e87b84060692d2a478
   output_hash: 7a94966f32cb0fdb52cbddb07ad023ed
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -625,7 +625,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 2b1783f9924240d01f58f2e65ebf81db
+  input_hash: d8702ade529d57e87b84060692d2a478
   output_hash: f98c1c1767526fb883e55c272d86f7fe
   docs: vignettes/markers-kasp.Rmd
   status: verified

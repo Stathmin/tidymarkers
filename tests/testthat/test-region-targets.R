@@ -95,7 +95,7 @@ test_that("design_system builds a target per allele across chr4A/chr4B/chr4D", {
     sys$system$chrom[sys$system$role == "alt"],
     c("chr4A", "chr4B", "chr4D")
   )
-  expect_setequal(names(sys$markers), c("a", "b", "d"))
+  expect_setequal(names(sys$markers), paste0(c("a", "b", "d"), "|kasp"))
   # the alleles on another chromosome cannot be an offset in a target's own
   # window; they are recorded, not silently turned into wrong offsets
   expect_true(nrow(sys$avoid_skipped) > 0L)

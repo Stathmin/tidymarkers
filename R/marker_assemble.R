@@ -465,9 +465,15 @@ marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
       )
     )
   # "N-masking" as a hard constraint: optionally drop candidates sitting on
-  # other catalogued variants (their footprint would be ambiguous)
+  # other catalogued variants (their footprint would be ambiguous).  An
+  # unevaluated footprint (`n_var = NA`) is not a measured excess: the uncapped
+  # run keeps it, so the cap must keep it too or the named cap changes the
+  # answer rather than only bounding the work (ADR 0101).
   if (is.finite(max_footprint_variants)) {
-    as_cand <- dplyr::filter(as_cand, .data$n_var <= max_footprint_variants)
+    as_cand <- dplyr::filter(
+      as_cand,
+      is.na(.data$n_var) | .data$n_var <= max_footprint_variants
+    )
   }
   if (nrow(as_cand) == 0L) {
     return(marker_doomed(

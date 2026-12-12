@@ -921,9 +921,10 @@ mcp_tool_specs <- function() {
       title = "Design a marker system over the alleles at one locus",
       description = paste(
         "One entry for the whole locus: every allele, the chemistries the lab",
-        "can run, and the zygosity task. Returns a marker per non-reference",
-        "allele, the shared REF arm and COM, the allele x arm product matrix,",
-        "the one-tube dimer table and the alleles left uncovered."
+        "can run, and the zygosity task. Returns one row per allele and requested",
+        "chemistry (designed, or failed with its cause), the per-chemistry REF arm,",
+        "COM and allele x arm product matrix, the one-tube dimer table and the",
+        "alleles left uncovered."
       ),
       inputSchema = list(
         type = "object",
@@ -981,9 +982,13 @@ mcp_tool_specs <- function() {
         )
         list(
           system = as.list(sys$system),
-          ref_arm = sys$ref_arm,
-          com = sys$com,
-          allele_matrix = as.list(as.data.frame(sys$allele_matrix)),
+          ref_arm = as.list(sys$ref_arm),
+          com = as.list(sys$com),
+          shared_com = as.list(sys$shared_com),
+          allele_matrix = lapply(sys$allele_matrix, function(m) {
+            as.list(as.data.frame(m))
+          }),
+          matrix_notes = as.list(sys$matrix_notes),
           compatibility = as.list(sys$compatibility),
           uncovered = sys$uncovered
         )

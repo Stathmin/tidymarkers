@@ -15,8 +15,115 @@ test_that("design_system designs one marker per allele and reports the arms", {
   expect_s3_class(sys, "marker_system")
   expect_true(all(c("system", "markers", "ref_arm", "com", "allele_matrix", "compatibility") %in% names(sys)))
   expect_equal(nrow(sys$system), 2L)
-  expect_true(is.matrix(sys$allele_matrix))
-  expect_true("COM" %in% c(sys$compatibility$a, sys$compatibility$b))
+  expect_type(sys$allele_matrix, "list")
+  expect_true(is.matrix(sys$allele_matrix[["kasp"]]))
+  expect_true(any(grepl("com", c(sys$compatibility$a, sys$compatibility$b))))
+})
+
+test_that("a system reports one row per allele and requested chemistry", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = c("kasp", "caps"), task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_equal(nrow(sys$system), nrow(alleles) * 2L)
+  expect_setequal(unique(sys$system$scheme), c("kasp", "caps"))
+  expect_false(anyNA(sys$system$scheme))
+  expect_true("cause" %in% names(sys$system))
+  expect_true(all(is.na(sys$system$cause[sys$system$ok])))
+  expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
+})
+
+test_that("the allele matrix is one matrix per chemistry with that chemistry's arms", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = c("kasp", "caps"), task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_type(sys$allele_matrix, "list")
+  expect_setequal(names(sys$allele_matrix), c("kasp", "caps"))
+  expect_true(all(vapply(sys$allele_matrix, is.matrix, logical(1))))
+  expect_equal(nrow(sys$allele_matrix$kasp), nrow(alleles))
+  expect_equal(nrow(sys$allele_matrix$caps), nrow(alleles))
+  expect_true("REF" %in% colnames(sys$allele_matrix$kasp))
+  expect_false(all(is.na(sys$allele_matrix$kasp[, "REF"])))
+  expect_true(all(sys$system$ok))
+  expect_false("caps" %in% sys$avoid_unread)
+  expect_equal(
+    sys$ref_arm[["kasp"]],
+    sys$arms$primer[sys$arms$scheme == "kasp" & sys$arms$role == "ref"][[1L]]
+  )
+  expect_equal(
+    sys$com[["kasp"]],
+    sys$arms$primer[sys$arms$scheme == "kasp" & sys$arms$role == "com"][[1L]]
+  )
+  expect_true(is.na(sys$ref_arm[["caps"]]))
+  expect_true(is.na(sys$com[["caps"]]))
+})
+
+test_that("a wheat-shaped system returns alleles x schemes rows that name their scheme", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "b", "e", "p"), chrom = "Chr4",
+    pos = c(2844L, 2845L, 2846L, 2847L),
+    ref = "T", alt = c("T", "C", "A", "G")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = c("kasp", "caps"), task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_equal(nrow(sys$system), nrow(alleles) * 2L)
+  expect_false(anyNA(sys$system$scheme))
+  expect_setequal(unique(sys$system$scheme), c("kasp", "caps"))
+  expect_setequal(sys$system$allele, alleles$allele)
+  expect_true(any(!sys$system$ok))
+  expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
+  expect_true(all(is.na(sys$system$cause[sys$system$ok])))
+  expect_true(nzchar(sys$matrix_notes[["caps"]]))
+})
+
+test_that("a named cap and the uncapped run agree on the same locus", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  run <- function(cap) {
+    design_system(
+      alleles,
+      context = marker_plan(genome),
+      chemistries = "kasp", task = "codominant",
+      flank = 150L, max_footprint_variants = cap,
+      cores = 1L, progress = FALSE
+    )
+  }
+  capped <- run(1000L)
+  uncapped <- run(Inf)
+  expect_equal(capped$system$ok, uncapped$system$ok)
+  expect_equal(capped$system$scheme, uncapped$system$scheme)
+  expect_equal(capped$com[["kasp"]], uncapped$com[["kasp"]])
 })
 
 test_that("a task narrows the ladder and an explicit conflict is refused", {

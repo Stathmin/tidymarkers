@@ -307,7 +307,7 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       scheme_designer(sc)
     }
     knobs <- design_knobs_for(sc, dots, designer = designer)
-    if (!is.null(plan$avoid) && !scheme_uses_avoid(sc)) {
+    if (!is.null(plan$avoid) && nrow(plan$avoid) > 0L && !scheme_uses_avoid(sc)) {
       # a chemistry whose objective has no off-template contrast is recorded
       # and skipped: traps and the allele x arm matrix are what speak about it,
       # and the system names the gap in `avoid_unread` (ADR 0229 gap 2).  A
@@ -356,7 +356,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
       # the avoid set is an objective term, not a verdict: it rides with the
       # assembly for every haplotype-capable scheme
-      if (!is.null(plan$avoid) && scheme_base(sc) %in% haplotype_schemes()) args$avoid <- plan$avoid
+      avoid_here <- !is.null(plan$avoid) && nrow(plan$avoid) > 0L
+      if (avoid_here && scheme_base(sc) %in% haplotype_schemes()) {
+        args$avoid <- plan$avoid
+      }
       # the error becomes a value, so `attempts` records it and the walk still
       # reaches the next scheme; a warning is muffled, not caught, so it cannot
       # change control flow.  A designer that refuses by returning NULL says why
