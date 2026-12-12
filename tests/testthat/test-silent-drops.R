@@ -37,6 +37,32 @@ test_that("solve_one records a knob the scheme cannot take instead of dropping i
   expect_identical(res$attempts$unsupported[[1L]], "not_a_caps_knob")
 })
 
+## 4. design_system() merges the context avoid set, it does not drop it ---------
+
+test_that("design_system merges the context avoid set with the allele-derived one", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  context <- marker_plan(genome) + marker_context(avoid = tibble::tibble(
+    haplotype = "context_off", freq = NA_real_, chrom = "Chr4",
+    pos = 2844L - 120L, ref = "A", alt = "G"
+  ))
+  sys <- design_system(
+    alleles,
+    context = context,
+    chemistries = "snp", task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_equal(nrow(sys$plan$avoid), 1L)
+  expect_true((2844L - 120L) %in% sys$plan$avoid$pos)
+  expect_match(sys$provenance$avoid_source, "context")
+})
+
+
 ## 3. A trap layer a chemistry cannot screen is recorded, not silently skipped --
 
 test_that("a non-assay marker records the trap layer it cannot screen", {

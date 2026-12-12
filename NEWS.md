@@ -26,6 +26,10 @@
   `marker_unrepresented_input` (`represented = FALSE`, класс маркера, сколько
   копий), поэтому отчёт видит, что объявленный слой не был проверен. Тест
   `test-silent-drops.R`.
+- **`design_system()` не теряет `context$avoid`:** avoid-набор из контекста
+  сливается с avoid-набором, выведенным из аллелей (`bind_rows`), и входит в
+  цель каждого целевого аллеля; `provenance$avoid_source` говорит
+  `alleles + context`. Тест `test-silent-drops.R`.
 
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч

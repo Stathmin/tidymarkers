@@ -88,8 +88,14 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   # one design per non-reference allele: the avoid table must not contain the
   # target allele itself, and one plan carries one avoid layer, so the loop is
   # over plans, not over the targets of one plan
+  context_avoid <- context$avoid
   runs <- lapply(seq_len(nrow(alt_rows)), function(i) {
     avoid_i <- avoid[avoid$haplotype != alt_rows$allele[[i]], , drop = FALSE]
+    # the context avoid set is part of the same objective, not a second design:
+    # an allele the system must not amplify joins the off set of every target
+    if (!is.null(context_avoid) && nrow(context_avoid)) {
+      avoid_i <- dplyr::bind_rows(avoid_i, context_avoid)
+    }
     p <- marker_plan(genome) + marker_targets(targets[i, , drop = FALSE])
     if (!is.null(context$variants) || !is.null(context$haplotypes) || !is.null(context$depth)) {
       p <- p + marker_context(
@@ -173,7 +179,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       provenance = list(
         schemes = unique(rep$scheme[ok]),
         limits = anchor$limits,
-        avoid_source = "alleles",
+        avoid_source = if (is.null(context_avoid)) "alleles" else "alleles + context",
         trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",
         trap_method = if (is.null(traps)) "none" else "vmatchPattern",
         traps = traps
