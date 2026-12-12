@@ -28,8 +28,8 @@
 #' for a socket worker, and this state must not travel by value; the re-homed
 #' functions still look the name up, so the carrier gets a fresh one (the memo is
 #' cold there either way).
-#' @return an environment with `$hints`, `$blocks`, `$hits`, `$pattern_hits` and
-#'   `$memo`.
+#' @return an environment with `$hints`, `$blocks`, `$hits`, `$pattern_hits`,
+#'   `$primers`, `$primer_hits` and `$memo`.
 #' @keywords internal
 #' @noRd
 marker_state_new <- function() {
@@ -43,6 +43,11 @@ marker_state_new <- function() {
   # indexed (bowtie) per-pattern hits, keyed by index set + radius + pattern;
   # the pooled screen asks for the leading batch, then the widened batch
   state$pattern_hits <- new.env(parent = emptyenv())
+  # primer values keyed by (sequence, reaction conditions), and their genome
+  # hits keyed by (sequence, chromosome, search parameters); a design re-asks
+  # for the same oligo in every candidate pairing (ADR 0232)
+  state$primers <- new.env(parent = emptyenv())
+  state$primer_hits <- new.env(parent = emptyenv())
   state$memo <- new.env(parent = emptyenv())
   state
 }

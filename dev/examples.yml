@@ -28,6 +28,12 @@ scope:
   - "vignettes/*.Rmd"
 
 entries:
+  - name: man/primer_record.Rd
+    primers: true
+    reason: >-
+      The 20-mer is the primer the record describes; a placeholder would hide
+      which row carries the GC, Tm and structure values.
+
   - name: man/primer_thermo.Rd
     primers: true
     reason: >-

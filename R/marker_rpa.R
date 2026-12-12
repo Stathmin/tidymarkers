@@ -262,9 +262,9 @@ KASP_TIERS_RPA <- c(
 #' cross-dimer dG (at the RPA operating temperature, [scheme_conditions()]
 #' `"rpa"`) must clear the shared KASP thresholds.  When OligoArrayAux is
 #' unavailable the check is skipped (the metric cannot be computed) rather than
-#' failing the design.  Reuses [has_palindrome()] and [dimer_thermo()].
+#' failing the design.  Reuses the primer record's palindrome and dG values.
 #' @param pair a pair list from `pair_to_list()` (`forward`, `reverse`).
-#' @param BPPARAM optional `BiocParallel` backend for [dimer_thermo()].
+#' @param BPPARAM optional `BiocParallel` backend for the duplex dG table.
 #' @param conditions reaction conditions for the dimer dG; defaults to
 #'   `scheme_conditions("rpa")`.
 #' @return a single logical.
@@ -276,10 +276,10 @@ rpa_structure_ok <- function(pair, BPPARAM = NULL, conditions = scheme_condition
     return(TRUE)
   }
   p <- c(forward = pair$forward, reverse = pair$reverse)
-  if (any(has_palindrome(p))) {
+  if (any(primer_palindrome(p))) {
     return(FALSE)
   }
-  dg <- dimer_thermo(p, BPPARAM = BPPARAM, conditions = conditions)
+  dg <- primer_complementarity(p, conditions = conditions, BPPARAM = BPPARAM)
   self <- dg$dg[dg$a == dg$b]
   cross <- dg$dg[dg$a != dg$b]
   all(self >= KASP_LIMITS$homodimer_dg) && all(cross >= KASP_LIMITS$duplex_dg)
@@ -308,7 +308,7 @@ rpa_pair <- function(seq, si, design_probe, lengths, min_product, max_product,
   if (si <= 1L || si >= n) {
     return(NULL)
   }
-  clean <- function(d) d[!has_palindrome(d$primer), , drop = FALSE]
+  clean <- function(d) d[!primer_palindrome(d$primer), , drop = FALSE]
   if (design_probe) {
     # with a probe the primers flank the variant and the probe carries the
     # discrimination, so the primers only need to bracket it

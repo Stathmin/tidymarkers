@@ -47,7 +47,7 @@
 #  redirect loops), so the thresholds are recorded as ASSUMPTIONS and exposed as
 #  arguments rather than hard-wired.  The designer reuses the marker-agnostic
 #  primitives [snp_template()], [design_flanking_pair()], [primer_candidates()]
-#  and the composition tests behind them, plus [has_palindrome()].
+#  and the composition tests behind them, plus [primer_palindrome()].
 #
 #  Every declared gate is evaluated by the designer (C7): the candidate scans
 #  below *enforce* the hard gates (composition, Tm windows, probe Tm ordering,
@@ -395,7 +395,7 @@ pick_dpcr_probe <- function(seq, si, primers, probe_lengths, probe_gc, probe_tm_
     dplyr::filter(.data$start <= si, .data$end >= si) |>
     dplyr::filter(stringr::str_sub(.data$primer, 1L, 1L) != "G") |>
     dplyr::mutate(
-      palindrome = has_palindrome(rlang::set_names(.data$primer, seq_along(.data$primer))),
+      palindrome = primer_palindrome(rlang::set_names(.data$primer, seq_along(.data$primer))),
       offset = abs((.data$start + .data$end) / 2 - si)
     )
   if (!nrow(cand)) {

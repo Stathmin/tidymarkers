@@ -62,7 +62,7 @@
 #    * GC 40-60 % and "no run >= 4 / no SSR" are the primer-agnostic KASP limits
 #      (KASP_LIMITS), reused unchanged (see marker_primer_pairs.R).
 #    * the structural screen is sequence-level (no inverted repeat), reusing
-#      has_palindrome(); the whole primer set is then screened jointly for
+#      primer_palindrome(); the whole primer set is then screened jointly for
 #      cross-dimers/hairpins by primer_set_compatibility().
 # =============================================================================
 
@@ -259,7 +259,7 @@ lamp_arm_sites <- function(seq, starts, lengths, tm_range, gc_range, reverse, to
     return(d)
   }
   arm <- if (reverse) lamp_revcomp(d$primer) else d$primer
-  d <- d[!has_palindrome(arm), , drop = FALSE]
+  d <- d[!primer_palindrome(arm), , drop = FALSE]
   d |>
     dplyr::arrange(abs(.data$tm - mean(tm_range))) |>
     dplyr::slice_head(n = top)
@@ -297,7 +297,7 @@ lamp_fuse <- function(five, three, target_tm, min_gap, reverse = FALSE) {
       tm_bind = pmax(.data$t1, .data$t2)
     ) |>
     dplyr::mutate(primer = paste0(.data$a1, .data$a2)) |>
-    dplyr::filter(!has_palindrome(.data$primer))
+    dplyr::filter(!primer_palindrome(.data$primer))
   if (!nrow(pairs)) {
     return(NULL)
   }
@@ -520,7 +520,7 @@ lamp_loop <- function(seq, lo, hi, tm_range, gc_range, target_tm, reverse) {
     dplyr::arrange(abs(.data$tm - target_tm)) |>
     dplyr::slice_head(n = 1L)
   primer <- if (reverse) lamp_revcomp(p$primer) else p$primer
-  if (has_palindrome(primer)) {
+  if (primer_palindrome(primer)) {
     return(NULL)
   }
   primer
@@ -720,13 +720,13 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
       starts = seq_len(max(1L, lo - 1L)), lengths = outer_lengths, strand = "+",
       tm_range = tm_win, gc_range = gc_range
     ) |>
-      dplyr::filter(.data$end < lo, !has_palindrome(.data$primer))
+      dplyr::filter(.data$end < lo, !primer_palindrome(.data$primer))
     # the outer B3 extends leftward: its primer is the reverse complement
     rev <- safe_candidates(tmpl$seq,
       starts = seq.int(hi + 1L, n), lengths = outer_lengths, strand = "-",
       tm_range = tm_win, gc_range = gc_range
     ) |>
-      dplyr::filter(!has_palindrome(.data$primer))
+      dplyr::filter(!primer_palindrome(.data$primer))
     pair <- pick_primer_pair(fwd, rev, amp_lo, amp_hi)
     if (is.null(pair)) {
       return(NULL)
@@ -753,7 +753,7 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
       gate_lamp_variant = lamp_variant_gate(fip, snp$alt[1L], q),
       gate_lamp_inner_tm = all(dplyr::between(c(fip$tm, bip$tm), inner_tm[1L], inner_tm[2L])),
       gate_lamp_outer_tm = all(dplyr::between(c(outer$tm_f, outer$tm_r), tm_win[1L], tm_win[2L])),
-      gate_lamp_structure = !any(has_palindrome(unlist(primers))),
+      gate_lamp_structure = !any(primer_palindrome(unlist(primers))),
       gate_lamp_cross_dimer = compatible,
       gate_lamp_amplicon = dplyr::between(outer$product, amp_lo, amp_hi)
     )
@@ -790,7 +790,7 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
     gate_lamp_outer_tm = all(
       dplyr::between(c(outer$tm_f, outer$tm_r), outer_tm[1L], outer_tm[2L])
     ),
-    gate_lamp_structure = !any(has_palindrome(unlist(primers))),
+    gate_lamp_structure = !any(primer_palindrome(unlist(primers))),
     gate_lamp_cross_dimer = if (is.null(pick$compat)) NA else all(pick$compat$pass),
     gate_lamp_amplicon = dplyr::between(outer$product, min_product, max_product)
   )

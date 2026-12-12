@@ -151,6 +151,7 @@ plot_primers,export,export,TRUE,assay;variants;snp,genome;features,assay;variant
 plot_snp_screen,export,export,TRUE,screen,gene;threshold,screen;gene,plot,plot,FALSE,TRUE,экран целей
 plot_variant_landscape,export,export,TRUE,gene;variants;snp;assay,,gene;variants;variant;assay,plot,plot,FALSE,TRUE,ландшафт вариантов
 primer_set_compatibility,export,criteria,TRUE,primers,min_cross_run;max_selfcomp;conditions,primer_set;conditions,tibble,compatibility,FALSE,TRUE,кросс-димеры
+primer_record,export,criteria,TRUE,sequence,conditions,sequence;conditions,record,record,FALSE,FALSE,профиль праймера: GC/Tm/структура/hits (кэш)
 primer_thermo,export,criteria,TRUE,primer,BPPARAM,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера
 primer_tm,export,criteria,TRUE,seq,DMSO;nn_table;conditions;salt_method;dnac,sequence;conditions,numeric,numeric,FALSE,TRUE,Tm
 print.locus_dossiers,s3method,export,TRUE,,,any,invisible(x),none,FALSE,FALSE,S3: print

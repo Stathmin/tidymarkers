@@ -132,6 +132,7 @@ digraph user_api {
     "passes_all" [label="passes_all", shape=box, style="filled", fillcolor="#fff2b3"];
     "pcr_efficiency" [label="pcr_efficiency", shape=box, style="filled", fillcolor="#fff2b3"];
     "primer_set_compatibility" [label="primer_set_compatibility", shape=box, style="filled", fillcolor="#fff2b3"];
+    "primer_record" [label="primer_record", shape=ellipse, style="filled", fillcolor="#fff2b3"];
     "primer_thermo" [label="primer_thermo", shape=box, style="filled", fillcolor="#fff2b3"];
     "primer_tm" [label="primer_tm", shape=box, style="filled", fillcolor="#fff2b3"];
     "reaction_conditions" [label="reaction_conditions", shape=invhouse, style="filled,dashed", fillcolor="#fff2b3"];
@@ -226,6 +227,7 @@ digraph user_api {
   "snp_template" -> "has_palindrome" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "mask_positions" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "oligo_dg" [color="#c8c8c8", penwidth=0.6];
+  "snp_template" -> "primer_record" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "primer_thermo" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "terminal_dg" [color="#c8c8c8", penwidth=0.6];
@@ -792,6 +794,7 @@ digraph user_api {
   "genome_seq" -> "has_palindrome" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "mask_positions" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "oligo_dg" [color="#c8c8c8", penwidth=0.6];
+  "genome_seq" -> "primer_record" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "primer_thermo" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "terminal_dg" [color="#c8c8c8", penwidth=0.6];
@@ -1032,6 +1035,7 @@ digraph user_api {
   "mask_positions" -> "hairpin_dg_thermo" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "has_palindrome" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "oligo_dg" [color="#c8c8c8", penwidth=0.6];
+  "mask_positions" -> "primer_record" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "primer_thermo" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "terminal_dg" [color="#c8c8c8", penwidth=0.6];
@@ -1067,6 +1071,7 @@ digraph user_api {
   "reaction_conditions" -> "dimer_thermo" [color="#c8c8c8", penwidth=0.6];
   "reaction_conditions" -> "hairpin_dg_thermo" [color="#c8c8c8", penwidth=0.6];
   "reaction_conditions" -> "primer_set_compatibility" [color="#c8c8c8", penwidth=0.6];
+  "reaction_conditions" -> "primer_record" [color="#c8c8c8", penwidth=0.6];
   "reaction_conditions" -> "primer_thermo" [color="#c8c8c8", penwidth=0.6];
   "reaction_conditions" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "read_genbank" -> "plot_alignment" [color="#c8c8c8", penwidth=0.6];
@@ -1102,6 +1107,7 @@ digraph user_api {
   "scheme_conditions" -> "dimer_thermo" [color="#c8c8c8", penwidth=0.6];
   "scheme_conditions" -> "hairpin_dg_thermo" [color="#c8c8c8", penwidth=0.6];
   "scheme_conditions" -> "primer_set_compatibility" [color="#c8c8c8", penwidth=0.6];
+  "scheme_conditions" -> "primer_record" [color="#c8c8c8", penwidth=0.6];
   "scheme_conditions" -> "primer_thermo" [color="#c8c8c8", penwidth=0.6];
   "scheme_conditions" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "screen_snp_targets" -> "plot_snp_screen" [color="#c8c8c8", penwidth=0.6];

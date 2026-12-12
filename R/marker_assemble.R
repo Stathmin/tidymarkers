@@ -506,7 +506,7 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
   if (prefer_clean && all(c("ref_primer", "alt_primer") %in% names(as_cand))) {
     clean <- !purrr::pmap_lgl(
       list(as_cand$ref_primer, as_cand$alt_primer),
-      function(r, a) any(has_palindrome(c(r, a)))
+      function(r, a) any(primer_palindrome(c(r, a)))
     )
   }
   grade <- function(cand) {

@@ -254,14 +254,9 @@ assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
   win3p_end <- IRanges::end(win3p)
 
   # --- thermodynamics (the same engine the designer uses) ---------------------
-  thermo <- purrr::imap(p, function(s, nm) {
-    dplyr::mutate(
-      primer_thermo(s, BPPARAM = BPPARAM),
-      name = nm,
-      tm = primer_tm(s, salt_method = salt_method)
-    )
-  }) |>
-    purrr::list_rbind()
+  thermo <- primer_thermo_records(p, BPPARAM = BPPARAM)
+  thermo$name <- names(p)
+  thermo$tm <- primer_tm(p, salt_method = salt_method)
   com_tm <- thermo$tm[thermo$name == "COM"]
 
   # --- discrimination over the AS binding window carrying REF vs ALT ----------
@@ -342,7 +337,7 @@ assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
       discrimination = discrimination
     ),
     thermo = thermo,
-    complementarity = dimer_thermo(p, BPPARAM = BPPARAM, conditions = conditions),
+    complementarity = primer_complementarity(p, conditions = conditions, BPPARAM = BPPARAM),
     amplicons = NULL,
     selection = NULL,
     blast = NULL,

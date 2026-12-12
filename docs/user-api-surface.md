@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (186 узлов, 961 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (187 узлов, 966 ребро): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **185** |
+| Экспортов в `NAMESPACE` | **186** |
 | S3-методов (включая `+.marker_plan`) | **61** |
-| Всего записей в CSV | **246** |
-| Пользовательских (`user_facing = TRUE`) | **149** |
+| Всего записей в CSV | **247** |
+| Пользовательских (`user_facing = TRUE`) | **150** |
 | Служебных (`user_facing = FALSE`) | **97** |
-| Типизированных рёбер в графе | **961** |
+| Типизированных рёбер в графе | **966** |
 | Точек входа (нет типизированных входов) | **48** |
 | Листьев (нет типизированных потребителей) | **97** |
 | Изолятов (ни входа, ни выхода по классам) | **23** |
@@ -196,6 +196,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `passes_all()` | да | assay | limits | `marker + limits` → `logical` | Do all acceptance checks pass? |
 | `pcr_efficiency()` | да | primers, targets | temp, P, ions, cores | `primers + targets` → `numeric` | PCR amplification efficiency of primer/target pairs (DECIPHER) |
 | `primer_set_compatibility()` | да | primers | min_cross_run, max_selfcomp, conditions | `primers + conditions` → `compatibility` | Pairwise compatibility of a primer pool |
+| `primer_record()` | да | sequence | conditions | `sequence + conditions` → `record` | GC, Tm, structure and genome hits of a primer, cached by content |
 | `primer_thermo()` | да | primer | BPPARAM | `sequence + conditions` → `thermo` | Full structural profile of one primer |
 | `primer_tm()` | да | seq | DMSO, nn_table, conditions, salt_method, dnac | `sequence + conditions` → `numeric` | Nearest-neighbour Tm of oligos (perfect duplex), salt-corrected (TmCalculator) |
 | `reaction_conditions()` | — | — | Na, Mg, dNTPs, DMSO, temperature | `numeric` → `conditions` | Reaction conditions for the thermodynamics engines |

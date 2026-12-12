@@ -305,7 +305,7 @@ pair_structure_ok <- function(primer_f, primer_r, limits = KASP_LIMITS, engines 
     return(TRUE)
   }
   p <- c(primer_f, primer_r)
-  if (any(has_palindrome(p))) {
+  if (any(primer_palindrome(p))) {
     return(FALSE)
   }
   hairpin <- oligo_dg_vec(p)

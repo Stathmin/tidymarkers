@@ -651,7 +651,7 @@ kasp_design_impl <- function(genome, snp, options) {
     assays$.row <- seq_len(nrow(assays))
     assays$palindrome <- purrr::pmap_lgl(
       list(assays$as_ref, assays$as_alt, assays$com),
-      function(r, a, c) any(has_palindrome(c(r, a, c)))
+      function(r, a, c) any(primer_palindrome(c(r, a, c)))
     )
     grade_and_pick <- function(d) {
       graded <- grade_assay_pairs(d, limits, as_tm_mean, com_tm_target = com_tm_target)
@@ -748,7 +748,7 @@ kasp_design_impl <- function(genome, snp, options) {
   assays <- sel$assays
   # R2-T.9: the beam can end on a ranked-dirty trio.  When the blocker is the AS
   # pair's own 6-mer that is its own reverse complement (a 3+3 palindrome that
-  # `has_palindrome()` does not report and no length or strand removes), the ARMS
+  # the record's palindrome call does not report and no length or strand removes), the ARMS
   # -3/-2 mismatch cannot break it.  Retry once with the stabilising mismatch
   # allowed at any internal position; the default grid is tried first, so a
   # locus that is clean without it is unchanged.  The wider grid buys the screen
@@ -899,7 +899,7 @@ kasp_design_impl <- function(genome, snp, options) {
             return("pcr")
           }
         }
-        if (any(has_palindrome(c(row$as_ref, row$as_alt, row$com)))) {
+        if (any(primer_palindrome(c(row$as_ref, row$as_alt, row$com)))) {
           return("inverted")
         }
         "clean"
@@ -1022,11 +1022,11 @@ kasp_design_impl <- function(genome, snp, options) {
 
   # a per-call `engines` override must reach the numbers the evaluation grades:
   # without the structure engine the dG columns are NA, not a silent pass
-  thermo <- purrr::imap(primers, ~ dplyr::mutate(primer_thermo(.x, BPPARAM = BPPARAM), name = .y)) |>
-    purrr::list_rbind()
+  thermo <- primer_thermo_records(primers, BPPARAM = BPPARAM)
+  thermo$name <- names(primers)
   if (!engine_has("hairpin_dg", engines)) thermo$hairpin_dg <- NA_real_
   if (!engine_has("duplex_dg", engines)) thermo$terminal_dg <- NA_real_
-  complementarity <- dimer_thermo(primers, BPPARAM = BPPARAM, conditions = conditions)
+  complementarity <- primer_complementarity(primers, conditions = conditions, BPPARAM = BPPARAM)
   if (!engine_has("duplex_dg", engines)) complementarity$dg <- NA_real_
 
   out <- list(

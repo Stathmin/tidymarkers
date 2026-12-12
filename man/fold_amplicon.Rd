@@ -58,6 +58,7 @@ Other thermodynamics:
 \code{\link[=internal_hairpin_dg]{internal_hairpin_dg()}},
 \code{\link[=oligo_dg]{oligo_dg()}},
 \code{\link[=pcr_efficiency]{pcr_efficiency()}},
+\code{\link[=primer_record]{primer_record()}},
 \code{\link[=primer_thermo]{primer_thermo()}},
 \code{\link[=primer_tm]{primer_tm()}},
 \code{\link[=terminal_dg]{terminal_dg()}},
