@@ -6,6 +6,13 @@
 
 ## 0.4.1 (в работе)
 
+- **Молчаливые пропуски закрыты (волна 2026-12-12 #3):** `marker_design_at()`
+  больше не отбрасывает knob, которого дизайнер не объявляет: дизайнер с `...`
+  получает его целиком, а дизайнер без `...` отказывает по имени классом
+  `marker_unused_knob`; `solve_one()` и `design_auto_marker()` передают только
+  принятые имена и пишут остальные в `attempts$unsupported`/`tried$unsupported`,
+  поэтому knob не исчезает без следа. Тест `test-silent-drops.R`.
+
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч
   `design_kasp_markers()`) помечены `lifecycle::deprecate_warn()` с указанием

@@ -647,6 +647,29 @@ normalise_locus_strand <- function(snp) {
   snp
 }
 
+#' Split design knobs into the ones a scheme's designer accepts and the rest
+#'
+#' A `...` designer accepts every knob.  A designer without `...` accepts only
+#' the names it declares; the rest are returned as `unsupported`, so the caller
+#' can name them instead of dropping them silently (wave 2026-12-12 #3).
+#' @param scheme a scheme id (see [marker_schemes()]).
+#' @param dots a named list of design knobs.
+#' @param designer the resolved designer (default: `scheme_designer(scheme)`).
+#' @return a list: `used` (the knobs to pass) and `unsupported` (their names).
+#' @keywords internal
+#' @noRd
+design_knobs_for <- function(scheme, dots, designer = scheme_designer(scheme)) {
+  if (is.null(designer) || !length(dots)) {
+    return(list(used = dots, unsupported = character(0)))
+  }
+  fm <- names(formals(designer))
+  if ("..." %in% fm) {
+    return(list(used = dots, unsupported = character(0)))
+  }
+  keep <- names(dots) %in% fm
+  list(used = dots[keep], unsupported = names(dots)[!keep])
+}
+
 #' Design a target with one scheme's engine (for designability checks)
 #'
 #' "Doomed" is not one thing: a SNP may be undesignable as a KASP but fine as a
@@ -694,19 +717,16 @@ marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = 
   # only the KASP assembly takes the scheme id as an argument
   if ("scheme" %in% fm) args$scheme <- scheme
   # the panel ladder hands one `...` to every scheme (flank, max_seconds, ...);
-  # a designer accepts only the names it declares, so an all-scheme run does not
-  # die on the first scheme that lacks `max_seconds` (its budget is its caller's)
-  dots <- list(...)
-  if (length(dots)) {
-    if (!"..." %in% fm) {
-      dots <- dots[names(dots) %in% fm]
-    } else {
-      # a `...`-forwarding designer raises "unused argument" when a helper down
-      # the chain lacks the knob, so each travels only where it is declared
-      if (!"max_seconds" %in% fm) dots$max_seconds <- NULL
-      if (!"max_seconds_per_locus" %in% fm) dots$max_seconds_per_locus <- NULL
-    }
+  # a designer without `...` accepts only the names it declares, and an
+  # undeclared one is refused by name rather than dropped (wave 2026-12-12 #3)
+  knobs <- design_knobs_for(scheme, list(...), designer = f)
+  if (length(knobs$unsupported)) {
+    abort_msg(
+      "Designer for scheme {scheme} does not accept: {paste(knobs$unsupported, collapse = ', ')}.",
+      class = "marker_unused_knob"
+    )
   }
+  dots <- knobs$used
   out <- rlang::exec(f, genome, snp, !!!args, !!!dots)
   # attach the population layer to every chemistry: haplotype-aware engines use
   # it during design; the rest use it for plotting and the check column
@@ -784,11 +804,22 @@ design_auto_marker_engine <- function(genome, snp, strategy = NULL, schemes = NU
     schemes <- if (is.null(strategy)) c("snp", "caps", "arms", "hrm") else strategy$scheme[strategy$tried]
   }
   tried <- purrr::map(schemes, function(sc) {
+    knobs <- design_knobs_for(sc, list(...))
     m <- tryCatch(
-      suppressWarnings(marker_design_at(genome, snp, sc, ..., context = context)),
+      suppressWarnings(rlang::exec(
+        marker_design_at, genome, snp, sc, !!!knobs$used,
+        context = context
+      )),
       error = function(e) NULL
     )
-    tibble::tibble(scheme = sc, ok = is_target_designable(m), marker = list(m))
+    tibble::tibble(
+      scheme = sc, ok = is_target_designable(m), marker = list(m),
+      unsupported = if (length(knobs$unsupported)) {
+        paste(knobs$unsupported, collapse = ", ")
+      } else {
+        NA_character_
+      }
+    )
   }) |>
     purrr::list_rbind()
   win <- tried[tried$ok, , drop = FALSE]

@@ -76,12 +76,15 @@ test_that("design_auto_marker walks the chemistries and returns the first that w
   expect_equal(h$tried$scheme, "hrm")
 })
 
-test_that("the per-locus budget reaches only the scheme that declares it", {
+test_that("a knob a scheme cannot consume is refused by name, not dropped", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  # `lax` forwards `...` to a helper with no `max_seconds`: handing it the panel
-  # budget stopped the whole ladder on an unused-argument error
-  expect_no_error(marker_design_at(f$genome, f$snp, "lax", flank = 150L, max_seconds = 1))
+  # `lax` forwards `...` to a helper with no `max_seconds`; the old design seam
+  # dropped the knob silently.  Now the refusal names it (wave 2026-12-12 #3).
+  expect_error(
+    marker_design_at(f$genome, f$snp, "lax", flank = 150L, max_seconds = 1),
+    "max_seconds"
+  )
 })
 
 test_that("a context does not change dispatch or the no-context result", {

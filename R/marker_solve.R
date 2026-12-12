@@ -249,8 +249,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # a cached error carries its message; a cached NULL may have none, so this
     # starts empty and is filled only by the call below
     designer_msgs <- character()
+    knobs <- design_knobs_for(sc, dots)
     if (!known) {
-      args <- c(list(plan$genome, snp, sc), dots)
+      args <- c(list(plan$genome, snp, sc), knobs$used)
       if (!is.null(plan$variants)) args$variants <- plan$variants
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
       # the avoid set is an objective term, not a verdict: it rides with the
@@ -291,7 +292,12 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       cause <- attempt_cause(m, ok, fallback = fallback)
     }
     attempts[[length(attempts) + 1L]] <- tibble::tibble(
-      scheme = sc, cost = scheme_cost(sc, costs), ok = ok, cause = cause
+      scheme = sc, cost = scheme_cost(sc, costs), ok = ok, cause = cause,
+      unsupported = if (length(knobs$unsupported)) {
+        paste(knobs$unsupported, collapse = ", ")
+      } else {
+        NA_character_
+      }
     )
     if (ok && is.na(chosen)) {
       chosen <- sc
@@ -426,7 +432,7 @@ marker_solve <- function(plan, ..., cache = NULL, all = FALSE, progress = intera
     function(lb, r) {
       a <- r$attempts
       a$label <- lb
-      a[, c("label", "scheme", "cost", "ok", "cause")]
+      a[, c("label", "scheme", "cost", "ok", "cause", "unsupported")]
     }
   ) |>
     purrr::list_rbind()
