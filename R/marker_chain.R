@@ -37,7 +37,14 @@ TERMINAL_REPRESENTS <- list(
   # panel in that figure
   "plot.marker" = character(),
   # the marker printout is the assay summary; it names no input line either
-  "print.marker" = character()
+  "print.marker" = character(),
+  # these carry the whole chain in what they return or write: the solved object,
+  # the artefact, the caption, the explain attribute and the graph attribute
+  "marker_export" = CHAIN_ALL,
+  "marker_plot" = CHAIN_ALL,
+  "marker_explain" = CHAIN_ALL,
+  "system_graph" = CHAIN_ALL,
+  "marker_crate" = CHAIN_ALL
 )
 
 # Terminals that genuinely do not draw or write an entry, with the reason in
@@ -330,7 +337,10 @@ terminals_judge <- function(entries) {
   terminals <- union(names(TERMINAL_REPRESENTS), names(TERMINAL_IGNORES))
   known <- CHAIN_ALL
   declared <- unlist(lapply(terminals, function(t) {
-    paste0(t, "::", terminal_ignored(t))
+    ign <- terminal_ignored(t)
+    # paste0() turns a zero-length argument into empty text, so a terminal with
+    # no exception would otherwise declare a bogus "<terminal>::" row
+    if (!length(ign)) character(0) else paste0(t, "::", ign)
   }), use.names = FALSE)
   problems <- character()
   # the two declarations must partition the chain: an entry both represented and

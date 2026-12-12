@@ -63,6 +63,12 @@ marker_crate <- function(plan, run = NULL, dir = tempfile("marker-crate"),
       paste0("`", bad, "`", collapse = ", ")
     ))
   }
+  chain <- if (inherits(run, "marker_solved")) {
+    run$chain %||% plan_chain_of(plan)
+  } else {
+    plan_chain_of(plan)
+  }
+  chain_require("marker_crate", chain)
   crate_plan_crate(plan, run, dir, created, dots)
 }
 

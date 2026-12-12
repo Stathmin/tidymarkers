@@ -318,6 +318,7 @@ system_graph <- function(x, ...) UseMethod("system_graph")
 
 #' @export
 system_graph.marker_system <- function(x, ...) {
+  chain_require("system_graph", x$chain)
   rlang::check_installed("tidygraph", reason = gettext("for the system graph"))
   sys <- x$system
   buf <- new.env(parent = emptyenv())
@@ -425,10 +426,12 @@ system_graph.marker_system <- function(x, ...) {
   } else {
     tibble::tibble(from = character(), to = character(), kind = character())
   }
-  tidygraph::tbl_graph(
+  out <- tidygraph::tbl_graph(
     nodes = dplyr::bind_rows(buf$nodes), edges = edges,
     directed = TRUE, node_key = "name"
   )
+  attr(out, "chain") <- x$chain
+  out
 }
 
 #' @keywords internal

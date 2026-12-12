@@ -30,6 +30,13 @@
   сливается с avoid-набором, выведенным из аллелей (`bind_rows`), и входит в
   цель каждого целевого аллеля; `provenance$avoid_source` говорит
   `alleles + context`. Тест `test-silent-drops.R`.
+- **Терминалы спрашивают всю цепочку:** `marker_export()`, `marker_plot()`
+  (план), `marker_explain()`, `system_graph()` и `marker_crate()` вызывают
+  `chain_require()`; первые два несут цепочку в `solved.rds` и подписи, explain
+  и graph — атрибутом `chain`, крейт пишет `dossier.csv` и манифест. Неизвестная
+  запись — ошибка `marker_unrepresented_input`, а не тишина; `terminals_judge()`
+  больше не объявляет пустую строку `<terminal>::` для терминала без исключений
+  (нулевой `paste0()`). Тесты `test-silent-drops.R`, `test-chain.R`.
 
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч

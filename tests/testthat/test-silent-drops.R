@@ -37,6 +37,43 @@ test_that("solve_one records a knob the scheme cannot take instead of dropping i
   expect_identical(res$attempts$unsupported[[1L]], "not_a_caps_knob")
 })
 
+## 5. Every terminal asks about the whole chain ---------------------------------
+
+test_that("marker_export, marker_plot, marker_explain, system_graph and marker_crate refuse an unknown entry", {
+  bad <- list(not_a_chain_entry = list(n = 1L))
+
+  solved <- structure(
+    list(report = tibble::tibble(), attempts = tibble::tibble(), chain = bad),
+    class = "marker_solved"
+  )
+  expect_error(marker_export(solved), class = "marker_unrepresented_input")
+  expect_error(marker_plot(solved), class = "marker_unrepresented_input")
+
+  chk <- tibble::tibble(criterion = "AS Tm (C)", status = "pass", reason = "ok")
+  attr(chk, "chain") <- bad
+  expect_error(marker_explain(chk), class = "marker_unrepresented_input")
+
+  sys <- structure(list(system = tibble::tibble(), markers = list(), chain = bad),
+    class = "marker_system"
+  )
+  expect_error(system_graph(sys), class = "marker_unrepresented_input")
+
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 100L)))
+  plan <- marker_plan(genome) +
+    marker_targets(chrom = "Chr1", pos = 50L, ref = "A", alt = "C")
+  plan$layers <- list(list(entry = "not_a_chain_entry", received = list(n = 1L)))
+  expect_error(marker_crate(plan), class = "marker_unrepresented_input")
+})
+
+test_that("marker_explain carries the chain it checked", {
+  chk <- tibble::tibble(criterion = "AS Tm (C)", status = "pass", reason = "ok")
+  chain <- list(targets = list(n = 1L))
+  attr(chk, "chain") <- chain
+  out <- marker_explain(chk)
+  expect_identical(attr(out, "chain"), chain)
+})
+
+
 ## 4. design_system() merges the context avoid set, it does not drop it ---------
 
 test_that("design_system merges the context avoid set with the allele-derived one", {

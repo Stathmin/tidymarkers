@@ -516,16 +516,22 @@ marker_plot <- function(solved) {
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
+  chain_require("marker_plot", solved$chain)
   rlang::check_installed("ggplot2", reason = gettext("to plot a solved plan"))
   a <- solved$attempts
   a$outcome <- dplyr::if_else(a$ok, "solved", "tried")
+  caption <- if (length(solved$chain)) {
+    paste("inputs:", paste(names(solved$chain), collapse = ", "))
+  } else {
+    NULL
+  }
   ggplot2::ggplot(a, ggplot2::aes(x = .data$scheme, y = .data$label)) +
     ggplot2::geom_tile(ggplot2::aes(fill = .data$cost), colour = "white") +
     ggplot2::geom_text(ggplot2::aes(label = .data$outcome), size = 2.6, colour = "grey20") +
     ggplot2::scale_fill_viridis_c(option = "C", na.value = "grey93") +
     ggplot2::labs(
       x = "chemistry (cheapest first)", y = NULL, fill = "cost",
-      title = "Which chemistry takes each target"
+      title = "Which chemistry takes each target", caption = caption
     ) +
     ggplot2::theme_minimal()
 }
@@ -566,6 +572,7 @@ marker_export <- function(solved, dir = tempdir(), artefact = TRUE) {
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
+  chain_require("marker_export", solved$chain)
   fs::dir_create(dir)
   # the same rule as marker_artefact() (ADR 0025 p.5): create the files, never
   # write through a link that would put them outside the directory

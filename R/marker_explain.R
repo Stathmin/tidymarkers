@@ -44,6 +44,8 @@
 #' @family checks
 #' @export
 marker_explain <- function(x, scheme = NULL) {
+  chain <- if (is.data.frame(x)) attr(x, "chain") else x$chain
+  chain_require("marker_explain", chain)
   chk <- if (is.data.frame(x)) x else marker_design_checks(x, scheme = scheme)
   # a table may lack a column the viewer reads (`detail` on a hand-built table,
   # `status` on a legacy one); name it once here rather than warn per row and
@@ -55,7 +57,10 @@ marker_explain <- function(x, scheme = NULL) {
     out <- tibble::tibble(
       criterion = character(), status = character(), reason = character()
     )
-    return(structure(out, class = c("marker_explain", class(out)), headline = "no checks"))
+    return(structure(out,
+      class = c("marker_explain", class(out)), headline = "no checks",
+      chain = chain
+    ))
   }
   # a legacy table carries only `pass`, where `NA` was unknown; the shared
   # resolver is the one rule for both layouts (ADR 0205, ADR 0207)
@@ -88,7 +93,11 @@ marker_explain <- function(x, scheme = NULL) {
   headline <- sprintf(
     "%d passed, %d failed, %d unknown", tab[["pass"]], tab[["fail"]], tab[["unknown"]]
   )
-  structure(out, class = c("marker_explain", class(out)), headline = headline)
+  structure(
+    out,
+    class = c("marker_explain", class(out)), headline = headline,
+    chain = chain
+  )
 }
 
 # A failed check carries a next action, so why.csv names the fix rather than
