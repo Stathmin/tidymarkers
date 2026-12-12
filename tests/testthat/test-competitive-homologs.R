@@ -163,7 +163,7 @@ test_that("trap layers write the plan and validate their arguments", {
     marker_traps(max_mismatch = 2L) +
     marker_trap_policy("report")
   expect_s3_class(plan, "marker_plan")
-  expect_true(all(c("traps", "trap_policy") %in% plan$layers))
+  expect_true(all(c("traps", "policies") %in% tidymarkers:::plan_layer_names(plan)))
   expect_equal(plan$trap_max_mismatch, 2L)
   expect_equal(plan$trap_policy, "report")
   expect_null(plan$traps)

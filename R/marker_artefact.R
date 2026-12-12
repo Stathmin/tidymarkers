@@ -492,7 +492,9 @@ artefact_plan <- function(solved, targets) {
   chain <- solved$chain
   if (is.null(chain) || !length(chain)) chain <- plan_chain_of(solved$plan)
   list(
-    layers = solved$plan$layers,
+    # the records are a list, so mark them AsIs or the trace sees nested objects
+    # instead of the inline array its contract names
+    layers = I(solved$plan$layers),
     targets = nrow(targets),
     schemes_available = solved$schemes,
     costs = as.list(solved$plan$costs %||% NA),

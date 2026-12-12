@@ -286,8 +286,12 @@ target_rows <- function(chrom, pos, ref, alt, alt2 = NULL, data, type, label,
 #' A plan layer (internal; layers are added with `+`)
 #' @keywords internal
 #' @noRd
-marker_layer <- function(apply, label) {
-  structure(list(apply = apply, label = label), class = "marker_layer")
+marker_layer <- function(apply, label, constructor = label,
+                         records = function(plan) list()) {
+  structure(
+    list(apply = apply, label = label, constructor = constructor, records = records),
+    class = "marker_layer"
+  )
 }
 
 #' Start a marker-design plan
@@ -335,12 +339,12 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
       schemes = NULL, costs = NULL, exclude = NULL, task = "any",
       traps = NULL, trap_policy = "reject", trap_max_mismatch = 1L,
       allow_linked_targets = FALSE, ld_min = NULL, maf_min = NULL,
-      crate = NULL, layers = character(0), chain = list()
+      crate = NULL, layers = list()
     ),
     class = "marker_plan"
   )
   # a plan seeded with targets/region already carries those inputs
-  out$chain <- plan_chain(out)
+  out$layers <- plan_seed_layers(out)
   out
 }
 
@@ -397,7 +401,18 @@ marker_targets <- function(data = NULL, chrom = NULL, pos = NULL, ref = NULL,
       )
       plan
     },
-    label = "targets"
+    label = "targets",
+    constructor = "marker_targets",
+    records = function(plan) {
+      list(targets = list(
+        n = nrow(plan$targets),
+        labels = if ("label" %in% names(plan$targets)) {
+          as.character(utils::head(plan$targets$label, 5L))
+        } else {
+          character(0)
+        }
+      ))
+    }
   )
 }
 
@@ -441,7 +456,17 @@ marker_crate_policy <- function(allow_linked_targets = FALSE, ld_min = NULL,
       }
       plan
     },
-    label = "crate policy"
+    label = "crate policy",
+    constructor = "marker_crate_policy",
+    records = function(plan) {
+      candidates <- plan$crate$variants
+      list(linked = list(
+        allow = isTRUE(plan$allow_linked_targets),
+        candidates = if (is.data.frame(candidates)) nrow(candidates) else 0L,
+        ld_min = plan$ld_min,
+        maf_min = plan$maf_min
+      ))
+    }
   )
 }
 
@@ -522,7 +547,35 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
       }
       plan
     },
-    label = "context"
+    label = "context",
+    constructor = "marker_context",
+    records = function(plan) {
+      out <- list()
+      if (!is.null(variants)) {
+        out$variants <- list(n = if (is.data.frame(variants)) nrow(variants) else length(variants))
+      }
+      if (!is.null(haplotypes)) {
+        out$haplotypes <- list(
+          n = if (is.data.frame(haplotypes)) nrow(haplotypes) else length(haplotypes),
+          haplotypes = if (is.data.frame(haplotypes) && "haplotype" %in% names(haplotypes)) {
+            length(unique(as.character(haplotypes$haplotype)))
+          } else {
+            NA_integer_
+          }
+        )
+      }
+      if (!is.null(depth)) {
+        # the solver reads the normalised table, so its extra columns and the
+        # confidence bounds are what this layer actually handed over
+        out$depth <- list(
+          n = if (is.data.frame(plan$depth)) nrow(plan$depth) else length(plan$depth),
+          min_depth = attr(plan$depth, "min_depth"),
+          min_weight = attr(plan$depth, "min_weight")
+        )
+      }
+      if (!is.null(avoid)) out$avoid <- list(n = nrow(avoid))
+      out
+    }
   )
 }
 
@@ -639,7 +692,23 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
       plan$task <- task
       plan
     },
-    label = "tech"
+    label = "tech",
+    constructor = "marker_tech",
+    records = function(plan) {
+      out <- list()
+      tech_given <- !is.null(schemes) || !is.null(costs) || !is.null(exclude) ||
+        !is.null(preset) || !identical(task, "any")
+      if (tech_given) {
+        out$tech <- list(
+          schemes = plan$schemes,
+          task = plan$task,
+          costs = names(plan$costs),
+          exclude = plan$exclude
+        )
+      }
+      if (!is.null(priors)) out$priors <- list(n = nrow(priors))
+      out
+    }
   )
 }
 
@@ -755,7 +824,20 @@ marker_traps <- function(traps = NULL, max_mismatch = 1L) {
       plan$trap_max_mismatch <- max_mismatch
       plan
     },
-    label = "traps"
+    label = "traps",
+    constructor = "marker_traps",
+    records = function(plan) {
+      sets <- plan$traps %||% list()
+      list(traps = list(
+        sets = length(sets),
+        copies = sum(vapply(
+          sets, function(x) if (is.data.frame(x)) nrow(x) else 0L, integer(1)
+        )),
+        engine = "homolog_trap_hits",
+        method = "vmatchPattern",
+        max_mismatch = plan$trap_max_mismatch
+      ))
+    }
   )
 }
 
@@ -780,7 +862,9 @@ marker_trap_policy <- function(policy = c("reject", "penalise", "report")) {
       plan$trap_policy <- policy
       plan
     },
-    label = "trap_policy"
+    label = "trap_policy",
+    constructor = "marker_trap_policy",
+    records = function(plan) list(policies = list(trap_policy = plan$trap_policy))
   )
 }
 
@@ -829,16 +913,15 @@ marker_costs <- function(...) {
     )
   }
   out <- e2$apply(e1)
-  out$layers <- c(out$layers, e2$label)
-  # one record per layer, so a reader prints the whole chain from the plan alone
-  out$chain <- plan_chain(out)
-  out
+  append_plan_layers(out, e2$constructor, e2$records(out))
 }
 
 #' @export
 print.marker_plan <- function(x, ...) {
   n <- nrow(x$targets)
-  cat(glue::glue("<marker_plan> {n} target(s); layers: {paste(x$layers, collapse = ' + ')}\n"))
+  cat(glue::glue(
+    "<marker_plan> {n} target(s); layers: {paste(plan_layer_names(x), collapse = ' + ')}\n"
+  ))
   if (!is.null(x$region)) {
     cat(glue::glue(
       "  region: {x$region$chrom}:{x$region$start}-{x$region$end}\n"

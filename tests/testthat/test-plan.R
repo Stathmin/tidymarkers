@@ -183,7 +183,7 @@ test_that("the default Omsk plan is KASP-only and carries no linked target", {
   # linked targets are opt-in: the plan has no linked layer until a caller adds
   # one, and the terminal design stays on the lead SNP
   expect_false("linked" %in% names(p))
-  expect_false("linked" %in% names(p$layers))
+  expect_false("linked" %in% tidymarkers:::plan_layer_names(p))
 })
 
 test_that("marker_costs overrides merge over the defaults", {

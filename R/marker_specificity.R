@@ -871,7 +871,7 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
 }
 
 pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, max_hits = Inf,
-                                BPPARAM = NULL) {
+                               BPPARAM = NULL) {
   pats <- unique(patterns)
   all_chroms <- genome_chroms(genome)
   chroms <- chroms %||% all_chroms

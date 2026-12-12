@@ -6,11 +6,13 @@
 
 ## 0.4.1 (в работе)
 
-- **Цепочка входов и запрет молчаливого вывода:** `marker_plan$chain` называет
-  каждый вход слоя (регион, цели, линки, варианты, гаплотипы, глубина, avoid,
-  ловушки, схемы/задача, приоры, политики), а `marker_assay$chain` и
-  `marker_system$chain` добавляют входы времени дизайна (`flank`, `strands`,
-  `specificity_candidates`, `com_tm_range`, `options`, `limits`).
+- **Цепочка входов и запрет молчаливого вывода:** `marker_plan$layers` — это и
+  есть цепочка: упорядоченный список записей, по одной на вход (регион, цели,
+  линки, варианты, гаплотипы, глубина, avoid, ловушки, схемы/задача, приоры,
+  политики). Каждая запись называет конструктор слоя, вход и то, что он
+  получил; `plan_layer_names()` отдаёт только имена. `marker_assay$chain` и
+  `marker_system$chain` копируют её и добавляют входы времени дизайна (`flank`,
+  `strands`, `specificity_candidates`, `com_tm_range`, `options`, `limits`).
   `marker_decision_text()` печатает цепочку для плана, решения или ассея;
   `print/summary/plot.marker_system`, `write_marker_crate()` и
   `marker_trace_from_artefact()` проверяют её. Вход, который терминал не умеет

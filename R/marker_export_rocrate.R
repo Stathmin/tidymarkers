@@ -208,7 +208,7 @@ rocrate_graph <- function(artefact, dir, extra = character()) {
     agent[["identifier"]] <- paste0("git:", git_sha)
   }
 
-  layers <- as.character(m$plan$layers %||% character())
+  layers <- plan_layer_names(m$plan)
   howto <- list(
     "@id" = "#howto",
     "@type" = "HowTo",

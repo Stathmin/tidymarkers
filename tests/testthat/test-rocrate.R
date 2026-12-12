@@ -199,7 +199,7 @@ test_that("the metadata graph describes one run over the manifest inputs", {
   used <- vapply(run[["http://www.w3.org/ns/prov#used"]], function(part) as.character(part[["@id"]]), character(1))
   expect_identical(used, paste0("#input-", seq_along(art$manifest$inputs)))
 
-  layers <- as.character(art$manifest$plan$layers)
+  layers <- tidymarkers:::plan_layer_names(art$manifest$plan)
   howto <- rocrate_entry(meta, "#howto")
   steps <- vapply(howto[["step"]], function(step) as.character(step[["name"]]), character(1))
   expect_identical(steps, layers)

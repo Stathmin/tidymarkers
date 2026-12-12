@@ -2,6 +2,10 @@
 # the plan, the designed object carries the snapshot, and a terminal either
 # represents each entry or refuses to render (ADR 0225, ADR 0229).
 
+chain_entries <- c(
+  "region", "linked", "haplotypes", "depth", "avoid", "traps", "priors"
+)
+
 chain_fixture <- function() {
   fx <- snp_fixture()
   outcomes <- tibble::tibble(scheme = "snp", result = "works")
@@ -24,30 +28,82 @@ chain_fixture <- function() {
         ),
         avoid = tibble::tibble(chrom = "Chr1", pos = 300L, ref = fx$ref, alt = avoid_alt)
       ) +
-      marker_traps(tibble::tibble(sequence = fx$W)) +
-      marker_tech(schemes = "snp", priors = marker_priors(outcomes))
+      # an unrelated template: the trap screen must stay quiet on a real design,
+      # so the fixture can be solved and exported below
+      marker_traps(tibble::tibble(sequence = bseq(600L, 99L))) +
+      marker_tech(priors = marker_priors(outcomes))
   )
 }
 
-test_that("a plan records every input it received in $chain", {
+test_that("a plan records one layer record per input in $layers", {
   f <- chain_fixture()
   expect_s3_class(f$plan, "marker_plan")
-  expect_true(all(
-    c("region", "linked", "haplotypes", "depth", "traps", "avoid", "priors") %in%
-      names(f$plan$chain)
-  ))
-  expect_equal(f$plan$chain$region$chrom, "Chr1")
-  expect_equal(f$plan$chain$traps$copies, 1L)
+  layers <- f$plan$layers
+  expect_type(layers, "list")
+  expect_length(layers, 7L)
+  expect_identical(names(layers), chain_entries)
+  expect_true(all(vapply(
+    layers, function(record) all(c("layer", "entry", "received") %in% names(record)),
+    logical(1)
+  )))
+  expect_identical(
+    unname(vapply(layers, function(record) record$layer, character(1))),
+    c(
+      "marker_plan", "marker_crate_policy", "marker_context", "marker_context",
+      "marker_context", "marker_traps", "marker_tech"
+    )
+  )
+  expect_identical(
+    unname(vapply(layers, function(record) record$entry, character(1))),
+    chain_entries
+  )
+  expect_equal(layers$region$received$chrom, "Chr1")
+  expect_true(layers$linked$received$allow)
+  expect_equal(layers$haplotypes$received$haplotypes, 1L)
+  expect_equal(layers$depth$received$min_depth, 3L)
+  expect_equal(layers$avoid$received$n, 1L)
+  expect_equal(layers$traps$received$copies, 1L)
+  expect_match(layers$traps$received$engine, "homolog", fixed = TRUE)
+  expect_equal(layers$priors$received$n, 1L)
+})
+
+test_that("plan_layer_names names the inputs without their records", {
+  f <- chain_fixture()
+  expect_identical(tidymarkers:::plan_layer_names(f$plan), chain_entries)
+  # a consumer that only wants names never touches the list-of-records shape
+  expect_type(tidymarkers:::plan_layer_names(marker_plan(f$fx$genome)), "character")
 })
 
 test_that("marker_decision_text names every chain entry of a plan", {
   f <- chain_fixture()
   text <- marker_decision_text(f$plan)
-  keys <- names(f$plan$chain)
+  keys <- tidymarkers:::plan_layer_names(f$plan)
   expect_true(length(keys) >= 7L)
   for (key in keys) {
     expect_true(any(grepl(key, text, fixed = TRUE)), info = key)
   }
+})
+
+test_that("an artefact and its RO-Crate carry the layer records", {
+  skip_if_no_oligoarrayaux()
+  f <- chain_fixture()
+  solved <- suppressWarnings(marker_solve(f$plan, progress = FALSE))
+  art <- marker_artefact(solved, dir = tempfile("artefact"))
+  expect_type(art$manifest$plan$layers, "list")
+  expect_length(art$manifest$plan$layers, 7L)
+  expect_identical(
+    unname(vapply(art$manifest$plan$layers, function(r) r$entry, character(1))),
+    chain_entries
+  )
+
+  crate <- marker_export_rocrate(art, dir = tempfile("crate"))
+  meta <- jsonlite::fromJSON(
+    file.path(crate, "ro-crate-metadata.json"),
+    simplifyVector = FALSE
+  )
+  howto <- Filter(function(entry) identical(entry[["@id"]], "#howto"), meta[["@graph"]])[[1L]]
+  steps <- vapply(howto[["step"]], function(step) as.character(step[["name"]]), character(1))
+  expect_identical(steps, chain_entries)
 })
 
 test_that("a terminal refuses a chain entry it cannot represent", {

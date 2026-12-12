@@ -167,14 +167,107 @@ plan_chain <- function(plan) {
   out
 }
 
-#' The chain the plan carries, derived when no layer stored one
+#' The records a plan was seeded with
+#'
+#' `marker_plan()` itself supplies the region and the target table, so they are
+#' the first layer records even though no `+` was written.
 #' @param plan a `marker_plan`.
-#' @return a named list.
+#' @return a named list of layer records.
+#' @keywords internal
+#' @noRd
+plan_seed_layers <- function(plan) {
+  out <- list()
+  region <- plan$region
+  if (!is.null(region) && nrow(region)) {
+    out$region <- list(
+      layer = "marker_plan", entry = "region",
+      received = list(
+        chrom = as.character(region$chrom[[1L]]),
+        start = region$start[[1L]],
+        end = region$end[[1L]]
+      )
+    )
+  }
+  targets <- plan$targets
+  if (is.data.frame(targets) && nrow(targets)) {
+    out$targets <- list(
+      layer = "marker_plan", entry = "targets",
+      received = list(
+        n = nrow(targets),
+        labels = if ("label" %in% names(targets)) {
+          as.character(utils::head(targets$label, 5L))
+        } else {
+          character(0)
+        }
+      )
+    )
+  }
+  out
+}
+
+#' Append a layer's records to the plan's chain
+#' @param plan a `marker_plan`.
+#' @param layer the constructor that supplied the records.
+#' @param records a named list of `entry` -> `received`.
+#' @return the plan with one record per entry appended.
+#' @keywords internal
+#' @noRd
+append_plan_layers <- function(plan, layer, records) {
+  if (!length(records)) {
+    return(plan)
+  }
+  entries <- names(records) %||% rep("", length(records))
+  added <- lapply(seq_along(records), function(i) {
+    list(layer = layer, entry = entries[[i]], received = records[[i]])
+  })
+  names(added) <- entries
+  plan$layers <- c(plan$layers, added)
+  plan
+}
+
+#' The input names a plan's layer records carry
+#' @param plan a `marker_plan` (or a manifest's `plan` block).
+#' @return a character vector, one per layer record.
+#' @keywords internal
+#' @noRd
+plan_layer_names <- function(plan) {
+  layers <- plan$layers
+  if (!is.list(layers) || !length(layers)) {
+    return(character(0))
+  }
+  if (all(vapply(layers, is.list, logical(1)))) {
+    entries <- vapply(layers, function(record) {
+      as.character(record$entry %||% "")
+    }, character(1))
+    if (all(nzchar(entries))) {
+      return(unname(entries))
+    }
+  }
+  # a plan written before the records carried an entry field
+  unname(as.character(unlist(layers, use.names = FALSE)))
+}
+
+#' The chain the plan carries, read from its layer records
+#' @param plan a `marker_plan`.
+#' @return a named list, one `received` record per input.
 #' @keywords internal
 #' @noRd
 plan_chain_of <- function(plan) {
-  chain <- plan$chain
-  if (is.null(chain) || !length(chain)) plan_chain(plan) else chain
+  layers <- plan$layers
+  if (
+    is.list(layers) && length(layers) &&
+      all(vapply(layers, function(record) {
+        is.list(record) && !is.null(record$received)
+      }, logical(1)))
+  ) {
+    entries <- vapply(layers, function(record) {
+      as.character(record$entry %||% "")
+    }, character(1))
+    out <- lapply(layers, `[[`, "received")
+    names(out) <- entries
+    return(out)
+  }
+  plan_chain(plan)
 }
 
 #' The design-time inputs a builder read
