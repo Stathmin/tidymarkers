@@ -1816,6 +1816,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   one system, `marker_tech(task=)` narrows the ladder, and `design_system` is
   the MCP shape (proposed).
 - [ADR 0230](adr/0230-a-system-searches-every-declared-range.md) — a system
+- [ADR 0231](adr/0231-literature-cases-are-a-validation-contour.md) — a published marker is a case: genome, region, alleles and the paper's claim are re-run as an object with two independent verdicts.
   searches every declared range and every chromosome it names: one row is one
   site, a region is a set of intervals, `ref == alt` rows are not targets, and
   an empty region is a named refusal.

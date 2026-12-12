@@ -294,3 +294,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0228](0228-discrimination-is-a-contrast-over-an-avoid-set.md) | Discrimination is a contrast over an avoid set | accepted |
 | [0229](0229-design-system.md) | A marker system is one entry over alleles, chemistries, context and traps | proposed |
 | [0230](0230-a-system-searches-every-declared-range.md) | A system searches every declared range and every chromosome it names | accepted |
+| [0231](0231-literature-cases-are-a-validation-contour.md) | A published marker is a case, and a case is a validation contour | proposed |
