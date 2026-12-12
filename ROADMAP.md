@@ -7337,6 +7337,31 @@ total locus seconds 1654.5
       whole-primer screen batched across the system's markers. Report
       `docs/metrics/region-targets-2026-12-12.md`.
 
+## EXACT-SPEED: no caps, exact pruning (2026-12-12)
+
+- [x] **Defaults mean no truncation.** `specificity_candidates`, `pair_screen`
+      and `as_beam` default to `Inf` in `kasp_options()` and
+      `assemble_kasp_assay()`. The AS seed screen walks the frontier tied with
+      the tier leader (a dominated placement leaves without a screen), the pair
+      stage screens one pooled survivor set, and the beam stops at the first
+      trio-clean pairing. A finite value is a caller's bound and is recorded in
+      the chain. Test `test-exact-pruning.R`.
+- [x] **Named saturation.** A real searched limit (`in_silico_pcr_pool()` hit
+      cap, `blastn -max_target_seqs`) signals `marker_screen_saturated`; the
+      capped pairing is a failed screen and the reason is recorded in
+      `chain$options$saturated`. Test `test-exact-pruning.R`.
+- [x] **Index range reads.** Genome-wide scanners read overlapping windows with
+      `genome_scan_ranges()` instead of `genome_seq(genome, chrom)`; windowed
+      plots and the allele panels read their own range. Test
+      `test-exact-pruning.R`.
+- [x] **Measurement.** `dev/rht-exact-speed.R` reports wall clock and the
+      per-stage candidate counts for the wheat `kasp,caps` system: 422.9 s ->
+      304.6 s, the same 1 046 AS placements and 360 COM candidates, 60 -> 5
+      seed screens.  One `blastn -max_target_seqs` (rBLAST default 500)
+      saturation fired on the seed tie-break and is recorded in the chain; the
+      alleles are still all covered.  Report
+      `docs/metrics/exact-speed-2026-12-12.md`.
+
 ## Архив
 
 206 закрытых секций вынесены в

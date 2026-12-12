@@ -76,3 +76,18 @@ scripts:
           The wheat genome handle needs its BLAST index before any design; the
           plan grammar does not expose index construction, and building it from
           the script is the documented path (ADR 0005/0010).
+
+  - name: rht-exact-speed.R
+    kind: probe
+    usage: "Rscript dev/rht-exact-speed.R <label> [--dry]"
+    engine: true
+    internals:
+      - symbol: index_build
+        reason: >-
+          The wheat genome handle needs its BLAST index before any design; the
+          plan grammar does not expose index construction, and building it from
+          the script is the documented path (ADR 0005/0010).
+      - symbol: genome_index
+        reason: >-
+          Same index seam: the probe builds the BLAST index the design reads.  It
+          is a development script, not a user path.

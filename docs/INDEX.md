@@ -655,6 +655,12 @@ Other vignettes:
   and the profile: 18 s R CPU in `kasp_design_impl` (dplyr and S4), the rest in
   BLAST; the batched final screen moves the run from 402 s to 387 s.
 
+- [EXACT-SPEED metrics](metrics/exact-speed-2026-12-12.md) — the three search
+  caps become `Inf` and are replaced by exact prunes; the wheat `kasp,caps` run
+  goes 422.9 s -> 304.6 s with the same 1 046 AS placements and 360 COM
+  candidates, 60 -> 5 seed screens, and one recorded `blastn` report-limit
+  saturation on the seed tie-break.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
