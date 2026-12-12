@@ -7377,6 +7377,13 @@ total locus seconds 1654.5
       `size`); `solve_one()` screens the designed marker on REF, ALT, every
       avoid row and every haplotype instead of aborting a single-scheme plan
       with `marker_avoid_unsupported`. ADR 0231; test `test-layer-semantics.R`.
+- [x] **Traps screen every amplification oligo.** The KASP trio, a plain F/R
+      pair, the two ARMS inner primers and the castPCR ASP all reach
+      `homolog_trap_hits()`; a marker with no primer pair still records the
+      layer as unrepresented.
+- [x] **Haplotypes reach every chemistry.** Designers that declare the table
+      use it in selection; the rest carry it and the layer screen grades a
+      carrier that would read as the wrong allele.
 - [x] **Whole-genome range equivalence.** The same final primers, every
       chromosome, 1/5/50 Mb: off-target hits and in-silico PCR products are
       byte-identical under `serialize()`. ADR 0232; test

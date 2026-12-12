@@ -297,3 +297,5 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0231](0231-literature-cases-are-a-validation-contour.md) | A published marker is a case, and a case is a validation contour | proposed |
 | [0232](0232-primer-is-a-value-gates-are-the-plan.md) | A primer is a value, a gate is the plan's, and BLAST runs once | accepted |
 | [0233](0233-delete-instead-of-deprecate.md) | Delete instead of deprecate | accepted |
+| [0234](0234-every-chemistry-reads-the-layer.md) | Every chemistry reads the avoid set, the traps and the haplotypes | accepted |
+| [0235](0235-a-range-read-answers-the-whole-genome.md) | A range read answers the whole genome the same way at any chunk size | accepted |

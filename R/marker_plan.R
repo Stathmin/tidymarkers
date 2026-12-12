@@ -33,9 +33,6 @@ KASP_TECH_PRESETS <- list(
   lax = "kasp"
 )
 
-# schemes whose designer understands a haplotype table (the KASP assembly family)
-haplotype_schemes <- function() c("kasp")
-
 # The readout a chemistry uses to tell an avoid template from the target ALT.
 # Every chemistry has one: "there is no representable layer" is not an answer,
 # only a hole.  `efficiency` is the AS-arm margin (KASP family), `fragment` a
@@ -77,10 +74,10 @@ scheme_avoid_mode <- function(scheme) {
 
 #' The recorded reason a scheme could not read the plan's avoid set
 #'
-#' `solve_one()` records this cause for a scheme whose objective has no
-#' off-template contrast.  A caller that asked for the scheme explicitly is
-#' refused unless the plan says the skip is authorised (the system does, so a
-#' multi-chemistry system can still report the chemistry and name the gap).
+#' Kept for the `avoid_unread` schema.  No chemistry produces this cause any
+#' more: `scheme_avoid_mode()` gives every scheme a readout and `solve_one()`
+#' screens it (ADR 0231).  A future scheme with no declared mode still has a
+#' name for the gap rather than a silent skip.
 #' @return a single translated string.
 #' @keywords internal
 #' @noRd

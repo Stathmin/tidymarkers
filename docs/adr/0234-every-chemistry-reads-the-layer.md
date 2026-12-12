@@ -1,4 +1,4 @@
-# ADR 0231 — Every chemistry reads the avoid set
+# ADR 0231 — Every chemistry reads the avoid set, the traps and the haplotypes
 
 - Status: accepted
 - Date: 2026-12-13
@@ -66,10 +66,29 @@ A failed row moves the marker's `verdict` to `"fail"`, so `solve_one()` walks on
 to the next scheme and `attempt_cause()` names the screen. An `NA` readout (an
 absent engine) is `unknown`, not a pass.
 
-### 3. The screen is a field, not a side effect
+### 3. Traps screen every amplification oligo
 
-The marker carries `avoid_mode`, `avoid_used`, `avoid`, `avoid_hits` and
-`layer_screen`.
+`homolog_trap_hits()` no longer reads only the KASP trio. `trap_screen_primers()`
+collects the three KASP arms, a plain F/R pair, the two ARMS inner primers and
+the castPCR ASP. A marker with no amplification oligo (a duplex pairing, not a
+locus design) still records the layer as `marker_unrepresented_input`.
+
+### 4. Haplotypes reach every chemistry
+
+The designers that declare `haplotypes` (`kasp`, `asq`, `caps`, `crispr`) use
+the table in selection; `attach_plan_haplotypes()` gives the rest the table for
+the population track and the layer screen. A haplotype's co-segregating variants
+are applied to the target window and its readout is compared with the **other**
+allele: a carrier that reads as the wrong allele is a defect the screen rejects,
+not an accepted design. A chemistry whose readout cannot express a haplotype is
+therefore a hole to close, never a layer to register as unrepresented.
+
+### 5. The screen is a field, not a side effect
+
+The marker carries `avoid_mode`, `avoid_used`, `avoid`, `avoid_hits`,
+`layer_screen` and `layer_haplotype_hits`. `haplotype_hits` keeps its original
+meaning (the designer's per-haplotype AS binding table, which drives the panel's
+`footprint_dropout`); the screen's findings use the `layer_` prefix.
 
 ## Consequences
 
@@ -81,7 +100,10 @@ The marker carries `avoid_mode`, `avoid_used`, `avoid`, `avoid_hits` and
 - The layer screen adds one amplicon (or one digest) per avoid row to a solve.
   It runs once per (target, scheme) after the design, on the same window the
   design used.
+- A non-KASP marker screens a trap on its own primer pair; a marker with no
+  primer pair still records the layer as unrepresented.
 - Tests: `test-layer-semantics.R` has one case per mode where ignoring the layer
-  keeps `marker_ok()` `TRUE` and the screen rejects it, plus a CAPS integration
-  case through `solve_one()`. `test-silent-drops.R` and `test-avoid-contrast.R`
-  are updated to the new contract.
+  keeps `marker_ok()` `TRUE` and the screen rejects it, a CAPS integration case
+  through `solve_one()`, a non-assay trap case and a haplotype that reads as the
+  wrong allele. `test-silent-drops.R` and `test-avoid-contrast.R` are updated to
+  the new contract.

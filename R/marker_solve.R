@@ -101,11 +101,13 @@ trap_layer_state <- function(sets, target_id = NULL) {
 #' Apply a plan's trap layers to one designed marker
 #'
 #' The plan-native counterpart of the `traps=` wrapper on
-#' `design_kasp_markers()`: a KASP assay is screened with the same
-#' `homolog_trap_hits()` and the policy moves the marker's own `verdict`, which
-#' `marker_ok()` and `attempt_cause()` then read.  A plan without traps returns
-#' the marker untouched.  A declared but empty set is `trap_scope = "empty"` and
-#' moves a non-failing verdict to `"unknown"`: no copy was screened.
+#' `design_kasp_markers()`: every amplification oligo the marker carries is
+#' screened with `homolog_trap_hits()` and the policy moves the marker's own
+#' `verdict`, which `marker_ok()` and `attempt_cause()` then read.  A plan
+#' without traps returns the marker untouched.  A declared but empty set is
+#' `trap_scope = "empty"` and moves a non-failing verdict to `"unknown"`: no
+#' copy was screened.  A marker with no amplification oligo (a duplex pairing,
+#' not a locus design) still records the layer as unrepresented.
 #' @keywords internal
 #' @noRd
 marker_apply_traps <- function(m, plan, target_id = NULL) {
@@ -114,10 +116,9 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   }
   id <- target_id %||% m$target_id %||% m$label
   st <- trap_layer_state(plan$traps, id)
-  if (!inherits(m, "marker_assay") || is.null(m$assay)) {
-    # a non-KASP chemistry has no trap screen.  The declared layer is still an
-    # input the design carries, so it is recorded as unrepresented rather than
-    # dropped (wave 2026-12-12 #3).
+  if (is.null(trap_screen_primers(m))) {
+    # no amplification oligo to screen: the declared layer is still an input the
+    # design carries, so it is recorded as unrepresented rather than dropped
     if (is.null(plan$traps) || !length(plan$traps)) {
       return(m)
     }
@@ -149,11 +150,6 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
       "; trap_scope = empty"
     )
     return(m)
-  }
-  if (!is.null(plan$avoid)) {
-    m$avoid <- plan$avoid
-    # every scheme now reads the layer (ADR 0231)
-    m$avoid_used <- TRUE
   }
   if (is.null(st$traps)) {
     return(m)
@@ -279,6 +275,16 @@ plan_target_avoid <- function(plan, row) {
 #' @noRd
 solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   snp <- target_snp(row)
+  # a plan may carry a haplotype table as a CSV path; resolve it once here so
+  # the designer, the layer screen and the attached population track all read
+  # the same table
+  hap_path <- all(c(
+    is.character(plan$haplotypes), length(plan$haplotypes) == 1L,
+    !is.na(plan$haplotypes)
+  ))
+  if (hap_path) {
+    plan$haplotypes <- panel_haplotypes(plan$haplotypes)
+  }
   # a plan-level kind (a deprecated id named one) wins over the target's own
   if (!is.null(plan$kind)) snp$kind <- plan$kind
   # the chain records the full avoid input; the designer sees only the rows
@@ -333,7 +339,11 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
         args$defer_specificity <- TRUE
       }
       if (!is.null(plan$variants)) args$variants <- plan$variants
-      if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
+      # a designer that declares `haplotypes` uses the table in selection; one
+      # that does not still carries it, and the layer screen reads it
+      if (!is.null(plan$haplotypes) && "haplotypes" %in% names(formals(designer))) {
+        args$haplotypes <- plan$haplotypes
+      }
       # the avoid set is an objective term for the efficiency readout; every
       # other chemistry gets it in the layer screen after the design
       avoid_here <- !is.null(plan$avoid) && nrow(plan$avoid) > 0L
@@ -372,7 +382,8 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # apply the plan's trap layers to a copy: the cache keeps the raw design, so
     # a later solve with a different policy screens it again
     m <- marker_apply_traps(m, plan, target_id = tid)
-    # the avoid set is graded in the chemistry's own readout
+    m <- attach_plan_haplotypes(m, plan_full, snp)
+    # the avoid set and the haplotypes are graded in the chemistry's own readout
     m <- apply_layer_screen(m, plan_full, snp)
     ok <- marker_ok(m)
     if (is.null(cause)) {

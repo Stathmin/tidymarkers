@@ -1,7 +1,7 @@
-# Wave 2026-12-13 item 1: every chemistry reads the avoid set.  Each mode gets a
-# case where ignoring the layer keeps the marker (marker_ok() TRUE) and the
-# screen must reject it; a test that still passes with the screen stubbed out is
-# not a test.
+# Wave 2026-12-13 items 1-2: every chemistry reads the avoid set, the trap set
+# and the haplotype table.  Each mode gets a case where ignoring the layer keeps
+# the marker (marker_ok() TRUE) and the screen must reject it; a test that still
+# passes with the screen stubbed out is not a test.
 
 layer_fixture <- function() {
   withr::local_seed(4242)
@@ -26,9 +26,10 @@ layer_fixture <- function() {
   )
 }
 
-layer_plan <- function(fx, avoid = NULL) {
+layer_plan <- function(fx, avoid = NULL, haplotypes = NULL) {
   p <- marker_plan(Biostrings::DNAStringSet(c(Chr1 = fx$seq)))
   if (!is.null(avoid)) p <- p + marker_context(avoid = avoid)
+  if (!is.null(haplotypes)) p$haplotypes <- haplotypes
   p
 }
 
@@ -195,6 +196,63 @@ test_that("size avoid: the same peak rejects, a moved band does not", {
   expect_true(tidymarkers:::marker_ok(tidymarkers:::apply_layer_screen(
     m, layer_plan(fx, avoid = indel), fx$snp
   )))
+})
+
+# ---- 6. haplotypes: a co-segregating variant that destroys the readout ------
+test_that("a haplotype that reads as the wrong allele rejects", {
+  fx <- layer_fixture()
+  m <- layer_caps_marker(fx)
+  # a REF haplotype whose co-segregating variant destroys the AclI site reads
+  # as the ALT (uncut) pattern: the carrier would be called wrongly
+  h <- tibble::tibble(
+    haplotype = "H_ref", freq = 0.5, chrom = "Chr1",
+    pos = 196L, ref = "A", alt = "C"
+  )
+  expect_layer_ignores(m)
+  bad <- tidymarkers:::apply_layer_screen(
+    m, layer_plan(fx, haplotypes = h), fx$snp
+  )
+  expect_identical(tidymarkers:::marker_ok(bad), FALSE)
+  expect_equal(bad$layer_haplotype_hits$haplotype, "H_ref")
+
+  # the same carrier without the site change still reads as REF
+  h_ok <- tibble::tibble(
+    haplotype = "H_ref", freq = 0.5, chrom = "Chr1",
+    pos = 120L, ref = substr(fx$seq, 120L, 120L), alt = fx$alt2
+  )
+  good <- tidymarkers:::apply_layer_screen(
+    m, layer_plan(fx, haplotypes = h_ok), fx$snp
+  )
+  expect_true(tidymarkers:::marker_ok(good))
+})
+
+# ---- 7. traps: a non-assay chemistry screens its own primer pair -------------
+test_that("a non-assay marker screens a trap on its own primers", {
+  fx <- layer_fixture()
+  m <- layer_caps_marker(fx)
+  trap <- tibble::tibble(
+    homolog_id = "hom1", sequence = paste0("TTTT", fx$f, "CCCC")
+  )
+  plan <- layer_plan(fx)
+  plan$traps <- list(lead = trap)
+  plan$trap_policy <- "reject"
+  plan$trap_max_mismatch <- 1L
+  # the design carries no screen: ignoring the layer accepts it
+  expect_null(m$trap_hits)
+  expect_true(tidymarkers:::marker_ok(m))
+  screened <- tidymarkers:::marker_apply_traps(m, plan, target_id = "lead")
+  expect_s3_class(screened, "marker_caps")
+  expect_gt(nrow(screened$trap_hits), 0L)
+  expect_identical(screened$verdict, "fail")
+})
+
+test_that("a marker with no primer pair still records the trap it cannot screen", {
+  fx <- layer_fixture()
+  m <- structure(list(scheme = "duplex"), class = c("marker_duplex", "marker"))
+  plan <- layer_plan(fx)
+  plan$traps <- list(lead = tibble::tibble(homolog_id = "hom1", sequence = fx$seq))
+  out <- tidymarkers:::marker_apply_traps(m, plan, target_id = "lead")
+  expect_s3_class(out$trap_unrepresented, "marker_unrepresented_input")
 })
 
 # ---- 8. solve_one applies the screen instead of refusing the chemistry ------

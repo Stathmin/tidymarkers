@@ -125,3 +125,7 @@ entries:
     reason: "`vars$pos` is a normalised avoid or haplotype row (`check_avoid()`/`normalise_haplotypes()`), so every position is whole before the offset."
   - symbol: layer_screen/
     reason: "`snp$pos` is a validated target row (and the same value `target_snp()` cast); the cast only builds the variant row applied to the window."
+  - symbol: layer_haplotype_allele
+    reason: "`h$pos` is the normalised haplotype table (`normalise_haplotypes()`), so every position is whole before this comparison."
+  - symbol: layer_screen/#2
+    reason: "`rows$pos` and `win$start` are a normalised haplotype row and the layer window's first coordinate; the cast only builds the protected-index vector."

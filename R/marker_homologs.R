@@ -400,6 +400,43 @@ homolog_dedup <- function(fit, target, genome, min_identity, max_homologs) {
   fit
 }
 
+#' Every amplification oligo a marker carries, for the trap screen
+#'
+#' A KASP assay has three arms; the other chemistries carry a plain pair, ARMS
+#' adds two inner primers and castPCR an allele-specific primer. A trap is a
+#' homolog a primer could bind, so every amplification oligo is screened - not
+#' only the KASP trio.
+#' @keywords internal
+#' @noRd
+trap_screen_primers <- function(assay) {
+  if (is.null(assay)) {
+    return(NULL)
+  }
+  if (system_kasp_like(assay)) {
+    a <- assay$assay
+    return(c(
+      AS_ref = as.character(a$as_ref[[1L]]),
+      AS_alt = as.character(a$as_alt[[1L]]),
+      COM = as.character(a$com[[1L]])
+    ))
+  }
+  p <- system_primer_pair(assay)
+  out <- if (is.null(p)) character() else c(F = p[["F"]], R = p[["R"]])
+  inner <- assay$inner
+  if (is.list(inner)) {
+    add <- c(
+      if (is.list(inner$ref)) as.character(inner$ref$primer) else character(),
+      if (is.list(inner$alt)) as.character(inner$alt$primer) else character()
+    )
+    if (length(add) == 2L) names(add) <- c("inner_ref", "inner_alt")
+    out <- c(out, add)
+  }
+  asp <- assay$primers$as_primer %||% assay$asp
+  if (!is.null(asp)) out <- c(out, ASP = as.character(asp))
+  out <- out[!is.na(out) & nzchar(out)]
+  if (!length(out)) NULL else out
+}
+
 #' Which assay primers land on a homolog trap (internal)
 #'
 #' Searches each of the three KASP primers, and its reverse complement, in every
@@ -423,8 +460,10 @@ homolog_trap_hits <- function(assay, traps, max_mismatch = 1L) {
     return(homolog_hit_table())
   }
   need_cols(traps, "sequence", arg = "traps")
-  a <- assay$assay
-  primers <- c(AS_ref = a$as_ref[[1L]], AS_alt = a$as_alt[[1L]], COM = a$com[[1L]])
+  primers <- trap_screen_primers(assay)
+  if (is.null(primers) || !length(primers)) {
+    return(homolog_hit_table())
+  }
   out <- list()
   for (t in seq_len(nrow(traps))) {
     seq <- Biostrings::DNAString(traps$sequence[[t]])

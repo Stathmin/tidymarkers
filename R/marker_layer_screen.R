@@ -1,11 +1,16 @@
 # =============================================================================
-#  marker_layer_screen.R  --  every chemistry reads the avoid set
+#  marker_layer_screen.R  --  every chemistry reads avoid and haplotypes
 # =============================================================================
 #  An avoid set is not one number.  Each chemistry tells an avoid template from
 #  the target ALT with its own readout (`scheme_avoid_mode()`): an AS-arm
 #  efficiency margin, a digest/band set, a presence signal, a melt curve or a
 #  read/peak position.  This file is that readout, used after the design in
 #  `solve_one()` so no scheme refuses the plan's avoid set (wave 2026-12-13).
+#
+#  A haplotype is read the same way: its co-segregating variants are applied to
+#  the target window and the designed marker must not read that haplotype as the
+#  other allele.  A chemistry whose readout cannot express a haplotype is a
+#  defect to close here, not a layer to register as unrepresented.
 # =============================================================================
 
 #' The window a designed marker reads, as a reference sequence
@@ -260,29 +265,6 @@ layer_readout <- function(mode, marker, template, snp_i, start, protect = intege
   )
 }
 
-#' The scheme a designed marker belongs to
-#'
-#' Some chemists (CAPS, HRM, Sanger) do not write `$scheme` on the object; their
-#' class carries the id.  A `marker_assay` without a scheme is the KASP family.
-#' @keywords internal
-#' @noRd
-marker_scheme_of <- function(marker) {
-  sc <- marker$scheme
-  if (!is.null(sc) && length(sc) == 1L && !is.na(sc) && nzchar(sc)) {
-    return(as.character(sc))
-  }
-  cls <- class(marker)
-  cand <- sub("^marker_", "", cls[startsWith(cls, "marker_")])
-  cand <- cand[cand %in% marker_schemes()$scheme]
-  if (length(cand)) {
-    return(cand[[1L]])
-  }
-  if (system_kasp_like(marker)) {
-    return("kasp")
-  }
-  NULL
-}
-
 #' Do two readouts say the same thing?
 #' @keywords internal
 #' @noRd
@@ -313,6 +295,43 @@ layer_same_readout <- function(a, b) {
     return(identical(sort(a$widths), sort(b$widths)) && identical(a$base, b$base))
   }
   identical(sort(a$widths), sort(b$widths)) && identical(sort(a$seqs), sort(b$seqs))
+}
+
+#' The allele a haplotype table says this carrier has
+#' @keywords internal
+#' @noRd
+layer_haplotype_allele <- function(h, snp) {
+  at <- h[as.integer(h$pos) == as.integer(snp$pos[[1L]]), , drop = FALSE]
+  if (!nrow(at)) {
+    return("REF")
+  }
+  if (any(toupper(as.character(at$alt)) == toupper(as.character(snp$alt[[1L]])))) {
+    return("ALT")
+  }
+  "REF"
+}
+
+#' The scheme a designed marker belongs to
+#'
+#' Some chemists (CAPS, HRM, Sanger) do not write `$scheme` on the object; their
+#' class carries the id.  A `marker_assay` without a scheme is the KASP family.
+#' @keywords internal
+#' @noRd
+marker_scheme_of <- function(marker) {
+  sc <- marker$scheme
+  if (!is.null(sc) && length(sc) == 1L && !is.na(sc) && nzchar(sc)) {
+    return(as.character(sc))
+  }
+  cls <- class(marker)
+  cand <- sub("^marker_", "", cls[startsWith(cls, "marker_")])
+  cand <- cand[cand %in% marker_schemes()$scheme]
+  if (length(cand)) {
+    return(cand[[1L]])
+  }
+  if (system_kasp_like(marker)) {
+    return("kasp")
+  }
+  NULL
 }
 
 #' The efficiency screen: the designer owns the objective
@@ -357,6 +376,24 @@ layer_efficiency_screen <- function(plan, snp) {
     haplotype = character(), expected = character(), readout = character(),
     passed = logical()
   )
+  h <- plan$haplotypes
+  if (is.data.frame(h) && nrow(h)) {
+    h <- tibble::as_tibble(h)
+    if ("chrom" %in% names(h)) {
+      h <- h[as.character(h$chrom) == as.character(snp$chrom[[1L]]), , drop = FALSE]
+    }
+    if (nrow(h)) {
+      ids <- unique(as.character(h$haplotype))
+      hap_tbl <- tibble::tibble(
+        haplotype = ids,
+        expected = vapply(ids, function(id) {
+          layer_haplotype_allele(h[as.character(h$haplotype) == id, , drop = FALSE], snp)
+        }, character(1)),
+        readout = "efficiency (designer objective)",
+        passed = TRUE
+      )
+    }
+  }
   list(
     mode = "efficiency", avoid = avoid_tbl, haplotypes = hap_tbl,
     avoid_skipped = as.integer(skipped),
@@ -364,7 +401,7 @@ layer_efficiency_screen <- function(plan, snp) {
   )
 }
 
-#' Screen one marker against the plan's avoid set
+#' Screen one marker against the plan's avoid set and haplotypes
 #' @keywords internal
 #' @noRd
 layer_screen <- function(marker, plan, snp) {
@@ -377,6 +414,7 @@ layer_screen <- function(marker, plan, snp) {
     return(layer_efficiency_screen(plan, snp))
   }
   win <- layer_window(marker, plan$genome, snp)
+  ref_read <- layer_readout(mode, marker, win$seq, win$snp_i, win$start)
   alt_seq <- layer_apply_variants(
     win$seq, win$start,
     tibble::tibble(pos = as.integer(snp$pos), ref = as.character(snp$ref), alt = as.character(snp$alt))
@@ -420,6 +458,29 @@ layer_screen <- function(marker, plan, snp) {
     haplotype = character(), expected = character(), readout = character(),
     passed = logical()
   )
+  h <- plan$haplotypes
+  if (is.data.frame(h) && nrow(h)) {
+    h <- tibble::as_tibble(h)
+    if ("chrom" %in% names(h)) {
+      h <- h[as.character(h$chrom) == as.character(snp$chrom[[1L]]), , drop = FALSE]
+    }
+    if (nrow(h)) {
+      ids <- unique(as.character(h$haplotype))
+      hap_tbl <- purrr::list_rbind(lapply(ids, function(id) {
+        rows <- h[as.character(h$haplotype) == id, , drop = FALSE]
+        expected <- layer_haplotype_allele(rows, snp)
+        one <- layer_apply_variants(win$seq, win$start, rows)
+        protect <- as.integer(rows$pos) - win$start + 1L
+        rd <- layer_readout(mode, marker, one, win$snp_i, win$start, protect = protect)
+        wrong <- if (identical(expected, "ALT")) ref_read else alt_read
+        same_as_wrong <- layer_same_readout(rd, wrong)
+        tibble::tibble(
+          haplotype = id, expected = expected, readout = mode,
+          passed = if (is.na(same_as_wrong)) NA else !same_as_wrong
+        )
+      }))
+    }
+  }
 
   list(
     mode = mode, avoid = avoid_tbl, haplotypes = hap_tbl,
@@ -441,6 +502,7 @@ apply_layer_screen <- function(marker, plan, snp = marker$snp) {
     return(marker)
   }
   has_avoid <- !is.null(plan$avoid) && nrow(plan$avoid) > 0L
+  has_hap <- is.data.frame(plan$haplotypes) && nrow(plan$haplotypes) > 0L
   scheme <- marker_scheme_of(marker)
   if (is.null(scheme)) {
     marker$avoid_unrepresented <- structure(
@@ -450,20 +512,57 @@ apply_layer_screen <- function(marker, plan, snp = marker$snp) {
     return(marker)
   }
   marker$avoid_mode <- scheme_avoid_mode(scheme)
-  if (!has_avoid) {
+  if (!has_avoid && !has_hap) {
     return(marker)
   }
   out <- layer_screen(marker, plan, snp)
   marker$avoid_used <- TRUE
   marker$layer_screen <- out
-  marker$avoid <- plan$avoid
+  if (has_avoid) marker$avoid <- plan$avoid
+  if (has_hap && is.null(marker$haplotypes)) marker$haplotypes <- plan$haplotypes
   marker$avoid_hits <- out$avoid[!is.na(out$avoid$passed) & !out$avoid$passed, , drop = FALSE]
-  if (nrow(marker$avoid_hits)) {
+  marker$layer_haplotype_hits <- out$haplotypes[
+    !is.na(out$haplotypes$passed) & !out$haplotypes$passed, ,
+    drop = FALSE
+  ]
+  bad_avoid <- nrow(marker$avoid_hits)
+  bad_hap <- nrow(marker$layer_haplotype_hits)
+  if (bad_avoid || bad_hap) {
     marker$verdict <- "fail"
     marker$layer_note <- paste0(
       "layer screen (", out$mode, "): ",
-      nrow(marker$avoid_hits), " avoid template(s) not distinguished"
+      bad_avoid, " avoid template(s) not distinguished, ",
+      bad_hap, " haplotype(s) read as the wrong allele"
     )
   }
   marker
+}
+
+#' Attach the plan's haplotype table to a chemistry that did not take it
+#'
+#' The designers that accept `haplotypes` use it in selection; the rest carry
+#' the table so the layer screen and the population track read it.  A failure to
+#' attach is recorded, never dropped.
+#' @keywords internal
+#' @noRd
+attach_plan_haplotypes <- function(marker, plan, snp = marker$snp) {
+  if (is.null(marker) || !is_target_designable(marker)) {
+    return(marker)
+  }
+  if (!is.data.frame(plan$haplotypes) || !nrow(plan$haplotypes)) {
+    return(marker)
+  }
+  if (!is.null(marker$haplotypes)) {
+    return(marker)
+  }
+  tryCatch(
+    marker_attach_haplotypes(marker, plan$haplotypes, snp),
+    error = function(e) {
+      marker$haplotype_unrepresented <- structure(
+        list(represented = FALSE, reason = conditionMessage(e)),
+        class = "marker_unrepresented_input"
+      )
+      marker
+    }
+  )
 }
