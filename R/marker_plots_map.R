@@ -234,7 +234,14 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
     if (is.null(genome)) {
       return(NULL)
     }
-    target <- as.character(genome_seq(genome, snp$chrom)[span[1L]:span[2L]])
+    # the track needs one window, not the chromosome: read the range itself
+    lo <- max(1L, span[[1L]])
+    hi <- min(span[[2L]], genome_length(genome, snp$chrom))
+    if (hi < lo) {
+      return(NULL)
+    }
+    target <- as.character(genome_seq(genome, snp$chrom, lo, hi))
+    span <- c(lo, hi)
   }
   ref_p <- assay$assay$as_ref[1L]
   alt_p <- assay$assay$as_alt[1L]

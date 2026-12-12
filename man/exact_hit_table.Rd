@@ -56,7 +56,7 @@ with \code{max_mismatch > 0} (the mismatch tree's minimum width), is searched wi
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
+primer <- as.character(genome_seq(genome, "Chr4", 1000L, 1019L))
 exact_hit_table(c(AS = primer), genome)
 }
 \seealso{

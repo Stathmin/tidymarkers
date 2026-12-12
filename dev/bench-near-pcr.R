@@ -30,8 +30,8 @@ if (is.null(genome)) {
   quit(save = "no", status = 0L)
 }
 chroms <- genome_chroms(genome)
-# warm the per-chromosome sequence cache outside the timed regions
-invisible(lapply(chroms, function(nm) genome_seq(genome, nm)))
+# `ath_genome()` is an in-memory DNAStringSet: a scan reads its sequences, not
+# the FASTA, so there is nothing to warm here (and no whole-chromosome read).
 
 clear_hits <- function() {
   rm(list = ls(.marker_state$hits, all.names = TRUE), envir = .marker_state$hits)

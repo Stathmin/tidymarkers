@@ -77,8 +77,8 @@ radius of \code{max_mismatch}, no chemistry filter.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-f <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
-r <- as.character(Biostrings::reverseComplement(Biostrings::subseq(genome_seq(genome, "Chr4"), 1180, 1199)))
+f <- as.character(genome_seq(genome, "Chr4", 1000L, 1019L))
+r <- as.character(Biostrings::reverseComplement(genome_seq(genome, "Chr4", 1180L, 1199L)))
 in_silico_pcr(f, r, genome)
 in_silico_pcr(f, r, genome, scheme = "rpa")
 }

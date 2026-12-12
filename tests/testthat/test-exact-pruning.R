@@ -124,3 +124,58 @@ test_that("the chain records a bound and a saturated screen", {
   expect_match(chain$options$saturated, "hit cap")
   expect_match(paste(chain_lines(chain), collapse = "\n"), "bounded")
 })
+
+test_that("overlapping range windows see every hit exactly once", {
+  withr::local_seed(5)
+  motif <- rand_oligo(20L)
+  W <- paste0(rand_oligo(39L), motif, rand_oligo(200L))
+  genome <- Biostrings::DNAStringSet(c(chr1 = W))
+  run <- function(chunk) {
+    withr::local_options(tidymarkers.genome_scan_chunk = chunk)
+    pat <- tidymarkers:::pattern_hits_batch(motif, genome, 0L)[[motif]][["chr1"]]
+    list(
+      pattern = as.data.frame(pat)[c("start", "end")],
+      exact = as.data.frame(tidymarkers:::exact_hit_table(c(AS = motif), genome))[c("start", "end")],
+      primers = as.data.frame(tidymarkers:::primer_hits(c(AS = motif), genome))["pos"],
+      dpcr = tidymarkers:::exact_oligo_hits(motif, genome),
+      crispr = tidymarkers:::crispr_spacer_hits(motif, genome)
+    )
+  }
+  whole <- run(5e6L)
+  chunked <- run(50L) # the motif at 40 straddles a window boundary
+  expect_equal(chunked$pattern, whole$pattern)
+  expect_equal(chunked$exact, whole$exact)
+  expect_equal(chunked$primers, whole$primers)
+  expect_equal(chunked$dpcr, whole$dpcr)
+  expect_equal(chunked$crispr, whole$crispr)
+  expect_true(any(chunked$pattern$start == 40L))
+})
+
+test_that("the homolog reader reads ranges, never a whole chromosome", {
+  fa <- withr::local_tempfile(fileext = ".fa")
+  target <- strrep("ACGTTGCA", 5L)
+  homolog <- target
+  substr(homolog, 35L, 35L) <- "A"
+  writeLines(c(">ChrA", target, ">ChrB", homolog), fa)
+  genome <- marker_genome(fa, build = "demo")
+  # force several overlapping windows so the boundary arithmetic is exercised
+  withr::local_options(tidymarkers.genome_scan_chunk = 17L)
+  orig <- tidymarkers:::genome_seq
+  calls <- new.env(parent = emptyenv())
+  calls$whole <- logical()
+  testthat::local_mocked_bindings(
+    genome_seq = function(genome, chrom, start, end) {
+      whole <- missing(start) || missing(end)
+      calls$whole <- c(calls$whole, whole)
+      if (whole) orig(genome, chrom) else orig(genome, chrom, start, end)
+    },
+    .package = "tidymarkers"
+  )
+  hits <- competitive_homologs(
+    data.frame(chrom = "ChrA", start = 1L, end = 40L),
+    genome,
+    method = "kmer"
+  )
+  expect_gt(nrow(hits), 0L)
+  expect_false(any(calls$whole))
+})

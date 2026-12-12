@@ -273,9 +273,10 @@ if (is.null(design)) {
 if (!is.null(design)) {
   snp <- loci[1L, ]
   win <- seq.int(snp$pos - 150L, snp$pos + 150L)
-  # genome_seq() hands back one sequence (a string for this handle); substr()
-  # works on that shape, subseq() does not
-  target <- substr(as.character(genome_seq(genome, snp$chrom)), win[[1L]], win[[length(win)]])
+  # the window, not the chromosome: Rht-D1b sits on another chromosome anyway
+  target <- as.character(
+    genome_seq(genome, snp$chrom, win[[1L]], win[[length(win)]])
+  )
   # only alleles at THIS locus: Rht-D1b sits on chr4D and would be built from the
   # 4B window unchanged (a false "amplifies" answer)
   here <- all_loci[all_loci$chrom == snp$chrom, , drop = FALSE]

@@ -96,25 +96,43 @@ hit_tables_per_chrom <- function(pattern, genome, chroms, max_mismatch, scheme, 
   scan_one <- function(nm) {
     worker_biostrings()
     if (is.null(hits)) {
-      subject <- genome_seq(genome, nm)
-      found <- exact_pattern_hits(pattern, subject, max_mismatch)
-      if (length(found) == 0L) {
-        return(NULL)
+      width <- nchar(pattern)
+      rows <- list()
+      for (rng in genome_scan_ranges(genome, nm, overlap = width - 1L)) {
+        subject <- genome_seq(genome, nm, rng[[1L]], rng[[2L]])
+        found <- exact_pattern_hits(pattern, subject, max_mismatch)
+        local_owned <- rng[[3L]] - rng[[1L]] + 1L
+        keep <- IRanges::start(found) <= local_owned
+        found <- found[keep]
+        if (!length(found)) next
+        # `exact_pattern_hits()` returns an `XStringViews` on the no-N path and a
+        # plain `IRanges` on the N path, so `as.character(hits)` was the DNA in one
+        # case and "start-end" in the other; take the bases from the subject.
+        footprint <- as.character(Biostrings::extractAt(subject, found))
+        prof <- hit_profile(pattern, footprint, scheme, seed_len, side == "r")
+        rows[[length(rows) + 1L]] <- tibble::tibble(
+          chrom = nm,
+          start = IRanges::start(found) + rng[[1L]] - 1L,
+          end = IRanges::end(found) + rng[[1L]] - 1L,
+          n_mismatch = prof$n_mismatch,
+          mismatch_positions = prof$mismatch_positions,
+          three_prime_mismatch = prof$three_prime_mismatch,
+          seed_mismatch = prof$seed_mismatch,
+          terminal_mismatch = prof$terminal_mismatch,
+          three_prime_terminal = prof$three_prime_terminal,
+          penalty = prof$penalty
+        )
       }
-      # `exact_pattern_hits()` returns an `XStringViews` on the no-N path and a
-      # plain `IRanges` on the N path, so `as.character(hits)` was the DNA in one
-      # case and "start-end" in the other; take the bases from the subject.
-      footprint <- as.character(Biostrings::extractAt(subject, found))
-    } else {
-      found <- hits[[nm]] %||% IRanges::IRanges()
-      if (length(found) == 0L) {
-        # no hit, no footprint, and no reason to read the chromosome at all
-        return(NULL)
-      }
-      # the hits were found by a genome-wide scan, so only their own bases are
-      # needed; reading the whole chromosome here was 37% of a wheat locus
-      footprint <- genome_footprints(genome, nm, found)
+      return(purrr::list_rbind(rows))
     }
+    found <- hits[[nm]] %||% IRanges::IRanges()
+    if (length(found) == 0L) {
+      # no hit, no footprint, and no reason to read the chromosome at all
+      return(NULL)
+    }
+    # the hits were found by a genome-wide scan, so only their own bases are
+    # needed; reading the whole chromosome here was 37% of a wheat locus
+    footprint <- genome_footprints(genome, nm, found)
     prof <- hit_profile(pattern, footprint, scheme, seed_len, side == "r")
     tibble::tibble(
       chrom = nm,
@@ -178,7 +196,7 @@ hit_tables_per_chrom <- function(pattern, genome, chroms, max_mismatch, scheme, 
 #'   forward orientation.
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
-#' primer <- as.character(Biostrings::subseq(genome_seq(genome, "Chr4"), 1000, 1019))
+#' primer <- as.character(genome_seq(genome, "Chr4", 1000L, 1019L))
 #' exact_hit_table(c(AS = primer), genome)
 #' @family specificity
 #' @export
@@ -244,35 +262,52 @@ exact_hit_table <- function(sequences, genome, max_mismatch = 0L, BPPARAM = NULL
   }
   scan_chrom <- function(chrom) {
     worker_biostrings()
-    subject <- genome_seq(genome, chrom)
+    # a genome-wide scan reads overlapping range windows, never a whole
+    # chromosome; the widest pattern minus one is the overlap
     rows <- list()
-    for (g in dicts) {
-      if (!is.null(g$pdict)) {
-        found <- Biostrings::matchPDict(
-          g$pdict$pdict, subject,
-          max.mismatch = max_mismatch
-        )
-        for (k in seq_along(g$pdict$idx)) {
-          i <- g$pdict$idx[[k]]
-          rows[[length(rows) + 1L]] <- hit_rows(
-            nm[i], sequences[[i]], chrom, found[[k]], g$pdict$strand[[k]],
-            g$pdict$pat[[k]], subject, scheme, seed_len
+    for (rng in genome_scan_ranges(genome, chrom, overlap = max(nchar(sequences)) - 1L)) {
+      subject <- genome_seq(genome, chrom, rng[[1L]], rng[[2L]])
+      local_owned <- rng[[3L]] - rng[[1L]] + 1L
+      for (g in dicts) {
+        if (!is.null(g$pdict)) {
+          found <- Biostrings::matchPDict(
+            g$pdict$pdict, subject,
+            max.mismatch = max_mismatch
           )
-        }
-      }
-      for (i in g$scan) {
-        for (strand in c("+", "-")) {
-          pattern <- sequences[[i]]
-          if (strand == "-") {
-            pattern <- as.character(
-              Biostrings::reverseComplement(Biostrings::DNAString(pattern))
+          for (k in seq_along(g$pdict$idx)) {
+            i <- g$pdict$idx[[k]]
+            keep <- IRanges::start(found[[k]]) <= local_owned
+            piece <- hit_rows(
+              nm[i], sequences[[i]], chrom, found[[k]][keep], g$pdict$strand[[k]],
+              g$pdict$pat[[k]], subject, scheme, seed_len
             )
+            if (!is.null(piece)) {
+              piece$start <- piece$start + rng[[1L]] - 1L
+              piece$end <- piece$end + rng[[1L]] - 1L
+              rows[[length(rows) + 1L]] <- piece
+            }
           }
-          rows[[length(rows) + 1L]] <- hit_rows(
-            nm[[i]], sequences[[i]], chrom,
-            exact_pattern_hits(pattern, subject, max_mismatch), strand,
-            pattern, subject, scheme, seed_len
-          )
+        }
+        for (i in g$scan) {
+          for (strand in c("+", "-")) {
+            pattern <- sequences[[i]]
+            if (strand == "-") {
+              pattern <- as.character(
+                Biostrings::reverseComplement(Biostrings::DNAString(pattern))
+              )
+            }
+            found <- exact_pattern_hits(pattern, subject, max_mismatch)
+            keep <- IRanges::start(found) <= local_owned
+            piece <- hit_rows(
+              nm[[i]], sequences[[i]], chrom, found[keep], strand,
+              pattern, subject, scheme, seed_len
+            )
+            if (!is.null(piece)) {
+              piece$start <- piece$start + rng[[1L]] - 1L
+              piece$end <- piece$end + rng[[1L]] - 1L
+              rows[[length(rows) + 1L]] <- piece
+            }
+          }
         }
       }
     }

@@ -568,6 +568,44 @@ genome_seq <- function(genome, chrom, start = 1L, end = genome_length(genome, ch
   seq
 }
 
+#' Range windows for a whole-genome scan
+#'
+#' A whole-genome scan needs every base, but not one 700 Mb allocation: this
+#' answers the sequence as overlapping range reads.  Chunks overlap by
+#' `overlap` bases so a match that straddles a boundary is fully inside at least
+#' one chunk; a caller counts a hit only when its start lies in the chunk's
+#' owned region (`owned_end`), so every hit is counted exactly once.
+#' @param genome a `marker_genome` or a `DNAStringSet`.
+#' @param chrom sequence name.
+#' @param width chunk width in bases (default 5 Mb, or the
+#'   `tidymarkers.genome_scan_chunk` option).
+#' @param overlap bases shared with the next chunk (a match width - 1).
+#' @return a list of length-3 integer vectors `c(start, end, owned_end)`.
+#' @keywords internal
+#' @noRd
+genome_scan_ranges <- function(genome, chrom, width = NULL, overlap = 0L) {
+  n <- genome_length(genome, chrom)
+  width <- as.integer(width %||% getOption("tidymarkers.genome_scan_chunk", 5e6))
+  width <- max(1L, width)
+  overlap <- max(0L, as.integer(overlap))
+  # a window narrower than the match it must contain would silently miss every
+  # hit; the match width wins (the caller's chunk size is a memory bound, not a
+  # correctness bound)
+  if (overlap >= width) {
+    width <- overlap + 1L
+  }
+  if (n <= width) {
+    return(list(c(1L, n, n)))
+  }
+  step <- max(1L, width - overlap)
+  starts <- seq.int(1L, n, by = step)
+  lapply(starts, function(s) {
+    e <- min(n, s + width - 1L)
+    owned_end <- if (e >= n) n else s + width - overlap - 1L
+    c(s, e, owned_end)
+  })
+}
+
 #' Read short intervals of one sequence, in order, without the whole chromosome
 #'
 #' The hit tables only need the bases under the hits found by a genome-wide scan.

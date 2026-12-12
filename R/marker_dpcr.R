@@ -81,9 +81,20 @@ exact_oligo_hits <- function(oligo, genome) {
   # recurse in this Biostrings build
   rc <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(oligo)))
   pats <- unique(c(oligo, rc))
+  width <- max(nchar(pats))
   sum(vapply(genome_chroms(genome), function(ch) {
-    subj <- genome_seq(genome, ch)
-    sum(vapply(pats, function(p) as.integer(Biostrings::countPattern(p, subj, max.mismatch = 0L)), integer(1)))
+    # range windows, not one whole-chromosome read; the overlap is the pattern
+    # width - 1 and a hit counts only in the window that owns its start
+    total <- 0L
+    for (rng in genome_scan_ranges(genome, ch, overlap = width - 1L)) {
+      subj <- genome_seq(genome, ch, rng[[1L]], rng[[2L]])
+      local_owned <- rng[[3L]] - rng[[1L]] + 1L
+      for (p in pats) {
+        found <- Biostrings::matchPattern(p, subj, fixed = TRUE)
+        total <- total + sum(IRanges::start(found) <= local_owned)
+      }
+    }
+    total
   }, integer(1)))
 }
 

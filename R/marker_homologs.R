@@ -168,33 +168,41 @@ homolog_kmer <- function(target, genome) {
   k <- min(21L, len)
   offsets <- unique(as.integer(round(seq(1L, len - k + 1L, length.out = min(24L, len - k + 1L)))))
   chroms <- genome_chroms(genome)
-  subjects <- lapply(stats::setNames(chroms, chroms), function(chrom) {
-    Biostrings::DNAStringSet(as.character(genome_seq(genome, chrom)))
-  })
+  # The scan needs every base of every chromosome, but never a whole chromosome
+  # at once: read it as overlapping range windows (`genome_scan_ranges()`).  The
+  # overlap is `k - 1` so a seed that straddles a boundary is fully inside the
+  # next window; a diagonal is kept only when the target-length window it votes
+  # for fits inside the chromosome.
+  seed_seqs <- c(
+    `+` = target_seq,
+    `-` = as.character(Biostrings::reverseComplement(Biostrings::DNAString(target_seq)))
+  )
   votes <- new.env(parent = emptyenv())
-  for (strand in c("+", "-")) {
-    seed_seq <- if (strand == "+") {
-      target_seq
-    } else {
-      as.character(Biostrings::reverseComplement(Biostrings::DNAString(target_seq)))
-    }
-    for (i in seq_along(offsets)) {
-      off <- offsets[[i]]
-      seed <- substr(seed_seq, off, off + k - 1L)
-      for (chrom in chroms) {
-        subject <- subjects[[chrom]]
-        hits <- Biostrings::vmatchPattern(
-          Biostrings::DNAString(seed), subject,
-          fixed = TRUE
-        )[[1L]]
-        if (!length(hits)) next
-        # `off` is 1-based inside the target, so the window start is 1-based too
-        diag <- IRanges::start(hits) - off + 1L
-        keep <- diag >= 1L & (diag + len - 1L) <= length(subject[[1L]])
-        if (!any(keep)) next
-        for (d in unique(diag[keep])) {
-          key <- paste(chrom, d, strand, sep = "|")
-          votes[[key]] <- unique(c(votes[[key]], i))
+  for (chrom in chroms) {
+    chrom_len <- genome_length(genome, chrom)
+    for (rng in genome_scan_ranges(genome, chrom, overlap = k - 1L)) {
+      subject <- Biostrings::DNAStringSet(
+        as.character(genome_seq(genome, chrom, rng[[1L]], rng[[2L]]))
+      )
+      for (strand in c("+", "-")) {
+        seed_seq <- seed_seqs[[strand]]
+        for (i in seq_along(offsets)) {
+          off <- offsets[[i]]
+          seed <- substr(seed_seq, off, off + k - 1L)
+          hits <- Biostrings::vmatchPattern(
+            Biostrings::DNAString(seed), subject,
+            fixed = TRUE
+          )[[1L]]
+          if (!length(hits)) next
+          # `off` is 1-based inside the target, so the window start is 1-based
+          # too; the chunk offset turns it into a genome coordinate
+          diag <- IRanges::start(hits) - off + rng[[1L]]
+          keep <- diag >= 1L & (diag + len - 1L) <= chrom_len
+          if (!any(keep)) next
+          for (d in unique(diag[keep])) {
+            key <- paste(chrom, d, strand, sep = "|")
+            votes[[key]] <- unique(c(votes[[key]], i))
+          }
         }
       }
     }

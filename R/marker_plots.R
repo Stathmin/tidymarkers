@@ -538,23 +538,34 @@ batch_primer_hits <- function(primers, genome) {
 primer_hits <- function(primers, genome, BPPARAM = NULL) {
   scan_one <- function(ch) {
     worker_biostrings()
-    subject <- Biostrings::DNAString(genome_seq(genome, ch))
-    purrr::imap(primers, function(p, nm) {
-      # a primer binds either strand: search the plus strand for the primer and
-      # for its reverse complement, and report the plus-strand match starts.
-      # matchPattern(fixed = FALSE) keeps IUPAC degenerate primers usable.
-      pats <- unique(c(p, as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))))
-      pos <- purrr::list_c(purrr::map(pats, function(pt) {
-        # a genomic N must never satisfy a primer: `fixed = FALSE` lets a subject
-        # N match anything, which turns every N run into thousands of hits
-        IRanges::start(exact_pattern_hits(pt, subject, 0L))
-      }))
-      if (!length(pos)) {
-        return(NULL)
+    # a whole-genome scan reads overlapping range windows, never a whole
+    # chromosome; the widest primer minus one is the overlap
+    width <- max(nchar(primers))
+    rows <- list()
+    for (rng in genome_scan_ranges(genome, ch, overlap = width - 1L)) {
+      subject <- Biostrings::DNAString(genome_seq(genome, ch, rng[[1L]], rng[[2L]]))
+      local_owned <- rng[[3L]] - rng[[1L]] + 1L
+      for (nm in names(primers)) {
+        p <- primers[[nm]]
+        # a primer binds either strand: search the plus strand for the primer and
+        # for its reverse complement, and report the plus-strand match starts.
+        # matchPattern(fixed = FALSE) keeps IUPAC degenerate primers usable.
+        pats <- unique(c(p, as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))))
+        pos <- unlist(lapply(pats, function(pt) {
+          # a genomic N must never satisfy a primer: `fixed = FALSE` lets a subject
+          # N match anything, which turns every N run into thousands of hits
+          found <- IRanges::start(exact_pattern_hits(pt, subject, 0L))
+          found[found <= local_owned] + rng[[1L]] - 1L
+        }), use.names = FALSE)
+        if (!length(pos)) next
+        rows[[length(rows) + 1L]] <- tibble::tibble(primer = nm, chrom = ch, pos = pos)
       }
-      tibble::tibble(primer = nm, chrom = ch, pos = sort(unique(pos)))
-    }) |>
-      purrr::list_rbind()
+    }
+    out <- purrr::list_rbind(rows)
+    if (is.null(out) || !nrow(out)) {
+      return(NULL)
+    }
+    dplyr::arrange(dplyr::distinct(out), .data$primer, .data$pos)
   }
   chroms <- genome_chroms(genome)
   if (is.null(BPPARAM)) {

@@ -99,7 +99,9 @@ seed_scan_cost_warn <- function(bp, n_primers) {
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' # the 8 kb example region fits in memory, so the seed scan needs no index
-#' region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
+#' region <- Biostrings::DNAStringSet(c(
+#'   Chr4 = as.character(genome_seq(genome, "Chr4", 1L, genome_length(genome, "Chr4")))
+#' ))
 #' primer <- as.character(Biostrings::subseq(region[["Chr4"]], 1000, 1019))
 #' specificity_seed(c(AS = primer), region)
 #' @family specificity
@@ -962,15 +964,32 @@ pattern_hits_batch <- function(patterns, genome, max_mismatch, chroms = NULL, ma
   widths <- sort(unique(nchar(pats)))
   scan_chrom <- function(chrom) {
     worker_biostrings()
-    subject <- genome_seq(genome, chrom)
-    bl <- unambiguous_blocks(subject)
-    bl_len <- bl$end - bl$start + 1L
     hit <- stats::setNames(vector("list", length(pats)), pats)
-    for (w in widths) {
-      group <- pats[nchar(pats) == w]
-      found <- batch_probe(group, subject, bl, bl_len, w, max_mismatch)
-      for (p in group) {
-        hit[[p]] <- found[[p]]
+    # a whole-genome scan reads overlapping range windows, never a whole
+    # chromosome; the widest pattern minus one is the overlap, and a hit counts
+    # only in the window that owns its start (so the overlap cannot double count)
+    for (rng in genome_scan_ranges(genome, chrom, overlap = max(widths) - 1L)) {
+      subject <- genome_seq(genome, chrom, rng[[1L]], rng[[2L]])
+      bl <- unambiguous_blocks(subject)
+      bl_len <- bl$end - bl$start + 1L
+      local_owned <- rng[[3L]] - rng[[1L]] + 1L
+      for (w in widths) {
+        group <- pats[nchar(pats) == w]
+        found <- batch_probe(group, subject, bl, bl_len, w, max_mismatch)
+        for (p in group) {
+          r <- found[[p]]
+          if (!length(r)) next
+          r <- r[IRanges::start(r) <= local_owned]
+          if (!length(r)) next
+          hit[[p]] <- c(hit[[p]], list(IRanges::shift(r, rng[[1L]] - 1L)))
+        }
+      }
+    }
+    for (p in pats) {
+      hit[[p]] <- if (length(hit[[p]])) {
+        IRanges::reduce(do.call(c, hit[[p]]))
+      } else {
+        IRanges::IRanges()
       }
     }
     hit

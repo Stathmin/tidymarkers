@@ -84,7 +84,9 @@ complete ranking key.
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 # the 8 kb example region fits in memory, so the seed scan needs no index
-region <- Biostrings::DNAStringSet(c(Chr4 = as.character(genome_seq(genome, "Chr4"))))
+region <- Biostrings::DNAStringSet(c(
+  Chr4 = as.character(genome_seq(genome, "Chr4", 1L, genome_length(genome, "Chr4")))
+))
 loci <- utils::read.csv(
   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
   colClasses = "character"

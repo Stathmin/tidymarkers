@@ -284,8 +284,19 @@ crispr_spacer_hits <- function(spacer, genome, BPPARAM = NULL) {
   fwd <- Biostrings::DNAString(spacer)
   rev <- Biostrings::reverseComplement(fwd)
   count_chr <- function(nm) {
-    chr <- genome_seq(genome, nm)
-    as.integer(Biostrings::countPattern(fwd, chr) + Biostrings::countPattern(rev, chr))
+    # every base must be seen, but the chromosome is read as overlapping range
+    # windows, not one 700 Mb allocation; a hit is counted in the window that
+    # owns its start, so the overlap (spacer length - 1) cannot double count
+    total <- 0L
+    for (rng in genome_scan_ranges(genome, nm, overlap = nchar(spacer) - 1L)) {
+      chr <- genome_seq(genome, nm, rng[[1L]], rng[[2L]])
+      local_owned <- rng[[3L]] - rng[[1L]] + 1L
+      for (pattern in list(fwd, rev)) {
+        found <- Biostrings::matchPattern(pattern, chr, fixed = TRUE)
+        total <- total + sum(IRanges::start(found) <= local_owned)
+      }
+    }
+    as.integer(total)
   }
   chroms <- genome_chroms(genome)
   hits <- if (is.null(BPPARAM)) {
