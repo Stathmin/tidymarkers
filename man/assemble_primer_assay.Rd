@@ -98,7 +98,9 @@ assay$assay[, c("as_ref", "as_alt", "com", "amplicon")]
 \seealso{
 Other design:
 \code{\link[=allele_templates]{allele_templates()}},
+\code{\link[=as_design]{as_design()}},
 \code{\link[=as_marker_solved]{as_marker_solved()}},
+\code{\link[=as_options]{as_options()}},
 \code{\link[=asq_limits]{asq_limits()}},
 \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
@@ -111,6 +113,9 @@ Other design:
 \code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
+\code{\link[=kasp_assemble]{kasp_assemble()}},
+\code{\link[=kasp_design]{kasp_design()}},
+\code{\link[=kasp_options]{kasp_options()}},
 \code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},

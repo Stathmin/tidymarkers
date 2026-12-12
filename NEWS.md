@@ -6,16 +6,14 @@
 
 ## 0.4.1 (в работе)
 
-- **Система маркеров возвращается целиком (ADR 0229 §8):** `design_system()`
-  теперь возвращает `marker_system` с полными объектами маркеров (`markers`),
-  таблицей рук (`arms`: primer/role/allele/tm/gc/strand), `system`,
-  `allele_matrix`, `compatibility`, `uncovered`, `shared_com` и `provenance`
-  (схемы, лимиты, источник avoid, движок ловушек). Методы `print()`,
-  `summary()` (проверки по аллелям), `plot()` (матрица аллель × рука) и
-  `system_graph()` (мета-граф: аллели, химии, общий COM, гейты, ловушки;
-  рёбра `targets`/`shares_com`/`blocked_by_trap`/`uncovered`) зарегистрированы
-  как S3-методы, новых экспортов нет. Тест
-  `tests/testthat/test-marker-system-object.R` на 8 kb фикстуре.
+- **Настройки вместо флагов (ADR 0229 §9):** `kasp_options()` собирает и
+  проверяет весь грид `assemble_kasp_assay()`, а `kasp_design(genome, snp,
+  context, options, ...)` и `kasp_assemble(genome, snp, primers, options)`
+  читают его; для AS-дизайна то же делают `as_options()` и `as_design()`.
+  Старые `assemble_kasp_assay()` и `design_as_primers()` сохранены и делегируют
+  новой паре, поэтому их вызовы и примеры не меняются. Новые записи — швы
+  реестра (`user_facing = FALSE`, ADR 0225), у каждой не больше восьми
+  формалов.
 - **Примеры — часть контракта чистых скриптов:** `dev/examples.yml` и
   `dev/check-examples-clean.R` (шаг `2b2b` в `dev/check.R`) проверяют
   `man/*.Rd` и `vignettes/*.Rmd` теми же правилами, что `dev/scripts.yml`:

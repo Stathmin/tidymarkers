@@ -35,7 +35,11 @@ digraph user_api {
   subgraph cluster_design {
     label="design"; style="rounded,dashed"; color="#cccccc";
     "as_marker_solved" [label="as_marker_solved", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "kasp_design" [label="kasp_design", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "kasp_options" [label="kasp_options", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_arms_marker" [label="design_arms_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
+    "as_design" [label="as_design", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
+    "as_options" [label="as_options", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_as_primers" [label="design_as_primers", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "design_asq_marker" [label="design_asq_marker", shape=ellipse, style="filled", fillcolor="#d9f2d9"];
     "design_auto_marker" [label="design_auto_marker", shape=box, style="filled", fillcolor="#d9f2d9"];
@@ -97,6 +101,7 @@ digraph user_api {
   subgraph cluster_assembly {
     label="assembly"; style="rounded,dashed"; color="#cccccc";
     "assemble_kasp_assay" [label="assemble_kasp_assay", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
+    "kasp_assemble" [label="kasp_assemble", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
     "assemble_primer_assay" [label="assemble_primer_assay", shape=ellipse, style="filled,dashed", fillcolor="#e6d9f2"];
     "marker_one_pot" [label="marker_one_pot", shape=box, style="filled", fillcolor="#e6d9f2"];
     "one_pot_compatible" [label="one_pot_compatible", shape=box, style="filled", fillcolor="#e6d9f2"];
@@ -212,6 +217,7 @@ digraph user_api {
     "index_build" [label="index_build", shape=ellipse, style="filled,dashed", fillcolor="#f5f5f5"];
   }
   "snp_template" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
+  "snp_template" -> "as_design" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "design_common_primers" [color="#c8c8c8", penwidth=0.6];
   "snp_template" -> "find_palindromes" [color="#c8c8c8", penwidth=0.6];
@@ -259,6 +265,8 @@ digraph user_api {
   "as_primer_set" -> "primer_set_compatibility" [color="#c8c8c8", penwidth=0.6];
   "as_scheme_ids" -> "marker_schemes_for" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "as_variant_row" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "as_variant_row" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "as_variant_row" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -317,6 +325,58 @@ digraph user_api {
   "assemble_kasp_assay" -> "write_kasp_results" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "write_marker_results" [color="#222222", penwidth=2.2];
   "assemble_kasp_assay" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_design_checks" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_explain" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_one_pot" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_patent_export" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_primer_table" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_readout" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_reprex" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_risk" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "one_pot_compatible" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "optimize_panel" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "plot_checks" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "plot_decision_tree" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "plot_oligo_structure" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "plot_variant_landscape" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "render_design_search" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "write_kasp_results" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "write_marker_results" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_design_checks" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_explain" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_one_pot" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_patent_export" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_primer_table" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_readout" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_reprex" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_risk" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "one_pot_compatible" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "optimize_panel" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "passes_all" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "plot_checks" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "plot_decision_tree" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "plot_oligo_structure" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "plot_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "plot_variant_landscape" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "render_design_search" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "write_kasp_results" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "write_marker_results" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "marker_patent_markers" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
@@ -346,6 +406,8 @@ digraph user_api {
   "ath_genome" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "ath_genome" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "ath_genome" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -672,6 +734,8 @@ digraph user_api {
   "genome_index" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "genome_index" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -719,6 +783,7 @@ digraph user_api {
   "genome_index" -> "strand_gc_hint" [color="#c8c8c8", penwidth=0.6];
   "genome_index" -> "marker_blast_index" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
+  "genome_seq" -> "as_design" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "design_common_primers" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "find_palindromes" [color="#c8c8c8", penwidth=0.6];
@@ -774,6 +839,8 @@ digraph user_api {
   "marker_bsgenome" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "marker_bsgenome" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_bsgenome" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -859,6 +926,8 @@ digraph user_api {
   "marker_genome" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -955,6 +1024,7 @@ digraph user_api {
   "marker_validation_report" -> "marker_design_summary" [color="#c8c8c8", penwidth=0.6];
   "marker_txdb" -> "annotate_variants" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "amplicon_fold_check" [color="#c8c8c8", penwidth=0.6];
+  "mask_positions" -> "as_design" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "design_as_primers" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "design_common_primers" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "find_palindromes" [color="#c8c8c8", penwidth=0.6];
@@ -967,6 +1037,8 @@ digraph user_api {
   "mask_positions" -> "terminal_dg" [color="#c8c8c8", penwidth=0.6];
   "mask_positions" -> "thermo_crosscheck" [color="#c8c8c8", penwidth=0.6];
   "pick_target_snp" -> "assemble_kasp_assay" [color="#222222", penwidth=2.2];
+  "pick_target_snp" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "pick_target_snp" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "pick_target_snp" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "pick_target_snp" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "pick_target_snp" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];
@@ -1042,6 +1114,8 @@ digraph user_api {
   "marker_genome_index" -> "snp_template" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome_index" -> "kasp_assemble" [color="#c8c8c8", penwidth=0.6];
+  "marker_genome_index" -> "kasp_design" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "assemble_primer_assay" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_arms_marker" [color="#c8c8c8", penwidth=0.6];
   "marker_genome_index" -> "design_asq_marker" [color="#c8c8c8", penwidth=0.6];

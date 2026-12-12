@@ -385,31 +385,8 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   # positions written as signed 3'-relative offsets; passing one straight in
   # silently put the mismatch past the primer's 5' end.  Refuse the signed form
   # rather than place it wrongly.
-  if (any(stab_ats < 0L, na.rm = TRUE)) {
-    abort_msg(
-      "`stab_ats` are distances from the 3' end and must be positive (or NA).",
-      i = "Got {paste(unique(stab_ats[stab_ats < 0L]), collapse = ', ')}",
-      i = "The signed policy constant means abs(): -3L -> 3L."
-    )
-  }
-  # `substr()` truncates a fractional index and `as.integer()` truncates the
-  # reported `stab_at`, so 2.9 placed the mismatch three bases in and labelled
-  # the row "-2"; a position past the primer's 5' end prepended a base instead
-  # of replacing one (ADR 0054).  Check the caller's value, then cast once.
-  bad_stab <- !is.na(stab_ats) & bad_position(stab_ats, min = 1L)
-  if (any(bad_stab)) {
-    abort_msg(
-      "`stab_ats` are distances from the 3' end and must be positive whole numbers (or NA).",
-      i = "Got {paste(format(stab_ats[bad_stab]), collapse = ', ')}."
-    )
-  }
-  stab_ats <- as.integer(stab_ats)
   lengths <- check_nucleotide_length(lengths, "lengths", multi = TRUE)
-  if (any(!is.na(stab_ats) & stab_ats > min(lengths))) {
-    abort_msg(
-      "`stab_ats` must name a base inside every primer; the shortest `lengths` is {min(lengths)}."
-    )
-  }
+  stab_ats <- check_stab_grid(stab_ats, lengths)
   # linked variants (substitutions and indels co-segregating with the ALT
   # haplotype) are baked into the ALT template and the ALT primer, so it
   # mismatches REF twice; REF is left untouched.  `ref`/`alt` are the template
@@ -680,6 +657,90 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     dplyr::arrange(.data$.policy_rank, dplyr::desc(.data$discrimination)) |>
     dplyr::select(-".policy_rank") |>
     new_primer_candidates()
+}
+
+#' Validated settings for allele-specific primer design
+#'
+#' The settings of [design_as_primers()] as one checked list (ADR 0229, section 9), so
+#' [as_design()] takes five arguments instead of eighteen.  Unknown names are
+#' refused, and the geometry knobs are validated when the list is built.
+#'
+#' @param ... named settings: `strands`, `lengths`, `stab_ats`, `temp`, `P`,
+#'   `ions`, `linked`, `avoid`, `gc_range`, `tm_range`, `BPPARAM`, `conditions`,
+#'   `variant_offset`, `max_seconds_per_locus`.
+#' @return a list of class `as_options`.
+#' @examples
+#' as_options(lengths = 20:24, stab_ats = NA)
+#' @family design
+#' @export
+as_options <- function(...) {
+  opts <- list(
+    strands = c("+", "-"), lengths = KASP_AS_LENGTHS, stab_ats = c(NA, 2L, 3L),
+    temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,
+    linked = NULL, avoid = NULL, gc_range = NULL, tm_range = NULL,
+    BPPARAM = NULL, conditions = NULL, variant_offset = 0L,
+    max_seconds_per_locus = Inf
+  )
+  user <- list(...)
+  if (length(user)) {
+    if (is.null(names(user)) || any(!nzchar(names(user)))) {
+      abort_msg("Every setting passed to `as_options()` must be named.")
+    }
+    unknown <- setdiff(names(user), names(opts))
+    if (length(unknown)) {
+      abort_msg(
+        "Unknown AS setting(s): {paste(unknown, collapse = ', ')}.",
+        i = "Known settings: {paste(names(opts), collapse = ', ')}."
+      )
+    }
+    opts[names(user)] <- user
+  }
+  opts$strands <- check_strands(opts$strands, "strands", multi = TRUE)
+  opts$lengths <- check_nucleotide_length(opts$lengths, "lengths", multi = TRUE)
+  opts$stab_ats <- check_stab_grid(opts$stab_ats, opts$lengths)
+  opts$temp <- check_temperature(opts$temp, "temp")
+  opts$P <- check_salt(opts$P, "P")
+  opts$ions <- check_salt(opts$ions, "ions")
+  opts$gc_range <- check_optional_window(opts$gc_range, "gc_range", unit = c(0, 1))
+  opts$tm_range <- check_optional_window(opts$tm_range, "tm_range")
+  opts$variant_offset <- check_scan_radius(opts$variant_offset, "variant_offset", min = 0L)
+  budget <- opts$max_seconds_per_locus
+  if (!(is.numeric(budget) && length(budget) == 1L && !is.na(budget) && budget > 0)) {
+    abort_msg("`max_seconds_per_locus` must be one positive number or `Inf`.")
+  }
+  structure(opts, class = c("as_options", "list"))
+}
+
+#' Grid-search allele-specific primers from a settings list
+#'
+#' The five-argument entry of [design_as_primers()]: the window and the variant
+#' are the target, and every knob is one [as_options()] list.
+#'
+#' @param window plus-strand template window.
+#' @param v_start plus-strand start of the variant block within `window`.
+#' @param ref,alt the alleles as ACGT strings of equal length.
+#' @param options an [as_options()] list.
+#' @return a `primer_candidates` tibble, as [design_as_primers()].
+#' @examples
+#' W <- Biostrings::DNAString(paste(rep("ACGT", 20L), collapse = ""))
+#' \dontrun{
+#' as_design(W, 40L, ref = "T", alt = "A", options = as_options(lengths = 20:22))
+#' }
+#' @family design
+#' @export
+as_design <- function(window, v_start, ref, alt, options = as_options()) {
+  if (!inherits(options, "as_options")) {
+    abort_msg("`options` must be the list returned by `as_options()`.")
+  }
+  design_as_primers(
+    window, v_start, ref, alt,
+    strands = options$strands, lengths = options$lengths, stab_ats = options$stab_ats,
+    temp = options$temp, P = options$P, ions = options$ions,
+    linked = options$linked, avoid = options$avoid,
+    gc_range = options$gc_range, tm_range = options$tm_range, BPPARAM = options$BPPARAM,
+    conditions = options$conditions, variant_offset = options$variant_offset,
+    max_seconds_per_locus = options$max_seconds_per_locus
+  )
 }
 
 #' Can any AS primer clear the caller's GC/Tm window at all?

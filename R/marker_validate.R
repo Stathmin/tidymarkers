@@ -448,3 +448,38 @@ check_nucleotide_length <- function(x, arg, multi = FALSE) {
   }
   abort_msg("`{arg}` must be one positive whole number of nucleotides; got {format(x)}.")
 }
+
+#' Check a stabilising-mismatch grid before the primer grid
+#'
+#' `stab_ats` are distances from the 3' end, so a signed policy constant
+#' (`-3L`) or a fractional distance would place the mismatch outside the primer
+#' (ADR 0054, ADR 0059).  The grid is checked once here and reused by
+#' [design_as_primers()] and by the settings lists of ADR 0229 §9.
+#' @param stab_ats distances from the 3' end; `NA` means no stabilising base.
+#' @param lengths the primer lengths the grid is used on (already validated).
+#' @return `stab_ats` as integers.
+#' @keywords internal
+#' @noRd
+check_stab_grid <- function(stab_ats, lengths) {
+  if (any(stab_ats < 0L, na.rm = TRUE)) {
+    abort_msg(
+      "`stab_ats` are distances from the 3' end and must be positive (or NA).",
+      i = "Got {paste(unique(stab_ats[stab_ats < 0L]), collapse = ', ')}",
+      i = "The signed policy constant means abs(): -3L -> 3L."
+    )
+  }
+  bad_stab <- !is.na(stab_ats) & bad_position(stab_ats, min = 1L)
+  if (any(bad_stab)) {
+    abort_msg(
+      "`stab_ats` are distances from the 3' end and must be positive whole numbers (or NA).",
+      i = "Got {paste(format(stab_ats[bad_stab]), collapse = ', ')}."
+    )
+  }
+  stab_ats <- as.integer(stab_ats)
+  if (any(!is.na(stab_ats) & stab_ats > min(lengths))) {
+    abort_msg(
+      "`stab_ats` must name a base inside every primer; the shortest `lengths` is {min(lengths)}."
+    )
+  }
+  stab_ats
+}

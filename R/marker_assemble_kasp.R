@@ -28,6 +28,190 @@ clamp_gc <- function(min_gc, max_gc, limits) {
 as_stab_grid <- function(as_lengths) {
   c(NA, 2:(min(as_lengths) - 1L))
 }
+
+#' Validated settings for KASP design and assembly
+#'
+#' One settings list replaces the flag grid of [assemble_kasp_assay()]: every
+#' knob that turns the target window, the primer geometry, the engines or the
+#' acceptance ladder lives here, and each value is checked when the list is
+#' built (ADR 0229, section 9).  [kasp_design()] and [kasp_assemble()] read the list;
+#' a retry rebuilds it instead of repeating thirty arguments.
+#'
+#' The defaults are the KASP SNP defaults of [assemble_kasp_assay()].  The
+#' settings are:
+#'
+#' - evidence: `variants`, `haplotypes`, `linked`, `avoid`, `flank`,
+#'   `diagnostic_positions`;
+#' - AS geometry: `strands`, `as_lengths`, `as_stab_ats`, `as_beam`,
+#'   `variant_offset`, `clean_3p`, `max_footprint_variants`, `min_gc`, `max_gc`,
+#'   `tm_range`, `as_tm_target`, `min_disc`, `specificity_candidates`;
+#' - COM geometry: `com_gaps`, `com_lengths`, `com_tm_range`, `com_tm_target`;
+#' - chemistry and engines: `scheme`, `on_offtarget`, `limits`, `engines`,
+#'   `cores`, `BPPARAM`;
+#' - screens and retries: `run_blast`, `pair_screen`, `allow_palindromic_as`.
+#'
+#' @param ... named settings to override.  An unknown name is refused, not
+#'   ignored, so a typo cannot leave a knob at its default.
+#' @return a list of class `kasp_options`.
+#' @examples
+#' kasp_options(flank = 200L, scheme = "snp")
+#' @family design
+#' @export
+kasp_options <- function(...) {
+  opts <- list(
+    variants = NULL, flank = 150L, strands = c("+", "-"),
+    min_gc = 0.30, max_gc = 0.70, tm_range = NULL, clean_3p = 5L,
+    max_footprint_variants = Inf, min_disc = 0.5, specificity_candidates = 10L,
+    pair_screen = 3L, linked = NULL, haplotypes = NULL, avoid = NULL,
+    run_blast = FALSE, scheme = "snp", on_offtarget = NULL,
+    cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
+    diagnostic_positions = NULL, limits = KASP_SNP_LIMITS, variant_offset = 0L,
+    as_tm_target = AS_TM_TARGET, com_tm_target = COM_TM_TARGET,
+    com_tm_range = NULL, com_gaps = 18:120, com_lengths = 18:30,
+    as_beam = 8L, as_lengths = KASP_AS_LENGTHS, engines = NULL,
+    allow_palindromic_as = FALSE, as_stab_ats = c(NA, 2L, 3L)
+  )
+  user <- list(...)
+  if (length(user)) {
+    if (is.null(names(user)) || any(!nzchar(names(user)))) {
+      abort_msg("Every KASP setting passed to `kasp_options()` must be named.")
+    }
+    unknown <- setdiff(names(user), names(opts))
+    if (length(unknown)) {
+      abort_msg(
+        "Unknown KASP setting(s): {paste(unknown, collapse = ', ')}.",
+        i = "Known settings: {paste(names(opts), collapse = ', ')}."
+      )
+    }
+    opts[names(user)] <- user
+  }
+  opts$scheme <- check_scheme_id(opts$scheme)
+  marker_scheme(opts$scheme)
+  opts$cores <- check_worker_count(opts$cores, "cores")
+  opts$flank <- check_base_pairs(opts$flank, "flank")
+  opts$strands <- check_strands(opts$strands, "strands", multi = TRUE)
+  gc <- check_window_pair(opts$min_gc, opts$max_gc, "min_gc", "max_gc", unit = c(0, 1))
+  opts$min_gc <- gc[[1L]]
+  opts$max_gc <- gc[[2L]]
+  opts$clean_3p <- check_scan_radius(opts$clean_3p, "clean_3p", min = 0L)
+  opts$max_footprint_variants <- check_count_cap(
+    opts$max_footprint_variants, "max_footprint_variants"
+  )
+  opts$min_disc <- check_proportion(opts$min_disc, "min_disc")
+  opts$specificity_candidates <- check_scan_radius(
+    opts$specificity_candidates, "specificity_candidates",
+    min = 0L
+  )
+  opts$pair_screen <- check_scan_radius(opts$pair_screen, "pair_screen", min = 0L)
+  opts$as_beam <- check_scan_radius(opts$as_beam, "as_beam", min = 1L)
+  opts$variant_offset <- check_scan_radius(opts$variant_offset, "variant_offset", min = 0L)
+  opts$com_gaps <- check_nucleotide_length(opts$com_gaps, "com_gaps", multi = TRUE)
+  opts$com_lengths <- check_nucleotide_length(opts$com_lengths, "com_lengths", multi = TRUE)
+  opts$as_lengths <- check_nucleotide_length(opts$as_lengths, "as_lengths", multi = TRUE)
+  opts$tm_range <- check_optional_window(opts$tm_range, "tm_range")
+  opts$com_tm_range <- check_optional_window(opts$com_tm_range, "com_tm_range")
+  opts$as_tm_target <- check_target(opts$as_tm_target, "as_tm_target")
+  opts$com_tm_target <- check_target(opts$com_tm_target, "com_tm_target")
+  # the specificity policy stays `NULL` until the engine runs, because it
+  # follows the scheme's own policy; a non-NULL value is checked here
+  if (!is.null(opts$on_offtarget)) {
+    opts$on_offtarget <- match.arg(opts$on_offtarget, c("warn", "doom"))
+  }
+  check_stab_grid(opts$as_stab_ats, opts$as_lengths)
+  structure(opts, class = c("kasp_options", "list"))
+}
+
+# A settings list plus the optional evidence context and `...` overrides.
+# Refuses an unknown name so a typo cannot silently keep a default; a NULL
+# override falls back to the declared default, which is how a caller clears
+# `linked` or `haplotypes`.
+kasp_merge_options <- function(options, context = NULL, dots = list()) {
+  if (!inherits(options, "kasp_options")) {
+    abort_msg("`options` must be the list returned by `kasp_options()`.")
+  }
+  extra <- c(context %||% list(), dots)
+  if (length(extra)) {
+    if (is.null(names(extra)) || any(!nzchar(names(extra)))) {
+      abort_msg("Every `context` entry and `...` override must be named.")
+    }
+    unknown <- setdiff(names(extra), names(options))
+    if (length(unknown)) {
+      abort_msg(
+        "Unknown KASP setting(s): {paste(unknown, collapse = ', ')}.",
+        i = "Known settings: {paste(names(options), collapse = ', ')}."
+      )
+    }
+  }
+  do.call(kasp_options, utils::modifyList(as.list(options), extra))
+}
+
+#' Design the best KASP assay from a settings list
+#'
+#' The split entry of [assemble_kasp_assay()]: the target is `genome` + `snp`,
+#' and every knob is one [kasp_options()] list.  `context` supplies the evidence
+#' layers the plan grammar keeps apart (`variants`, `haplotypes`, `avoid`,
+#' `linked`, `diagnostic_positions`); a setting in both `context` and `options`
+#' is taken from `context`, and `...` overrides both.  Later arguments win, so
+#' `kasp_design(genome, snp, options, flank = 300L)` is one deliberate override.
+#'
+#' @param genome a `marker_genome` or `DNAStringSet`.
+#' @param snp one-row tibble (`chrom`, `pos`, `ref`, `alt`).
+#' @param context optional named list of evidence settings.
+#' @param options a [kasp_options()] list.
+#' @param ... named [kasp_options()] settings overriding `options`.
+#' @return a `marker_assay` (or `marker_doomed` when nothing clears the gates).
+#' @examples
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' loci <- utils::read.csv(
+#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
+#'   colClasses = "character"
+#' )[, c("chrom", "pos", "ref", "alt")]
+#' \dontrun{
+#' kasp_design(genome, loci[1L, ], options = kasp_options(flank = 300L))
+#' }
+#' @family design
+#' @export
+kasp_design <- function(genome, snp, context = NULL, options = kasp_options(), ...) {
+  kasp_design_impl(genome, snp, kasp_merge_options(options, context, list(...)))
+}
+
+#' Assemble a given KASP primer trio from a settings list
+#'
+#' The fixed-primer half of [assemble_kasp_assay()]: `primers` is the named
+#' `AS_ref` / `AS_alt` / `COM` trio, and [kasp_options()] supplies the context
+#' table, flank, chemistry, engines and backend.  The settings that only steer
+#' the primer search (windows, lengths, gaps, retries) are not read here; see
+#' [assemble_primer_assay()] for the exact contract.
+#'
+#' @param genome a `marker_genome` or `DNAStringSet`.
+#' @param snp one-row tibble (`chrom`, `pos`, `ref`, `alt`).
+#' @param primers named character vector `AS_ref`, `AS_alt`, `COM`.
+#' @param options a [kasp_options()] list.
+#' @return a `marker_assay`.
+#' @examples
+#' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
+#' loci <- utils::read.csv(
+#'   system.file("extdata", "example_region_targets.csv", package = "tidymarkers"),
+#'   colClasses = "character"
+#' )[, c("chrom", "pos", "ref", "alt")]
+#' \dontrun{
+#' a <- kasp_design(genome, loci[1L, ])
+#' kasp_assemble(genome, loci[1L, ], c(
+#'   AS_ref = a$assay$as_ref[1L], AS_alt = a$assay$as_alt[1L], COM = a$assay$com[1L]
+#' ))
+#' }
+#' @family design
+#' @export
+kasp_assemble <- function(genome, snp, primers, options = kasp_options()) {
+  options <- kasp_merge_options(options)
+  assemble_primer_assay(
+    genome, snp, primers,
+    variants = options$variants, flank = options$flank, scheme = options$scheme,
+    cores = options$cores, BPPARAM = options$BPPARAM,
+    diagnostic_positions = options$diagnostic_positions, engines = options$engines
+  )
+}
+
 #' Assemble and score the best KASP assay for a target SNP
 #'
 #' When `variants` is supplied the selection is *variant-aware*: among primers
@@ -195,28 +379,67 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL,
                                 allow_palindromic_as = FALSE,
                                 as_stab_ats = c(NA, 2L, 3L)) {
-  if (!is_whole_number(pair_screen, min = 0L)) {
-    abort_msg("`pair_screen` must be one non-negative whole number.")
-  }
-  stab_is_default <- missing(as_stab_ats)
-  pair_screen <- as.integer(pair_screen)
-  # the AS-zone and ranking knobs were compared and used as facts: `NA` switched
-  # the footprint cap off silently, `clean_3p = NA` claimed an empty 3' window,
-  # and a spelled value failed inside dplyr naming no argument (ADR 0101)
-  clean_3p <- check_scan_radius(clean_3p, "clean_3p", min = 0L)
-  max_footprint_variants <- check_count_cap(max_footprint_variants, "max_footprint_variants")
-  min_disc <- check_proportion(min_disc, "min_disc")
-  specificity_candidates <- check_scan_radius(
-    specificity_candidates, "specificity_candidates",
-    min = 0L
+  knobs <- list(
+    variants = variants, flank = flank, strands = strands,
+    min_gc = min_gc, max_gc = max_gc, tm_range = tm_range, clean_3p = clean_3p,
+    max_footprint_variants = max_footprint_variants, min_disc = min_disc,
+    specificity_candidates = specificity_candidates, pair_screen = pair_screen,
+    linked = linked, haplotypes = haplotypes, avoid = avoid,
+    run_blast = run_blast, scheme = scheme, on_offtarget = on_offtarget,
+    cores = cores, BPPARAM = BPPARAM, diagnostic_positions = diagnostic_positions,
+    limits = limits, variant_offset = variant_offset, as_tm_target = as_tm_target,
+    com_tm_target = com_tm_target, com_tm_range = com_tm_range,
+    com_gaps = com_gaps, com_lengths = com_lengths, as_beam = as_beam,
+    as_lengths = as_lengths, engines = engines,
+    allow_palindromic_as = allow_palindromic_as
   )
-  gc <- check_window_pair(min_gc, max_gc, "min_gc", "max_gc", unit = c(0, 1))
-  min_gc <- gc[[1L]]
-  max_gc <- gc[[2L]]
+  # keep `missing(as_stab_ats)` meaningful: an omitted grid is the declared
+  # default, which is the only grid the multiplex-clean retry may widen
+  if (!missing(as_stab_ats)) knobs$as_stab_ats <- as_stab_ats
+  kasp_design_impl(genome, snp, do.call(kasp_options, knobs))
+}
+
+# The engine behind kasp_design()/assemble_kasp_assay(): every knob is read
+# from one validated `options` list, so a retry rebuilds it instead of a flag
+# grid (ADR 0229, section 9).
+kasp_design_impl <- function(genome, snp, options) {
+  variants <- options$variants
+  flank <- options$flank
+  strands <- options$strands
+  min_gc <- options$min_gc
+  max_gc <- options$max_gc
+  tm_range <- options$tm_range
+  clean_3p <- options$clean_3p
+  max_footprint_variants <- options$max_footprint_variants
+  min_disc <- options$min_disc
+  specificity_candidates <- options$specificity_candidates
+  pair_screen <- options$pair_screen
+  linked <- options$linked
+  haplotypes <- options$haplotypes
+  avoid <- options$avoid
+  run_blast <- options$run_blast
+  scheme <- options$scheme
+  on_offtarget <- options$on_offtarget
+  cores <- options$cores
+  BPPARAM <- options$BPPARAM
+  diagnostic_positions <- options$diagnostic_positions
+  limits <- options$limits
+  variant_offset <- options$variant_offset
+  as_tm_target <- options$as_tm_target
+  com_tm_target <- options$com_tm_target
+  com_tm_range <- options$com_tm_range
+  com_gaps <- options$com_gaps
+  com_lengths <- options$com_lengths
+  as_beam <- options$as_beam
+  as_lengths <- options$as_lengths
+  engines <- options$engines
+  allow_palindromic_as <- options$allow_palindromic_as
+  as_stab_ats <- options$as_stab_ats
+  # `tm_range = NULL` follows the declared limits, read here so a `limits`
+  # override and a `tm_range` override cannot disagree
   tm_range <- check_window(tm_range %||% limits$as_tm, "tm_range")
-  com_tm_range <- check_optional_window(com_tm_range, "com_tm_range")
-  as_tm_target <- check_target(as_tm_target, "as_tm_target")
-  com_tm_target <- check_target(com_tm_target, "com_tm_target")
+  # the declared default is the only grid the multiplex-clean retry may widen
+  stab_is_default <- identical(as_stab_ats, c(NA, 2L, 3L))
   call <- sys.call()
   if (contracts_enabled()) contract_assay_input(genome, snp, call)
   if (is.null(BPPARAM)) BPPARAM <- marker_bpparam(cores)
@@ -227,7 +450,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # Y3: the specificity policy.  A `unique` chemistry never returns a marker whose
   # leading pairing fails the genome-level screen - it is doomed with the reason
   # (no silent warn-and-return); `multicopy`/`off`/`homeolog-aware` keep the
-  # warned leader.  `on_offtarget` overrides the scheme's own policy.
+  # warned leader.  `on_offtarget` overrides the scheme's own policy; `NULL`
+  # follows the scheme, resolved here so a scheme override is not stale.
   on_offtarget <- on_offtarget %||%
     if (marker_specificity(scheme) %in% KASP_SPECIFICITY_STRICT) "doom" else "warn"
   on_offtarget <- match.arg(on_offtarget, c("warn", "doom"))
@@ -522,9 +746,9 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # clean only at 10..19 from the 3' end), so the grid runs to the shortest
   # primer's 5'-penultimate base (see `as_stab_grid()`).
   if (stab_is_default && !is.null(pick$best) && !isTRUE(pick$best$tier0 > 0)) {
-    args <- mget(names(formals(sys.function())), environment(), inherits = FALSE)
-    args$as_stab_ats <- as_stab_grid(args$as_lengths)
-    alt <- do.call(assemble_kasp_assay, args)
+    retry <- options
+    retry$as_stab_ats <- as_stab_grid(as_lengths)
+    alt <- kasp_design_impl(genome, snp, retry)
     # the retry is a repair, not a preference: keep it only when it buys the
     # multiplex-clean trio, or it could trade a screen-dirty but otherwise sound
     # design for a clean-but-structurally-broken one (measured on the cohort).
@@ -557,9 +781,9 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     # that is the behaviour the checks can report on (inverted repeat), and it
     # keeps a locus with a designable placement from dooming at the pair stage.
     if (as_clean_pick && !allow_palindromic_as) {
-      args <- mget(names(formals(sys.function())), environment(), inherits = FALSE)
-      args$allow_palindromic_as <- TRUE
-      return(do.call(assemble_kasp_assay, args))
+      retry <- options
+      retry$allow_palindromic_as <- TRUE
+      return(kasp_design_impl(genome, snp, retry))
     }
     # the doom must carry the reason: an unevaluable gate is not a plain failure
     reason <- if (length(unknown)) {
