@@ -1,6 +1,6 @@
 # ADR 0229 — A marker system is one entry over alleles, chemistries, context and traps
 
-- Status: proposed
+- Status: proposed (sections 7-9 accepted for implementation)
 - Date: 2026-12-12
 - Builds on: ADR 0209 (a plan is a list of layers), ADR 0224 (traps are plan
   layers), ADR 0225 (the public API is the plan grammar, at most eight
@@ -250,3 +250,59 @@ the published schema together.
    independently, so a system may mix chemistries across alleles. The result
    reports the mix; a one-chemistry system is a caller's `chemistries` choice,
    not a solver guarantee.
+
+### 7. Naming: prefix is the object, suffix is the verb
+
+Four names currently describe one concept (`marker_tech()`, `marker_schemes()`,
+`marker_schemes_for()`, the MCP tool `design_chemistries`).  The grammar keeps
+one word per thing:
+
+```
+marker_*    one locus, one assay      marker_plan / marker_targets / marker_solve
+system_*    every allele of one locus system_design / system_checks / system_graph / system_table
+panel_*     several loci              panel_design / panel_tubes
+*_design    build                     *_checks   grade
+*_table     read out                  *_graph    the decision structure
+```
+
+`marker_tech()` stays the layer; `marker_schemes_for(task)` becomes
+`marker_technologies_for(task)` so the registry family shares `technologies`,
+which `marker_technologies()` already uses.  MCP tool names are wire names and
+do not have to match the R names; the parity gate checks the mapping, not the
+spelling.
+
+### 8. A system is returned complete, not summarised
+
+`design_system()` returns a `marker_system` list carrying the entities that
+entered it and the shapes a reader needs:
+
+- `markers` the full marker objects, one per non-reference allele;
+- `arms` a table (`primer`, `role`, `allele`, `tm`, `gc`, `strand`) so a tube
+  recipe is readable without opening each marker;
+- `system`, `allele_matrix`, `compatibility`, `uncovered` as today;
+- `provenance` (schemes, limits, trap engine/method, avoid source).
+
+Methods, as S3 methods and not exports: `print()` (the compact table plus the
+uncovered set), `summary()` (checks per allele), `plot()` (allele x arm matrix
+and one map per allele), `system_graph()` (the meta-level decision graph: nodes
+are alleles, chemistries, the COM, gates and traps; edges are `targets`,
+`shares COM`, `blocked by trap`, `uncovered`).  The graph reuses
+`marker_decision_solver.R` and `plot_decision_tree()`, so it is a projection of
+the tables above, not a second record of the design.
+
+### 9. A settings object replaces a flag grid
+
+A function that chooses a target, turns geometry knobs, launches engines and
+grades the result is four functions in a coat.  The count is the symptom:
+
+```
+assemble_kasp_assay  34 formals   design_as_primers  18
+design_*_marker      11-14 each   marker_design_panel 12   marker_locus_crate 13
+```
+
+The split is by intent, not by flag: `kasp_design(genome, snp, context,
+options)` builds, `kasp_assemble(genome, snp, primers, options)` assembles a
+given trio, and every knob lives in `kasp_options()`.  The same shape covers
+`as_options()`, `panel_options()` and `crate_options()`.  The plan grammar
+stays the only public design path; the split seams stay registered as seams
+(ADR 0225) but stop taking thirty arguments.
