@@ -91,3 +91,14 @@ scripts:
         reason: >-
           Same index seam: the probe builds the BLAST index the design reads.  It
           is a development script, not a user path.
+
+  - name: rht-case-build.R
+    kind: example
+    usage: "Rscript dev/rht-case-build.R <case_id|all>"
+    internals:
+      - symbol: case_build
+        reason: >-
+          The case archive is an evidence-layer object, not a public designer
+          (ADR 0231): its tables and verdicts live in R/marker_case.R so the
+          script and test-cell read one definition.  The script is the
+          documented entry that turns one row into dev/out/case-<id>.rds.
