@@ -48,7 +48,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     }
     if (is.data.frame(x)) nrow(x) > 0L else length(x) > 0L
   }
-  for (layer in c("targets", "schemes", "traps")) {
+  for (layer in c("targets")) {
     if (carries(context[[layer]])) {
       abort_msg(gettextf(
         "`context` already carries `%s`; the system sets that layer itself.",
@@ -89,29 +89,44 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   # target allele itself, and one plan carries one avoid layer, so the loop is
   # over plans, not over the targets of one plan
   context_avoid <- context$avoid
-  runs <- lapply(seq_len(nrow(alt_rows)), function(i) {
+  # one plan per (allele, scheme): the avoid layer is readable by some chemistries
+  # only, and a plan that carries it while also listing the others is refused -
+  # correctly, not silently
+  # the plan is the chain of layers (ADR 0209): the system reads region, tech,
+  # traps and policy from it and adds only the per-allele targets, so the script
+  # shows the same `+` chain as the single-assay one
+  if (is.null(chemistries)) chemistries <- context$schemes
+  if (is.null(traps)) traps <- context$traps
+  if (is.null(context$trap_policy)) policy <- "reject" else policy <- context$trap_policy
+  schemes_run <- chemistries %||% rescue_strategy()$scheme
+  runs <- list()
+  for (i in seq_len(nrow(alt_rows))) {
     avoid_i <- avoid[avoid$haplotype != alt_rows$allele[[i]], , drop = FALSE]
-    # the context avoid set is part of the same objective, not a second design:
-    # an allele the system must not amplify joins the off set of every target
-    if (!is.null(context_avoid) && nrow(context_avoid)) {
-      avoid_i <- dplyr::bind_rows(avoid_i, context_avoid)
+    for (sc in schemes_run) {
+      # the region is a search declaration, not a target: carrying it into the
+      # plan makes marker_solve append its own region targets (including a
+      # ref==alt row) next to the allele targets.  It travels in the provenance
+      # and the chain, not as a layer of the solve plan.
+      p <- marker_plan(genome) +
+        marker_targets(targets[i, , drop = FALSE])
+      if (!is.null(context$variants) || !is.null(context$haplotypes) ||
+        !is.null(context$depth)) {
+        p <- p + marker_context(
+          variants = context$variants, haplotypes = context$haplotypes,
+          depth = context$depth
+        )
+      }
+      if (nrow(avoid_i) && scheme_base(sc) %in% avoid_schemes()) {
+        p <- p + marker_context(avoid = avoid_i)
+      }
+      p <- p + marker_tech(schemes = sc, task = task)
+      if (!is.null(context$costs)) p <- p + marker_tech(costs = context$costs)
+      if (!is.null(traps)) {
+        p <- p + marker_traps(traps) + marker_trap_policy(policy)
+      }
+      runs[[length(runs) + 1L]] <- list(plan = p, run = marker_solve(p, ...))
     }
-    p <- marker_plan(genome) + marker_targets(targets[i, , drop = FALSE])
-    if (!is.null(context$variants) || !is.null(context$haplotypes) || !is.null(context$depth)) {
-      p <- p + marker_context(
-        variants = context$variants, haplotypes = context$haplotypes,
-        depth = context$depth
-      )
-    }
-    if (nrow(avoid_i)) {
-      p <- p + marker_context(avoid = avoid_i)
-    }
-    p <- p + marker_tech(schemes = chemistries, task = task)
-    if (!is.null(traps)) {
-      p <- p + marker_traps(traps) + marker_trap_policy(policy)
-    }
-    list(plan = p, run = marker_solve(p, ...))
-  })
+  }
   plan <- runs[[1L]]$plan
   rep <- dplyr::bind_rows(lapply(runs, function(r) r$run$report))
 
@@ -175,6 +190,9 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = matrix, compatibility = compatibility,
       uncovered = system$allele[!system$ok],
+      avoid_unread = if (is.null(chemistries)) character(0) else
+        setdiff(chemistries, avoid_schemes()),
+      region = context$region,
       chain = chain,
       provenance = list(
         schemes = unique(rep$scheme[ok]),
@@ -449,11 +467,14 @@ normalise_system_alleles <- function(alleles) {
   if (!"role" %in% names(al)) {
     al$role <- ifelse(al$alt == al$ref, "ref", "alt")
   }
-  if (length(unique(al$chrom)) != 1L || length(unique(al$pos)) != 1L) {
-    abort_msg("Every allele row must share one `chrom` and one `pos` (one locus).")
+  # one locus means one chromosome, not one coordinate: the alleles of a
+  # haplotype differ at several positions of the same gene, and the system has to
+  # search the whole region (ADR 0229: every allele row carries its own site)
+  if (length(unique(al$chrom)) != 1L) {
+    abort_msg("Every allele row must share one `chrom` (one locus).")
   }
-  if (length(unique(al$ref)) != 1L) {
-    abort_msg("Every allele row must carry the same `ref` base.")
+  if (anyNA(al$pos) || anyNA(al$ref) || anyNA(al$alt)) {
+    abort_msg("`pos`, `ref` and `alt` must be complete for every allele row.")
   }
   al
 }

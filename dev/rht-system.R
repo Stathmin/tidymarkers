@@ -1,0 +1,84 @@
+#!/usr/bin/env Rscript
+# =============================================================================
+#  dev/rht-system.R  --  a marker system for the Rht-B1 alleles on wheat
+# =============================================================================
+#  Same inputs as dev/rht-haplotypes.R (the four Rht-B1 alleles of Porotnikov
+#  et al. 2022) and the same plan syntax: the layer stack is written out with
+#  `+`, the whole target gene is the search region, and the answer is a system
+#  over two chemistries rather than one assay.
+#
+#    Rht-B1a  A at 30 861 562          (reference)
+#    Rht-B1b  C>T at 30 861 571        CAG>UAG
+#    Rht-B1e  A>T at 30 861 562        AAG>UAG
+#    Rht-B1p  C>T at 30 861 559        CAG>UAG
+#  Rht-D1b is another locus (chr4D) and belongs to a second system.
+#
+#  Run:  Rscript dev/rht-system.R [kasp,caps] [codominant|dominant]
+# =============================================================================
+
+suppressPackageStartupMessages({
+  library(Biostrings)
+  library(tidymarkers)
+  library(ggplot2)
+})
+
+GENOME <- "/root/genomes/iwgsc_v1.0.fna"
+# the gene body plus both flanks: any zone inside it is a valid search zone.
+# marker_plan(region=) takes a data frame (or GRanges), not a "chr:start-end"
+# string (normalise_region() is the gate that said so)
+REGION <- data.frame(chrom = "chr4B", start = 30860000L, end = 30863000L)
+OUT_DIR <- file.path("dev", "out")
+
+args <- commandArgs(trailingOnly = TRUE)
+CHEM <- if (length(args) >= 1L) strsplit(args[[1L]], ",", fixed = TRUE)[[1L]] else c("kasp", "caps")
+TASK <- if (length(args) >= 2L) args[[2L]] else "codominant"
+
+# ---- the alleles ------------------------------------------------------------
+alleles <- data.frame(
+  allele = c("Rht-B1a", "Rht-B1b", "Rht-B1e", "Rht-B1p"),
+  chrom = "chr4B",
+  pos = c(30861562L, 30861571L, 30861562L, 30861559L),
+  ref = c("A", "C", "A", "C"),
+  alt = c("A", "T", "T", "T"),
+  role = c("ref", "alt", "alt", "alt"),
+  stringsAsFactors = FALSE
+)
+# the haplotype layer: the same four rows, in the shape marker_context() reads
+haplotypes <- data.frame(
+  haplotype = alleles$allele, freq = NA_real_, chrom = alleles$chrom,
+  pos = alleles$pos, ref = alleles$ref, alt = alleles$alt,
+  stringsAsFactors = FALSE
+)
+
+# ---- genome and traps -------------------------------------------------------
+genome <- marker_genome(GENOME, build = "IWGSCv1.0")
+genome$blast_db <- tidymarkers:::index_build(
+  genome_index(genome, strategy = "blast", dir = "/root/genomes", threads = 4L)
+)
+traps <- competitive_homologs(REGION, genome, method = "blast", min_identity = 0.90)
+
+# ---- the plan: the same `+` chain as the single-assay script ----------------
+plan <- marker_plan(genome, region = REGION) +
+  marker_context(haplotypes = haplotypes) +
+  marker_tech(schemes = CHEM, task = TASK) +
+  marker_traps(traps) +
+  marker_trap_policy("penalise")
+
+# ---- the system -------------------------------------------------------------
+sys <- design_system(alleles, context = plan, flank = 150L, cores = 8L, progress = TRUE)
+
+cat("\n== system\n")
+print(sys$system)
+cat("\nshared COM:", if (is.null(sys$com)) "none" else sys$com, "\n")
+cat("uncovered:", if (length(sys$uncovered)) paste(sys$uncovered, collapse = ", ") else "none", "\n")
+cat("avoid unread by:", if (length(sys$avoid_unread)) paste(sys$avoid_unread, collapse = ", ") else "none", "\n")
+cat("\n== allele x arm\n")
+print(sys$allele_matrix)
+
+dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
+saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
+utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
+utils::write.csv(as.data.frame(sys$allele_matrix), file.path(OUT_DIR, "rht-system-arms.csv"))
+utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
+ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
+cat("\nwritten:", file.path(OUT_DIR, "rht-system.rds"), "and rht-system.png\n")
