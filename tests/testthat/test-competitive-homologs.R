@@ -186,7 +186,7 @@ test_that("plan trap layers and the batch wrapper agree", {
   )
   plan <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
-    marker_tech(schemes = "snp") +
+    marker_tech(schemes = "kasp") +
     marker_traps(traps) +
     marker_trap_policy("reject")
   solved <- marker_solve(plan, progress = FALSE)
@@ -202,7 +202,7 @@ test_that("plan trap layers and the batch wrapper agree", {
 
   report_plan <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
-    marker_tech(schemes = "snp") +
+    marker_tech(schemes = "kasp") +
     marker_traps(traps) +
     marker_trap_policy("report")
   reported <- marker_solve(report_plan, progress = FALSE)
@@ -219,7 +219,7 @@ test_that("an empty trap layer leaves the plan-native verdict unchanged", {
   fx <- snp_fixture()
   plain <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   trapped <- plain +
     marker_traps(data.frame(homolog_id = character(0), sequence = character(0))) +
     marker_trap_policy("reject")

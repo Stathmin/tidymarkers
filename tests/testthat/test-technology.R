@@ -3,7 +3,7 @@
 
 test_that("a composed technology is discovered with a valid DAG and its policy", {
   marker_technology("giga_snp",
-    base = "snp", params = list(as_lengths = 24:30),
+    base = "kasp", params = list(as_lengths = 24:30),
     specificity = "unique", label = "giga SNP KASP"
   )
   on.exit(rm("giga_snp", envir = .marker_tech_store), add = TRUE)
@@ -16,12 +16,12 @@ test_that("a composed technology is discovered with a valid DAG and its policy",
 
   t <- marker_technologies()
   expect_true("giga_snp" %in% t$scheme)
-  expect_identical(t$base[t$scheme == "giga_snp"], "snp")
+  expect_identical(t$base[t$scheme == "giga_snp"], "kasp")
   expect_identical(t$specificity[t$scheme == "giga_snp"], "unique")
 })
 
 test_that("a composed technology can never look calibrated (Y1.2)", {
-  marker_technology("giga_snp", base = "snp", overwrite = TRUE)
+  marker_technology("giga_snp", base = "kasp", overwrite = TRUE)
   on.exit(rm("giga_snp", envir = .marker_tech_store), add = TRUE)
 
   # the rung is forced on the spec, with no parameter to override it
@@ -64,7 +64,7 @@ test_that("a composed technology carries its base's whole criterion set", {
   # every view built on it: the evaluation table, the decision text) silently
   # drops the whole selection stage.
   cols <- c("id", "role", "stage", "label", "level", "limit", "hard", "order")
-  bases <- c("snp", "duplex", "arms")
+  bases <- c("kasp", "duplex", "arms")
   ids <- paste0("probe_", bases)
   for (i in seq_along(bases)) {
     marker_technology(ids[i], base = bases[i], overwrite = TRUE)
@@ -92,7 +92,7 @@ test_that("a composed technology carries its base's whole criterion set", {
 
 test_that("a composed technology designs via its base designer", {
   skip_if_no_oligoarrayaux()
-  marker_technology("giga_test", base = "snp", params = list())
+  marker_technology("giga_test", base = "kasp", params = list())
   on.exit(rm("giga_test", envir = .marker_tech_store), add = TRUE)
   f <- snp_fixture()
   genome <- f$genome
@@ -102,11 +102,11 @@ test_that("a composed technology designs via its base designer", {
 })
 
 test_that("marker_technology validates its arguments", {
-  expect_error(marker_technology("", base = "snp"), "non-empty")
+  expect_error(marker_technology("", base = "kasp"), "non-empty")
   expect_error(marker_technology("x", base = "nope"), "Unknown marker scheme")
-  expect_error(marker_technology("snp"), "already exists")
-  expect_error(marker_technology("y", base = "snp", specificity = "wat"), "Unknown specificity")
-  expect_error(marker_technology("z", base = "snp", params = list(1, 2)), "named list")
+  expect_error(marker_technology("kasp"), "already exists")
+  expect_error(marker_technology("y", base = "kasp", specificity = "wat"), "Unknown specificity")
+  expect_error(marker_technology("z", base = "kasp", params = list(1, 2)), "named list")
 })
 
 test_that("marker_filter_blocks names the composable space", {
@@ -187,21 +187,21 @@ test_that("the constructor refuses a chemically meaningless mix, not warns", {
     },
     add = TRUE
   )
-  marker_technology(id, base = "snp", blocks = c("composition", "hairpins"))
+  marker_technology(id, base = "kasp", blocks = c("composition", "hairpins"))
   expect_true(id %in% marker_schemes()$scheme)
   expect_dag_invariants(id)
   expect_equal(
     marker_decision_schema(id)$nodes$name,
-    marker_decision_schema("snp")$nodes$name
+    marker_decision_schema("kasp")$nodes$name
   )
   t <- marker_technologies()
   expect_identical(t$blocks[t$scheme == id][[1L]], c("composition", "hairpins"))
 })
 
 test_that("only a filter block can be requested", {
-  expect_error(marker_technology("x_unknown", base = "snp", blocks = "nope"), "Unknown technology block")
-  expect_error(marker_technology("x_axis", base = "snp", blocks = "specificity"), "Unknown technology block")
-  expect_error(marker_technology("x_type", base = "snp", blocks = 1), "character vector")
+  expect_error(marker_technology("x_unknown", base = "kasp", blocks = "nope"), "Unknown technology block")
+  expect_error(marker_technology("x_axis", base = "kasp", blocks = "specificity"), "Unknown technology block")
+  expect_error(marker_technology("x_type", base = "kasp", blocks = 1), "character vector")
 })
 
 # ---- Z6: the population / haplotype layer reaches the verdict ----------------
@@ -212,7 +212,7 @@ pop_assay <- function(base, freq) {
   p <- kasp_primers()
   snp <- tibble::tibble(chrom = "Chr1", pos = 50L, ref = "A", alt = "G")
   marker <- list(
-    scheme = "snp",
+    scheme = "kasp",
     assay = tibble::tibble(
       amplicon = 90L, as_ref = p[[1]], as_alt = p[[2]], com = p[[3]], com_tm = 60,
       as_gc = 0.5, com_gc = 0.5, n_var = 0L, as_n_3p = 0L, as_n_var = 0L,
@@ -326,7 +326,7 @@ test_that("a composed technology keeps its base family's reaction conditions", {
   # scheme_conditions() resolves a built-in id from two tables, so a scheme
   # registered with marker_technology() fell through to the PCR window: an RPA
   # base got 60 C (and no crowding term) while the registry said `rpa`.
-  bases <- c(conds_rpa = "rpa", conds_crispr = "crispr", conds_kasp = "snp")
+  bases <- c(conds_rpa = "rpa", conds_crispr = "crispr", conds_kasp = "kasp")
   # name every id now: `on.exit()` runs after the loop, where `id` is the last
   # value, so `rm(list = id)` removed one scheme three times and leaked two
   on.exit(rm(list = names(bases), envir = .marker_tech_store), add = TRUE)

@@ -19,7 +19,7 @@ design_marker_batch(
 \item{loci}{data frame/tibble of loci; needs \code{chrom}, \code{pos}, \code{ref}, \code{alt} when
 \code{design} is a scheme or \code{NULL}.}
 
-\item{design}{a scheme id (e.g. \code{"snp"}), \code{NULL} for the rescue ladder
+\item{design}{a scheme id (e.g. \code{"kasp"}), \code{NULL} for the rescue ladder
 (\code{\link[=design_auto_marker]{design_auto_marker()}}), or a function of one locus row returning the object
 to keep.}
 

@@ -23,6 +23,12 @@ target_snp <- function(row) {
   if ("strand" %in% names(row)) {
     out$strand <- as.character(row$strand[[1L]])
   }
+  # the target kind is what the chemistry must read, not the chemistry itself
+  out$kind <- if ("kind" %in% names(row) && !is.na(row$kind[[1L]])) {
+    as.character(row$kind[[1L]])
+  } else {
+    target_kind(out$ref, out$alt)
+  }
   out
 }
 
@@ -33,7 +39,8 @@ target_key <- function(tg) {
   alt2 <- if ("alt2" %in% names(tg)) tg$alt2 else rep(NA_character_, nrow(tg))
   alt2[is.na(alt2)] <- ""
   strand <- if ("strand" %in% names(tg)) tg$strand else rep("+", nrow(tg))
-  paste(tg$chrom, tg$pos, tg$ref, tg$alt, alt2, strand, sep = "|")
+  kind <- if ("kind" %in% names(tg)) tg$kind else rep("", nrow(tg))
+  paste(tg$chrom, tg$pos, tg$ref, tg$alt, alt2, kind, strand, sep = "|")
 }
 
 #' A cache key that also varies with the design knobs
@@ -242,6 +249,8 @@ scheme_cost <- function(scheme, costs) {
 #' @noRd
 solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   snp <- target_snp(row)
+  # a plan-level kind (a deprecated id named one) wins over the target's own
+  if (!is.null(plan$kind)) snp$kind <- plan$kind
   kk <- paste(target_key(row), sep = "")
   costs <- plan$costs %||% KASP_TECH_COSTS
   attempts <- list()
@@ -257,7 +266,15 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   # scheme the default ladder picks is narrowed to the ones that can honour it
   explicit_schemes <- !is.null(plan$schemes)
   for (sc in schemes) {
-    knobs <- design_knobs_for(sc, dots)
+    sc <- resolve_scheme(sc)$scheme
+    # `lax` is a preset of `kasp`, so the knob split and the dispatch must both
+    # use the relaxed engine, not the plain assembly
+    designer <- if (identical(plan$preset, "lax") && identical(sc, "kasp")) {
+      design_lax_marker_engine
+    } else {
+      scheme_designer(sc)
+    }
+    knobs <- design_knobs_for(sc, dots, designer = designer)
     if (!is.null(plan$avoid) && !scheme_uses_avoid(sc)) {
       if (explicit_schemes) {
         abort_msg(
@@ -300,7 +317,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       # on its message stream, so keep the last message as that attempt's cause.
       m <- withCallingHandlers(
         tryCatch(
-          rlang::exec(marker_design_at, !!!args),
+          rlang::exec(
+            marker_design_at, !!!args,
+            designer = designer, preset = plan$preset
+          ),
           error = function(e) {
             # a crossed per-locus budget is not a verdict on this scheme: it
             # ends the walk, so the panel can tell it from an exhausted ladder

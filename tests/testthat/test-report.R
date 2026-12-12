@@ -82,7 +82,7 @@ test_that("Z8.5 the artefact decision names the quantities per scheme", {
 
   # a scheme that reports no analytical limits says so with NA, not with a
   # merged column
-  expect_null(scheme_analytical("snp"))
+  expect_null(scheme_analytical("kasp"))
 })
 
 test_that("Z7.6 a deliberate mismatch records the late-cycle readout limit", {

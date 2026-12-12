@@ -6,7 +6,7 @@
 \usage{
 marker_technology(
   name,
-  base = "snp",
+  base = "kasp",
   params = list(),
   blocks = character(0),
   specificity = NULL,
@@ -51,7 +51,7 @@ Y1 slice).
 }
 \examples{
 marker_technology("giga_snp",
-  base = "snp",
+  base = "kasp",
   params = list(as_lengths = 24:30), overwrite = TRUE
 )
 marker_schemes()

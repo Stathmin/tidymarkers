@@ -15,7 +15,7 @@ plot_decision_tree(
 \item{x}{an assembled assay, a \code{marker_decision_graph()} result, or \code{NULL}.}
 
 \item{scheme}{a scheme id (see \code{\link[=marker_schemes]{marker_schemes()}}) for the bare schema; \code{NULL}
-(the default) uses the assay's own \verb{$scheme} for an assay, else \code{"snp"}.}
+(the default) uses the assay's own \verb{$scheme} for an assay, else \code{"kasp"}.}
 
 \item{out}{optional SVG path; when given the figure is written there and the
 path returned invisibly, otherwise the SVG markup is returned.}

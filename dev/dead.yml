@@ -19,12 +19,12 @@ entries:
         runtime path is chain_require(), which reads the same constant.  The
         judge must stay in R/ so the gate sources one definition, not a copy.
 
-  - symbol: system_graph
+  - symbol: scheme_alias_reset
     reason: >-
-        The S3 generic for the marker-system meta-graph (ADR 0229 §8).  No
-        body calls it because dispatch is the caller: the registered method
-        `system_graph.marker_system()` is the only implementation, and the
-        generic must stay for `S3method(system_graph, marker_system)` to load.
+        Test hook for the deprecated scheme aliases: it forgets which ids have
+        warned, so a test can assert "warns once" and still assert the next
+        alias's first warning.  No production body resets the state; it only
+        exists in R/ so the test and the resolver share one environment.
 
   - symbol: two_pass_schemes
     reason: >-

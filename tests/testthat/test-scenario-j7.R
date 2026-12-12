@@ -18,7 +18,7 @@ test_that("J7: tools/list serves every scenario tool and tools/call answers", {
   # a tool with no engine and no write answers with typed content
   criteria <- scenario_step(
     "j7", "mcp", "criteria",
-    .mcp_call(env, "marker_criteria", list(scheme = "snp"))
+    .mcp_call(env, "marker_criteria", list(scheme = "kasp"))
   )
   expect_null(criteria$error)
   expect_true(length(criteria$result$content) >= 1L)

@@ -45,7 +45,7 @@ test_that("each non-KASP marker class plots its own panel", {
       as_start = 281L, as_end = 300L, as_alt_start = 281L, as_alt_end = 300L,
       com_start = 320L, com_end = 340L, strand = "+"
     ),
-    scheme = "snp"
+    scheme = "kasp"
   )
 
   ssr_obj <- stub("marker_ssr")

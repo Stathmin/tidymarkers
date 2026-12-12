@@ -54,7 +54,7 @@ as_stab_grid <- function(as_lengths) {
 #'   ignored, so a typo cannot leave a knob at its default.
 #' @return a list of class `kasp_options`.
 #' @examples
-#' kasp_options(flank = 200L, scheme = "snp")
+#' kasp_options(flank = 200L, scheme = "kasp")
 #' @family design
 #' @export
 kasp_options <- function(...) {
@@ -63,7 +63,7 @@ kasp_options <- function(...) {
     min_gc = 0.30, max_gc = 0.70, tm_range = NULL, clean_3p = 5L,
     max_footprint_variants = Inf, min_disc = 0.5, specificity_candidates = 10L,
     pair_screen = 3L, linked = NULL, haplotypes = NULL, avoid = NULL,
-    run_blast = FALSE, scheme = "snp", on_offtarget = NULL,
+    run_blast = FALSE, scheme = "kasp", kind = NULL, on_offtarget = NULL,
     cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
     diagnostic_positions = NULL, limits = KASP_SNP_LIMITS, variant_offset = 0L,
     as_tm_target = AS_TM_TARGET, com_tm_target = COM_TM_TARGET,
@@ -87,6 +87,7 @@ kasp_options <- function(...) {
   }
   opts$scheme <- check_scheme_id(opts$scheme)
   marker_scheme(opts$scheme)
+  if (!is.null(opts$kind)) opts$kind <- target_kind("A", "A", opts$kind)
   opts$cores <- check_worker_count(opts$cores, "cores")
   opts$flank <- check_base_pairs(opts$flank, "flank")
   opts$strands <- check_strands(opts$strands, "strands", multi = TRUE)
@@ -368,7 +369,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 pair_screen = 3L,
                                 linked = NULL, haplotypes = NULL, avoid = NULL,
                                 run_blast = FALSE,
-                                scheme = "snp", on_offtarget = NULL,
+                                scheme = "kasp", on_offtarget = NULL,
                                 cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
                                 diagnostic_positions = NULL,
                                 limits = KASP_SNP_LIMITS, variant_offset = 0L,
@@ -396,6 +397,9 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
   # keep `missing(as_stab_ats)` meaningful: an omitted grid is the declared
   # default, which is the only grid the multiplex-clean retry may widen
   if (!missing(as_stab_ats)) knobs$as_stab_ats <- as_stab_ats
+  # the target kind rides with the allele list; an explicit kind on `snp` wins
+  # over the length inference inside the engine
+  if ("kind" %in% names(snp) && !is.null(snp$kind)) knobs$kind <- snp$kind
   kasp_design_impl(genome, snp, do.call(kasp_options, knobs))
 }
 
@@ -503,7 +507,8 @@ kasp_design_impl <- function(genome, snp, options) {
   valt <- vc$valt
   ref_len <- nchar(snp$ref)
   alt_len <- nchar(snp$alt)
-  is_indel <- ref_len != alt_len
+  kind <- options$kind %||% if (ref_len != alt_len) "indel" else "substitution"
+  is_indel <- identical(kind, "indel")
   vblock <- seq.int(snp$pos, snp$pos + max(ref_len, alt_len) - 1L) # the target's own bases
 
   # one service for both critical zones (AS 3' window, COM footprint): DECIPHER
@@ -529,8 +534,10 @@ kasp_design_impl <- function(genome, snp, options) {
   # 260, which T1c's first cut lost.  The acceptance table names the out-of-window
   # primer; it never hides it.
   # avoid variants arrive in genomic coordinates; the designer works in window
-  # offsets, where the target SNP sits at `tmpl$snp_i`
+  # offsets, where the target SNP sits at `tmpl$snp_i`.  The table is judged
+  # before the cast, so a fractional `pos` is refused, not truncated.
   avoid_win <- if (!is.null(avoid) && nrow(avoid)) {
+    check_avoid(avoid)
     tibble::tibble(
       pos = as.integer(avoid$pos) - off + 1L,
       alt = as.character(avoid$alt)
@@ -1008,6 +1015,7 @@ kasp_design_impl <- function(genome, snp, options) {
 
   out <- list(
     scheme = scheme,
+    kind = kind,
     snp = snp, template = tmpl, strand = best$strand, assay = assays,
     limits = limits, as_variant_offset = variant_offset,
     as_candidates = as_cand,

@@ -11,7 +11,7 @@ test_that("J5: a recorded outcome reorders the next solve and keeps its verdict"
 
   plan <- marker_plan(genome) +
     marker_targets(target) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   solved <- scenario_step("j5", "design", "solved", marker_solve(plan, progress = FALSE))
   art <- scenario_step(
     "j5", "artefact", "written",
@@ -31,7 +31,7 @@ test_that("J5: a recorded outcome reorders the next solve and keeps its verdict"
   expect_s3_class(outcomes, "data.frame")
   expect_equal(nrow(outcomes), 1L)
   expect_identical(outcomes$result, "works")
-  expect_identical(outcomes$scheme, "snp")
+  expect_identical(outcomes$scheme, "kasp")
 
   priors <- scenario_step("j5", "design", "priors", marker_priors(outcomes))
   expect_s3_class(priors, "priors")
@@ -43,11 +43,11 @@ test_that("J5: a recorded outcome reorders the next solve and keeps its verdict"
   # first; the laboratory success of snp moves it ahead, without dropping hrm.
   costs <- marker_costs(snp = 3, hrm = 2)
   base <- marker_plan(genome) + marker_targets(target) +
-    marker_tech(schemes = c("hrm", "snp"), costs = costs)
+    marker_tech(schemes = c("hrm", "kasp"), costs = costs)
   informed <- marker_plan(genome) + marker_targets(target) +
-    marker_tech(schemes = c("hrm", "snp"), costs = costs, priors = priors)
-  expect_identical(tidymarkers:::plan_schemes(base), c("hrm", "snp"))
-  expect_identical(tidymarkers:::plan_schemes(informed), c("snp", "hrm"))
+    marker_tech(schemes = c("hrm", "kasp"), costs = costs, priors = priors)
+  expect_identical(tidymarkers:::plan_schemes(base), c("hrm", "kasp"))
+  expect_identical(tidymarkers:::plan_schemes(informed), c("kasp", "hrm"))
 
   base_solved <- marker_solve(base, progress = FALSE)
   next_solved <- scenario_step(
@@ -57,7 +57,7 @@ test_that("J5: a recorded outcome reorders the next solve and keeps its verdict"
   expect_s3_class(next_solved, "marker_solved")
   expect_identical(next_solved$report$ok, base_solved$report$ok)
   # the order decides which workable scheme wins; the verdict does not move
-  expect_identical(next_solved$attempts$scheme[[1L]], "snp")
+  expect_identical(next_solved$attempts$scheme[[1L]], "kasp")
   expect_identical(next_solved$plan$priors, priors)
   expect_identical(names(next_solved$attempts)[1L], "label")
 })

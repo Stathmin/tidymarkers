@@ -42,7 +42,7 @@ genome <- marker_genome(fa)
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 plan <- marker_plan(genome) +
   marker_targets(snp) +
-  marker_tech(schemes = "snp")
+  marker_tech(schemes = "kasp")
 assay <- marker_solve(plan, flank = 150L, cores = 1L, progress = FALSE)$report$marker[[1]]
 ```
 
@@ -197,8 +197,8 @@ design passed the package's own heuristics", not "these thresholds are validated
 
 Two things are worth reading plainly:
 
-- **No criterion is fitted to wet-lab data yet.** Of the 216 criterion rows,
-  `rule_of_thumb` covers 72, `vendor_guideline` 13 and `primary_literature` 130;
+- **No criterion is fitted to wet-lab data yet.** Of the 212 criterion rows,
+  `rule_of_thumb` covers 68, `vendor_guideline` 13 and `primary_literature` 131;
   none is calibrated.
 - **A named source does not, by itself, raise the rung.** The 3′-terminal
   mismatch ranking cites Kwok et al. 1990 and the ΔG numbers use SantaLucia
@@ -317,7 +317,7 @@ The decision tree is data: the same gates, tiers and ladder rungs that the
 engine sees. The text export can be grepped and works without graphics:
 
 ```{r}
-txt <- marker_decision_text("snp")
+txt <- marker_decision_text("kasp")
 grep("^(==|DOOMED|verdict)", txt, value = TRUE)
 ```
 
@@ -328,7 +328,7 @@ values that `observed` is compared against in the checks table:
 txt[grep("^== assay acceptance", txt) + seq_len(8)]
 ```
 
-`plot_decision_tree(scheme = "snp")` draws the same thing as a graph, and
+`plot_decision_tree(scheme = "kasp")` draws the same thing as a graph, and
 `plot_decision_tree(assay)` draws the path of a particular assay through that
 graph (green = applied, amber = relaxed, red = violated).
 

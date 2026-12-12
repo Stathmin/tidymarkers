@@ -1,6 +1,6 @@
-lax KASP (one primer per haplotype) - decision graph
+KASP (allele-specific PCR) - decision graph
 
-discrimination: haplotype block (multiple linked variants), not one 3' base | readout: co-dominant two-colour | zygosity: co-dominant | loci: 1 | amplicon: critical
+discrimination: 3'-terminal base (or junction) + FRET ratio | readout: co-dominant two-colour | zygosity: co-dominant | loci: 1 | amplicon: critical
 
 == target site checks ==
   check   target site class                  discriminable
@@ -91,38 +91,11 @@ edges:
   amplicon length          -rank  -> footprint load
   footprint load           -rank  -> COM 3' end weakness
   COM 3' end weakness      -rank  -> provisional best
-  provisional best         -flow  -> haplotype coverage
-  provisional best         -flow  -> linked alleles ALT-specific
-  provisional best         -flow  -> haplotype cross-priming
   4. COM footprint         -doomed-> DOOMED
-
-== stage lax (lax haplotype set) ==
-gates (hard = never relaxed), all applied to the same candidates (AND):
-  ! HARD  haplotype coverage     every ALT haplotype is bound by a designed ALT primer
-  - soft  linked alleles ALT-specific no wild-type haplotype carries a baked linked allele (leakage <= 0.1)
-  - soft  haplotype cross-priming each ALT primer is separable from the others in its 3'-proximal window
-relaxation ladder (least grave first):
-  1. haplotype cross-priming floor: tolerate one collapsible haplotype-group pair
-  2. linked alleles ALT-specific floor: tolerate wild-type leakage up to 2x tolerance
-tiers (lexicographic; a later tier only breaks the earlier one's ties):
-  1. resolvable ALT haplotype frequency
-edges:
-  haplotype coverage       -flow  -> all gates pass?
-  linked alleles ALT-specific -flow  -> all gates pass?
-  haplotype cross-priming  -flow  -> all gates pass?
-  1. haplotype cross-priming -fail  -> 2. linked alleles ALT-specific
-  all gates pass?          -fail  -> 1. haplotype cross-priming
-  1. haplotype cross-priming -relax -> survivors (floors kept)
-  2. linked alleles ALT-specific -relax -> survivors (floors kept)
-  all gates pass?          -pass  -> survivors (floors kept)
-  survivors (floors kept)  -rank  -> resolvable ALT haplotype frequency
-  resolvable ALT haplotype frequency -rank  -> provisional best
-  2. linked alleles ALT-specific -doomed-> DOOMED
-  all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 
 == assay acceptance checks ==
-  check   amplicon length (bp)               [50, 100]
+  check   amplicon length (bp)               [50, 150]
   check   AS Tm (C)                          [55, 65]
   check   COM Tm (C)                         [58, 63]
   check   COM Tm >= AS Tm                    >= 0
@@ -171,8 +144,8 @@ edges:
   in-silico PCR (REF 1 / ALT 0) -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
   in-silico PCR products (n) -check -> all checks pass?
-  all checks pass?         -pass  -> usable lax KASP assay
+  all checks pass?         -pass  -> usable KASP assay
   all checks pass?         -fail  -> DOOMED
 
 DOOMED: a hard gate blocked, every soft floor was exhausted, or an acceptance check failed.
-verdict: all checks pass -> usable lax KASP assay; a failing check -> doomed
+verdict: all checks pass -> usable KASP assay; a failing check -> doomed

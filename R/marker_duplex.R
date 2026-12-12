@@ -436,31 +436,6 @@ design_duplex <- function(genome, loci, readout = c("co-dominant", "presence-abs
   structure(out, class = c("marker_duplex", "marker"))
 }
 
-#' Design a duplex marker from one locus row
-#'
-#' The single-locus entry point the scheme adapter calls, so `duplex` is
-#' reachable through the same `design()` step as every other scheme (ZA6 step 3).
-#' A duplex needs *two* loci, so this always declines: it returns `NULL` rather
-#' than inventing a second locus, and [design_duplex()] remains the only way to
-#' design one.  `per_locus_schemes()` therefore keeps `duplex` out of the
-#' single-locus ladder (C13).
-#' @param genome,marker,snp,... ignored; see [design_duplex()].
-#' @return `NULL`, always.
-#' @keywords internal
-#' @noRd
-design_duplex_marker <- function(genome, marker = NULL, snp = NULL, ...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "design_duplex_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_duplex_marker"
-  )
-  design_duplex_marker_engine(
-    genome = genome, marker = marker, snp = snp,
-    ...
-  )
-}
-
 design_duplex_marker_engine <- function(genome, marker = NULL, snp = NULL, ...) {
   NULL
 }

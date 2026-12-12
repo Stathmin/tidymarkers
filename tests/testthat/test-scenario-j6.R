@@ -13,7 +13,7 @@ test_that("J6: the artefact records its contract and replays to the same verdict
   targets <- utils::read.csv(scenario_file("j1_target.csv"))
   plan <- marker_plan(genome) +
     marker_targets(targets) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   solved <- scenario_step("j6", "design", "solved", marker_solve(plan, progress = FALSE))
 
   dir <- withr::local_tempdir("j6-artefact-")
@@ -77,7 +77,7 @@ test_that("J6: the text artefact is byte-identical and excludes the RDS", {
   genome <- read_genome_fasta(scenario_file("j1_genome.fa"))
   targets <- utils::read.csv(scenario_file("j1_target.csv"))
   solved <- marker_solve(
-    marker_plan(genome) + marker_targets(targets) + marker_tech(schemes = "snp"),
+    marker_plan(genome) + marker_targets(targets) + marker_tech(schemes = "kasp"),
     progress = FALSE
   )
   created <- "2026-01-01T00:00:00Z"

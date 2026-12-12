@@ -9,7 +9,7 @@ test_that("design_system designs one marker per allele and reports the arms", {
   sys <- design_system(
     alleles,
     context = marker_plan(genome),
-    chemistries = "snp", task = "codominant",
+    chemistries = "kasp", task = "codominant",
     flank = 150L, cores = 1L, progress = FALSE
   )
   expect_s3_class(sys, "marker_system")

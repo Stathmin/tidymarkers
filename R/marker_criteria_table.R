@@ -616,6 +616,7 @@ criterion_spec_build <- function(limits = KASP_LIMITS) {
 #' @family checks
 #' @export
 marker_criteria <- function(limits = KASP_LIMITS, scheme = NULL) {
+  if (!is.null(scheme)) scheme <- resolve_scheme(scheme)$scheme
   # `asq` is graded against its own windows (100-200 bp, 62-64 C); a bare
   # `marker_criteria(scheme = "asq")` shows them too.  An assay's own `$limits`
   # (passed by `marker_design_checks()`) always wins over this default.

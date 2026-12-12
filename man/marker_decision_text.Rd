@@ -4,7 +4,7 @@
 \alias{marker_decision_text}
 \title{The decision tree of a scheme as text}
 \usage{
-marker_decision_text(scheme = "snp", evidence = FALSE)
+marker_decision_text(scheme = "kasp", evidence = FALSE)
 }
 \arguments{
 \item{scheme}{a scheme id (see \code{\link[=marker_schemes]{marker_schemes()}}), or a \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}}

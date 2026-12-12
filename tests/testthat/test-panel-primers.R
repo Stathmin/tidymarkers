@@ -392,10 +392,10 @@ test_that("an exhausted locus is designed on its proxy and records r2 and distan
     solve_one = function(plan, row, schemes, dots, cache, all = FALSE) {
       ok <- row$pos[[1L]] == 500L
       list(
-        scheme = if (ok) "snp" else NA_character_, cost = 1, ok = ok,
-        marker = if (ok) fake else NULL, tried = "snp",
+        scheme = if (ok) "kasp" else NA_character_, cost = 1, ok = ok,
+        marker = if (ok) fake else NULL, tried = "kasp",
         attempts = tibble::tibble(
-          scheme = "snp", cost = 1, ok = ok,
+          scheme = "kasp", cost = 1, ok = ok,
           cause = if (ok) NA_character_ else "no primer"
         )
       )
@@ -406,7 +406,7 @@ test_that("an exhausted locus is designed on its proxy and records r2 and distan
   out <- suppressMessages(panel_design_primers(
     panel, genome,
     flank = 100L, on_failure = "collect",
-    schemes = "snp", haplotypes = haps
+    schemes = "kasp", haplotypes = haps
   ))
   expect_identical(out$design$status, "designed")
   expect_true(out$design$proxy)
@@ -435,7 +435,7 @@ test_that("a genome without an index names the missing index, not an error (F-PA
   )
   res <- panel_design_primers(
     loci, genome,
-    flank = 300, schemes = c("snp", "lax"), on_failure = "collect"
+    flank = 300, schemes = c("kasp", "lax"), on_failure = "collect"
   )
   expect_identical(res$design$status[[1L]], "failed")
   expect_identical(res$design$reason_code[[1L]], "no_index")

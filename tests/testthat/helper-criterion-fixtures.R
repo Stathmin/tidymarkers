@@ -59,7 +59,6 @@ zw1_fail_fixtures <- function() {
   cast <- "test-castpcr.R"
   dpcr <- "test-dpcr.R"
   isz <- "test-indel-size.R"
-  lax <- "test-lax.R"
   crit <- "test-criteria.R"
   out <- list(
     zw1_fixture(
@@ -491,18 +490,6 @@ zw1_fail_fixtures <- function() {
     zw1_fixture(
       "lamp:gate:gate_lamp_amplicon", lamp,
       "::lamp_geometry flags an F2-B2 span above the amplicon ceiling"
-    ),
-    zw1_fixture(
-      "lax:gate:gate_lax_coverage", lax,
-      "::the lax stage dooms on its hard gate and on an exhausted floor"
-    ),
-    zw1_fixture(
-      "lax:gate:gate_lax_alt_specific", lax,
-      "::lax_ref_leakage catches a linked allele the wild type also carries"
-    ),
-    zw1_fixture(
-      "lax:gate:gate_lax_cross_priming", lax,
-      "::design_lax_marker evaluates the lax gates and records them (C7)"
     ),
     zw1_fixture(
       "rpa:gate:gate_rpa_variant", rpa,

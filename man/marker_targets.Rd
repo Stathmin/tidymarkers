@@ -11,7 +11,7 @@ marker_targets(
   ref = NULL,
   alt = NULL,
   alt2 = NULL,
-  label = NULL,
+  kind = NULL,
   strand = "+"
 )
 }
@@ -25,7 +25,9 @@ marker_targets(
 \code{alt2 = "C"}).  The site is then degenerate: one ALT primer with an IUPAC
 3' base covers every ALT, so it is still one design.}
 
-\item{label}{optional display label; derived from the coordinates otherwise.}
+\item{kind}{what the target is: \code{"substitution"} or \code{"indel"}.  Omitted, it
+is inferred from the allele lengths (equal = substitution, unequal = indel)
+and stored on the plan, so every chemistry reads the same target kind.}
 
 \item{strand}{strand the \code{ref}/\code{alt} alleles are written on (\code{"+"} or
 \code{"-"}); a minus-strand locus is reverse-complemented before design.}

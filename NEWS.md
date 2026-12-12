@@ -37,6 +37,14 @@
   запись — ошибка `marker_unrepresented_input`, а не тишина; `terminals_judge()`
   больше не объявляет пустую строку `<terminal>::` для терминала без исключений
   (нулевой `paste0()`). Тесты `test-silent-drops.R`, `test-chain.R`.
+- **Слои разделены: вид цели, химия и пресет — разные вещи (волна 2026-12-12
+  #3):** `snp`, `indel`, `multi` и `lax` больше не химии и не входят в
+  `marker_schemes()`/перечисления схем. Вид цели (`kind = "substitution"` или
+  `"indel"`) выводится из длин `ref`/`alt`, хранится в `marker_targets()`/плане
+  и читается любой химией; `kasp` — химия, `design_system()` — многоаллельный
+  случай, `marker_tech(preset = "lax")` — прежняя релаксированная лестница.
+  Старые id остались устаревшими алиасами: предупреждают один раз и
+  разворачиваются в `(kasp, kind, preset)`. Тест `test-scheme-separation.R`.
 
 - **Семейство `design_*_marker` — deprecated, публичный вход один:** все
   `design_*_marker()` (включая `design_auto_marker()`, `design_marker()` и батч

@@ -88,8 +88,8 @@
         "properties": {
           "scheme": {
             "type": "string",
-            "enum": ["primer", "snp", "indel", "multi", "duplex", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"],
-            "description": "scheme id (default \"snp\")"
+            "enum": ["primer", "kasp", "duplex", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"],
+            "description": "scheme id (default \"kasp\")"
           }
         },
         "additionalProperties": false
@@ -108,7 +108,7 @@
           },
           "base": {
             "type": "string",
-            "description": "base scheme id (default \"snp\")"
+            "description": "base scheme id (default \"kasp\")"
           },
           "label": {
             "type": "string",
@@ -289,7 +289,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"]
+              "enum": ["kasp", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"]
             },
             "description": "scheme ids to try, in order (one per registered designer; \"primer\" is excluded)"
           }
@@ -651,7 +651,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"]
+              "enum": ["kasp", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"]
             },
             "description": "scheme ids to order (one per registered designer; \"primer\" is excluded)"
           }
@@ -663,8 +663,8 @@
         "properties": {
           "scheme": {
             "type": "string",
-            "enum": ["primer", "snp", "indel", "multi", "duplex", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"],
-            "description": "scheme id (default \"snp\")"
+            "enum": ["primer", "kasp", "duplex", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"],
+            "description": "scheme id (default \"kasp\")"
           },
           "evidence": {
             "type": "boolean",
@@ -788,7 +788,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"]
+              "enum": ["kasp", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"]
             },
             "description": "optional allow-list of chemistries"
           },
@@ -849,8 +849,8 @@
           },
           "scheme": {
             "type": "string",
-            "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"],
-            "description": "scheme id (default \"snp\"; \"primer\" has no locus-level designer)"
+            "enum": ["kasp", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"],
+            "description": "scheme id (default \"kasp\"; \"primer\" has no locus-level designer)"
           },
           "params": {
             "type": "object",
@@ -903,8 +903,8 @@
           },
           "scheme": {
             "type": "string",
-            "enum": ["snp", "indel", "multi", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "lax", "rpa", "sanger", "snapshot", "ssr", "taqman"],
-            "description": "scheme id (default \"snp\"; \"primer\" has no locus-level designer)"
+            "enum": ["kasp", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"],
+            "description": "scheme id (default \"kasp\"; \"primer\" has no locus-level designer)"
           },
           "flank": {
             "type": "integer",

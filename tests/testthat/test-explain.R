@@ -41,7 +41,7 @@ test_that("the artefact writer reaches the view with a legacy table (ZV276)", {
     pass = c(FALSE, NA)
   )
   solved <- list(report = tibble::tibble(
-    ok = TRUE, label = "1:1:A>G", scheme = "snp",
+    ok = TRUE, label = "1:1:A>G", scheme = "kasp",
     marker = list(list(evaluation = legacy))
   ))
   checks <- tidymarkers:::artefact_checks(solved)

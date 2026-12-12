@@ -172,7 +172,7 @@ extra_scheme_designer <- function(scheme) {
     return(NULL)
   }
   params <- d$params %||% list()
-  if (d$base %in% c("snp", "indel", "multi")) {
+  if (d$base %in% c("kasp", "snp", "indel", "multi")) {
     function(genome, snp, variants = NULL, BPPARAM = NULL, ..., engines = NULL) {
       rlang::exec(assemble_kasp_assay, genome, snp,
         variants = variants, scheme = scheme, BPPARAM = BPPARAM, engines = engines,
@@ -214,9 +214,7 @@ extra_scheme_designer <- function(scheme) {
 #' @noRd
 scheme_designer <- function(scheme) {
   switch(scheme,
-    snp = ,
-    indel = ,
-    multi = assemble_kasp_assay,
+    kasp = assemble_kasp_assay,
     caps = design_caps_marker_engine,
     arms = design_arms_marker_engine,
     hrm = design_hrm_marker_engine,
@@ -236,7 +234,7 @@ scheme_designer <- function(scheme) {
 #' can drive any scheme through the same five steps without knowing which file
 #' its designer lives in:
 #'
-#'     scheme <- marker_scheme_adapter("snp")
+#'     scheme <- marker_scheme_adapter("kasp")
 #'     m <- scheme$design(genome, snp)
 #'     scheme$evaluate(m); scheme$tracks(m)
 #'     scheme$decision(m); scheme$readout(m)
@@ -261,7 +259,7 @@ scheme_designer <- function(scheme) {
 #' @keywords internal
 #' @noRd
 marker_scheme_adapter <- function(scheme) {
-  scheme <- as.character(scheme)[1L]
+  scheme <- resolve_scheme(as.character(scheme)[1L])$scheme
   marker_scheme(scheme) # an unknown id aborts here
   structure(
     list(

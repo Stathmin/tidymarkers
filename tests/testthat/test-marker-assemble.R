@@ -53,12 +53,12 @@ test_that("an unevaluated ungated check is not warned as a failure (ZV275)", {
     pass = c(FALSE, FALSE),
     status = c("unknown", "unknown")
   )
-  expect_length(ungated_failures(ev, "snp"), 0L)
+  expect_length(ungated_failures(ev, "kasp"), 0L)
   ev$status[2] <- "fail"
-  expect_identical(ungated_failures(ev, "snp"), "off-target exact primer hits (n)")
+  expect_identical(ungated_failures(ev, "kasp"), "off-target exact primer hits (n)")
   ev$status[1] <- "not_applicable"
   ev$status[2] <- "unknown"
-  expect_length(ungated_failures(ev, "snp"), 0L)
+  expect_length(ungated_failures(ev, "kasp"), 0L)
   # a scheme whose own gate covers the screen does not report it as ungated
   ev$status[2] <- "fail"
   expect_length(ungated_failures(ev, "indel_size"), 0L)

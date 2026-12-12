@@ -16,28 +16,31 @@
 # designs, so KASP is tried long before fragment analysis, and fragment analysis
 # is never run when a KASP already answers the target.
 KASP_TECH_COSTS <- c(
-  snp = 1, lax = 1.5, multi = 1.5, duplex = 2, hrm = 3, arms = 4, caps = 5,
+  kasp = 1, duplex = 2, hrm = 3, arms = 4, caps = 5,
   castpcr = 6, taqman = 6, indel_size = 10, ssr = 12, snapshot = 15, dpcr = 20,
   lamp = 25, rpa = 25, crispr = 30, sanger = 40
 )
 
 # Bundles of chemistries a workflow typically has on hand.  `full` is not a
 # preset id; leaving `schemes` unset already means "every designable scheme".
+# `lax` is a *preset*, not a chemistry: it runs the KASP engine on the relaxed
+# haplotype ladder (see `lax_preset()`).
 KASP_TECH_PRESETS <- list(
-  kasp = c("snp", "lax", "multi", "duplex"),
-  gel = c("snp", "lax", "multi", "caps", "arms", "indel_size", "ssr"),
-  lab = c("snp", "lax", "multi", "duplex", "hrm", "caps", "arms", "taqman", "castpcr", "dpcr"),
-  field = c("snp", "lax", "multi", "lamp", "rpa", "crispr")
+  kasp = c("kasp", "duplex"),
+  gel = c("kasp", "caps", "arms", "indel_size", "ssr"),
+  lab = c("kasp", "duplex", "hrm", "caps", "arms", "taqman", "castpcr", "dpcr"),
+  field = c("kasp", "lamp", "rpa", "crispr"),
+  lax = "kasp"
 )
 
 # schemes whose designer understands a haplotype table (the KASP assembly family)
-haplotype_schemes <- function() c("snp", "indel", "multi", "lax")
+haplotype_schemes <- function() c("kasp")
 
 # The schemes whose designer folds the avoid set into the objective: every
 # chemistry whose chain reaches `assemble_kasp_assay()` / `design_as_primers()`.
 # The other designers have no off-template contrast, so an avoid set they cannot
 # use is a refusal, never a field they merely accept (wave 2026-12-12 #3).
-avoid_schemes <- function() c("snp", "indel", "multi", "lax", "asq", "duplex")
+avoid_schemes <- function() c("kasp", "asq", "duplex")
 
 #' Does this scheme's objective read the avoid set?
 #' @param scheme a scheme id (see [marker_schemes()]).
@@ -155,7 +158,7 @@ pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target =
 #' @keywords internal
 #' @noRd
 two_pass_schemes <- function() {
-  c("snp", "indel", "multi", "lax", "duplex", "asq", "caps", "arms", "hrm", "indel_size", "ssr", "sanger")
+  c("kasp", "duplex", "asq", "caps", "arms", "hrm", "indel_size", "ssr", "sanger")
 }
 
 # `two_pass()` was removed in ZV224: no body named it, and the designers read
@@ -163,9 +166,44 @@ two_pass_schemes <- function() {
 # caller is a copy of the rule, not the rule (ADR 0165).
 
 # The columns every target table carries (an `alt2` keeps a multi-allelic site's
-# second ALT, `type` its class; `label` falls back to the panel's `id`; `strand`
+# second ALT, `type` its class, `kind` what the chemistry must read: a
+# substitution or an indel; `label` falls back to the panel's `id`; `strand`
 # is the strand `ref`/`alt` are written on, normalised by `marker_design_at()`)
-target_cols <- function() c("label", "chrom", "pos", "ref", "alt", "alt2", "type", "strand")
+target_cols <- function() {
+  c("label", "chrom", "pos", "ref", "alt", "alt2", "type", "kind", "strand")
+}
+
+# The target kinds a chemistry can be asked to read.
+TARGET_KINDS <- c("substitution", "indel")
+
+#' Infer a target's kind from its alleles unless the caller named it
+#'
+#' `snp` and `indel` are not chemistries: they are what the target *is*.  Two
+#' alleles of equal length are a substitution; unequal lengths are an indel
+#' (the caller may override `kind`, which the plan then carries to every
+#' chemistry).
+#' @keywords internal
+#' @noRd
+target_kind <- function(ref, alt, kind = NULL) {
+  ref <- as.character(ref)
+  alt <- as.character(alt)
+  inferred <- ifelse(nchar(ref) == nchar(alt), "substitution", "indel")
+  if (is.null(kind)) {
+    kind <- rep(NA_character_, length(ref))
+  }
+  kind <- as.character(kind)
+  fill <- is.na(kind) | !nzchar(kind)
+  kind[fill] <- inferred[fill]
+  bad <- !(kind %in% TARGET_KINDS)
+  if (any(bad)) {
+    i <- which(bad)[[1L]]
+    abort_msg(gettextf(
+      "Target row %d has `kind` = %s; a target kind is \"substitution\" or \"indel\".",
+      i, format(kind[[i]])
+    ))
+  }
+  kind
+}
 
 #' An empty target table
 #' @keywords internal
@@ -174,7 +212,7 @@ empty_targets <- function() {
   tibble::tibble(
     label = character(), chrom = character(), pos = integer(),
     ref = character(), alt = character(), alt2 = character(), type = character(),
-    strand = character()
+    kind = character(), strand = character()
   )
 }
 
@@ -266,6 +304,8 @@ normalise_targets <- function(x) {
   if (!"alt2" %in% names(x)) x$alt2 <- NA_character_
   x$alt2 <- as.character(x$alt2)
   if (!"type" %in% names(x)) x$type <- NA_character_
+  if (!"kind" %in% names(x)) x$kind <- NA_character_
+  x$kind <- target_kind(x$ref, x$alt, x$kind)
   if (!"strand" %in% names(x)) x$strand <- "+"
   x$strand <- as.character(x$strand)
   check_target_loci(x[, target_cols()])
@@ -275,7 +315,7 @@ normalise_targets <- function(x) {
 #' @keywords internal
 #' @noRd
 target_rows <- function(chrom, pos, ref, alt, alt2 = NULL, data, type, label,
-                        strand = "+") {
+                        kind = NULL, strand = "+") {
   if (!is.null(data)) {
     return(normalise_targets(data))
   }
@@ -294,6 +334,7 @@ target_rows <- function(chrom, pos, ref, alt, alt2 = NULL, data, type, label,
   }
   out$alt2 <- if (is.null(alt2)) NA_character_ else toupper(as.character(alt2))
   out$type <- if (is.null(type)) NA_character_ else as.character(type)
+  out$kind <- target_kind(out$ref, out$alt, kind)
   out$strand <- as.character(strand)
   check_target_loci(out[, target_cols()])
 }
@@ -352,6 +393,7 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
       region = if (is.null(region)) NULL else normalise_region(region),
       variants = NULL, haplotypes = NULL, depth = NULL,
       schemes = NULL, costs = NULL, exclude = NULL, task = "any",
+      kind = NULL, preset = NULL,
       traps = NULL, trap_policy = "reject", trap_max_mismatch = 1L,
       allow_linked_targets = FALSE, ld_min = NULL, maf_min = NULL,
       crate = NULL, layers = list()
@@ -374,7 +416,9 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
 #' @param alt2 optional second ALT for a multi-allelic site (`alt = "A"`,
 #'   `alt2 = "C"`).  The site is then degenerate: one ALT primer with an IUPAC
 #'   3' base covers every ALT, so it is still one design.
-#' @param label optional display label; derived from the coordinates otherwise.
+#' @param kind what the target is: `"substitution"` or `"indel"`.  Omitted, it
+#'   is inferred from the allele lengths (equal = substitution, unequal = indel)
+#'   and stored on the plan, so every chemistry reads the same target kind.
 #' @param strand strand the `ref`/`alt` alleles are written on (`"+"` or
 #'   `"-"`); a minus-strand locus is reverse-complemented before design.
 #' @return a plan layer (add it with `+`).  Crate policy (linked candidates, LD
@@ -391,7 +435,7 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
 #' @family plan
 #' @export
 marker_targets <- function(data = NULL, chrom = NULL, pos = NULL, ref = NULL,
-                           alt = NULL, alt2 = NULL, label = NULL,
+                           alt = NULL, alt2 = NULL, kind = NULL,
                            strand = "+") {
   marker_layer(
     function(plan) {
@@ -412,7 +456,7 @@ marker_targets <- function(data = NULL, chrom = NULL, pos = NULL, ref = NULL,
       }
       plan$targets <- dplyr::bind_rows(
         plan$targets,
-        target_rows(chrom, pos, ref, alt, alt2, data, NULL, label, strand)
+        target_rows(chrom, pos, ref, alt, alt2, data, NULL, NULL, kind, strand)
       )
       plan
     },
@@ -594,6 +638,36 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
   )
 }
 
+#' What the deprecated ids in a scheme vector ask for
+#'
+#' A vector may mix canonical and deprecated ids.  The kinds/presets an alias
+#' names are returned once; two conflicting kinds are a refusal, not a silent
+#' choice (wave 2026-12-12 #3, item 6).
+#' @param schemes a character vector of scheme ids, or `NULL`.
+#' @return a list: `kind`, `preset` (each `NULL` when unnamed).
+#' @keywords internal
+#' @noRd
+scheme_alias_meta <- function(schemes) {
+  if (is.null(schemes)) {
+    return(list(kind = NULL, preset = NULL))
+  }
+  a <- scheme_aliases()
+  i <- match(as.character(schemes), a$alias)
+  kind <- unique(a$kind[i][!is.na(a$kind[i])])
+  preset <- unique(a$preset[i][!is.na(a$preset[i])])
+  if (length(kind) > 1L) {
+    abort_msg(
+      "The deprecated schemes you named ask for two target kinds ({paste(kind, collapse = ', ')}); ",
+      "name the chemistry and put the kind on marker_targets().",
+      class = "marker_kind_conflict"
+    )
+  }
+  list(
+    kind = if (length(kind)) kind[[1L]] else NULL,
+    preset = if (length(preset)) preset[[1L]] else NULL
+  )
+}
+
 #' Declare which chemistries a plan may use, and their costs
 #'
 #' The tech layer.  `schemes` is an allow-list (leaving it unset means every
@@ -606,9 +680,11 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
 #' a custom chemistry you wrote as `design_<name>_marker()` + `scheme_def_<name>()`
 #' is discovered automatically and can be named here like any other.
 #' @param schemes scheme ids to allow (see [marker_schemes()]); `NULL` = all.
+#'   The deprecated ids `snp`, `indel`, `multi`, `lax` map to `kasp` with their
+#'   target kind / preset and warn once.
 #' @param costs a named cost per scheme, e.g. [marker_costs()]; `NULL` = defaults.
 #' @param preset a bundle name in `KASP_TECH_PRESETS` (`"kasp"`, `"gel"`,
-#'   `"lab"`, `"field"`).
+#'   `"lab"`, `"field"`, or `"lax"` for the relaxed haplotype ladder).
 #' @param exclude scheme ids to drop from the allowed set.
 #' @param task "any", "codominant" or "dominant": narrows the ladder to the
 #'   chemistries that answer that zygosity question (see [marker_schemes_for()]).
@@ -624,6 +700,9 @@ marker_context <- function(variants = NULL, haplotypes = NULL,
 marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = NULL,
                         priors = NULL, task = c("any", "codominant", "dominant")) {
   task <- match.arg(task)
+  # the deprecated ids are read here, before the task narrowing rewrites
+  # `schemes`: their kind/preset is what they actually name
+  alias <- scheme_alias_meta(schemes)
   # a zygosity task narrows the ladder before anything else reads it: a
   # presence/absence screen must not land on a zygosity-calling chemistry by
   # accident, and an explicitly named scheme outside the task is a refusal, not
@@ -659,6 +738,12 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
     if (!is.data.frame(priors) || !all(c("scheme", "works", "fails") %in% names(priors))) {
       abort_msg("`priors` must be a table from marker_priors(outcomes = ).")
     }
+    priors$scheme <- vapply(
+      as.character(priors$scheme),
+      function(s) resolve_scheme(s)$scheme,
+      character(1),
+      USE.NAMES = FALSE
+    )
     unknown <- setdiff(as.character(priors$scheme), marker_schemes()$scheme)
     if (length(unknown)) {
       abort_msg(gettextf(
@@ -702,6 +787,11 @@ marker_tech <- function(schemes = NULL, costs = NULL, preset = NULL, exclude = N
       if (!is.null(costs)) plan$costs <- costs
       if (!is.null(exclude)) plan$exclude <- exclude
       if (!is.null(priors)) plan$priors <- priors
+      # the deprecated id's kind/preset is what it meant; an explicit `preset`
+      # wins over the alias's preset
+      if (!is.null(alias$kind)) plan$kind <- alias$kind
+      chosen_preset <- if (!is.null(preset)) preset else alias$preset
+      if (!is.null(chosen_preset)) plan$preset <- chosen_preset
       # the zygosity task narrowed the ladder above; keep it on the plan, or a
       # reader cannot tell why a chemistry is absent
       plan$task <- task
@@ -965,7 +1055,13 @@ print.marker_plan <- function(x, ...) {
 plan_schemes <- function(plan) {
   allowed <- plan$schemes
   if (is.null(allowed)) allowed <- per_locus_schemes()
-  allowed <- setdiff(allowed, plan$exclude)
+  allowed <- vapply(allowed, function(s) resolve_scheme(s)$scheme, character(1), USE.NAMES = FALSE)
+  exclude <- if (is.null(plan$exclude)) {
+    NULL
+  } else {
+    vapply(plan$exclude, function(s) resolve_scheme(s)$scheme, character(1), USE.NAMES = FALSE)
+  }
+  allowed <- setdiff(allowed, exclude)
   unknown <- setdiff(allowed, marker_schemes()$scheme)
   if (length(unknown)) {
     cli::cli_abort(glue::glue(

@@ -36,7 +36,7 @@ settings are:
 }
 }
 \examples{
-kasp_options(flank = 200L, scheme = "snp")
+kasp_options(flank = 200L, scheme = "kasp")
 }
 \seealso{
 Other design:

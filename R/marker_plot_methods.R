@@ -860,7 +860,7 @@ marker_plot_layout <- function(spec, x, variants = NULL, genome = NULL, features
   if (identical(custom, "duplex")) {
     maps <- lapply(x$assays, function(a) {
       if (inherits(a, "marker_assay")) {
-        plot_marker_map(a, "snp", variants, genome, features)
+        plot_marker_map(a, "kasp", variants, genome, features)
       } else {
         plot_doomed_target(a, variants %||% empty_variants(), a$snp)
       }

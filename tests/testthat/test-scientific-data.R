@@ -177,7 +177,7 @@ test_that("gate-pass coverage is tied to criterion ids, not to assertion counts"
   # nothing about contig-wide specificity (no genome in the workbook).  Stating
   # which ids the data can support is what stops "we added tests" from reading
   # as "we covered the gates".
-  crit <- marker_criteria(KASP_LIMITS, scheme = "snp")
+  crit <- marker_criteria(KASP_LIMITS, scheme = "kasp")
   check_labels <- as.character(crit$label[crit$role == "check"])
   d <- ext("makhoul_design_strategies.csv")
   # every SNP is a biallelic bracket like "[A/G]"; one row records two genotypes

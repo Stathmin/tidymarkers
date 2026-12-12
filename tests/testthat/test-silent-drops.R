@@ -91,7 +91,7 @@ test_that("design_system merges the context avoid set with the allele-derived on
   sys <- design_system(
     alleles,
     context = context,
-    chemistries = "snp", task = "codominant",
+    chemistries = "kasp", task = "codominant",
     flank = 150L, cores = 1L, progress = FALSE
   )
   expect_equal(nrow(sys$plan$avoid), 1L)
@@ -121,7 +121,7 @@ test_that("a non-assay marker records the trap layer it cannot screen", {
 ## 2. An avoid set reaches every chemistry that can use it, or the plan refuses --
 
 test_that("avoid is a declared capability, not something a scheme merely accepts", {
-  expect_true(tidymarkers:::scheme_uses_avoid("snp"))
+  expect_true(tidymarkers:::scheme_uses_avoid("kasp"))
   expect_true(tidymarkers:::scheme_uses_avoid("asq"))
   expect_false(tidymarkers:::scheme_uses_avoid("caps"))
   expect_false(tidymarkers:::scheme_uses_avoid("hrm"))
@@ -155,7 +155,7 @@ test_that("the default ladder skips an avoid-incapable scheme and records why", 
   plan <- marker_plan(genome) + marker_targets(loci) +
     marker_context(avoid = avoid)
   res <- tidymarkers:::solve_one(
-    plan, plan$targets, c("snp", "caps"),
+    plan, plan$targets, c("kasp", "caps"),
     list(flank = 150L, strands = "+", cores = 1L),
     new.env(parent = emptyenv()),
     all = TRUE

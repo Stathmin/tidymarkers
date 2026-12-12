@@ -322,7 +322,7 @@ test_that("an exact multi-copy primer is reported, never silently clean (Y3)", {
 })
 
 test_that("marker_specificity reads the scheme policy, tolerant by default (Y3)", {
-  expect_identical(marker_specificity("snp"), "multicopy")
+  expect_identical(marker_specificity("kasp"), "multicopy")
   expect_true(marker_specificity("crispr") %in% KASP_SPECIFICITY_MODES)
   expect_setequal(KASP_SPECIFICITY_STRICT, c("unique", "homeolog-aware"))
   expect_false("multicopy" %in% KASP_SPECIFICITY_STRICT)
@@ -371,13 +371,13 @@ test_that("a soft gate's acceptance check relaxes to the gate's floor (C5)", {
 
 test_that("only a soft gate maps to an acceptance check (C5)", {
   # a hard gate can never be relaxed, so it has no relaxed bar to read
-  hard <- unname(unlist(lapply(marker_decision_stages("snp"), function(st) setdiff(st$gates, st$relax))))
+  hard <- unname(unlist(lapply(marker_decision_stages("kasp"), function(st) setdiff(st$gates, st$relax))))
   expect_length(intersect(hard, names(KASP_GATE_CHECK)), 0L)
   # ... and every soft gate the ladder lists has its check mapped
   # (the AS self-complement bar is a selection-only gate: no acceptance row
   # measures it, so a relaxed winner cannot contradict one; the wobble is
   # reported through the "AS 3' mismatch base pair" row)
-  soft <- unname(unlist(lapply(marker_decision_stages("snp"), function(st) st$relax)))
+  soft <- unname(unlist(lapply(marker_decision_stages("kasp"), function(st) st$relax)))
   expect_setequal(
     setdiff(soft, c("gate_wobble", "gate_as_selfcomp")),
     intersect(soft, names(KASP_GATE_CHECK))
@@ -403,7 +403,7 @@ pick_as <- function(d) {
 test_that("the AS 3' end is ranked for weakness, not stability (KASP rationale)", {
   # KASP holds because Taq fails to extend the primer on the wrong allele, so a
   # WEAK 3' anchor is wanted; a strong one lets the wrong allele extend anyway.
-  expect_true("3' end weakness" %in% marker_decision_stages("snp")$as$tiers)
+  expect_true("3' end weakness" %in% marker_decision_stages("kasp")$as$tiers)
   # equal on every other tier: the weaker 3' end (dg_3p closer to 0) must win
   expect_equal(pick_as(as_table(c(0.9, 0.9), dg_3p = c(-6, -1)))$best$dg_3p, -1)
 })
@@ -499,7 +499,7 @@ test_that("marker_pick_as screens exactly `specificity_candidates` placements", 
 })
 
 test_that("the COM primer is also ranked for a weaker 3' end (README section 3)", {
-  expect_true("COM 3' end weakness" %in% marker_decision_stages("snp")$pair$tiers)
+  expect_true("COM 3' end weakness" %in% marker_decision_stages("kasp")$pair$tiers)
   # the two pairings differ only in the COM primer's 3'-terminal dG37
   d <- pair_table(c(0.9, 0.9))
   d$com_dg_3p <- c(-8, -1)
@@ -586,7 +586,7 @@ test_that("the shared KASP bar relaxes for the default scheme (C5)", {
       "COM footprint dropout" = list(at = 2 * tol, past = 2 * tol + 1)
     )
   }
-  relax <- lapply(marker_decision_stages("snp"), `[[`, "relax")
+  relax <- lapply(marker_decision_stages("kasp"), `[[`, "relax")
   mapped <- intersect(unique(unname(unlist(relax))), names(KASP_GATE_CHECK))
   # every relaxable snp gate has an acceptance bar: otherwise a relaxed winner is
   # reported as an acceptance failure
@@ -649,11 +649,11 @@ test_that("every scheme reads only its own floors, strictly negative (C5)", {
 
 # ---- the snp DAG, explicitly (gate set, order, hardness) --------------------
 test_that("the snp DAG obeys the contract and declares its gates and hardness", {
-  expect_dag_invariants("snp")
+  expect_dag_invariants("kasp")
   # gate set in application order (C6/C7): the AS stage then the pair stage;
   # hardness (C8): only the AS discrimination and the AS 3' window are hard;
   # and one DOOMED terminal (C4)
-  expect_kasp_core_dag("snp")
+  expect_kasp_core_dag("kasp")
 })
 
 test_that("the marker-agnostic primer scheme is stage-less by design (C13)", {

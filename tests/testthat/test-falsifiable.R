@@ -490,16 +490,16 @@ test_that("the decision graph stamps only what the assay's selection says", {
   # a population block on a schema with no population node is warned about, not
   # silently ignored: the warning is the only signal those gaps are unenforced
   expect_warning(
-    marker_decision_graph(list(scheme = "snp", population = list(alt_freq = 0.3))),
+    marker_decision_graph(list(scheme = "kasp", population = list(alt_freq = 0.3))),
     "population/haplotype node"
   )
   # no assay (or one without `$selection`) stamps nothing: every node keeps the
   # neutral default, so a gate is not green without evidence
   bare <- tibble::as_tibble(marker_decision_graph())
   expect_true(all(bare$status == "neutral"))
-  expect_no_error(marker_decision_graph(list(scheme = "snp")))
+  expect_no_error(marker_decision_graph(list(scheme = "kasp")))
   expect_equal(
-    tibble::as_tibble(marker_decision_graph(list(scheme = "snp")))$status,
+    tibble::as_tibble(marker_decision_graph(list(scheme = "kasp")))$status,
     bare$status
   )
   # mixed statuses: only the failing check is violated, the passing one is ok
@@ -509,7 +509,7 @@ test_that("the decision graph stamps only what the assay's selection says", {
     status = marker_check_status(c("pass", "fail"))
   )
   nd <- tibble::as_tibble(
-    marker_decision_graph(list(scheme = "snp", selection = list(), evaluation = ev))
+    marker_decision_graph(list(scheme = "kasp", selection = list(), evaluation = ev))
   )
   st <- function(lab) nd$status[match(lab, nd$label)]
   expect_equal(st("AS GC"), "ok")

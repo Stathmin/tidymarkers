@@ -15,7 +15,7 @@ List the composed technologies of this session
 }
 \examples{
 marker_technology("giga_snp",
-  base = "snp",
+  base = "kasp",
   params = list(as_lengths = 24:30), overwrite = TRUE
 )
 marker_technologies()

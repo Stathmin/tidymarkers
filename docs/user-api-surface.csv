@@ -9,7 +9,7 @@ as_scheme_ids,export,decision,TRUE,x,,schemes;character,character,schemes,TRUE,T
 as_variant_row,export,ingest,TRUE,x,id;chrom;pos,variants,variant,variant,TRUE,TRUE,одна типизированная строка варианта
 asq_limits,export,criteria,FALSE,,amplicon;as_tm;com_tm,none,limits,limits,TRUE,FALSE,пороги ASQ
 assay_amplicons,export,specificity,TRUE,assay;genome,max_mismatch;BPPARAM;products,assay;genome,hits,hits,FALSE,FALSE,продукты по аллелям
-assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;specificity_candidates;pair_screen;linked;haplotypes;avoid;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_beam;as_lengths;engines;allow_palindromic_as;as_stab_ats,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер snp/indel/multi)
+assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;specificity_candidates;pair_screen;linked;haplotypes;avoid;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_beam;as_lengths;engines;allow_palindromic_as;as_stab_ats,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер kasp)
 kasp_assemble,export,assembly,FALSE,genome;snp;primers,options,genome;variant;primers,marker_assay,assay,FALSE,FALSE,сборка готовой тройки KASP по настройкам (ADR 0229 §9)
 kasp_design,export,design,FALSE,genome;snp,context;options,genome;variant,marker_assay,assay,FALSE,FALSE,сплит дизайна KASP по настройкам (ADR 0229 §9)
 kasp_options,export,design,FALSE,,,none,options,kasp_options,FALSE,FALSE,настройки KASP (ADR 0229 §9)
@@ -119,7 +119,7 @@ marker_schemes,export,decision,TRUE,,,none,schemes,schemes,TRUE,TRUE,химии 
 marker_schemes_for,export,criteria,TRUE,,task,schemes,zygosity,criteria,FALSE,FALSE,схемы под доминантный/кодоминантный вопрос
 marker_site_class,export,criteria,FALSE,ref;alts,,character;character,character,character,TRUE,TRUE,класс аллелей
 marker_solve,export,decision,TRUE,plan,cache;all;progress;...,plan,marker_solved,solved,FALSE,FALSE,перебор химий
-marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;label;strand,variants,targets,targets,FALSE,FALSE,слой целей; политика crate — в marker_crate_policy()
+marker_targets,export,design,TRUE,,data;chrom;pos;ref;alt;alt2;kind;strand,variants,targets,targets,FALSE,FALSE,слой целей; политика crate — в marker_crate_policy()
 marker_crate_policy,export,design,TRUE,,allow_linked_targets;ld_min;maf_min;dossier,gwas;dossier,crate policy,policy,FALSE,FALSE,"слой политики crate: linked-кандидаты, LD/MAF, досье"
 marker_tech,export,decision,TRUE,,schemes;costs;preset;exclude;priors;task,character;costs;priors,tech,tech,FALSE,FALSE,слой химий и стоимости
 marker_technologies,export,decision,FALSE,,,none,tibble,tibble,TRUE,TRUE,технологии сессии

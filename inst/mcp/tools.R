@@ -259,7 +259,7 @@ mcp_tool_specs <- function() {
       title = "Scheme criteria",
       description = paste(
         "The gate and tier criteria a scheme evaluates, with stage, role and",
-        "id. Defaults to the SNP (KASP) scheme."
+        "id. Defaults to KASP."
       ),
       inputSchema = list(
         type = "object",
@@ -267,12 +267,12 @@ mcp_tool_specs <- function() {
           scheme = list(
             type = "string",
             enum = mcp_scheme_ids(),
-            description = "scheme id (default \"snp\")"
+            description = "scheme id (default \"kasp\")"
           )
         )
       ),
       handler = function(args) {
-        marker_criteria(scheme = mcp_arg(args, "scheme") %||% "snp")
+        marker_criteria(scheme = mcp_arg(args, "scheme") %||% "kasp")
       }
     ),
     marker_technologies = list(
@@ -291,7 +291,7 @@ mcp_tool_specs <- function() {
         type = "object",
         properties = list(
           name = list(type = "string", description = "technology name"),
-          base = list(type = "string", description = "base scheme id (default \"snp\")"),
+          base = list(type = "string", description = "base scheme id (default \"kasp\")"),
           label = list(type = "string", description = "human-readable label"),
           overwrite = list(type = "boolean", description = "replace an existing name")
         ),
@@ -300,7 +300,7 @@ mcp_tool_specs <- function() {
       handler = function(args) {
         marker_technology(
           mcp_arg(args, "name"),
-          base = mcp_arg(args, "base") %||% "snp",
+          base = mcp_arg(args, "base") %||% "kasp",
           label = mcp_arg(args, "label"),
           overwrite = isTRUE(mcp_arg(args, "overwrite"))
         )
@@ -823,14 +823,14 @@ mcp_tool_specs <- function() {
           scheme = list(
             type = "string",
             enum = mcp_scheme_ids(),
-            description = "scheme id (default \"snp\")"
+            description = "scheme id (default \"kasp\")"
           ),
           evidence = list(type = "boolean", description = "include the evidence rung")
         )
       ),
       handler = function(args) {
         marker_decision_text(
-          mcp_arg(args, "scheme") %||% "snp",
+          mcp_arg(args, "scheme") %||% "kasp",
           evidence = isTRUE(mcp_arg(args, "evidence"))
         )
       }
@@ -1010,7 +1010,7 @@ mcp_tool_specs <- function() {
           scheme = list(
             type = "string",
             enum = mcp_scheme_ids(design = TRUE),
-            description = "scheme id (default \"snp\"; \"primer\" has no locus-level designer)"
+            description = "scheme id (default \"kasp\"; \"primer\" has no locus-level designer)"
           ),
           params = list(type = "object", description = "extra arguments for the scheme's designer")
         ),
@@ -1022,7 +1022,7 @@ mcp_tool_specs <- function() {
           params <- list()
         }
         result <- do.call(design_auto_marker, c(
-          list(mcp_genome(args), mcp_snp(args), schemes = mcp_arg(args, "scheme") %||% "snp"),
+          list(mcp_genome(args), mcp_snp(args), schemes = mcp_arg(args, "scheme") %||% "kasp"),
           params
         ))
         list(
@@ -1052,7 +1052,7 @@ mcp_tool_specs <- function() {
           scheme = list(
             type = "string",
             enum = mcp_scheme_ids(design = TRUE),
-            description = "scheme id (default \"snp\"; \"primer\" has no locus-level designer)"
+            description = "scheme id (default \"kasp\"; \"primer\" has no locus-level designer)"
           ),
           flank = list(type = "integer", description = "window around each locus")
         ),
@@ -1075,7 +1075,7 @@ mcp_tool_specs <- function() {
           extra$flank <- flank
         }
         do.call(design_markers, c(
-          list(mcp_genome(args), loci, scheme = mcp_arg(args, "scheme") %||% "snp"),
+          list(mcp_genome(args), loci, scheme = mcp_arg(args, "scheme") %||% "kasp"),
           extra
         ))
       }

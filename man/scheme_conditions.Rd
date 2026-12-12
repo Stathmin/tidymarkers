@@ -38,8 +38,8 @@ returned \code{unmodelled} attribute instead of being silently assumed absent.
 
 Encoded temperatures and their source:
 \itemize{
-\item PCR-style chemistries (\code{snp}, \code{indel}, \code{multi}, \code{duplex}, \code{primer}, \code{asq},
-\code{arms}, \code{hrm}, \code{castpcr}, \code{crispr}, \code{dpcr}, \code{indel_size}, \code{lax}, \code{sanger},
+\item PCR-style chemistries (\code{kasp}, \code{duplex}, \code{primer}, \code{asq},
+\code{arms}, \code{hrm}, \code{castpcr}, \code{crispr}, \code{dpcr}, \code{indel_size}, \code{sanger},
 \code{taqman}) - \code{PCR_EFF$temp} (60 C), the anneal/extension temperature the
 package already uses for \code{\link[=pcr_efficiency]{pcr_efficiency()}}.
 \item \code{lamp} - 60-65 C, the LAMP operating window already recorded in

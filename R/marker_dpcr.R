@@ -189,21 +189,11 @@ design_dpcr_marker <- function(genome, snp, flank = 150L,
   design_dpcr_marker_engine(
     genome = genome, snp = snp, flank = flank,
     min_product = min_product, max_product = max_product, lengths = lengths,
-    # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
-    # primer_tm()'s -16.86 C bias, which decomposes
-    # into the salt term (-16.9 C), the NN-consistent
-    # table (-9.6 C) and the source's 1 uM strand
-    # (~-5.4 C).  None is a correction yet.  Not the
-    # textbook 58-62 C; do not move it until ZW3.4
-    # closes.
-    tm_range = # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
-    # primer_tm()'s -16.86 C bias, which decomposes
-    # into the salt term (-16.9 C), the NN-consistent
-    # table (-9.6 C) and the source's 1 uM strand
-    # (~-5.4 C).  None is a correction yet.  Not the
-    # textbook 58-62 C; do not move it until ZW3.4
-    # closes.
-      tm_range,
+    # calibration debt (Z0.2/ZW3.4): 44-50 C tracks primer_tm()'s -16.86 C
+    # bias, which decomposes into the salt term (-16.9 C), the NN-consistent
+    # table (-9.6 C) and the source's 1 uM strand (~-5.4 C).  None is a
+    # correction yet; do not move it until ZW3.4 closes.
+    tm_range = tm_range,
     gc_range = gc_range, probe_lengths = probe_lengths, probe_gc = probe_gc,
     probe_tm_margin = probe_tm_margin, engines = engines
   )

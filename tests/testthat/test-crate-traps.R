@@ -89,7 +89,7 @@ test_that("a plan-scoped set is reported as trap_scope plan", {
   )
   plan <- marker_plan(fx$genome) +
     marker_targets(loci) +
-    marker_tech(schemes = "snp") +
+    marker_tech(schemes = "kasp") +
     marker_traps(fx$traps)
   solved <- marker_solve(plan, progress = FALSE)
   expect_identical(nrow(solved$report), 2L)

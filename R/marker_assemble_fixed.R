@@ -122,7 +122,7 @@ normalise_fixed_primers <- function(primers) {
 #'   `unknown`.
 #' @param flank minimum template half-width (bp); widened automatically to cover
 #'   the amplicon.
-#' @param scheme the marker chemistry to assemble *as* (default `"snp"`), which
+#' @param scheme the marker chemistry to assemble *as* (default `"kasp"`), which
 #'   selects the reaction conditions and the graded criterion set.
 #' @param salt_method salt correction for `Tm`.  The default is the design
 #'   coordinate `TM_SALT_METHOD` (`"Schildkraut2010"`), the same scale the
@@ -156,7 +156,7 @@ normalise_fixed_primers <- function(primers) {
 #' @family design
 #' @export
 assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
-                                  flank = 150L, scheme = "snp",
+                                  flank = 150L, scheme = "kasp",
                                   salt_method = TM_SALT_METHOD,
                                   cores = getOption("tidymarkers.cores", 1L),
                                   BPPARAM = NULL,

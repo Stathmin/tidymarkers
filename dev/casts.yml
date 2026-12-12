@@ -1,4 +1,12 @@
 entries:
+  - symbol: kasp_design_impl
+    reason: "`avoid$pos` is judged by check_avoid() before this window offset, and `pair_screen` is validated by kasp_options()."
+  - symbol: add_avoid_margin
+    reason: "`avoid` is the plan's table, judged by check_avoid() before marker_design() reaches this margin."
+  - symbol: check_avoid
+    reason: "this cast is the guard: a non-whole `pos` is refused (ADR 0154)."
+  - symbol: trap_layers
+    reason: "`assay$snp` is built from a validated target row, so its pos is whole."
   - symbol: arms_stab_policy
     reason: "`stab_at` is a 3'-end count from the design configuration, not a genomic coordinate."
   - symbol: artefact_decisions/

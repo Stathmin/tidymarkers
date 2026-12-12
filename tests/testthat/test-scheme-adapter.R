@@ -39,7 +39,7 @@ test_that("the five steps compose on a real design and NA never reads as pass", 
   skip_if_no_oligoarrayaux()
   skip_if_not_installed("tidygraph")
   f <- snp_fixture()
-  a <- marker_scheme_adapter("snp")
+  a <- marker_scheme_adapter("kasp")
   m <- suppressWarnings(suppressMessages(
     a$design(f$genome, f$snp, flank = 150L, cores = 1L)
   ))
@@ -75,6 +75,6 @@ test_that("the five steps compose on a real design and NA never reads as pass", 
 
   ro <- a$readout(m)
   expect_type(ro, "list")
-  expect_identical(ro$scheme, "snp")
+  expect_identical(ro$scheme, "kasp")
   expect_type(ro$simulated, "logical")
 })

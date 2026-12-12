@@ -28,13 +28,13 @@ test_that("outcomes become per-scheme counts, never a probability", {
   o <- tibble::tibble(
     id = c("a1", "a1", "a2"),
     target = c("Chr1:10 A>C", "Chr1:20 A>C", "Chr1:10 A>C"),
-    scheme = c("snp", "hrm", "snp"),
+    scheme = c("kasp", "hrm", "kasp"),
     result = c("works", "fails", "works"),
     notes = c(NA, "no amplification", NA),
     calibrated = FALSE
   )
   p <- marker_priors(o)
-  expect_equal(p$scheme, c("hrm", "snp"))
+  expect_equal(p$scheme, c("hrm", "kasp"))
   expect_equal(unname(p$works), c(0L, 2L))
   expect_equal(unname(p$fails), c(1L, 0L))
   expect_true(all(p$calibrated == FALSE))
@@ -50,7 +50,7 @@ test_that("a result outside the writer's scale is refused, not dropped from the 
   o <- tibble::tibble(
     id = c("a1", "a1"),
     target = c("Chr1:10 A>C", "Chr1:20 A>C"),
-    scheme = c("snp", "snp"),
+    scheme = c("kasp", "kasp"),
     result = c("works", "passed"),
     notes = NA_character_,
     calibrated = FALSE
@@ -72,22 +72,22 @@ test_that("a prior reorders attempts without changing the verdict", {
   )[, c("chrom", "pos", "ref", "alt")]
   loci$pos <- as.integer(loci$pos)
   priors <- tibble::tibble(
-    scheme = c("snp", "hrm"), works = c(1L, 0L), fails = c(0L, 1L),
+    scheme = c("kasp", "hrm"), works = c(1L, 0L), fails = c(0L, 1L),
     unknown = c(0L, 0L), source = "test", calibrated = FALSE
   )
-  base <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = c("snp", "hrm"))
+  base <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = c("kasp", "hrm"))
   nudge <- marker_plan(genome) + marker_targets(loci) +
-    marker_tech(schemes = c("snp", "hrm"), priors = priors)
-  expect_equal(tidymarkers:::plan_schemes(base), c("snp", "hrm"))
-  expect_equal(tidymarkers:::plan_schemes(nudge), c("snp", "hrm"))
+    marker_tech(schemes = c("kasp", "hrm"), priors = priors)
+  expect_equal(tidymarkers:::plan_schemes(base), c("kasp", "hrm"))
+  expect_equal(tidymarkers:::plan_schemes(nudge), c("kasp", "hrm"))
 
   reverse <- tibble::tibble(
-    scheme = c("snp", "hrm"), works = c(0L, 1L), fails = c(1L, 0L),
+    scheme = c("kasp", "hrm"), works = c(0L, 1L), fails = c(1L, 0L),
     unknown = c(0L, 0L), source = "test", calibrated = FALSE
   )
   flipped <- marker_plan(genome) + marker_targets(loci) +
-    marker_tech(schemes = c("snp", "hrm"), priors = reverse)
-  expect_equal(tidymarkers:::plan_schemes(flipped), c("hrm", "snp"))
+    marker_tech(schemes = c("kasp", "hrm"), priors = reverse)
+  expect_equal(tidymarkers:::plan_schemes(flipped), c("hrm", "kasp"))
   expect_error(
     marker_tech(priors = tibble::tibble(x = 1)),
     "marker_priors"
@@ -96,7 +96,7 @@ test_that("a prior reorders attempts without changing the verdict", {
     tibble::tibble(scheme = scheme, works = works, fails = fails)
   }
   expect_error(marker_tech(priors = bad("hmr", 1L, 0L)), "Unknown scheme")
-  expect_error(marker_tech(priors = bad("snp", -1L, 0L)), "non-negative")
-  expect_error(marker_tech(priors = bad("snp", NA_integer_, 0L)), "finite")
-  expect_error(marker_tech(priors = bad("snp", "1", 0L)), "non-negative")
+  expect_error(marker_tech(priors = bad("kasp", -1L, 0L)), "non-negative")
+  expect_error(marker_tech(priors = bad("kasp", NA_integer_, 0L)), "finite")
+  expect_error(marker_tech(priors = bad("kasp", "1", 0L)), "non-negative")
 })

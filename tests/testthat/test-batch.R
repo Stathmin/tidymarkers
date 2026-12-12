@@ -160,7 +160,7 @@ batch_shared <- function() {
     batch_cache$loci <- loci
     # the good rows are distinguishable, so the ordering proves the resume
     batch_cache$mixed <- rbind(loci[1L, ], bad, loci[2L, ])
-    batch_cache$batch <- design_marker_batch(fx$genome, batch_cache$mixed, design = "snp", flank = 100L)
+    batch_cache$batch <- design_marker_batch(fx$genome, batch_cache$mixed, design = "kasp", flank = 100L)
   }
   batch_cache
 }
@@ -172,7 +172,7 @@ test_that("design_marker_batch runs over many loci and keeps the design", {
   expect_equal(nrow(res), 3L)
   expect_true(all(c("chrom", "pos", "ref", "alt", "status", "scheme", "message", "elapsed", "result") %in% names(res)))
   expect_equal(res$status, c("ok", "fail", "ok"))
-  expect_equal(res$scheme, rep("snp", 3L))
+  expect_equal(res$scheme, rep("kasp", 3L))
   expect_true(all(is.finite(res$elapsed)) && all(res$elapsed >= 0))
   # the design object itself comes back, not a summary of it
   expect_true(all(vapply(res$result[c(1L, 3L)], is_target_designable, logical(1))))
@@ -200,7 +200,7 @@ test_that("design_marker_batch equals the same calls run one by one", {
   # the two good rows, run by hand on the canonical row the batch builds
   one_by_one <- lapply(c(1L, 3L), function(i) {
     locus <- tidymarkers:::locus_row(shared$mixed[i, , drop = FALSE])
-    suppressWarnings(marker_design_at(fx$genome, locus, "snp", flank = 100L, cores = 1L))
+    suppressWarnings(marker_design_at(fx$genome, locus, "kasp", flank = 100L, cores = 1L))
   })
   expect_equal(batch_payload(batch$result[c(1L, 3L)]), batch_payload(one_by_one))
 })
@@ -235,15 +235,15 @@ test_that("the batch and design_markers() design a multi-allelic locus the same"
   skip_if_cold_demo_cache("genome")
   genome <- ath_genome()
   locus <- multi_locus()
-  batch <- design_marker_batch(genome, locus, design = "snp", flank = 150L)
-  ref <- design_markers(genome, locus, scheme = "snp", flank = 150L)
+  batch <- design_marker_batch(genome, locus, design = "kasp", flank = 150L)
+  ref <- design_markers(genome, locus, scheme = "kasp", flank = 150L)
   expect_equal(batch$status, "ok")
   expect_equal(ref$ok, TRUE)
   # the second ALT reaches the design as the degenerate site it is, in both
   expect_equal(batch$result[[1L]]$site$class[1L], "degenerate")
   expect_equal(batch$result[[1L]]$site$n_alt[1L], 2L)
   expect_setequal(marker_snp_alts(locus)$alt_pass, c(locus$alt, locus$alt2))
-  expect_equal(ref$scheme, "snp")
+  expect_equal(ref$scheme, "kasp")
 })
 
 test_that("a locus table without alt2/strand is the same as one that names them", {
@@ -325,14 +325,14 @@ test_that("design_markers is the summary of the same batch run", {
   loci <- batch_loci()[1L, ]
   summary <- design_marker_batch(
     fx$genome, loci,
-    design = "snp", flank = 100L, keep = "summary"
+    design = "kasp", flank = 100L, keep = "summary"
   )
   expect_identical(
     names(summary),
     c("chrom", "pos", "ref", "alt", "scheme", "ok")
   )
   expect_identical(
-    design_markers(fx$genome, loci, scheme = "snp", flank = 100L),
+    design_markers(fx$genome, loci, scheme = "kasp", flank = 100L),
     summary
   )
 })

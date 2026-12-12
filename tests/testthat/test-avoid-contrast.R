@@ -12,7 +12,7 @@ test_that("an avoid allele inside the AS footprint is scored, one outside is not
   loci <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 
   solve <- function(avoid = NULL) {
-    plan <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "snp")
+    plan <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "kasp")
     if (!is.null(avoid)) {
       plan <- plan + marker_context(avoid = avoid)
     }

@@ -10,7 +10,7 @@ assemble_primer_assay(
   primers,
   variants = NULL,
   flank = 150L,
-  scheme = "snp",
+  scheme = "kasp",
   salt_method = TM_SALT_METHOD,
   cores = getOption("tidymarkers.cores", 1L),
   BPPARAM = NULL,
@@ -35,7 +35,7 @@ column, or a named character vector of the three bodies.}
 \item{flank}{minimum template half-width (bp); widened automatically to cover
 the amplicon.}
 
-\item{scheme}{the marker chemistry to assemble \emph{as} (default \code{"snp"}), which
+\item{scheme}{the marker chemistry to assemble \emph{as} (default \code{"kasp"}), which
 selects the reaction conditions and the graded criterion set.}
 
 \item{salt_method}{salt correction for \code{Tm}.  The default is the design

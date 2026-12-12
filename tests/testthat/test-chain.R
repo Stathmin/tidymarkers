@@ -8,7 +8,7 @@ chain_entries <- c(
 
 chain_fixture <- function() {
   fx <- snp_fixture()
-  outcomes <- tibble::tibble(scheme = "snp", result = "works")
+  outcomes <- tibble::tibble(scheme = "kasp", result = "works")
   avoid_alt <- setdiff(c("A", "C", "G", "T"), fx$ref)[[1L]]
   list(
     fx = fx,

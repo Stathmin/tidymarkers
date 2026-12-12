@@ -9,7 +9,7 @@ marker_locus_crate(
   genome,
   haplotypes = NULL,
   variants = NULL,
-  chemistries = "snp",
+  chemistries = "kasp",
   ld = NULL,
   costs = NULL,
   flank = 150L,

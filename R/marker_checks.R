@@ -312,7 +312,7 @@ marker_doomed_checks <- function(assay) {
 #' @param limits list of thresholds; defaults to `KASP_LIMITS`.
 #' @param scheme the marker chemistry the assay is graded as (see
 #'   [marker_schemes()]); `NULL` (the default) uses `assay$scheme`, falling back to
-#'   `"snp"`.
+#'   `"kasp"`.
 #' @param engines optional `marker_engines` adapter list (see `engine_has()`);
 #'   `NULL` reads the session default.  It gates the generic thermo screen.
 #' @return tibble with `stage`, `criterion`, `observed`, `limit`, `pass`,
@@ -345,10 +345,10 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     return(marker_solved_checks(assay, limits = limits, scheme = scheme, engines = engines))
   }
   scheme <- scheme %||% assay$scheme %||% if (inherits(assay, "marker_assay")) {
-    "snp"
+    "kasp"
   } else {
     cls <- class(assay)[1L]
-    if (startsWith(cls, "marker_")) sub("^marker_", "", cls) else "snp"
+    if (startsWith(cls, "marker_")) sub("^marker_", "", cls) else "kasp"
   }
   # an assay carries the thresholds it was designed against (ASQ's 100-200 bp and
   # 62-64 C windows, not KASP's), so its own object wins over the default

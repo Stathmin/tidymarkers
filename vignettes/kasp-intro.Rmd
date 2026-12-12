@@ -74,7 +74,7 @@ snp <- pick_target_snp(variants, genome, gene)
 plan <- marker_plan(genome) +
   marker_targets(snp) +
   marker_context(variants = variants) +
-  marker_tech(schemes = "snp")
+  marker_tech(schemes = "kasp")
 assay <- marker_solve(plan,
   strands = c("+", "-"), tm_range = c(58, 64),
   progress = FALSE
@@ -97,7 +97,7 @@ genome <- marker_genome(fa) # Rsamtools index
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 plan <- marker_plan(genome) +
   marker_targets(snp) +
-  marker_tech(schemes = "snp")
+  marker_tech(schemes = "kasp")
 assay <- marker_solve(plan, flank = 150L, cores = 1L, progress = FALSE)$report$marker[[1]]
 assay # prints a summary
 marker_design_checks(assay) # row by row, what and why

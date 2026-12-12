@@ -161,7 +161,7 @@ design_indel_size_marker <- function(genome, snp, flank = 250L,
   )
 }
 
-design_indel_size_marker_engine <- function(genome, snp, flank = 250L,
+design_indel_size_marker_engine <- function(genome, snp, flank = 250L, # nolint: object_length_linter.
                                             min_gap = KASP_INDEL_SIZE_LIMITS$min_gap,
                                             min_product = KASP_INDEL_SIZE_LIMITS$amplicon[1L],
                                             max_product = KASP_INDEL_SIZE_LIMITS$amplicon[2L],

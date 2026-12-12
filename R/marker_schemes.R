@@ -31,7 +31,7 @@
 # stages.  Check *membership* is family-based (see KASP_FAMILY_CHECKS below), so
 # these vectors only group schemes that share a stage.
 KASP_SCHEME_PRIMER <- "primer"
-KASP_SCHEME_KASP <- c("snp", "indel", "multi")
+KASP_SCHEME_KASP <- "kasp"
 KASP_SCHEME_CAPS <- "caps"
 KASP_SCHEME_ARMS <- "arms"
 KASP_SCHEME_HRM <- "hrm"
@@ -218,7 +218,8 @@ KASP_SPECIFICITY_STRICT <- c("unique", "homeolog-aware")
 #' @return one of `KASP_SPECIFICITY_MODES`.
 #' @keywords internal
 #' @noRd
-marker_specificity <- function(scheme = "snp") {
+marker_specificity <- function(scheme = "kasp") {
+  scheme <- resolve_scheme(scheme)$scheme
   mode <- extra_scheme_defs()[[scheme]]$specificity %||% "multicopy"
   if (!mode %in% KASP_SPECIFICITY_MODES) {
     abort_msg("Unknown specificity mode {mode} for scheme {scheme}.")
@@ -253,14 +254,9 @@ marker_schemes <- function() {
     "primer", "primer", "any primer pair (marker-agnostic)",
     "none - not an allele assay", "gel / melt / any", "n/a", "bounded", 1L,
     "usable primer pair",
-    "snp", "kasp", "SNP KASP (biallelic)",
-    "3'-terminal base + FRET ratio", "co-dominant two-colour", "co-dominant", "critical", 1L,
-    "usable KASP assay",
-    "indel", "kasp", "indel KASP",
-    "3'-terminal junction base + FRET ratio", "co-dominant two-colour", "co-dominant", "critical", 1L,
-    "usable KASP assay",
-    "multi", "kasp", "multi-allelic / degenerate KASP",
-    "3'-terminal IUPAC code over the ALT set", "co-dominant two-colour", "co-dominant (REF vs non-REF)", "critical", 1L,
+    "kasp", "kasp", "KASP (allele-specific PCR)",
+    "3'-terminal base (or junction) + FRET ratio", "co-dominant two-colour",
+    "co-dominant", "critical", 1L,
     "usable KASP assay",
     "duplex", "multiplex", "duplex KASP (dKASP / mxKASP / Multi-KASP)",
     "two independent loci in one tube", "two cassettes (or presence/absence)",
@@ -322,12 +318,92 @@ marker_schemes_for <- function(task = c("any", "codominant", "dominant")) {
   structure(reg[keep, , drop = FALSE], class = class(reg))
 }
 
+#' The deprecated scheme ids and what they now mean
+#'
+#' `snp`, `indel`, `multi` and `lax` named a target kind, an allele-set shape or
+#' a relaxed preset, never a chemistry.  They map to the `kasp` chemistry plus
+#' the target `kind` and/or the tech `preset` (wave 2026-12-12 #3, item 6).
+#' @return a tibble: `alias`, `scheme`, `kind`, `preset`.
+#' @keywords internal
+#' @noRd
+scheme_aliases <- function() {
+  tibble::tribble(
+    ~alias, ~scheme, ~kind, ~preset,
+    "snp", "kasp", "substitution", NA_character_,
+    "indel", "kasp", "indel", NA_character_,
+    "multi", "kasp", "substitution", "multi",
+    "lax", "kasp", "substitution", "lax"
+  )
+}
+
+# One warning per alias per session (the brief: "warns once").
+.scheme_alias_state <- new.env(parent = emptyenv())
+
+#' Forget which deprecated ids have warned (tests start from zero)
+#' @keywords internal
+#' @noRd
+scheme_alias_reset <- function() {
+  rm(list = ls(.scheme_alias_state, all.names = TRUE), envir = .scheme_alias_state)
+  invisible(NULL)
+}
+
+#' Resolve a scheme id to its chemistry, kind and preset
+#'
+#' A canonical id is returned unchanged.  A deprecated alias warns once and
+#' maps to `(chemistry, kind, preset)`; the caller can then refuse an unknown id
+#' or use the mapped one.
+#' @param scheme one scheme id.
+#' @return a list: `scheme`, `kind` (`NULL` when the id does not name one),
+#'   `preset` (`NULL` when absent) and `deprecated`.
+#' @keywords internal
+#' @noRd
+resolve_scheme <- function(scheme) {
+  check_scheme_id(scheme)
+  a <- scheme_aliases()
+  i <- match(scheme, a$alias)
+  if (!is.na(i)) {
+    if (!exists(scheme, envir = .scheme_alias_state, inherits = FALSE)) {
+      assign(scheme, TRUE, envir = .scheme_alias_state)
+      hint <- paste0(
+        "Use scheme = \"", a$scheme[[i]], "\"",
+        if (!is.na(a$kind[[i]])) {
+          paste0(" with target kind = \"", a$kind[[i]], "\"")
+        } else {
+          ""
+        },
+        if (!is.na(a$preset[[i]])) {
+          paste0(" and marker_tech(preset = \"", a$preset[[i]], "\")")
+        } else {
+          ""
+        },
+        "."
+      )
+      rlang::warn(
+        c(
+          paste0("Scheme \"", scheme, "\" is deprecated: it is not a chemistry."),
+          i = hint
+        ),
+        class = "marker_scheme_deprecated"
+      )
+    }
+    return(list(
+      scheme = a$scheme[[i]], kind = a$kind[[i]], preset = a$preset[[i]],
+      deprecated = TRUE
+    ))
+  }
+  if (!scheme %in% marker_schemes()$scheme) {
+    abort_msg("Unknown marker scheme {scheme}; see marker_schemes().")
+  }
+  list(scheme = scheme, kind = NULL, preset = NULL, deprecated = FALSE)
+}
+
 #' Scheme ids from a registry table or a character vector
 #'
 #' The registry answers "which chemistries exist"; the design layer asks "which
 #' ids may I try".  `as_scheme_ids()` is that typed bridge, so
 #' `marker_tech(marker_schemes())` works without pulling the `scheme` column by
-#' hand.  A plain character vector passes through unchanged.
+#' hand.  Deprecated ids (`snp`, `indel`, `multi`, `lax`) are mapped to `kasp`
+#' with their one warning (see `resolve_scheme()`).
 #' @param x a table with a `scheme` column (e.g. [marker_schemes()]), a character
 #'   vector of ids, or `NULL`.
 #' @return a character vector of unique scheme ids, or `NULL`.
@@ -349,6 +425,7 @@ as_scheme_ids <- function(x) {
   if (anyNA(out) || any(!nzchar(out))) {
     abort_msg("`x` must not contain missing or empty scheme ids.")
   }
+  out <- vapply(out, function(s) resolve_scheme(s)$scheme, character(1), USE.NAMES = FALSE)
   unique(out)
 }
 
@@ -357,9 +434,9 @@ as_scheme_ids <- function(x) {
 #' @return a one-row tibble.
 #' @keywords internal
 #' @noRd
-marker_scheme <- function(scheme = "snp") {
+marker_scheme <- function(scheme = "kasp") {
+  scheme <- resolve_scheme(scheme)$scheme
   s <- marker_schemes()
-  check_scheme_id(scheme)
   i <- match(scheme, s$scheme)
   if (is.na(i)) {
     abort_msg("Unknown marker scheme {scheme}; see marker_schemes().")

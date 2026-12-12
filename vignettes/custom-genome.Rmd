@@ -61,7 +61,7 @@ genome[["chr1"]] <- mask_positions(genome[["chr1"]], variants$pos - 1L)
 plan <- marker_plan(genome) +
   marker_targets(snp) +
   marker_context(variants = variants) +
-  marker_tech(schemes = "snp")
+  marker_tech(schemes = "kasp")
 assay <- marker_solve(plan, max_footprint_variants = 0,
   progress = FALSE
 )$report$marker[[1]] # N-masking as a limit

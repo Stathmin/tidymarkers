@@ -170,7 +170,7 @@ test_that("legacy marker_context() calls still build a plan layer", {
 test_that("marker_tech orders schemes cheapest-first and honours exclude", {
   p <- dummy_plan() + marker_tech(preset = "kasp")
   s <- plan_schemes(p)
-  expect_identical(s[1L], "snp")
+  expect_identical(s[1L], "kasp")
   expect_false(is.unsorted(unname(KASP_TECH_COSTS[s])))
   p2 <- dummy_plan() + marker_tech(preset = "lab", exclude = "caps")
   expect_false("caps" %in% plan_schemes(p2))
@@ -178,8 +178,8 @@ test_that("marker_tech orders schemes cheapest-first and honours exclude", {
 })
 
 test_that("the default Omsk plan is KASP-only and carries no linked target", {
-  p <- dummy_plan() + marker_tech(schemes = "snp")
-  expect_identical(plan_schemes(p), "snp")
+  p <- dummy_plan() + marker_tech(schemes = "kasp")
+  expect_identical(plan_schemes(p), "kasp")
   # linked targets are opt-in: the plan has no linked layer until a caller adds
   # one, and the terminal design stays on the lead SNP
   expect_false("linked" %in% names(p))
@@ -190,7 +190,7 @@ test_that("marker_costs overrides merge over the defaults", {
   expect_identical(marker_costs(), tidymarkers:::KASP_TECH_COSTS)
   c1 <- marker_costs(hrm = 1.2)
   expect_equal(unname(c1[["hrm"]]), 1.2)
-  expect_equal(unname(c1[["snp"]]), 1)
+  expect_equal(unname(c1[["kasp"]]), 1)
   expect_error(marker_costs(1), "named")
   expect_error(marker_costs(hmr = 2), "Unknown chemistry cost.*hmr")
   expect_error(marker_costs(hrm = -1), "non-negative")
@@ -214,7 +214,7 @@ test_that("a region expands only to its in-block variants and sweeps them", {
   region <- GenomicRanges::GRanges("Chr1", IRanges::IRanges(10L, 60L))
   p <- marker_plan(genome, region = region) +
     marker_context(variants = variants) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   expect_equal(p$region$start, 10L)
   expect_output(print(p), "region: Chr1:10-60")
   tg <- region_targets(p)
@@ -224,7 +224,7 @@ test_that("a region expands only to its in-block variants and sweeps them", {
   cache <- new.env(parent = emptyenv())
   for (i in seq_len(nrow(tg))) {
     assign(
-      paste(target_key(tg[i, , drop = FALSE]), "snp", "", sep = "||"),
+      paste(target_key(tg[i, , drop = FALSE]), "kasp", "", sep = "||"),
       marker_doomed("test", "as", tg[i, , drop = FALSE], NULL),
       envir = cache
     )
@@ -275,7 +275,7 @@ test_that("a solved region carries a haplotype -> signal table inside the block"
   region <- GenomicRanges::GRanges("Chr1", IRanges::IRanges(200L, 300L))
   plan <- marker_plan(genome, region = region) +
     marker_context(haplotypes = haps) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   tg <- region_targets(plan)
   # the out-of-block variant is never a target
   expect_setequal(tg$pos, c(240L, 250L, 260L))
@@ -290,7 +290,7 @@ test_that("a solved region carries a haplotype -> signal table inside the block"
     } else {
       marker_doomed("test", "as", tg[i, , drop = FALSE], NULL)
     }
-    assign(paste(target_key(tg[i, , drop = FALSE]), "snp", "", sep = "||"), m, envir = cache)
+    assign(paste(target_key(tg[i, , drop = FALSE]), "kasp", "", sep = "||"), m, envir = cache)
   }
   solved <- marker_solve(plan, cache = cache, progress = FALSE)
   sig <- solved$signals
@@ -344,20 +344,20 @@ test_that("a target's design key includes alt2 and strand", {
   # strand, or a second ALT.  The de-dup/cache key must not collapse them.
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
   tagged <- function(tag) {
-    structure(list(scheme = "snp", tag = tag), class = c("marker_assay", "marker"))
+    structure(list(scheme = "kasp", tag = tag), class = c("marker_assay", "marker"))
   }
   seed <- function(tg, tags) {
     cache <- new.env(parent = emptyenv())
     for (i in seq_len(nrow(tg))) {
       assign(
-        paste(target_key(tg[i, , drop = FALSE]), "snp", "", sep = "||"),
+        paste(target_key(tg[i, , drop = FALSE]), "kasp", "", sep = "||"),
         tagged(tags[[i]]),
         envir = cache
       )
     }
     cache
   }
-  base <- marker_plan(genome) + marker_tech(schemes = "snp")
+  base <- marker_plan(genome) + marker_tech(schemes = "kasp")
   strands <- base +
     marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "-") +
     marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = "+")
@@ -392,7 +392,7 @@ test_that("a target strand outside the two-value set is refused", {
   # The orientation branch read "not '-'" as plus, so a typed "x", a blank or an
   # NA from a join designed on the plus-strand alleles while the row said minus.
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
-  base <- marker_plan(genome) + marker_tech(schemes = "snp")
+  base <- marker_plan(genome) + marker_tech(schemes = "kasp")
   for (s in list("x", "", NA_character_, "minus")) {
     expect_error(
       base + marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G", strand = s),
@@ -457,7 +457,7 @@ rejected_solve <- local({
       genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 600L)))
       plan <- marker_plan(genome) +
         marker_targets(chrom = "Chr1", pos = 300L, ref = "A", alt = "G") +
-        marker_tech(schemes = "snp")
+        marker_tech(schemes = "kasp")
       value <<- suppressWarnings(
         marker_solve(plan, min_disc = 0.4, progress = FALSE)
       )
@@ -467,17 +467,17 @@ rejected_solve <- local({
 })
 
 test_that("a knob that differs from the designer default is its own manifest field", {
-  ov <- artefact_overrides(list(min_disc = 0.4, flank = 150L, cores = 1L), "snp")
+  ov <- artefact_overrides(list(min_disc = 0.4, flank = 150L, cores = 1L), "kasp")
   expect_equal(ov$argument, "min_disc")
   expect_equal(ov$default[[1L]], 0.5)
   expect_true(ov$overridden[[1L]])
   # a knob is compared only against the scheme that declares it: `probe_gc` is
   # a dPCR argument, so KASP is not reported as having left it alone
-  one <- artefact_overrides(list(probe_gc = 0.5), c("snp", "dpcr"))
+  one <- artefact_overrides(list(probe_gc = 0.5), c("kasp", "dpcr"))
   expect_equal(unique(one$scheme), "dpcr")
   # a knob no designer declares is kept, with an unknown default, so a typo
   # shows up in the manifest instead of silently changing nothing
-  odd <- artefact_overrides(list(not_a_knob = 1), "snp")
+  odd <- artefact_overrides(list(not_a_knob = 1), "kasp")
   expect_equal(odd$argument, "not_a_knob")
   expect_true(is.na(odd$default[[1L]]))
   expect_true(is.na(odd$scheme[[1L]]))
@@ -522,13 +522,13 @@ test_that("a decision row is chosen only for its own target's winner", {
   plan <- marker_plan(genome) +
     marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G") +
     marker_targets(chrom = "Chr1", pos = 40L, ref = "T", alt = "C") +
-    marker_tech(schemes = c("snp", "caps"))
+    marker_tech(schemes = c("kasp", "caps"))
   tg <- plan$targets
   cache <- new.env(parent = emptyenv())
-  winner <- structure(list(scheme = "snp"), class = c("marker_assay", "marker"))
-  assign(paste(target_key(tg[1L, , drop = FALSE]), "snp", "", sep = "||"), winner, envir = cache)
+  winner <- structure(list(scheme = "kasp"), class = c("marker_assay", "marker"))
+  assign(paste(target_key(tg[1L, , drop = FALSE]), "kasp", "", sep = "||"), winner, envir = cache)
   assign(
-    paste(target_key(tg[2L, , drop = FALSE]), "snp", "", sep = "||"),
+    paste(target_key(tg[2L, , drop = FALSE]), "kasp", "", sep = "||"),
     marker_doomed("no AS primer passed", "as", tg[2L, , drop = FALSE], NULL),
     envir = cache
   )
@@ -536,16 +536,16 @@ test_that("a decision row is chosen only for its own target's winner", {
     list(
       report = tibble::tibble(
         label = tg$label, chrom = tg$chrom, pos = tg$pos, ref = tg$ref,
-        alt = tg$alt, type = tg$type, scheme = c("snp", NA_character_),
-        cost = c(1, NA), ok = c(TRUE, FALSE), tried = c("snp", "snp, caps"),
+        alt = tg$alt, type = tg$type, scheme = c("kasp", NA_character_),
+        cost = c(1, NA), ok = c(TRUE, FALSE), tried = c("kasp", "snp, caps"),
         marker = list(winner, NULL)
       ),
       attempts = tibble::tibble(
         label = c(tg$label[1L], tg$label[2L], tg$label[2L]),
-        scheme = c("snp", "snp", "caps"), cost = c(1, 1, 10),
+        scheme = c("kasp", "kasp", "caps"), cost = c(1, 1, 10),
         ok = c(TRUE, FALSE, FALSE)
       ),
-      plan = plan, schemes = c("snp", "caps"), cache = cache, knobs = list()
+      plan = plan, schemes = c("kasp", "caps"), cache = cache, knobs = list()
     ),
     class = "marker_solved"
   )
@@ -566,7 +566,7 @@ test_that("a scheme whose design errors is an attempt row that carries the cause
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
   plan <- marker_plan(genome) +
     marker_targets(chrom = "Chr1", pos = 20L, ref = "T", alt = "G") +
-    marker_tech(schemes = c("snp", "caps"))
+    marker_tech(schemes = c("kasp", "caps"))
   # the real snp designer runs (it rejects this tiny locus); the caps designer
   # errors.  A faulty engine now reaches the report as a message instead of
   # vanishing into a NULL
@@ -578,8 +578,8 @@ test_that("a scheme whose design errors is an attempt row that carries the cause
   a <- solved$attempts
   expect_equal(nrow(a), 2L)
   # a rejected design is not an error: it carries its own cause, not the message
-  expect_false(a$ok[a$scheme == "snp"])
-  expect_false(is.na(a$cause[a$scheme == "snp"]))
+  expect_false(a$ok[a$scheme == "kasp"])
+  expect_false(is.na(a$cause[a$scheme == "kasp"]))
   caps <- a[a$scheme == "caps", , drop = FALSE]
   expect_equal(nrow(caps), 1L)
   expect_false(caps$ok)
@@ -598,14 +598,14 @@ test_that("a target where every scheme fails reports every reason, one per row (
   plan <- marker_plan(genome) +
     marker_targets(chrom = "Chr1", pos = 300L, ref = "A", alt = "G") +
     marker_tech(costs = marker_costs(snp = 1, caps = 2, hrm = 3)) +
-    marker_tech(schemes = c("snp", "caps", "hrm"))
+    marker_tech(schemes = c("kasp", "caps", "hrm"))
   msgs <- c(snp = "no AS primer met the Tm window", caps = "no dCAPS site", hrm = "no amplicon")
   # the message is built at call time, not when the binding is created
   fail_with <- function(scheme) {
     function(...) stop(msgs[[scheme]], call. = FALSE)
   }
   testthat::local_mocked_bindings(
-    assemble_kasp_assay = fail_with("snp"),
+    assemble_kasp_assay = fail_with("kasp"),
     design_caps_marker_engine = fail_with("caps"),
     design_hrm_marker_engine = fail_with("hrm"),
     .package = "tidymarkers"
@@ -613,7 +613,7 @@ test_that("a target where every scheme fails reports every reason, one per row (
   solved <- suppressWarnings(marker_solve(plan, progress = FALSE))
   a <- solved$attempts
   # every scheme was tried, in the plan's cost order, and none was dropped
-  expect_identical(a$scheme, c("snp", "caps", "hrm"))
+  expect_identical(a$scheme, c("kasp", "caps", "hrm"))
   expect_equal(a$cost, c(1, 2, 3))
   expect_false(any(a$ok))
   expect_identical(a$cause, unname(msgs[a$scheme]))
@@ -695,7 +695,7 @@ test_that("a replay checks the record's row set, not just the rows it kept", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 800L)))
   plan <- marker_plan(genome) +
     marker_targets(chrom = "Chr1", pos = c(300L, 500L), ref = "A", alt = "G") +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
   solved <- suppressWarnings(marker_solve(plan, min_disc = 0.4, progress = FALSE))
   dir <- withr::local_tempdir()
   art <- marker_artefact(solved, dir = dir)
@@ -854,10 +854,10 @@ test_that("the scheme registry is a typed input to marker_tech", {
   expect_s3_class(schemes, "schemes")
   ids <- as_scheme_ids(schemes)
   expect_identical(ids, unique(schemes$scheme))
-  expect_identical(as_scheme_ids(c("snp", "snp", "hrm")), c("snp", "hrm"))
+  expect_identical(as_scheme_ids(c("kasp", "kasp", "hrm")), c("kasp", "hrm"))
   expect_null(as_scheme_ids(NULL))
   expect_error(as_scheme_ids(tibble::tibble(x = 1)), "scheme")
-  expect_error(as_scheme_ids(c("snp", NA_character_)), "missing")
+  expect_error(as_scheme_ids(c("kasp", NA_character_)), "missing")
 
   genome <- read_genome_fasta(system.file(
     "extdata", "example_region.fa",
@@ -871,8 +871,8 @@ test_that("a misspelt scheme or exclusion is refused at marker_tech()", {
   # ADR 0189: `marker_tech(exclude = "hrh")` dropped nothing and said nothing,
   # while `costs` and `priors` in the same call already name their unknown ids.
   expect_error(marker_tech(exclude = "hrh"), "Unknown scheme")
-  expect_error(marker_tech(schemes = c("snp", "hrh")), "Unknown scheme")
+  expect_error(marker_tech(schemes = c("kasp", "hrh")), "Unknown scheme")
   expect_error(marker_tech(schemes = "hrh", exclude = "hrh"), "hrh")
-  p <- dummy_plan() + marker_tech(schemes = c("snp", "hrm"), exclude = "hrm")
-  expect_identical(plan_schemes(p), "snp")
+  p <- dummy_plan() + marker_tech(schemes = c("kasp", "hrm"), exclude = "hrm")
+  expect_identical(plan_schemes(p), "kasp")
 })

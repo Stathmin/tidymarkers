@@ -75,7 +75,7 @@ SCHEME_TEMPERATURE <- list(
 # is the model the rest of the family shares; it is separately named in
 # TM_INFORMATIONAL below because its Tm must never gate.
 SCHEME_TEMP_FAMILY <- c(
-  snp = "pcr", indel = "pcr", multi = "pcr", duplex = "pcr", primer = "pcr",
+  kasp = "pcr", snp = "pcr", indel = "pcr", multi = "pcr", duplex = "pcr", primer = "pcr",
   asq = "pcr", arms = "pcr", hrm = "pcr", castpcr = "pcr", crispr = "pcr",
   dpcr = "pcr", indel_size = "pcr", lax = "pcr", sanger = "pcr",
   taqman = "pcr",
@@ -297,8 +297,8 @@ as_reaction_conditions <- function(conditions = reaction_conditions()) {
 #' returned `unmodelled` attribute instead of being silently assumed absent.
 #'
 #' Encoded temperatures and their source:
-#' * PCR-style chemistries (`snp`, `indel`, `multi`, `duplex`, `primer`, `asq`,
-#'   `arms`, `hrm`, `castpcr`, `crispr`, `dpcr`, `indel_size`, `lax`, `sanger`,
+#' * PCR-style chemistries (`kasp`, `duplex`, `primer`, `asq`,
+#'   `arms`, `hrm`, `castpcr`, `crispr`, `dpcr`, `indel_size`, `sanger`,
 #'   `taqman`) - `PCR_EFF$temp` (60 C), the anneal/extension temperature the
 #'   package already uses for [pcr_efficiency()].
 #' * `lamp` - 60-65 C, the LAMP operating window already recorded in
@@ -347,8 +347,8 @@ scheme_conditions <- function(scheme = "pcr") {
   # back rather than handing an RPA chemistry the PCR window.  An id in no table
   # and no registry names no chemistry: `marker_scheme()` refuses it instead of
   # answering the 60 C PCR window for a typo (ADR 0127, amendment).
-  # A registered family outside the temperature tables (`lax`, family `kasp`)
-  # keeps the PCR-style window below.
+  # A registered family outside the temperature tables keeps the PCR-style
+  # window below.
   known <- scheme %in% names(SCHEME_TEMPERATURE) || scheme %in% names(SCHEME_TEMP_FAMILY)
   spec_family <- if (known) {
     scheme

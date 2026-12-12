@@ -16,7 +16,7 @@ kasp_options_fixture <- function() {
 test_that("settings objects round-trip their validated values", {
   opts <- kasp_options(
     flank = 250L, min_gc = 0.25, max_gc = 0.75, as_lengths = 18:26,
-    strands = "+", scheme = "snp"
+    strands = "+", scheme = "kasp"
   )
   expect_s3_class(opts, "kasp_options")
   expect_identical(opts$flank, 250L)
@@ -48,7 +48,7 @@ test_that("kasp_design and kasp_assemble return a marker_assay on the 8 kb fixtu
   expect_true(all(
     c("as_ref", "as_alt", "com") %in% names(designed$assay)
   ))
-  expect_equal(designed$scheme, "snp")
+  expect_equal(designed$scheme, "kasp")
 
   primers <- c(
     AS_ref = designed$assay$as_ref[[1L]],

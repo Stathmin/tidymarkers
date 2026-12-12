@@ -8,7 +8,8 @@ rescue_strategy(schemes = NULL)
 }
 \arguments{
 \item{schemes}{scheme ids in order (see \code{\link[=marker_schemes]{marker_schemes()}}).  Default: KASP
-(\code{"snp"}) first, then every other per-locus scheme in registry order.}
+(\code{"kasp"}) first, then every other per-locus scheme in registry order.
+Deprecated ids (\code{snp}, \code{indel}, \code{multi}, \code{lax}) map to \code{kasp} and warn.}
 }
 \value{
 a one-row-per-step tibble: \code{order}, \code{tried}, then the \code{\link[=marker_schemes]{marker_schemes()}}
@@ -25,7 +26,7 @@ a duplex needs two).  Steps can be dropped or reordered:
 }
 \examples{
 rescue_strategy()
-rescue_strategy(c("hrm", "caps", "snp"))
+rescue_strategy(c("hrm", "caps", "kasp"))
 }
 \seealso{
 Other design:

@@ -78,13 +78,13 @@ scheme_base <- function(scheme) {
 #' @return the technology spec, invisibly.
 #' @examples
 #' marker_technology("giga_snp",
-#'   base = "snp",
+#'   base = "kasp",
 #'   params = list(as_lengths = 24:30), overwrite = TRUE
 #' )
 #' marker_schemes()
 #' @family technologies
 #' @export
-marker_technology <- function(name, base = "snp", params = list(),
+marker_technology <- function(name, base = "kasp", params = list(),
                               blocks = character(0), specificity = NULL,
                               label = NULL, verdict = NULL, overwrite = FALSE) {
   if (!is.character(name) || length(name) != 1L || !nzchar(name)) {
@@ -93,6 +93,7 @@ marker_technology <- function(name, base = "snp", params = list(),
   if (!overwrite && name %in% marker_schemes()$scheme) {
     abort_msg("Scheme {name} already exists; pass overwrite = TRUE to replace it.")
   }
+  base <- resolve_scheme(base)$scheme
   base_row <- marker_scheme(base) # aborts on an unknown base
   if (!is.list(params) || (length(params) && is.null(names(params)))) {
     abort_msg("`params` must be a (possibly empty) named list.")
@@ -137,7 +138,7 @@ marker_technology <- function(name, base = "snp", params = list(),
 #'   `blocks`, `calibration_evidence`; zero rows when none were composed.
 #' @examples
 #' marker_technology("giga_snp",
-#'   base = "snp",
+#'   base = "kasp",
 #'   params = list(as_lengths = 24:30), overwrite = TRUE
 #' )
 #' marker_technologies()

@@ -458,7 +458,7 @@ test_that("a forced linked fallback carries its full provenance into claims.tsv"
 
   # the claims row and the written TSV keep all six provenance columns
   panel <- list(targets = tibble::tibble(
-    label = plan$target, scheme = rep("snp", nrow(plan)),
+    label = plan$target, scheme = rep("kasp", nrow(plan)),
     ok = rep(TRUE, nrow(plan)), assay = rep(list(NULL), nrow(plan))
   ))
   spec <- list(verdict = tibble::tibble(
@@ -498,7 +498,7 @@ test_that("a link without distance, ring or reason is refused", {
   doss <- marker_locus_dossier(path)
   plan <- locus_claim_plan(doss, failed = TRUE, reasons = "no AS primer survived")
   panel <- list(targets = tibble::tibble(
-    label = plan$target, scheme = rep("snp", nrow(plan)),
+    label = plan$target, scheme = rep("kasp", nrow(plan)),
     ok = rep(TRUE, nrow(plan)), assay = rep(list(NULL), nrow(plan))
   ))
   spec <- list(verdict = tibble::tibble(

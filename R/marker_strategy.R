@@ -18,7 +18,7 @@
 #' @keywords internal
 #' @noRd
 per_locus_schemes <- function() {
-  base <- c("snp", "indel", "multi", "asq", "caps", "arms", "hrm")
+  base <- c("kasp", "asq", "caps", "arms", "hrm")
   disc <- names(extra_scheme_defs())
   disc <- disc[!vapply(disc, function(s) is.null(extra_scheme_designer(s)), logical(1))]
   intersect(marker_schemes()$scheme, c(base, disc))
@@ -33,20 +33,27 @@ per_locus_schemes <- function() {
 #' a duplex needs two).  Steps can be dropped or reordered:
 #' `rescue_strategy(c("hrm", "caps"))`, or filtered by family.
 #' @param schemes scheme ids in order (see [marker_schemes()]).  Default: KASP
-#'   (`"snp"`) first, then every other per-locus scheme in registry order.
+#'   (`"kasp"`) first, then every other per-locus scheme in registry order.
+#'   Deprecated ids (`snp`, `indel`, `multi`, `lax`) map to `kasp` and warn.
 #' @return a one-row-per-step tibble: `order`, `tried`, then the [marker_schemes()]
 #'   columns (`scheme`, `family`, `label`, `discrimination`, `readout`,
 #'   `zygosity`, `amplicon`, `loci`, `verdict`).
 #' @examples
 #' rescue_strategy()
-#' rescue_strategy(c("hrm", "caps", "snp"))
+#' rescue_strategy(c("hrm", "caps", "kasp"))
 #' @family design
 #' @export
 rescue_strategy <- function(schemes = NULL) {
   ladder <- per_locus_schemes()
   if (is.null(schemes)) {
-    schemes <- c(intersect("snp", ladder), setdiff(ladder, "snp"))
+    schemes <- c(intersect("kasp", ladder), setdiff(ladder, "kasp"))
   }
+  schemes <- vapply(
+    as.character(schemes),
+    function(s) resolve_scheme(s)$scheme,
+    character(1),
+    USE.NAMES = FALSE
+  )
   all <- marker_schemes()$scheme
   i <- match(schemes, all)
   unknown <- schemes[is.na(i)]
@@ -92,7 +99,7 @@ rescue_strategy <- function(schemes = NULL) {
 #' design_markers(genome, loci, scheme = "hrm")
 #' @family design
 #' @export
-design_markers <- function(genome, loci, scheme = "snp", ..., context = NULL) {
+design_markers <- function(genome, loci, scheme = "kasp", ..., context = NULL) {
   design_marker_batch(
     genome, loci,
     design = scheme, keep = "summary", ..., context = context

@@ -18,7 +18,7 @@ marker_design_checks(
 
 \item{scheme}{the marker chemistry the assay is graded as (see
 \code{\link[=marker_schemes]{marker_schemes()}}); \code{NULL} (the default) uses \code{assay$scheme}, falling back to
-\code{"snp"}.}
+\code{"kasp"}.}
 
 \item{engines}{optional \code{marker_engines} adapter list (see \code{engine_has()});
 \code{NULL} reads the session default.  It gates the generic thermo screen.}

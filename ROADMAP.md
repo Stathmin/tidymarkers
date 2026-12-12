@@ -3923,8 +3923,8 @@ graph, criterion registry, evidence rungs, artefact export, MCP server, обра
   из 377 строк ledger (130 `report`, 15 `blocked`, 3 `rule`, 4 `artefact`,
   2 `config`) — join проверяется машиной, test не может claim extract, который
   не читает; 56 test files.
-- 216 criterion rows в `criterion_spec()`; rungs: 131 `primary_literature` +
-  13 `vendor_guideline` + 72 `rule_of_thumb` + 0 `fitted_here`; per-criterion
+- 212 criterion rows в `criterion_spec()`; rungs: 131 `primary_literature` +
+  13 `vendor_guideline` + 68 `rule_of_thumb` + 0 `fitted_here`; per-criterion
   провенанс — `inst/extdata/criterion_provenance.csv`.
 - MCP server (`inst/mcp/tools.R`, 38 инструментов) для AI-агентов; контейнер
   без порта, data read-only. README §Container and MCP server называет 38 —

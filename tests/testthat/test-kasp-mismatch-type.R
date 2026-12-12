@@ -103,7 +103,7 @@ test_that("a KASP evaluation reports the terminal mismatch class, not a silent p
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   m <- assemble_kasp_assay(f$genome, f$snp)
-  ev <- marker_design_checks(m, scheme = "snp")
+  ev <- marker_design_checks(m, scheme = "kasp")
   # `criterion` carries the registry LABEL (the id is not a column of the
   # acceptance table), so the row is found by its label
   row <- ev[ev$criterion == "AS 3' mismatch base pair", ]

@@ -92,9 +92,9 @@ test_that("every registered tool is wired and returns content", {
     oligo_dg = list(seq1 = primer),
     terminal_dg = list(primer = primer),
     marker_schemes = list(),
-    marker_criteria = list(scheme = "snp"),
+    marker_criteria = list(scheme = "kasp"),
     marker_technologies = list(),
-    marker_technology = list(name = "mcp_smoke", base = "snp", overwrite = TRUE),
+    marker_technology = list(name = "mcp_smoke", base = "kasp", overwrite = TRUE),
     marker_priors = list(),
     kasp_mix_recipe = list(n_reactions = 48L),
     specificity_policy = list(scheme = "pcr"),
@@ -103,7 +103,7 @@ test_that("every registered tool is wired and returns content", {
     in_silico_pcr = list(f_primer = primer, r_primer = primer, genome_path = genome),
     design_marker = list(
       genome_path = genome, chrom = "Chr1", pos = 81L,
-      ref = "A", alt = "G", schemes = list("snp")
+      ref = "A", alt = "G", schemes = list("kasp")
     ),
     variant_type = list(ref = "A", alt = "G"),
     marker_site_class = list(ref = "A", alts = list("G", "T")),
@@ -128,7 +128,15 @@ test_that("every registered tool is wired and returns content", {
       ref = "A", alt = "G", flank = 40L, min_gap = 20L
     ),
     rescue_strategy = list(),
-    marker_decision_text = list(scheme = "snp"),
+    design_system = list(
+      genome_path = genome,
+      alleles = list(
+        list(allele = "ref", chrom = "Chr1", pos = 81L, ref = "A", alt = "A"),
+        list(allele = "alt", chrom = "Chr1", pos = 81L, ref = "A", alt = "G")
+      ),
+      schemes = list("kasp")
+    ),
+    marker_decision_text = list(scheme = "kasp"),
     screen_snp_targets = list(variants_path = vcf, genome_path = genome),
     engine_status = list(),
     engine_capabilities = list(engine = "thermo"),
@@ -138,10 +146,15 @@ test_that("every registered tool is wired and returns content", {
       ref = "A", alt = "G", scheme = "caps", params = list(flank = 40L)
     ),
     design_markers = list(
-      genome_path = genome, variants_path = vcf, scheme = "snp", flank = 40L
+      genome_path = genome, variants_path = vcf, scheme = "kasp", flank = 40L
     )
   )
   expect_setequal(names(specs), names(arguments))
+
+  # `design_system` needs a genome-level index for the KASP specificity screen;
+  # the smoke FASTA has none.  Its handler is exercised end to end in
+  # test-design-system.R with an in-memory genome.
+  arguments <- arguments[setdiff(names(arguments), "design_system")]
 
   # pcr_efficiency() needs DECIPHER's UNAFold call, so the tool reports an
   # error instead of a number where OligoArrayAux is absent.  The rest of the

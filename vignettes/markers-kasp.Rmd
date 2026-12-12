@@ -352,28 +352,16 @@ links visible from the decision graph and the figures, plus a few corrections.
 References are to repository files.
 
 The selection schemes of this family are
-`vignettes/figures/decision-{snp,indel,multi,duplex,lax,asq,primer}.svg` (their
+`vignettes/figures/decision-{kasp,duplex,asq,primer}.svg` (their
 text twins are the same names with `.txt`): gates are applied in parallel to one
 set of candidates, soft ones go through the relaxation ladder, tiers only rank.
 
 ```{r, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("figures/decision-snp.svg")
-```
-
-```{r, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("figures/decision-indel.svg")
-```
-
-```{r, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("figures/decision-multi.svg")
+knitr::include_graphics("figures/decision-kasp.svg")
 ```
 
 ```{r, echo = FALSE, out.width = "100%"}
 knitr::include_graphics("figures/decision-duplex.svg")
-```
-
-```{r, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("figures/decision-lax.svg")
 ```
 
 ```{r, echo = FALSE, out.width = "100%"}
@@ -387,12 +375,12 @@ knitr::include_graphics("figures/decision-primer.svg")
 **"HARD" on a site check is a colour, not a gate.** In `marker_decision_schema()`
 site checks are created as `kind = "check"` (`R/marker_decision.R`), and edges
 into `DOOMED` are added only from stage gates, decision nodes and refine nodes.
-In `vignettes/figures/decision-snp.svg` the `check:target_site_class` node is
+In `vignettes/figures/decision-kasp.svg` the `check:target_site_class` node is
 drawn as hard (bold border), but it has no edge into `DOOMED`: edges into
 `DOOMED` come only from `as:gate:*`, `pair:gate:*` and refine. So
 `target site class` can be FAIL and the path will still carry on down the tree.
 
-For the `indel` scheme this was a bug, now fixed: `marker_site_class()` returns
+For an indel target (`marker_targets(kind = "indel")`) this was a bug, now fixed: `marker_site_class()` returns
 `disc = TRUE` for a length-changing ALT because the indel-junction path designs
 it (`R/marker_alleles.R`), so `marker_design_checks()` no longer paints a valid
 indel red; `tests/testthat/test-indel.R` pins that pass.

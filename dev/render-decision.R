@@ -63,7 +63,7 @@ if (requireNamespace("rsvg", quietly = TRUE)) {
   }
 }
 # the committed, README-facing images (kept in step with the code by this script)
-plot_decision_tree(scheme = "snp", out = "man/figures/decision-tree.svg")
+plot_decision_tree(scheme = "kasp", out = "man/figures/decision-tree.svg")
 cat("wrote man/figures/decision-tree.svg\n")
 plot_decision_tree(scheme = "duplex", out = "man/figures/decision-multiplex.svg")
 cat("wrote man/figures/decision-multiplex.svg\n")

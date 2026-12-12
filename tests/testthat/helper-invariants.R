@@ -135,7 +135,7 @@ make_assay <- function(as_ref, as_alt, com, ref = "T", alt = "C", amplicon = 49L
   tm <- primer_tm(c(as_ref, as_alt, com))
   structure(
     list(
-      scheme = "snp",
+      scheme = "kasp",
       snp = tibble::tibble(
         chrom = "5B", pos = as.integer(pos),
         ref = ref, alt = alt, alt2 = NA_character_

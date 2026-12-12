@@ -41,16 +41,16 @@ test_that("target policy and chemistries are plan layers, not crate flags", {
     marker_targets(scenario_file("j8_soy_gwas-loci.tsv")) +
     marker_targets(scenario_file("j8_soy_variants.tsv")) +
     marker_context(haplotypes = scenario_file("j8_soy_haplotypes.csv")) +
-    marker_tech(schemes = "snp")
+    marker_tech(schemes = "kasp")
 
   expect_true(plan$allow_linked_targets)
   expect_identical(plan$ld_min, 0.5)
   expect_identical(plan$maf_min, 0.3)
-  expect_identical(tidymarkers:::plan_schemes(plan), "snp")
+  expect_identical(tidymarkers:::plan_schemes(plan), "kasp")
 
   for (arg in c("allow_linked_targets", "ld_min", "maf_min", "chemistries", "schemes")) {
     args <- list(plan, dir = withr::local_tempdir())
-    args[[arg]] <- if (arg == "schemes" || arg == "chemistries") "snp" else TRUE
+    args[[arg]] <- if (arg == "schemes" || arg == "chemistries") "kasp" else TRUE
     expect_error(
       do.call(marker_crate, args),
       "move.*marker_targets.*marker_tech",
@@ -61,7 +61,7 @@ test_that("target policy and chemistries are plan layers, not crate flags", {
   dir <- withr::local_tempdir()
   marker_crate(plan, dir = dir, created = "2026-01-01T00:00:00Z")
   solved <- readRDS(file.path(dir, "artefact", "solved.rds"))
-  expect_identical(solved$schemes, "snp")
+  expect_identical(solved$schemes, "kasp")
 })
 
 test_that("linked retry is opt-in through marker_crate_policy()", {
@@ -110,7 +110,7 @@ test_that("a supplied run is exported as-is, and a conflicting run is refused", 
   skip_if_no_oligoarrayaux()
   genome <- read_genome_fasta(scenario_file("j8_soy_genome.fa"))
   target <- tibble::tibble(chrom = "Gm01", pos = 100L, ref = "C", alt = "G")
-  plan <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "snp")
+  plan <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "kasp")
   run <- marker_solve(plan, progress = FALSE)
 
   dir <- withr::local_tempdir()
@@ -123,7 +123,7 @@ test_that("a supplied run is exported as-is, and a conflicting run is refused", 
     marker_crate(plan, run = run, dir = withr::local_tempdir(), flank = 10L),
     "already solved"
   )
-  lax <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "lax")
+  lax <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "hrm")
   expect_error(
     marker_crate(lax, run = run, dir = withr::local_tempdir()),
     "supplied run used scheme"
@@ -138,11 +138,11 @@ test_that("the Omsk-style direct KASP call and the plan-native crate agree", {
   direct <- design_kasp_markers(genome, target, variants = target)
 
   dir <- withr::local_tempdir()
-  plan <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "snp")
+  plan <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "kasp")
   marker_crate(plan, dir = dir, created = "2026-01-01T00:00:00Z")
   solved <- readRDS(file.path(dir, "artefact", "solved.rds"))
 
   expect_identical(direct$verdict[[1L]], if (solved$report$ok[[1L]]) "pass" else "fail")
-  expect_identical(solved$schemes, "snp")
+  expect_identical(solved$schemes, "kasp")
   expect_identical(nrow(utils::read.csv(file.path(dir, "selection.csv"))), 1L)
 })

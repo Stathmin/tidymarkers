@@ -407,9 +407,9 @@ test_that("a lower-case assay keeps its check rows, ideogram and 3' nose", {
 
   # `marker_primer_checks()` selected the DNA set with `^[ACGT]+$`, so every
   # primer of a lower-case assay fell out and the tumbler had no row at all
-  up_checks <- marker_primer_checks(m$assay, "snp")
+  up_checks <- marker_primer_checks(m$assay, "kasp")
   expect_gt(nrow(up_checks), 0L)
-  expect_equal(marker_primer_checks(lower, "snp"), up_checks)
+  expect_equal(marker_primer_checks(lower, "kasp"), up_checks)
 
   # the same filter in `marker_ideogram()` answered NULL: no off-site panel
   expect_s3_class(marker_ideogram(m$assay, m$genome), "ggplot")
@@ -417,7 +417,7 @@ test_that("a lower-case assay keeps its check rows, ideogram and 3' nose", {
   expect_equal(marker_ideogram(lower, m$genome), marker_ideogram(m$assay, m$genome))
 
   # and in `primer_nose_spec()`: no Tm was read, so the nose row was dropped
-  up_nose <- primer_nose_spec(marker_map_spec(m$assay, "snp"), "snp")
+  up_nose <- primer_nose_spec(marker_map_spec(m$assay, "kasp"), "kasp")
   expect_false(is.null(up_nose))
-  expect_equal(primer_nose_spec(marker_map_spec(lower, "snp"), "snp"), up_nose)
+  expect_equal(primer_nose_spec(marker_map_spec(lower, "kasp"), "kasp"), up_nose)
 })

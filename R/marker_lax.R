@@ -539,16 +539,18 @@ marker_print_lax <- function(x, ...) {
   invisible(x)
 }
 
-#' The lax-KASP scheme spec (discovered by the shared registry, see [marker_schemes()])
+#' The lax-KASP relaxed preset (a preset, not a scheme)
+#'
+#' `lax` used to be a scheme id.  It is the KASP chemistry run on one ALT primer
+#' per haplotype with the relaxed gate ladder: the preset keeps that ladder and
+#' names the engine, while `marker_schemes()` stays a registry of chemistries.
 #' @keywords internal
 #' @noRd
-scheme_def_lax <- function() {
+lax_preset <- function() {
   list(
-    scheme = "lax", family = "kasp",
+    preset = "lax", scheme = "kasp", family = "kasp",
     label = "lax KASP (one primer per haplotype)",
-    discrimination = "haplotype block (multiple linked variants), not one 3' base",
-    readout = "co-dominant two-colour", zygosity = "co-dominant",
-    amplicon = "critical", loci = 1L, verdict = "usable lax KASP assay",
+    designer = "design_lax_marker_engine",
     gates = KASP_GATES_LAX, relax = KASP_RELAX_LAX,
     # one tube is one candidate, so the single tier reports the tube's resolvable
     # haplotype frequency rather than breaking a tie between candidates (C14)

@@ -21,7 +21,7 @@ test_that("J3: a panel is a typed step to pareto, artefact and export", {
     marker_design_panel(
       genome,
       haplotypes = haplotypes,
-      chemistries = c("snp", "hrm"),
+      chemistries = c("kasp", "hrm"),
       targets = targets,
       created = created,
       dir = dir
@@ -64,7 +64,7 @@ test_that("J3: a panel is a typed step to pareto, artefact and export", {
   panel2 <- marker_design_panel(
     genome,
     haplotypes = haplotypes,
-    chemistries = c("snp", "hrm"),
+    chemistries = c("kasp", "hrm"),
     targets = targets,
     created = created,
     dir = dir2

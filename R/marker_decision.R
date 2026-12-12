@@ -36,7 +36,7 @@
 #' @param scheme a scheme id (see [marker_schemes()]).
 #' @keywords internal
 #' @noRd
-marker_decision_stages <- function(scheme = "snp") {
+marker_decision_stages <- function(scheme = "kasp") {
   info <- marker_scheme(scheme)
   # which stages the scheme runs is declared once, in marker_builtin_stages()
   # (R/marker_stages.R): the `as`/`pair` stages are shared by the KASP family
@@ -81,7 +81,8 @@ marker_decision_stages <- function(scheme = "snp") {
 #'   detail) and `edges` (from, to, kind) tibbles.
 #' @keywords internal
 #' @noRd
-marker_decision_schema <- function(scheme = "snp") {
+marker_decision_schema <- function(scheme = "kasp") {
+  scheme <- resolve_scheme(scheme)$scheme
   # ~38 ms to build, and `marker_decision_graph()` asks for it once per assembled
   # marker, so a design run rebuilt the same schema for every candidate.  The
   # answer is a pure function of the scheme and of the discovered schemes, and
@@ -97,7 +98,7 @@ marker_decision_schema <- function(scheme = "snp") {
 #' @param scheme a scheme id (see [marker_schemes()]).
 #' @keywords internal
 #' @noRd
-marker_decision_schema_build <- function(scheme = "snp") {
+marker_decision_schema_build <- function(scheme = "kasp") {
   info <- marker_scheme(scheme)
   crit <- marker_criteria(scheme = scheme)
   stages <- marker_decision_stages(scheme)
@@ -290,7 +291,7 @@ marker_decision_schema_build <- function(scheme = "snp") {
 #'   stage (CAPS, ARMS, Sanger, ...) is coloured, not only the shared `as`/`pair`
 #'   ones (C13).
 #' @param scheme a scheme id (see [marker_schemes()]); `NULL` (the default) uses
-#'   `assay$scheme`, falling back to `"snp"`.
+#'   `assay$scheme`, falling back to `"kasp"`.
 #' @return a `tidygraph::tbl_graph`; nodes carry `name`, `stage`, `kind`,
 #'   `label`, `x`, `y`, `hard`, `status`.
 #' @examples
@@ -302,7 +303,7 @@ marker_decision_graph <- function(assay = NULL, scheme = NULL) {
   rlang::check_installed("tidygraph", reason = gettext("for the decision graph"))
   # the assay carries the chemistry it was assembled as, so the runtime graph is
   # *that* scheme's tree, never another's (C12)
-  scheme <- scheme %||% (if (!is.null(assay)) assay$scheme else NULL) %||% "snp"
+  scheme <- scheme %||% (if (!is.null(assay)) assay$scheme else NULL) %||% "kasp"
   s <- marker_decision_schema(scheme)
   nodes <- s$nodes
   if (!is.null(assay) && !is.null(assay$population)) {
@@ -390,7 +391,7 @@ decision_edges <- function(g) {
 #' [marker_decision_text()] is the greppable double.
 #' @param x an assembled assay, a `marker_decision_graph()` result, or `NULL`.
 #' @param scheme a scheme id (see [marker_schemes()]) for the bare schema; `NULL`
-#'   (the default) uses the assay's own `$scheme` for an assay, else `"snp"`.
+#'   (the default) uses the assay's own `$scheme` for an assay, else `"kasp"`.
 #' @param out optional SVG path; when given the figure is written there and the
 #'   path returned invisibly, otherwise the SVG markup is returned.
 #' @param style a [decision_style()] (palette, font size, page).
@@ -404,7 +405,7 @@ plot_decision_tree <- function(x = NULL, scheme = NULL, out = NULL,
                                style = decision_style()) {
   scheme_id <- scheme %||%
     (if (inherits(x, "marker_assay")) x$scheme else NULL) %||%
-    "snp"
+    "kasp"
   info <- marker_scheme(scheme_id)
   g <- if (is.null(x)) {
     marker_decision_graph(scheme = scheme_id)
@@ -447,25 +448,25 @@ plot_decision_tree <- function(x = NULL, scheme = NULL, out = NULL,
 #' cat(marker_decision_text("duplex", evidence = TRUE), sep = "\n")
 #' @family checks
 #' @export
-marker_decision_text <- function(scheme = "snp", evidence = FALSE) {
+marker_decision_text <- function(scheme = "kasp", evidence = FALSE) {
   chain <- NULL
   if (inherits(scheme, "marker_plan")) {
     # a plan carries the chain of inputs; render it, or refuse (see below)
     chain <- plan_chain_of(scheme)
     picked <- plan_schemes(scheme)
-    scheme <- if (length(picked)) picked[[1L]] else "snp"
+    scheme <- if (length(picked)) picked[[1L]] else "kasp"
   } else if (inherits(scheme, "marker_solved")) {
     chain <- scheme$chain
     if (is.null(chain) || !length(chain)) chain <- plan_chain_of(scheme$plan)
     picked <- scheme$report$scheme
     picked <- picked[!is.na(picked)]
-    scheme <- if (length(picked)) picked[[1L]] else "snp"
+    scheme <- if (length(picked)) picked[[1L]] else "kasp"
   } else if (is.list(scheme) && !is.null(scheme$chain)) {
     chain <- scheme$chain
-    scheme <- scheme$scheme %||% "snp"
+    scheme <- scheme$scheme %||% "kasp"
   } else {
     scheme <- if (inherits(scheme, c("marker_assay", "marker_doomed"))) {
-      scheme$scheme %||% "snp"
+      scheme$scheme %||% "kasp"
     } else {
       scheme
     }

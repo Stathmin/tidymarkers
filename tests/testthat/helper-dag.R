@@ -69,11 +69,10 @@ DAG_FLOORS_OUT_OF_SCOPE <- list(
 # block checks that every value exists in the namespace and every key is a
 # registered scheme.
 DAG_SCHEME_FLOOR_CONSTANTS <- c(
-  snp = "KASP_GATE_FLOOR_PAIR",
+  kasp = "KASP_GATE_FLOOR_PAIR",
   asq = "KASP_GATE_FLOOR_AS",
   indel_size = "KASP_GATE_FLOOR_INDEL_SIZE",
   duplex = "KASP_GATE_FLOOR_DUPLEX",
-  lax = "KASP_GATE_FLOOR_LAX",
   arms = "KASP_GATE_FLOOR_ARMS",
   caps = "KASP_GATE_FLOOR_CAPS",
   sanger = "KASP_GATE_FLOOR_SANGER",

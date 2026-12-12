@@ -209,7 +209,7 @@ test_that("a composed technology forwards a per-call engines override to its des
   marker_technology("caps_probe_test", base = "caps", overwrite = TRUE)
   on.exit(rm("caps_probe_test", envir = .marker_tech_store), add = TRUE)
   # a TaqMan technology over the KASP core: its designer is assemble_kasp_assay
-  marker_technology("snp_probe_test", base = "snp", overwrite = TRUE)
+  marker_technology("snp_probe_test", base = "kasp", overwrite = TRUE)
   on.exit(rm("snp_probe_test", envir = .marker_tech_store), add = TRUE)
   # a probe the designer cannot accept: the wrapper's explicit forward makes
   # `...` a duplicate argument; without it the probe would just be ignored

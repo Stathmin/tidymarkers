@@ -70,7 +70,7 @@ test_that("primer_set_compatibility reports dg at the caller's reaction conditio
   # dimer_thermo() value, and every scheme that runs warmer than 37 C differs
   # from the default (a warmer duplex is weaker, i.e. a less negative dG)
   grid <- tidyr::expand_grid(
-    scheme = c("snp", "lamp", "rpa", "castpcr", "taqman", "caps"),
+    scheme = c("kasp", "lamp", "rpa", "castpcr", "taqman", "caps"),
     row = seq_len(nrow(base))
   )
   out <- purrr::map(seq_len(nrow(grid)), function(k) {
@@ -91,7 +91,7 @@ test_that("primer_set_compatibility reports dg at the caller's reaction conditio
   for (s in unique(grid$scheme)) {
     expect_equal(primer_set_compatibility(p, conditions = scheme_conditions(s))$pass, base$pass)
   }
-  hot <- out[out$scheme %in% c("snp", "lamp", "rpa"), ]
+  hot <- out[out$scheme %in% c("kasp", "lamp", "rpa"), ]
   expect_true(all(hot$observed != hot$default))
   # an ambient scheme (25 C) is *more* stable than the 37 C default
   amb <- out[out$scheme == "caps", ]

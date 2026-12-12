@@ -128,7 +128,7 @@ test_that("an unknown scheme is rejected by name", {
 test_that("a scheme id that is not one name is refused, not crashed on", {
   # ADR 0188: a vector used to die in `if (is.na(i))` with "the condition has
   # length > 1", a zero-length id with "argument is of length zero"
-  expect_error(marker_scheme(c("snp", "hrm")), "must be one scheme id")
+  expect_error(marker_scheme(c("kasp", "hrm")), "must be one scheme id")
   expect_error(marker_scheme(character(0)), "must be one scheme id")
   expect_error(marker_scheme(NA_character_), "must be one scheme id")
   expect_error(marker_scheme(1), "must be one scheme id")
@@ -170,7 +170,7 @@ test_that("a discovered scheme's own gate nodes are stamped too (C13)", {
 
 test_that("an unknown check is stamped unknown, never ok", {
   fake <- list(
-    scheme = "snp",
+    scheme = "kasp",
     selection = list(),
     evaluation = tibble::tibble(
       criterion = c("amplicon length (bp)", "AS Tm (C)", "COM GC"),
@@ -189,7 +189,7 @@ test_that("an unknown check is stamped unknown, never ok", {
 
 test_that("a not_applicable check is neutral, not ok", {
   fake <- list(
-    scheme = "snp",
+    scheme = "kasp",
     selection = list(),
     evaluation = tibble::tibble(
       criterion = "amplicon length (bp)",
@@ -203,7 +203,7 @@ test_that("a not_applicable check is neutral, not ok", {
 
 test_that("a legacy evaluation without a status still maps NA to unknown", {
   fake <- list(
-    scheme = "snp",
+    scheme = "kasp",
     selection = list(),
     evaluation = tibble::tibble(
       criterion = c("amplicon length (bp)", "AS Tm (C)"),
@@ -263,7 +263,7 @@ test_that("every per-locus scheme is designable (C13)", {
 
 test_that("the solver places every node once and routes every edge", {
   skip_if_not(decision_solver_available(), "the layout engine is not installed")
-  for (sc in c("snp", "duplex", "primer")) {
+  for (sc in c("kasp", "duplex", "primer")) {
     g <- marker_decision_graph(scheme = sc)
     o <- decision_solve(g, decision_style())
     expect_false(is.null(o), info = sc)
@@ -313,7 +313,7 @@ test_that("the drawing is near square, not a strip", {
   # the old failure was 1:4.5 (and 1:10 with dot): one column per stage, so a
   # scheme with many checks grew sideways *and* downwards
   skip_if_not(decision_solver_available(), "the layout engine is not installed")
-  for (sc in c("snp", "duplex")) {
+  for (sc in c("kasp", "duplex")) {
     o <- decision_solve(marker_decision_graph(scheme = sc), decision_style())
     ar <- o$width / o$height
     expect_gt(ar, 0.3)
@@ -324,11 +324,11 @@ test_that("the drawing is near square, not a strip", {
 test_that("a render never errors when the layout engine is missing", {
   withr::with_envvar(c(TIDYKASP_NO_ELK = "1"), {
     svg <- NULL
-    expect_message(svg <- plot_decision_tree(scheme = "snp"), "without the layout engine")
+    expect_message(svg <- plot_decision_tree(scheme = "kasp"), "without the layout engine")
     expect_true(any(grepl("^<svg ", svg)))
     # the fallback still names every node (wrapped inside its box, so the first
     # word is what survives intact) and draws one line per edge
-    g <- marker_decision_graph(scheme = "snp")
+    g <- marker_decision_graph(scheme = "kasp")
     n <- tidygraph::as_tibble(g)
     first <- sub("[[:space:]].*$", "", n$label)
     for (k in seq_along(first)) {
@@ -409,7 +409,7 @@ test_that("the runtime graph is the assay's own scheme (C12)", {
   # graded) as another scheme
   dup <- tibble::as_tibble(marker_decision_graph(list(scheme = "duplex", selection = NULL)))
   expect_true("duplex" %in% dup$stage)
-  snp <- tibble::as_tibble(marker_decision_graph(list(scheme = "snp", selection = NULL)))
+  snp <- tibble::as_tibble(marker_decision_graph(list(scheme = "kasp", selection = NULL)))
   expect_false("duplex" %in% snp$stage)
   # a scheme-less object keeps the historical default
   bare <- tibble::as_tibble(marker_decision_graph(list(selection = NULL)))
@@ -440,7 +440,7 @@ test_that("the ungated-check list is honest per scheme (C10)", {
   # the two conflicts the audit found, and a scheme that really does not gate them
   expect_false("off-target exact primer hits (n)" %in% KASP_UNGATED_CHECKS("indel_size"))
   expect_false("inverted repeat (arms>=4, loop<=6)" %in% KASP_UNGATED_CHECKS("lamp"))
-  expect_true("off-target exact primer hits (n)" %in% KASP_UNGATED_CHECKS("snp"))
+  expect_true("off-target exact primer hits (n)" %in% KASP_UNGATED_CHECKS("kasp"))
 })
 
 test_that("a relaxed winner is graded at the relaxed bar, not the ideal (C5)", {
@@ -563,7 +563,7 @@ test_that("decision_render() refuses to write through a link", {
   link <- fs::path(dir, "figure.svg")
   skip_if(!file.symlink(outside, link), "this filesystem cannot make a symlink")
   expect_error(
-    suppressMessages(decision_render(marker_decision_graph(scheme = "snp"), out = link)),
+    suppressMessages(decision_render(marker_decision_graph(scheme = "kasp"), out = link)),
     "which is a link"
   )
   expect_identical(readLines(outside), "keep")
@@ -593,7 +593,7 @@ test_that("a style palette owns every colour the figure prints", {
     palette = sentinel, title = "T", subtitle = "S", caption = "C"
   )
   out <- withr::local_tempfile(fileext = ".svg")
-  suppressMessages(decision_render(marker_decision_graph(scheme = "snp"), style = style, out = out))
+  suppressMessages(decision_render(marker_decision_graph(scheme = "kasp"), style = style, out = out))
   svg <- paste(readLines(out), collapse = "\n")
   expect_true(grepl("#FF00FF", svg, fixed = TRUE))
   leaked <- unique(unlist(lapply(pal, function(x) unname(x[!is.na(x)]))))

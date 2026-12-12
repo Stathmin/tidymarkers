@@ -17,7 +17,8 @@ a character vector of unique scheme ids, or \code{NULL}.
 The registry answers "which chemistries exist"; the design layer asks "which
 ids may I try".  \code{as_scheme_ids()} is that typed bridge, so
 \code{marker_tech(marker_schemes())} works without pulling the \code{scheme} column by
-hand.  A plain character vector passes through unchanged.
+hand.  Deprecated ids (\code{snp}, \code{indel}, \code{multi}, \code{lax}) are mapped to \code{kasp}
+with their one warning (see \code{resolve_scheme()}).
 }
 \examples{
 as_scheme_ids(marker_schemes())

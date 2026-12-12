@@ -68,8 +68,8 @@ test_that("design_auto_marker walks the chemistries and returns the first that w
   genome <- f$genome
   snp <- f$snp
   d <- suppressWarnings(design_auto_marker(genome, snp, flank = 150L))
-  expect_setequal(d$tried$scheme, c("snp", "caps", "arms", "hrm"))
-  expect_true(d$scheme %in% c("snp", "caps", "arms", "hrm"))
+  expect_setequal(d$tried$scheme, c("kasp", "caps", "arms", "hrm"))
+  expect_true(d$scheme %in% c("kasp", "caps", "arms", "hrm"))
   expect_true(is_target_designable(d$marker))
   # restricted to HRM, it reports HRM (or nothing) and says so
   h <- suppressWarnings(design_auto_marker(genome, snp, schemes = "hrm", flank = 150L))

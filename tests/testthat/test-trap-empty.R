@@ -84,7 +84,7 @@ test_that("no path calls a zero-row trap set target or plan", {
   # plan path: the same empty set through marker_traps()
   plan <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
-    marker_tech(schemes = "snp") +
+    marker_tech(schemes = "kasp") +
     marker_traps(empty_traps()) +
     marker_trap_policy("reject")
   solved <- marker_solve(plan, progress = FALSE)
@@ -96,7 +96,7 @@ test_that("no path calls a zero-row trap set target or plan", {
   # target-scoped empty set: still empty, never target
   scoped <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
-    marker_tech(schemes = "snp") +
+    marker_tech(schemes = "kasp") +
     marker_traps(list(lead = empty_traps())) +
     marker_trap_policy("reject")
   scoped$targets$target_id <- "lead"

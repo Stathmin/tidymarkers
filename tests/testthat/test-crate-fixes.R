@@ -31,7 +31,7 @@ test_that("a slice-local lead designs inside the COM Tm window", {
   # c(53, 60) for COM, so every COM candidate failed when AS Tm sat at 60.
   snp <- tibble::tibble(chrom = "Gm06", pos = 6049L, ref = "C", alt = "T")
   marker <- marker_design_at(
-    genome, snp, "snp",
+    genome, snp, "kasp",
     variants = variants,
     flank = 1000L, tm_range = c(53, 60), as_tm_target = 58, com_gaps = 10:150
   )
@@ -54,7 +54,7 @@ test_that("the pair screen never replaces the winner with a gate-failing row", {
   # genome-bad, the next clean one had a 124 bp amplicon, outside [50, 100].
   snp <- tibble::tibble(chrom = "Gm19a", pos = 5315L, ref = "G", alt = "A")
   marker <- marker_design_at(
-    genome, snp, "snp",
+    genome, snp, "kasp",
     variants = variants,
     flank = 1000L, tm_range = c(53, 60), as_tm_target = 58, com_gaps = 10:150,
     min_disc = 0.3
@@ -78,7 +78,7 @@ test_that("the discrimination margin is medium risk, not a failure", {
   variants <- local_variants("Gm06", 18423000L)
   snp <- tibble::tibble(chrom = "Gm06", pos = 6049L, ref = "C", alt = "T")
   marker <- marker_design_at(
-    genome, snp, "snp",
+    genome, snp, "kasp",
     variants = variants,
     flank = 1000L, tm_range = c(53, 60), as_tm_target = 58, com_gaps = 10:150
   )
@@ -102,7 +102,7 @@ test_that("a mismatch pair with no published class is not a design failure", {
   # not "bad primer".
   snp <- tibble::tibble(chrom = "Gm19a", pos = 5315L, ref = "G", alt = "A")
   marker <- marker_design_at(
-    genome, snp, "snp",
+    genome, snp, "kasp",
     variants = variants,
     flank = 1000L, tm_range = c(53, 60), as_tm_target = 58, com_gaps = 10:150
   )

@@ -22,7 +22,7 @@ assemble_kasp_assay(
   haplotypes = NULL,
   avoid = NULL,
   run_blast = FALSE,
-  scheme = "snp",
+  scheme = "kasp",
   on_offtarget = NULL,
   cores = getOption("tidymarkers.cores", 1L),
   BPPARAM = NULL,

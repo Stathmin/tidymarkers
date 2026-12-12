@@ -35,7 +35,7 @@
 #'   `freq`, `chrom`, `pos`, `ref`, `alt`) or a CSV path.  They make selection
 #'   population-aware: a primer is scored on the haplotypes it actually binds, not
 #'   on an allele frequency alone (see [marker_context()]).
-#' @param chemistries scheme ids to allow, e.g. `c("snp", "hrm")` (see
+#' @param chemistries scheme ids to allow, e.g. `c("kasp", "hrm")` (see
 #'   [marker_schemes()]).  The solver walks them cheapest-first and stops at the
 #'   first that designs each target.
 #' @param targets optional target table (`chrom`, `pos`, `ref`, `alt`; optional
@@ -79,7 +79,7 @@
 #' # the argument contract is checked before any designer runs
 #' genome <- Biostrings::DNAStringSet(c(Chr1 = "ACGTACGTACGTACGT"))
 #' tryCatch(
-#'   marker_design_panel(genome, chemistries = "snp"),
+#'   marker_design_panel(genome, chemistries = "kasp"),
 #'   error = conditionMessage
 #' )
 #'
@@ -87,7 +87,7 @@
 #' panel <- marker_design_panel(
 #'   ath_genome(),
 #'   haplotypes = "population_haplotypes.csv",
-#'   chemistries = c("snp", "hrm"),
+#'   chemistries = c("kasp", "hrm"),
 #'   targets = marker_example("SNP")[, c("chrom", "pos", "ref", "alt")]
 #' )
 #' panel

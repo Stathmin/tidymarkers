@@ -24,7 +24,7 @@ fixture_targets <- function() {
   )
 }
 
-design_panel <- function(dir, targets = fixture_targets(), chemistries = c("snp", "hrm"),
+design_panel <- function(dir, targets = fixture_targets(), chemistries = c("kasp", "hrm"),
                          variants = NULL, haplotypes = fixture_haplotypes(),
                          ld = NULL, costs = NULL, created = NULL,
                          scenario = "J3") {
@@ -58,7 +58,7 @@ test_that("a panel stamps the scenario it is given, not a fixed J3 (ZV139)", {
 test_that("every target yields a design or its full cause chain, never a drop", {
   skip_if_no_oligoarrayaux()
   dir <- withr::local_tempdir()
-  panel <- design_panel(dir, chemistries = c("snp", "hrm", "caps"))
+  panel <- design_panel(dir, chemistries = c("kasp", "hrm", "caps"))
 
   expect_s3_class(panel, "marker_panel")
   expect_false(panel$experimental)
@@ -71,7 +71,7 @@ test_that("every target yields a design or its full cause chain, never a drop", 
 
   good <- t[t$target == "Chr1:300 A>C", , drop = FALSE]
   expect_true(good$ok)
-  expect_identical(good$scheme, "snp")
+  expect_identical(good$scheme, "kasp")
   expect_s3_class(good$assay[[1L]], "marker_assay")
   expect_true(is.finite(good$footprint_dropout))
   expect_gte(good$footprint_dropout, 0)
@@ -85,7 +85,7 @@ test_that("every target yields a design or its full cause chain, never a drop", 
   causes <- bad$cause[[1L]]
   expect_gte(length(causes), 1L)
   expect_true(all(grepl("^[a-z]+: .+", causes)))
-  expect_setequal(sub(":.*$", "", causes), c("snp", "hrm", "caps"))
+  expect_setequal(sub(":.*$", "", causes), c("kasp", "hrm", "caps"))
 
   # the one-pot estimate holds every designed assay, placed or explained
   pot <- panel$one_pot
@@ -103,7 +103,7 @@ test_that("no chemistry working aborts naming every target and every cause", {
   skip_if_no_oligoarrayaux()
   bad <- tibble::tibble(chrom = "Chr2", pos = 150L, ref = "A", alt = "C")
   err <- tryCatch(
-    design_panel(withr::local_tempdir(), targets = bad, chemistries = c("snp", "hrm")),
+    design_panel(withr::local_tempdir(), targets = bad, chemistries = c("kasp", "hrm")),
     error = function(e) e
   )
 
@@ -133,7 +133,7 @@ test_that("variant context and a haplotype path feed the plan, not the panel", {
 
   good <- panel$targets[panel$targets$target == "Chr1:300 A>C", , drop = FALSE]
   expect_true(good$ok)
-  expect_identical(good$scheme, "snp")
+  expect_identical(good$scheme, "kasp")
   expect_identical(good$footprint_dropout, 0)
 })
 
@@ -210,7 +210,7 @@ test_that("a duplicate target aborts before any chemistry runs", {
   err <- tryCatch(
     marker_design_panel(
       fixture_genome(),
-      chemistries = "snp",
+      chemistries = "kasp",
       targets = duplicate, haplotypes = fixture_haplotypes()
     ),
     error = function(e) e
@@ -267,7 +267,7 @@ test_that("the panel applies LD and writes the record into the artefact", {
   expect_identical(pip$gwas$n_signals, 2L)
   expect_identical(pip$ld$method, "threshold")
   expect_identical(pip$haplotypes$reference_calls, 1L)
-  expect_identical(pip$chemistry$chosen[["Chr1:300 A>C"]], "snp")
+  expect_identical(pip$chemistry$chosen[["Chr1:300 A>C"]], "kasp")
   expect_identical(pip$one_pot$groups, 1L)
 })
 
@@ -303,7 +303,7 @@ test_that("reversing the chemistry costs changes the chosen scheme", {
   skip_if_no_oligoarrayaux()
   target <- fixture_targets()[1L, ]
   cheap_snp <- design_panel(withr::local_tempdir(), targets = target)
-  expect_identical(cheap_snp$targets$scheme, "snp")
+  expect_identical(cheap_snp$targets$scheme, "kasp")
   cheap_hrm <- design_panel(
     withr::local_tempdir(),
     targets = target,

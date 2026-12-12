@@ -18,7 +18,7 @@ trace_fixture_solve <- local({
       genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 600L)))
       plan <- marker_plan(genome) +
         marker_targets(chrom = "Chr1", pos = 300L, ref = "A", alt = "G") +
-        marker_tech(schemes = "snp")
+        marker_tech(schemes = "kasp")
       value <<- suppressWarnings(
         marker_solve(plan, min_disc = 0.4, progress = FALSE)
       )

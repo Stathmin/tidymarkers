@@ -380,7 +380,7 @@ test_that("soybean panel: the 13 KASP sets are graded by the package gates", {
   g <- gates()
   a <- assays()
   k <- a[a$scheme %in% c("kasp", "kasp_dt2_flank"), ]
-  n_check <- sum(marker_criteria(scheme = "snp")$role == "check")
+  n_check <- sum(marker_criteria(scheme = "kasp")$role == "check")
   expect_equal(nrow(g), 13L * n_check)
   expect_setequal(unique(g$assay_id), k$assay_id)
   expect_true(all(table(g$assay_id) == n_check))

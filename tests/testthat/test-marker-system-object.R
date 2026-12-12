@@ -10,7 +10,7 @@ system_fixture <- function() {
   )
   design_system(
     alleles,
-    context = marker_plan(genome), chemistries = "snp", task = "codominant",
+    context = marker_plan(genome), chemistries = "kasp", task = "codominant",
     flank = 150L, cores = 1L, progress = FALSE
   )
 }

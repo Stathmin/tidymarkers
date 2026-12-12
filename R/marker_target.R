@@ -680,7 +680,8 @@ design_knobs_for <- function(scheme, dots, designer = scheme_designer(scheme)) {
 #' @keywords internal
 #' @noRd
 marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = NULL,
-                             BPPARAM = NULL, ..., context = NULL) {
+                             BPPARAM = NULL, ..., context = NULL,
+                             designer = NULL, preset = NULL) {
   snp <- normalise_locus_strand(snp)
   ctx <- marker_run_context_args(context, variants, haplotypes)
   variants <- ctx$variants
@@ -699,7 +700,23 @@ marker_design_at <- function(genome, snp, scheme, variants = NULL, haplotypes = 
   # declares it, so an existing scheme's designer never sees an extra argument
   # one id, by shape too: switch() would answer a vector with a base error
   check_scheme_id(scheme)
-  f <- scheme_designer(scheme)
+  resolved <- resolve_scheme(scheme)
+  scheme <- resolved$scheme
+  # a deprecated id names a target kind and/or a preset as well as the chemistry
+  if (!is.null(resolved$kind) && !"kind" %in% names(snp)) {
+    snp$kind <- resolved$kind
+  }
+  if (!is.null(resolved$preset) && is.null(preset)) {
+    preset <- resolved$preset
+  }
+  # `lax` is a preset of the KASP chemistry, not its own scheme: the relaxed
+  # haplotype engine is the same design under a different ladder
+  lax_preset <- identical(preset, "lax") && identical(scheme, "kasp")
+  f <- designer %||% if (lax_preset) {
+    design_lax_marker_engine
+  } else {
+    scheme_designer(scheme)
+  }
   if (is.null(f)) {
     # `primer` is a known id with no locus-level designer (C13).  An id the
     # registry does not know is a typo, and answering it with NULL made
@@ -801,7 +818,7 @@ design_auto_marker_engine <- function(genome, snp, strategy = NULL, schemes = NU
   # the order to try is the rescue policy (see rescue_strategy()); a plain vector
   # keeps the historical KASP -> CAPS -> ARMS -> HRM ladder
   if (is.null(schemes)) {
-    schemes <- if (is.null(strategy)) c("snp", "caps", "arms", "hrm") else strategy$scheme[strategy$tried]
+    schemes <- if (is.null(strategy)) c("kasp", "caps", "arms", "hrm") else strategy$scheme[strategy$tried]
   }
   tried <- purrr::map(schemes, function(sc) {
     knobs <- design_knobs_for(sc, list(...))

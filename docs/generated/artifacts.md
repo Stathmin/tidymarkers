@@ -38,7 +38,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [README.md](../../README.md)
-- output_hash: `b0250db505710a547149f84904963c0c`
+- output_hash: `f0b298c4934d198af9b2f52eeb9c0d56`
 
 ## man/figures/decision-multiplex.svg
 
@@ -51,38 +51,16 @@ consumers.
 - docs: [README.md](../../README.md)
 - output_hash: `2cc1d451ad6d3b6ab299e4f72790d08e`
 
-## vignettes/figures/decision-snp.svg
+## vignettes/figures/decision-kasp.svg
 
 - kind: `decision`
 - status: `verified`
-- artifact: [vignettes/figures/decision-snp.svg](../../vignettes/figures/decision-snp.svg)
+- artifact: [vignettes/figures/decision-kasp.svg](../../vignettes/figures/decision-kasp.svg)
 - generator: [dev/render-decision.R](../../dev/render-decision.R)
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `b0250db505710a547149f84904963c0c`
-
-## vignettes/figures/decision-indel.svg
-
-- kind: `decision`
-- status: `verified`
-- artifact: [vignettes/figures/decision-indel.svg](../../vignettes/figures/decision-indel.svg)
-- generator: [dev/render-decision.R](../../dev/render-decision.R)
-- code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `a8b29102a2e8902dbff75f3c2db2ca4a`
-
-## vignettes/figures/decision-multi.svg
-
-- kind: `decision`
-- status: `verified`
-- artifact: [vignettes/figures/decision-multi.svg](../../vignettes/figures/decision-multi.svg)
-- generator: [dev/render-decision.R](../../dev/render-decision.R)
-- code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `2e329eadbf24d976e2f38bd937ce818e`
+- output_hash: `f0b298c4934d198af9b2f52eeb9c0d56`
 
 ## vignettes/figures/decision-duplex.svg
 
@@ -94,17 +72,6 @@ consumers.
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
 - output_hash: `2cc1d451ad6d3b6ab299e4f72790d08e`
-
-## vignettes/figures/decision-lax.svg
-
-- kind: `decision`
-- status: `verified`
-- artifact: [vignettes/figures/decision-lax.svg](../../vignettes/figures/decision-lax.svg)
-- generator: [dev/render-decision.R](../../dev/render-decision.R)
-- code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_lax.R](../../R/marker_lax.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
-- docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `8d7b0ea327a3e17b863a59cf9c88604b`
 
 ## vignettes/figures/decision-asq.svg
 

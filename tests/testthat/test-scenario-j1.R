@@ -20,7 +20,7 @@ test_that("J1: genome to checked, explained and exported marker", {
   expect_s3_class(checks, "data.frame")
   expect_true(all(checks$pass))
 
-  explain <- scenario_step("J1", "checks", "explain", marker_explain(checks, scheme = "snp"))
+  explain <- scenario_step("J1", "checks", "explain", marker_explain(checks, scheme = "kasp"))
   expect_scenario_class(explain, "marker_explain")
 
   dir <- withr::local_tempdir(pattern = "scenario-j1")

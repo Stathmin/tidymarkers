@@ -32,7 +32,7 @@ either \code{alt} or \code{ref_genome}; optional \code{pop_freq}) or a VCF path 
 population-aware: a primer is scored on the haplotypes it actually binds, not
 on an allele frequency alone (see \code{\link[=marker_context]{marker_context()}}).}
 
-\item{chemistries}{scheme ids to allow, e.g. \code{c("snp", "hrm")} (see
+\item{chemistries}{scheme ids to allow, e.g. \code{c("kasp", "hrm")} (see
 \code{\link[=marker_schemes]{marker_schemes()}}).  The solver walks them cheapest-first and stops at the
 first that designs each target.}
 
@@ -96,7 +96,7 @@ up in exactly one row of \code{targets}: a design (\code{assay}, \code{scheme},
 # the argument contract is checked before any designer runs
 genome <- Biostrings::DNAStringSet(c(Chr1 = "ACGTACGTACGTACGT"))
 tryCatch(
-  marker_design_panel(genome, chemistries = "snp"),
+  marker_design_panel(genome, chemistries = "kasp"),
   error = conditionMessage
 )
 
@@ -104,7 +104,7 @@ tryCatch(
 panel <- marker_design_panel(
   ath_genome(),
   haplotypes = "population_haplotypes.csv",
-  chemistries = c("snp", "hrm"),
+  chemistries = c("kasp", "hrm"),
   targets = marker_example("SNP")[, c("chrom", "pos", "ref", "alt")]
 )
 panel

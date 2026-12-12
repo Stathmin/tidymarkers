@@ -81,25 +81,25 @@ test_that("design_lax_marker leaves a plain ALT primer without haplotypes", {
   expect_length(x$selection$violated, 0L)
 })
 
-test_that("the lax scheme is registered and has its own decision stage", {
-  expect_true("lax" %in% marker_schemes()$scheme)
-  s <- marker_decision_schema("lax")
-  expect_true("lax" %in% s$nodes$stage)
-  # the scheme keeps the whole KASP family machinery (it *is* a KASP: one AS
-  # primer per haplotype on a shared backbone) plus its own set-level stage
+test_that("lax is a relaxed preset of kasp, not a registered scheme", {
+  expect_false("lax" %in% marker_schemes()$scheme)
+  p <- lax_preset()
+  expect_identical(p$scheme, "kasp")
+  expect_identical(p$designer, "design_lax_marker_engine")
+  # the deprecated id still warns and resolves to the KASP chemistry
+  tidymarkers:::scheme_alias_reset()
+  expect_warning(s <- marker_decision_schema("lax"), class = "marker_scheme_deprecated")
   expect_true(all(c("as", "pair") %in% s$nodes$stage))
+  expect_false("lax" %in% s$nodes$stage)
 })
 
-test_that("lax declares its gate set, hardness, both orders and real floors", {
-  # the scheme carries the KASP family stages too, so read only its own stage
-  crit <- marker_criteria(scheme = "lax")
-  gates <- crit[crit$role == "gate" & crit$stage == "lax", ]
-  expect_setequal(gates$id, paste0("lax:gate:", KASP_GATES_LAX))
-  # application order (grave / cheap first) is the declared vector
-  expect_equal(gates$id[order(gates$order)], paste0("lax:gate:", KASP_GATES_LAX))
+test_that("the lax preset declares its gate set, hardness, both orders and real floors", {
+  p <- lax_preset()
+  gates <- paste0("lax:gate:", p$gates)
+  expect_setequal(gates, paste0("lax:gate:", KASP_GATES_LAX))
   # only coverage is hard (C8): a haplotype no ALT primer binds cannot be called
-  expect_equal(gates$id[gates$hard], "lax:gate:gate_lax_coverage")
-  expect_setequal(gates$id[!gates$hard], paste0("lax:gate:", KASP_RELAX_LAX))
+  hard <- p$gates[!(p$gates %in% p$relax)]
+  expect_equal(hard, "gate_lax_coverage")
   # both declared orders exist and differ (C6): the graver wild-type-dropout risk
   # is applied first but relaxed last
   expect_identical(
@@ -118,29 +118,21 @@ test_that("lax declares its gate set, hardness, both orders and real floors", {
   expect_lt(KASP_GATE_FLOOR_LAX[["gate_lax_cross_priming"]], 0)
   # one tube is one candidate, so the single tier reports the tube's *quality*
   # (the resolvable haplotype frequency); it must not restate the hard gate (C14)
-  expect_setequal(names(scheme_def_lax()$tiers), "tier1")
+  expect_setequal(names(p$tiers), "tier1")
   expect_equal(unname(KASP_TIERS_LAX), "resolvable ALT haplotype frequency")
 })
 
-test_that("lax's DAG shows the hard coverage gate, a two-rung ladder and its tier", {
-  s <- marker_decision_schema("lax")
-  n <- s$nodes
-  lax_gate <- n$kind == "gate" & n$stage == "lax"
-  expect_equal(n$name[lax_gate & n$hard], "lax:gate:gate_lax_coverage")
-  # a failed hard gate dooms, beside the soft ladder (C4).  Gates are siblings
-  # (AND), so the decision is what fails and its edge is the one that kills.
-  ed <- paste(s$edges$from, s$edges$kind, s$edges$to, sep = " ")
-  expect_true("lax:decision doomed lax:doomed" %in% ed)
-  # a refinement node per RUNG, not per stage: the ladder is the structure the
-  # engine walks, so two soft gates are two rungs.  Then a survivors/best tail
-  # and one tier.
-  expect_equal(sum(n$kind == "relax" & n$stage == "lax"), length(KASP_RELAX_LAX))
-  expect_equal(sum(n$kind == "tier" & n$stage == "lax"), 1L)
-  expect_true(all(c("lax:survivors", "lax:best") %in% n$name))
-  # the ladder is labelled least grave first (C6)
-  txt <- marker_decision_text("lax")
-  expect_true(any(grepl("haplotype cross-priming", txt, fixed = TRUE)))
-  expect_true(any(grepl("relaxation ladder \\(least grave first\\)", txt)))
+test_that("the lax preset keeps its hard gate, two-rung ladder and tier", {
+  p <- lax_preset()
+  expect_equal(p$gates[!(p$gates %in% p$relax)], "gate_lax_coverage")
+  expect_length(p$relax, 2L)
+  expect_length(p$tiers, 1L)
+  expect_identical(p$stage_label, "lax haplotype set")
+  # the preset is what marker_tech(preset = "lax") records
+  g <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
+  plan <- marker_plan(g) + marker_tech(preset = "lax")
+  expect_identical(plan$preset, "lax")
+  expect_identical(plan$schemes, "kasp")
 })
 
 test_that("design_lax_marker evaluates the lax gates and records them (C7)", {
@@ -245,4 +237,4 @@ test_that("the lax stage dooms on its hard gate and on an exhausted floor", {
   )
 })
 
-test_that("lax DAG obeys the contract", expect_dag_invariants("lax"))
+test_that("the kasp DAG obeys the contract", expect_dag_invariants("kasp"))

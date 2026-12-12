@@ -14,12 +14,14 @@ marker_tech(
 )
 }
 \arguments{
-\item{schemes}{scheme ids to allow (see \code{\link[=marker_schemes]{marker_schemes()}}); \code{NULL} = all.}
+\item{schemes}{scheme ids to allow (see \code{\link[=marker_schemes]{marker_schemes()}}); \code{NULL} = all.
+The deprecated ids \code{snp}, \code{indel}, \code{multi}, \code{lax} map to \code{kasp} with their
+target kind / preset and warn once.}
 
 \item{costs}{a named cost per scheme, e.g. \code{\link[=marker_costs]{marker_costs()}}; \code{NULL} = defaults.}
 
 \item{preset}{a bundle name in \code{KASP_TECH_PRESETS} (\code{"kasp"}, \code{"gel"},
-\code{"lab"}, \code{"field"}).}
+\code{"lab"}, \code{"field"}, or \code{"lax"} for the relaxed haplotype ladder).}
 
 \item{exclude}{scheme ids to drop from the allowed set.}
 

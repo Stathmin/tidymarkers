@@ -46,7 +46,7 @@ optimize_fixture <- function() {
   data.frame(
     label = c("a1", "a2", "b1", "b2", "c1"),
     locus = c("a", "a", "b", "b", "c"),
-    scheme = "snp",
+    scheme = "kasp",
     tm = c(58, 62, 66, 62, 62),
     amplicon = c(100, 110, 120, 130, 140),
     channel = NA_character_,
@@ -91,7 +91,7 @@ test_that("uncovered and infeasible loci are reported, not dropped", {
   assays <- data.frame(
     label = c("a1", "b1", "b2"),
     locus = c("a", "b", "b"),
-    scheme = "snp",
+    scheme = "kasp",
     tm = c(60, 60, NA),
     amplicon = c(100, 130, 160)
   )
@@ -106,7 +106,7 @@ test_that("uncovered and infeasible loci are reported, not dropped", {
 test_that("a multi-locus assay covers all its loci and alternatives show the swap", {
   assays <- data.frame(
     label = c("both", "a1", "b1"),
-    scheme = "snp",
+    scheme = "kasp",
     tm = c(60, 60, 60),
     amplicon = c(100, 120, 140),
     cost = c(2, 1, 1)
@@ -124,7 +124,7 @@ test_that("primers turn on the cross-dimer screen", {
   assays <- data.frame(
     label = c("a", "b"),
     locus = c("a", "b"),
-    scheme = "snp",
+    scheme = "kasp",
     tm = c(60, 60),
     amplicon = c(100, 120)
   )
@@ -152,7 +152,7 @@ test_that("a partially primed panel stays structural", {
   assays <- data.frame(
     label = c("a", "b"),
     locus = c("a", "b"),
-    scheme = "snp",
+    scheme = "kasp",
     tm = c(60, 60),
     amplicon = c(100, 120)
   )

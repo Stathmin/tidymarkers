@@ -42,7 +42,7 @@
 #'   is reached the best set found is returned with `proven = FALSE`.
 #' @param reaction_cost Cost of one reaction (one pot), in the same relative
 #'   units as `costs`; the default `1` is one cheap SNP assay
-#'   (`KASP_TECH_COSTS[["snp"]]`).  It is charged once per reaction, beside the
+#'   (`KASP_TECH_COSTS[["kasp"]]`).  It is charged once per reaction, beside the
 #'   per-assay synthesis cost, so a plan that splits the same assays into more
 #'   reactions costs more.  `0` drops the per-reaction component and makes the
 #'   split invisible again.
@@ -86,7 +86,7 @@
 #' assays <- data.frame(
 #'   label = c("a1", "a2", "b1", "b2"),
 #'   locus = c("a", "a", "b", "b"),
-#'   scheme = "snp",
+#'   scheme = "kasp",
 #'   tm = c(60, 62, 57, 59),
 #'   amplicon = c(100, 140, 90, 120)
 #' )
@@ -316,7 +316,12 @@ optimize_cost <- function(assays, costs, labels) {
   if ("cost" %in% names(assays)) {
     cost <- as.numeric(assays$cost)
   } else {
-    cost <- unname(costs[as.character(assays$scheme)])
+    # a stored fixture may still name a deprecated id; the cost schema is keyed
+    # by the chemistry, so resolve it the same way marker_tech() does
+    ids <- as.character(assays$scheme)
+    known <- !is.na(ids)
+    ids[known] <- vapply(ids[known], function(s) resolve_scheme(s)$scheme, character(1))
+    cost <- unname(costs[ids])
   }
   bad <- which(!is.finite(cost) | cost < 0)
   if (length(bad)) {

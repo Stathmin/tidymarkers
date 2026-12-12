@@ -68,14 +68,14 @@ test_that("artefact round-trips through saveRDS()/readRDS()", {
     structure(
       list(
         report = tibble::tibble(
-          target = paste0("t", seq_len(n)), scheme = "snp",
+          target = paste0("t", seq_len(n)), scheme = "kasp",
           cost = seq_len(n) / 10, ok = seq_len(n) %% 2L == 0L
         ),
         attempts = tibble::tibble(
-          label = paste0("t", seq_len(n)), scheme = rep("snp", n),
+          label = paste0("t", seq_len(n)), scheme = rep("kasp", n),
           cause = NA_character_
         ),
-        schemes = c("snp", "arms"),
+        schemes = c("kasp", "arms"),
         knobs = list(limits = 1L)
       ),
       class = "marker_solved"

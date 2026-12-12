@@ -4,7 +4,7 @@
 \alias{design_markers}
 \title{Design markers for a table of loci with one chemistry (or the rescue ladder)}
 \usage{
-design_markers(genome, loci, scheme = "snp", ..., context = NULL)
+design_markers(genome, loci, scheme = "kasp", ..., context = NULL)
 }
 \arguments{
 \item{genome}{a \code{marker_genome} or \code{DNAStringSet}.}

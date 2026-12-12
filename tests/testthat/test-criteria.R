@@ -4,7 +4,7 @@
 # marker_schemes() and read each scheme's spec, so a new chemistry is covered with
 # no edit here.
 
-crit_mock <- function(scheme = "snp") {
+crit_mock <- function(scheme = "kasp") {
   p <- kasp_primers()
   # the amplicon acceptance window is per-family, so a "clean" mock must sit inside
   # the scheme's own window (a CAPS band is not 90 bp)
@@ -197,7 +197,7 @@ test_that("every scheme carries exactly its family's check classes", {
   }
   # the multiplex rules are duplex-only
   expect_true(all(paste0("duplex:gate:", KASP_GATES_DUPLEX) %in% marker_criteria(scheme = "duplex")$id))
-  expect_false(any(grepl("duplex", marker_criteria(scheme = "snp")$id)))
+  expect_false(any(grepl("duplex", marker_criteria(scheme = "kasp")$id)))
 })
 
 test_that("the AS/COM oligo checks reach only families with an AS primer (C2)", {

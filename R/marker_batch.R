@@ -28,7 +28,7 @@
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param loci data frame/tibble of loci; needs `chrom`, `pos`, `ref`, `alt` when
 #'   `design` is a scheme or `NULL`.
-#' @param design a scheme id (e.g. `"snp"`), `NULL` for the rescue ladder
+#' @param design a scheme id (e.g. `"kasp"`), `NULL` for the rescue ladder
 #'   ([design_auto_marker()]), or a function of one locus row returning the object
 #'   to keep.
 #' @param BPPARAM optional `BiocParallel` backend; `NULL` (the default) runs
@@ -230,10 +230,10 @@ as_marker_solved.marker_batch <- function(x) {
   report <- tibble::tibble(
     label = paste0(x$chrom, ":", x$pos, ":", x$ref, ">", x$alt),
     chrom = x$chrom, pos = x$pos, ref = x$ref, alt = x$alt, type = x$type,
-    scheme = ifelse(ok, "snp", NA_character_),
-    cost = ifelse(ok, unname(KASP_TECH_COSTS[["snp"]]), NA_real_),
+    scheme = ifelse(ok, "kasp", NA_character_),
+    cost = ifelse(ok, unname(KASP_TECH_COSTS[["kasp"]]), NA_real_),
     ok = ok,
-    tried = "snp",
+    tried = "kasp",
     trap_scope = x$trap_scope,
     trap_n = x$trap_n,
     trap_hits_n = x$trap_hits_n,
@@ -246,7 +246,7 @@ as_marker_solved.marker_batch <- function(x) {
   )
   structure(
     list(
-      report = report, attempts = attempts, plan = NULL, schemes = "snp",
+      report = report, attempts = attempts, plan = NULL, schemes = "kasp",
       cache = NULL, knobs = list(), signals = NULL
     ),
     class = "marker_solved"

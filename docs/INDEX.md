@@ -592,7 +592,7 @@ Other vignettes:
 
 - [T-ZV185-READONLY metrics](metrics/t-zv185-readonly-2026-12-10.md) — the
   operator decision: the RPA anchor score stays a separate read-only output,
-  never a gate (ADR 0227); `marker_criteria()` keeps its 216 rows and ten
+  never a gate (ADR 0227); `marker_criteria()` keeps its 212 rows and ten
   columns and no anchor criterion is added.
 
 - [PANEL-COST-NOT-REACTION-AWARE metrics](metrics/panel-cost-not-reaction-aware-2026-12-10.md) —
@@ -639,7 +639,7 @@ Other vignettes:
   `ok AGENTS.md §Current work lists the 0 open ROADMAP row(s)`.
 
 - [T4-213-STALE metrics](metrics/t4-213-stale-2026-12-10.md) — the
-  presentation-claims audit names 216 criteria (not 213) with the command that
+  presentation-claims audit names 212 criteria (2026-12-12) with the command that
   prints it: 213 was the count at `0bd993e9`, and three commits on 2026-12-05/06
   added `as:gate:gate_as_selfcomp`, `as:tier:tier0`, `pair:tier:tier0`; a test
   parses the document and asserts its count equals `nrow(marker_criteria())`.

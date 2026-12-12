@@ -15,7 +15,7 @@ stage (CAPS, ARMS, Sanger, ...) is coloured, not only the shared \code{as}/\code
 ones (C13).}
 
 \item{scheme}{a scheme id (see \code{\link[=marker_schemes]{marker_schemes()}}); \code{NULL} (the default) uses
-\code{assay$scheme}, falling back to \code{"snp"}.}
+\code{assay$scheme}, falling back to \code{"kasp"}.}
 }
 \value{
 a \code{tidygraph::tbl_graph}; nodes carry \code{name}, \code{stage}, \code{kind},

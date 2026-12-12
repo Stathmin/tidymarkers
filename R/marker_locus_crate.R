@@ -869,7 +869,7 @@ locus_claims_validate <- function(claims, doss) {
 #' @family plan
 #' @export
 marker_locus_crate <- function(dossier, genome, haplotypes = NULL, variants = NULL,
-                               chemistries = "snp", ld = NULL, costs = NULL,
+                               chemistries = "kasp", ld = NULL, costs = NULL,
                                flank = 150L, dir = tempfile("locus-crate"),
                                created = NULL, strategy = c("memory", "bowtie", "blast", "fm"),
                                index_dir = tempdir(), scenario = "J3", ...) {

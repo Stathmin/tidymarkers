@@ -123,7 +123,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | `marker_design_summary()` | да | report | — | `report` → `report` | One row per locus: the verdict and its machine-readable reason (checks, unevaluated, build_warning, trap, offtarget) |
 | `marker_locus_crate()` | нет | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
-| `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, label, strand | `variants` → `targets` | Add target loci to a plan |
+| `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, kind, strand | `variants` → `targets` | Add target loci to a plan |
 | `marker_crate_policy()` | да | — | allow_linked_targets, ld_min, maf_min, dossier | `gwas + dossier` → `crate policy` | Crate target policy: linked candidates, LD/MAF bounds, dossier |
 | `pick_target_snp()` | да | variants, genome, gene | clean_3p, specificity_candidates, BPPARAM, scheme, max_tries | `variants + genome + gene` → `variant` | Choose a designable target variant from a variant table |
 | `rprimer_assays()` | — | alignment | check | `alignment` → `tibble` | Independent oligo design + match report on an alignment (rprimer) |
