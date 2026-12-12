@@ -15,6 +15,8 @@ entries:
     reason: "an undefined r^2 (monomorphic dosage) is not evidence of linkage, so the target stays; the reading `select_with_ladder()` documents."
   - symbol: select_with_ladder
     reason: "guarded by `any(!is.na(m))`: the best achievable margin is taken over measured rows, and no measured row keeps the -Inf branch."
+  - symbol: pair_tm_reachable
+    reason: "guarded by `all(is.na(as_tm))`: an unmeasured AS Tm is unknown, not a proof against the placement, and the bound only runs once at least one measured value remains."
   - symbol: pair_structure_ok
     reason: "a design-time filter, not a verdict: an engine that is present but answers `NA` must not block a design, and the checks table keeps the hairpin/dimer rows `unknown`."
   - symbol: bncc_regret

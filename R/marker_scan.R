@@ -179,6 +179,19 @@ specificity_blast <- function(primers, db_path, k = NA_integer_, BPPARAM = NULL)
     # let BiocParallel partition the queries across workers
     purrr::list_rbind(bp_lapply(seq_along(query), function(i) run(query[i]), BPPARAM))
   }
+  # rBLAST asks for blastn's default report (500 alignments per query).  A query
+  # at that count has more hits than were read, so the count is a lower bound:
+  # record the saturation instead of reading a truncated set as an exact count.
+  blast_limit <- 500L
+  if (!is.null(res) && nrow(res)) {
+    raw_n <- table(as.character(res$qseqid))
+    if (any(raw_n >= blast_limit)) {
+      signal_screen_saturated(
+        "blastn -max_target_seqs (rBLAST default)", blast_limit,
+        paste0(sum(raw_n >= blast_limit), " primer(s)")
+      )
+    }
+  }
   # Count the full-length exact matches only.  `predict.BLAST` returns every
   # HSP, so a 20-mer reports one row per 7-mer seed window (106,924 rows for 16
   # primers whose true total is 6); without this filter the count is the seed

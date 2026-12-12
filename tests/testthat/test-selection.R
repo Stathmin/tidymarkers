@@ -188,12 +188,17 @@ test_that("the dropout gate tolerates benign footprint variants (dropout <= tol)
 
 test_that("a fractional pair_screen is refused before any design work", {
   f <- snp_fixture()
-  for (x in list(2.5, -1L, Inf, "3", c(1L, 3L))) {
+  for (x in list(2.5, -1L, "3", c(1L, 3L))) {
     expect_error(
       assemble_kasp_assay(f$genome, f$snp, pair_screen = x, cores = 1L),
       "non-negative whole number"
     )
   }
+  # `Inf` is the documented "no truncation" default, so it is accepted
+  expect_s3_class(
+    suppressWarnings(assemble_kasp_assay(f$genome, f$snp, pair_screen = Inf, cores = 1L)),
+    "marker_assay"
+  )
 })
 
 test_that("the AS-zone and ranking knobs are judged before any design work", {

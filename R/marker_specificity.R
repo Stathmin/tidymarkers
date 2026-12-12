@@ -816,6 +816,10 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #' @keywords internal
 #' @noRd
 pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
+  # blastn's own report limit.  A query that reaches it has at least this many
+  # alignments; the parsed set is then truncated, so the screen is saturated and
+  # the design records it instead of reading a partial hit set as a clean one.
+  blast_limit <- 20000L
   out <- stats::setNames(
     lapply(pats, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
     pats
@@ -834,25 +838,18 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
     # a 21-mer exact match in a 14.5 Gb database has E ~ 150, so the usual
     # short-query cutoff drops it; the length filter below is what rejects
     # partial hits
-    "-evalue", "1000", "-word_size", "7",
+    "-evalue", "1000", "-word_size", "7", "-max_target_seqs", as.character(blast_limit),
     "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1"
   )
   lines <- system2("blastn", args, stdout = TRUE, stderr = FALSE)
-  # blastn's default -max_target_seqs is 500 and it truncates silently.  Ask for
-  # every target the e-value allows and refuse a truncated answer instead of
-  # returning a screen that never saw the rest.
-  if (length(lines) >= 500L) {
-    abort_msg(
-      "blastn returned at least 500 hits; the screen may be truncated. Raise the account or narrow the patterns.",
-      class = "marker_screen_saturated"
-    )
-  }
   if (length(lines)) {
     rows <- strsplit(lines, "\t", fixed = TRUE)
     rows <- rows[lengths(rows) >= 12L]
+    raw_n <- integer(length(pats))
     for (row in rows) {
       idx <- suppressWarnings(as.integer(sub("^p", "", row[[1L]])))
       if (is.na(idx) || idx < 1L || idx > length(pats)) next
+      raw_n[[idx]] <- raw_n[[idx]] + 1L
       chrom <- row[[2L]]
       if (!chrom %in% chroms) next
       mism <- suppressWarnings(as.integer(row[[5L]]))
@@ -869,12 +866,22 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
         out[[pats[[idx]]]][[chrom]], IRanges::IRanges(min(a, b), max(a, b))
       )
     }
+    hit_limit <- raw_n >= blast_limit
+    if (any(hit_limit)) {
+      signal_screen_saturated(
+        "blastn -max_target_seqs", blast_limit,
+        paste0(length(which(hit_limit)), " pattern(s)")
+      )
+    }
   }
   for (p in pats) {
     for (chrom in chroms) {
       r <- out[[p]][[chrom]]
       out[[p]][[chrom]] <- if (length(r)) IRanges::reduce(do.call(c, r)) else IRanges::IRanges()
     }
+  }
+  if (length(lines) && any(raw_n >= blast_limit)) {
+    attr(out, "saturated") <- TRUE
   }
   out
 }

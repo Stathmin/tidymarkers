@@ -275,6 +275,13 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
   } else {
     NULL
   }
+  saturated_patterns <- if (is.null(capped)) character(0) else names(capped)[capped]
+  if (length(saturated_patterns)) {
+    signal_screen_saturated(
+      "in-silico PCR hit cap", max_hits,
+      paste0(length(saturated_patterns), " pattern(s): ", paste(utils::head(saturated_patterns, 5L), collapse = ", "))
+    )
+  }
   # one hit table per *unique* primer, then the per-pair slice is its own
   tables <- new.env(parent = emptyenv())
   primer_table <- function(pattern, side) {
@@ -293,6 +300,7 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
       if (is_capped) {
         res <- finish_pcr_products(NULL, policy)
         attr(res, "capped") <- TRUE
+        attr(res, "saturated") <- TRUE
         return(res)
       }
       fh <- primer_table(fwd[[i]], "f")
@@ -356,6 +364,31 @@ PCR_GATE_RADIUS <- 2L
 # the hits it does report stay real.  The kept pairing is still scanned without
 # a cap, so its checks and plots see every hit.
 PCR_SCREEN_HIT_CAP <- 100L
+
+# A searched limit that was reached is not an answer: the screen saw a truncated
+# hit set, so "one product" or "no product" is unproven.  Signal a named
+# condition (a warning would be muffled by the solver, and an error would hide
+# the rest of the design); `kasp_design_impl()` records it in the chain and the
+# capped pairing is treated as a failed screen, never as clean.
+# @keywords internal
+# @noRd
+signal_screen_saturated <- function(tool, limit, what) {
+  cond <- structure(
+    class = c("marker_screen_saturated", "condition"),
+    list(
+      message = gettextf(
+        "%s reached its limit (%s) for %s: the screen is saturated, not clean.",
+        tool, format(limit), what
+      ),
+      call = NULL,
+      tool = tool,
+      limit = limit,
+      what = what
+    )
+  )
+  withRestarts(signalCondition(cond), muffleCondition = function() NULL)
+  invisible(NULL)
+}
 
 #' Mismatch-tolerant indexed in-silico PCR gate
 #'

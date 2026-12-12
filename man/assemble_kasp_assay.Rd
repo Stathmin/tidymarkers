@@ -16,8 +16,8 @@ assemble_kasp_assay(
   clean_3p = 5L,
   max_footprint_variants = Inf,
   min_disc = 0.5,
-  specificity_candidates = 10L,
-  pair_screen = 3L,
+  specificity_candidates = Inf,
+  pair_screen = Inf,
   linked = NULL,
   haplotypes = NULL,
   avoid = NULL,
@@ -34,7 +34,7 @@ assemble_kasp_assay(
   com_tm_range = NULL,
   com_gaps = 18:120,
   com_lengths = 18:30,
-  as_beam = 8L,
+  as_beam = Inf,
   as_lengths = KASP_AS_LENGTHS,
   engines = NULL,
   allow_palindromic_as = FALSE,
@@ -67,14 +67,18 @@ positions in your own template if you need the literal \code{N}s.}
 
 \item{min_disc}{minimum discrimination (on- minus off-target efficiency).}
 
-\item{specificity_candidates}{how many leading AS placements to screen for
+\item{specificity_candidates}{how many tied AS placements to screen for
 3'-seed genome-wide uniqueness when breaking ties (mirrors
-\code{\link[=pick_target_snp]{pick_target_snp()}}; \code{0} disables the screen).}
+\code{\link[=pick_target_snp]{pick_target_snp()}}).  \code{Inf} (the default) screens the whole tied frontier,
+which is exact: a placement worse on any ranked margin is pruned before the
+screen.  A finite value is a caller's bound and is recorded in the chain;
+\code{0} disables the screen.}
 
 \item{pair_screen}{how many leading pairings (by the genome-free ranking) to
 genome-screen for a second tolerated in-silico PCR product and an inverted
-repeat; the first clean one wins.  These need a
-genome/PCR pass, so only the leaders are screened (\code{0} disables; the ranked
+repeat; the first clean one wins.  \code{Inf} (the default) screens every
+gate-passing survivor in one pooled pass, which is exact; a finite value is
+a batching bound and is recorded in the chain (\code{0} disables; the ranked
 winner is then kept).}
 
 \item{linked}{optional two-column table (\code{target}, \code{linked} positions) of
@@ -147,9 +151,11 @@ that the search tries; passed to \code{\link[=design_common_primers]{design_comm
 \code{\link[=design_common_primers]{design_common_primers()}}'s \code{lengths}.}
 
 \item{as_beam}{number of AS placements from the ranked shortlist that are
-paired and graded; the first clean pairing wins.  A pairing whose trio
-fails the multiplex screen is kept only as a fallback, used when no
-placement in the beam is clean.}
+paired and graded; the first clean pairing wins.  \code{Inf} (the default) walks
+every survivor until the first clean trio, which is exact; a finite value is
+a caller's bound and is recorded in the chain.  A placement whose trio fails
+the multiplex screen is kept only as a fallback, used when no further
+placement is clean.}
 
 \item{as_lengths}{AS-primer lengths to try (passed to
 \code{\link[=design_as_primers]{design_as_primers()}}'s \code{lengths}; ASQ needs longer primers than KASP's
@@ -196,11 +202,11 @@ The AS placement is chosen lexicographically by:
 \item highest discrimination (DECIPHER);
 \item not a weak G:T / A:C wobble mismatch;
 \item quieter 3'-seed genome-wide (\code{seed_hits}, best of the two strands) -- a
-specificity tie-break computed only for the top \code{specificity_candidates}
-placements, mirroring \code{\link[=pick_target_snp]{pick_target_snp()}}.  In the returned
-\code{as_candidates} table, \code{seed_hits} is \code{NA} for every placement outside that
-shortlist: \code{NA} means \emph{not screened}, not \emph{not specific}, so it is a
-partial tie-break and not a complete ranking key;
+specificity tie-break computed for the placements tied with the leader on
+every margin above (mirroring \code{\link[=pick_target_snp]{pick_target_snp()}}).  In the returned
+\code{as_candidates} table, \code{seed_hits} is \code{NA} for every dominated placement:
+\code{NA} means \emph{not screened}, not \emph{not specific}, so it is a partial
+tie-break and not a complete ranking key;
 \item then \verb{|Tm - target|}, 3'-stability and length.
 The common primer is then placed on the winning strand and ranked by
 amplicon length, \verb{COM Tm >= AS Tm}, dimers/hairpin, footprint load and Tm

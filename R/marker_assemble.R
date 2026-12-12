@@ -36,6 +36,70 @@ tidy_as_candidates <- function(x) {
 # The assembly below is one straight pipeline; these helpers are its stages, so
 # each is readable (and testable) on its own without changing the behaviour.
 
+# How many ranked AS placements the pair stage may try before it dooms.  The
+# greedy pick is one placement; a second (or third) costs one more pairing pass
+# and can only help when the first sits above the COM Tm ceiling.  This is a beam
+# over placements, not a lowered gate: every placement is graded by the same
+# ladder and the winner still has to clear `COM Tm >= AS Tm`.
+KASP_AS_BEAM <- 3L
+
+# The COM search used to run in the hard-coded 0.40-0.60 window whatever the
+# profile asked for, which dooms AT-rich soybean flanks for no physical reason.
+# Search the caller's window, clamped to the acceptance one: a COM outside
+# `limits$gc` cannot pass its own GC row, so designing it only lets it displace a
+# usable primer (T1c).
+clamp_gc <- function(min_gc, max_gc, limits) {
+  c(max(min_gc, limits$gc[[1L]]), min(max_gc, limits$gc[[2L]]))
+}
+
+# An AS placement whose Tm sits more than the relaxed `gate_tm` floor above every
+# accepted COM Tm cannot yield any pairing: `m_tm_com = com_tm - as_tm` and the
+# gate is never lowered past `KASP_GATE_FLOOR_PAIR[["gate_tm"]]`.  Answering that
+# before `design_common_primers()` (and its engine calls) is exact pruning, not
+# a cap: a placement the bound rejects could not clear the gate at any bar.
+pair_tm_reachable <- function(as_tm, com_window) {
+  as_tm <- as.numeric(as_tm)
+  if (all(is.na(as_tm))) {
+    return(TRUE) # unknown is not a proof against the placement
+  }
+  max(as_tm, na.rm = TRUE) <=
+    com_window[[2L]] + abs(KASP_GATE_FLOOR_PAIR[["gate_tm"]])
+}
+
+# The retry grid for a ranked-dirty trio. `design_as_primers()` refuses a
+# stabilising position above the shortest primer's 5'-penultimate base and
+# ignores the 3' base itself, so the grid runs 2..min(lengths) - 1. `NA` stays
+# first so a locus clean without a mismatch keeps its primer.
+# @keywords internal
+# @noRd
+as_stab_grid <- function(as_lengths) {
+  c(NA, 2:(min(as_lengths) - 1L))
+}
+
+# A settings list plus the optional evidence context and `...` overrides.
+# Refuses an unknown name so a typo cannot silently keep a default; a NULL
+# override falls back to the declared default, which is how a caller clears
+# `linked` or `haplotypes`.
+kasp_merge_options <- function(options, context = NULL, dots = list()) {
+  if (!inherits(options, "kasp_options")) {
+    abort_msg("`options` must be the list returned by `kasp_options()`.")
+  }
+  extra <- c(context %||% list(), dots)
+  if (length(extra)) {
+    if (is.null(names(extra)) || any(!nzchar(names(extra)))) {
+      abort_msg("Every `context` entry and `...` override must be named.")
+    }
+    unknown <- setdiff(names(extra), names(options))
+    if (length(unknown)) {
+      abort_msg(
+        "Unknown KASP setting(s): {paste(unknown, collapse = ', ')}.",
+        i = "Known settings: {paste(names(options), collapse = ', ')}."
+      )
+    }
+  }
+  do.call(kasp_options, utils::modifyList(as.list(options), extra))
+}
+
 #' Resolve the ALT allele(s) of a target row
 #'
 #' A target may carry one ALT or several (a list-column `alt`, or an `alt2`
@@ -442,38 +506,85 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
   grade <- function(cand) {
     graded_as <- grade_as_candidates(cand, limits, min_disc, tm_target = tm_target)
     graded_as$data$seed_hits <- NA_integer_
+    n_screened <- 0L
+    bounded <- FALSE
+    saturated <- character()
     if (specificity_candidates > 0L) {
-      # Only the leading placements are seed-screened, so as_candidates carries a
-      # PARTIAL column: NA means "not screened", never "not specific".  The ladder
-      # sorts NA last, so an unscreened row can never outrank a screened one.
-      short <- rank_candidates(graded_as$data, graded_as$tiers, setdiff(graded_as$ties, "seed_hits")) |>
-        dplyr::slice_head(n = specificity_candidates)
-      seeds <- rlang::set_names(
-        substr(short$ref_primer, nchar(short$ref_primer) - SEED_K + 1L, nchar(short$ref_primer)),
-        short$as_row
+      # `seed_hits` is a TIE-BREAK after every tier margin, so only a row that
+      # ties the tier leader on all of them can win through it.  A row that is
+      # worse on any tier is dominated and leaves without a screen; screening
+      # the tied frontier is therefore exact, where the old top-N shortlist
+      # could drop the true winner (wave 2026-12-12 #4).  The probe runs the
+      # ladder with the tie-break unscreened: its winner's tier vector is the
+      # only one the final ladder can select, because gate relaxation reads the
+      # margins, not `seed_hits`.
+      probe <- select_with_ladder(
+        graded_as$data, graded_as$gates, KASP_RELAX_AS,
+        graded_as$tiers, setdiff(graded_as$ties, "seed_hits"),
+        graded_as$gate_margin, graded_as$gate_floor
       )
-      # Ranking, not acceptance: the final `specificity_of()` and the pooled PCR
-      # screen still scan every chromosome.  On a 14.7 Gb hexaploid, however,
-      # `-v 1` over 21 indexes for each of the top placements dominated a locus
-      # (measured 19 min before any row); ranking on the target chromosome keeps
-      # the same final gate and cuts that to one index.
-      seed_genome <- genome
-      bi <- genome$bowtie_index
-      if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
-        seed_genome$bowtie_index <- bi[snp$chrom]
+      if (!is.null(probe$best)) {
+        tied <- rep(TRUE, nrow(graded_as$data))
+        for (col in graded_as$tiers) {
+          same <- (graded_as$data[[col]] == probe$best[[col]]) |
+            (is.na(graded_as$data[[col]]) & is.na(probe$best[[col]]))
+          tied <- tied & same
+        }
+        tied[is.na(tied)] <- FALSE
+        idx <- which(tied)
+        # a finite `specificity_candidates` is a caller's bound, not a proof:
+        # keep the first N of the seed-excluded order and say so in the chain
+        if (is.finite(specificity_candidates) && length(idx) > specificity_candidates) {
+          ord <- rank_candidates(
+            graded_as$data[idx, , drop = FALSE], graded_as$tiers,
+            setdiff(graded_as$ties, "seed_hits")
+          )
+          idx <- match(
+            utils::head(ord$as_row, as.integer(specificity_candidates)),
+            graded_as$data$as_row
+          )
+          bounded <- TRUE
+        }
+        seeds <- rlang::set_names(
+          substr(
+            graded_as$data$ref_primer[idx],
+            nchar(graded_as$data$ref_primer[idx]) - SEED_K + 1L,
+            nchar(graded_as$data$ref_primer[idx])
+          ),
+          graded_as$data$as_row[idx]
+        )
+        # Ranking, not acceptance: the final `specificity_of()` and the pooled PCR
+        # screen still scan every chromosome.  On a 14.7 Gb hexaploid, however,
+        # `-v 1` over 21 indexes for each placement dominated a locus (measured
+        # 19 min before any row); ranking on the target chromosome keeps the same
+        # final gate and cuts that to one index.
+        seed_genome <- genome
+        bi <- genome$bowtie_index
+        if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
+          seed_genome$bowtie_index <- bi[snp$chrom]
+        }
+        hits <- withCallingHandlers(
+          specificity_seed(seeds, seed_genome,
+            k = SEED_K, max_mismatch = SEED_MISMATCH,
+            BPPARAM = BPPARAM
+          )$hits,
+          marker_screen_saturated = function(c) {
+            saturated <<- c(saturated, conditionMessage(c))
+          }
+        )
+        graded_as$data$seed_hits[idx] <- hits
+        n_screened <- length(idx)
       }
-      hits <- specificity_seed(seeds, seed_genome,
-        k = SEED_K, max_mismatch = SEED_MISMATCH,
-        BPPARAM = BPPARAM
-      )$hits
-      graded_as$data$seed_hits[short$as_row] <- hits
     }
     list(
       graded = graded_as,
       pick = select_with_ladder(
         graded_as$data, graded_as$gates, KASP_RELAX_AS,
         graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
-      )
+      ),
+      n_seed_screened = n_screened,
+      seed_bounded = bounded,
+      saturated = saturated
     )
   }
   has_clean <- any(clean)
@@ -493,7 +604,10 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
   }
   list(
     best_as = pick_as$best, pick_as = pick_as, used_clean = used_clean,
-    as_cand = tidy_as_candidates(rank_candidates(graded_as$data, graded_as$tiers, graded_as$ties))
+    as_cand = tidy_as_candidates(rank_candidates(graded_as$data, graded_as$tiers, graded_as$ties)),
+    n_seed_screened = sel$n_seed_screened,
+    seed_bounded = sel$seed_bounded,
+    saturated = sel$saturated
   )
 }
 

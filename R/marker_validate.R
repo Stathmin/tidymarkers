@@ -200,6 +200,31 @@ check_count_cap <- function(x, arg) {
   as.integer(x)
 }
 
+#' Check a search bound that may be switched off with `Inf`
+#'
+#' The three search knobs of the KASP design path (`specificity_candidates`,
+#' `pair_screen`, `as_beam`) default to `Inf`: "no truncation", prune only what
+#' arithmetic or domination proves cannot win.  A finite value is still a legal
+#' caller-requested bound, so it must be judged by spelling before the cast; `NA`
+#' is not `Inf` (ADR 0101).
+#' @param x the bound.
+#' @param arg the argument name for the message.
+#' @param min the smallest legal finite value.
+#' @return the bound as a single integer, or `Inf`.
+#' @keywords internal
+#' @noRd
+check_search_cap <- function(x, arg, min = 0L) {
+  if (identical(x, Inf)) {
+    return(Inf)
+  }
+  if (!is_whole_number(x, min = min)) {
+    abort_msg(
+      "`{arg}` must be one {if (min > 0L) \"positive\" else \"non-negative\"} whole number or `Inf`; got {format(x)}."
+    )
+  }
+  as.integer(x)
+}
+
 #' Check a base-pair threshold before the cast
 #'
 #' `as.integer()` truncates `5.9` to `5`, so a design gate silently accepts a
