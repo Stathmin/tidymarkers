@@ -66,3 +66,13 @@ scripts:
     usage: "Rscript dev/rht-offtargets.R [genome.fna] [chr:pos:ref:alt]"
     engine: true
     primers: true
+
+  - name: rht-system.R
+    kind: example
+    usage: "Rscript dev/rht-system.R [kasp,caps] [codominant|dominant]"
+    internals:
+      - symbol: index_build
+        reason: >-
+          The wheat genome handle needs its BLAST index before any design; the
+          plan grammar does not expose index construction, and building it from
+          the script is the documented path (ADR 0005/0010).

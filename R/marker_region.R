@@ -12,16 +12,18 @@
 #  than implying that a marker explains everything in the region.
 # =============================================================================
 
-#' Normalise a region to one `chrom`/`start`/`end` row (internal)
+#' Normalise a region to one `chrom`/`start`/`end` row per interval (internal)
 #'
-#' Accepts a `GRanges` (length one), or a data frame / list with `chrom`,
-#' `start` and `end` (1-based, closed, as everywhere in the package).
+#' Accepts a `GRanges` of any length, or a data frame / list with `chrom`,
+#' `start` and `end` (1-based, closed, as everywhere in the package).  A region
+#' may name several intervals on several chromosomes: a homoeolog set is one
+#' search declaration, not one chromosome (ADR 0230).
 #' @keywords internal
 #' @noRd
 normalise_region <- function(region) {
   if (inherits(region, "GRanges")) {
-    if (length(region) != 1L) {
-      abort_msg("`region` must be a single GRanges interval.")
+    if (!length(region)) {
+      abort_msg("`region` must name at least one interval.")
     }
     out <- tibble::tibble(
       chrom = as.character(GenomicRanges::seqnames(region)),
@@ -31,14 +33,16 @@ normalise_region <- function(region) {
   } else if (is.data.frame(region) || is.list(region)) {
     x <- tibble::as_tibble(region)
     need_cols(x, c("chrom", "start", "end"), arg = "region")
-    if (nrow(x) != 1L) {
-      abort_msg("`region` must name exactly one interval.")
+    if (!nrow(x)) {
+      abort_msg("`region` must name at least one interval.")
     }
     # `as.integer(10.5)` is 10: a fractional bound would silently move the
     # region, so judge the spelling before the cast (ADR 0045/0068).
-    if (bad_position(x$start) || bad_position(x$end)) {
+    bad <- bad_position(x$start) | bad_position(x$end)
+    if (any(bad)) {
+      i <- which(bad)[[1L]]
       abort_msg(
-        "`region` needs whole positive `start`/`end`; got {format(x$start)} and {format(x$end)}."
+        "`region` needs whole positive `start`/`end`; row {i} is {format(x$start[[i]])}/{format(x$end[[i]])}."
       )
     }
     out <- tibble::tibble(
@@ -51,10 +55,9 @@ normalise_region <- function(region) {
       "`region` must be a GRanges or a data frame with `chrom`, `start`, `end`."
     )
   }
-  if (
-    anyNA(c(out$chrom, out$start, out$end)) || !nzchar(out$chrom) ||
-      out$start < 1L || out$end < out$start
-  ) {
+  bad <- anyNA(out$chrom) || anyNA(out$start) || anyNA(out$end) ||
+    any(!nzchar(out$chrom)) || any(out$start < 1L) || any(out$end < out$start)
+  if (bad) {
     abort_msg("`region` needs a chromosome and a valid 1-based start <= end.")
   }
   out
@@ -80,24 +83,38 @@ region_variants <- function(plan) {
 
 #' Expand a plan's region to the targets inside it (internal)
 #'
-#' One target per distinct variant in the (1-based, closed) interval, labelled
-#' and typed as a region target.  An empty block is an error, not an empty plan:
-#' a region the context cannot fill cannot be designed.
+#' One target per distinct variant in any of the (1-based, closed) intervals,
+#' labelled and typed as a region target.  A row whose `ref` equals its `alt`
+#' is the reference allele, not a variant: the allele table carries it so the
+#' system can name it, but it cannot be a biallelic target (ADR 0230).
+#' An empty block is an error, not an empty plan: a region the context cannot
+#' fill cannot be designed.
 #' @keywords internal
 #' @noRd
 region_targets <- function(plan) {
   reg <- plan$region
   v <- region_variants(plan)
-  v <- v[
-    as.character(v$chrom) == reg$chrom &
-      as.integer(v$pos) >= reg$start & as.integer(v$pos) <= reg$end, ,
-    drop = FALSE
-  ]
+  inside <- rep(FALSE, nrow(v))
+  for (i in seq_len(nrow(reg))) {
+    inside <- inside | (
+      as.character(v$chrom) == as.character(reg$chrom[[i]]) &
+        as.integer(v$pos) >= reg$start[[i]] &
+        as.integer(v$pos) <= reg$end[[i]]
+    )
+  }
+  v <- v[inside, , drop = FALSE]
+  # a `ref == alt` row is the reference allele, and `check_target_loci()` would
+  # refuse it: skip it here, where the reason is known, rather than letting the
+  # row become a target and abort the whole region
+  keep <- !is.na(v$ref) & !is.na(v$alt) & v$ref != v$alt
+  v <- v[keep, , drop = FALSE]
   v <- dplyr::distinct(v, .data$chrom, .data$pos, .data$ref, .data$alt)
   if (!nrow(v)) {
-    cli::cli_abort(glue::glue(
-      gettext("No variant lies in the region {reg$chrom}:{reg$start}-{reg$end}.")
-    ))
+    where <- paste0(reg$chrom, ":", reg$start, "-", reg$end, collapse = "; ")
+    abort_msg(
+      gettextf("No variant lies in any declared region (%s).", where),
+      class = "marker_region_empty"
+    )
   }
   target_rows(
     chrom = v$chrom, pos = v$pos, ref = v$ref, alt = v$alt,

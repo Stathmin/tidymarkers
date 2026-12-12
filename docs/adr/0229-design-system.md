@@ -10,6 +10,8 @@
   `marker_tech()`, `marker_traps()`, `marker_trap_policy()`, `marker_solve()`,
   `marker_schemes_for()`, `assemble_primer_assay()`, `primer_set_compatibility()`,
   `in_silico_pcr()`, `marker_design_checks()`
+- Amended by: ADR 0230 (a system searches every declared range and every
+  chromosome it names)
 
 ## Context
 
@@ -100,7 +102,8 @@ marker_plan(genome) +
 ### 2. Expansion, then reconciliation
 
 1. Normalise `alleles`; require exactly one `ref` row and at least one `alt`
-   row; require one `chrom`/`pos`/`ref` across the table.
+   row; each row carries its own `chrom`/`pos`/`ref`/`alt`, so a homoeolog set
+   on several chromosomes is one system (ADR 0230).
 2. Expand every `alt` row into one biallelic target: the locus `ref` against
    that allele. The off set for that target is every other non-`ref` row,
    including the `avoid` rows. This is ADR 0228's objective, expressed with the

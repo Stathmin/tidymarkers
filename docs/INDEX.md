@@ -1804,3 +1804,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   alleles, chemistries, context and traps: a per-allele plan is reconciled into
   one system, `marker_tech(task=)` narrows the ladder, and `design_system` is
   the MCP shape (proposed).
+- [ADR 0230](adr/0230-a-system-searches-every-declared-range.md) — a system
+  searches every declared range and every chromosome it names: one row is one
+  site, a region is a set of intervals, `ref == alt` rows are not targets, and
+  an empty region is a named refusal.

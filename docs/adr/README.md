@@ -293,3 +293,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0227](0227-rpa-anchor-score-stays-read-only.md) | The RPA anchor score stays a separate read-only output, never a gate | accepted |
 | [0228](0228-discrimination-is-a-contrast-over-an-avoid-set.md) | Discrimination is a contrast over an avoid set | accepted |
 | [0229](0229-design-system.md) | A marker system is one entry over alleles, chemistries, context and traps | proposed |
+| [0230](0230-a-system-searches-every-declared-range.md) | A system searches every declared range and every chromosome it names | accepted |

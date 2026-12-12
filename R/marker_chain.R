@@ -84,9 +84,10 @@ plan_chain <- function(plan) {
   region <- plan$region
   if (!is.null(region) && nrow(region)) {
     out$region <- list(
-      chrom = as.character(region$chrom[[1L]]),
-      start = region$start[[1L]],
-      end = region$end[[1L]]
+      n = nrow(region),
+      chrom = as.character(region$chrom),
+      start = region$start,
+      end = region$end
     )
   }
   targets <- plan$targets
@@ -189,9 +190,10 @@ plan_seed_layers <- function(plan) {
     out$region <- list(
       layer = "marker_plan", entry = "region",
       received = list(
-        chrom = as.character(region$chrom[[1L]]),
-        start = region$start[[1L]],
-        end = region$end[[1L]]
+        n = nrow(region),
+        chrom = as.character(region$chrom),
+        start = region$start,
+        end = region$end
       )
     )
   }

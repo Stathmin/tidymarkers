@@ -17,34 +17,45 @@ design_system(
 \arguments{
 \item{alleles}{a table with one row per allele: \code{allele}, \code{chrom}, \code{pos},
 \code{ref}, \code{alt} and optional \code{role} (\code{"ref"}, \code{"alt"}, \code{"avoid"}).  Exactly one
-\code{ref} row is required; \code{alt == ref} marks it.  An \code{avoid} row is an allele
-the system must not amplify but does not have to call.}
+\code{ref} row is required; \code{alt == ref} marks it.  The rows may sit on several
+chromosomes (a homoeolog set such as 4A/4B/4D): every row carries its own
+\code{chrom}, \code{pos}, \code{ref} and \code{alt}, and each non-reference allele becomes its
+own target there.  An \code{avoid} row is an allele the system must not amplify
+but does not have to call.}
 
 \item{chemistries}{the allow-list \code{\link[=marker_tech]{marker_tech()}} takes (\code{NULL} = every
-scheme).}
+scheme, or the context plan's own \code{schemes}).}
 
 \item{context}{a \code{marker_plan} carrying the genome and context layers
-(\code{variants}, \code{haplotypes}, \code{depth}, \code{avoid}).  A plan that already carries
-targets, tech or traps is refused: one source of truth per layer.}
+(\code{region}, \code{variants}, \code{haplotypes}, \code{depth}, \code{avoid}, \code{schemes}, \code{traps},
+\code{trap_policy}, \code{task}).  A plan that already carries targets is refused:
+the system sets that layer itself.  The other layers are inherited, so the
+same plan a single-assay script wrote can be handed to the system.}
 
-\item{traps}{the set \code{\link[=marker_traps]{marker_traps()}} accepts.}
+\item{traps}{the set \code{\link[=marker_traps]{marker_traps()}} accepts; \code{NULL} inherits the context
+plan's traps.}
 
 \item{policy}{one of \code{"reject"}, \code{"penalise"}, \code{"report"} (see
-\code{\link[=marker_trap_policy]{marker_trap_policy()}}).}
+\code{\link[=marker_trap_policy]{marker_trap_policy()}}); omitted, it inherits the context plan's policy.}
 
 \item{task}{\code{"any"}, \code{"codominant"} or \code{"dominant"}: narrows \code{chemistries}
 through \code{\link[=marker_schemes_for]{marker_schemes_for()}}, so a presence/absence screen does not land
-on a zygosity-calling chemistry by accident.}
+on a zygosity-calling chemistry by accident.  Omitted, it inherits the
+context plan's task.}
 
 \item{...}{passed to \code{\link[=marker_solve]{marker_solve()}} (\code{flank}, \code{cores}, \code{BPPARAM}, ...).}
 }
 \value{
 a list of class \code{marker_system}: \code{markers} (the full marker objects,
 one per non-reference allele), \code{arms} (one row per primer: \code{primer},
-\code{role}, \code{allele}, \code{tm}, \code{gc}, \code{strand}), \code{system} (one row per allele),
-\code{ref_arm}, \code{com}, \code{shared_com}, \code{allele_matrix} (allele x arm product
-widths), \code{compatibility} (the one-tube dimer table), \code{uncovered} and
-\code{provenance} (schemes, limits, avoid source and trap engine).
+\code{role}, \code{allele}, \code{tm}, \code{gc}, \code{strand}), \code{system} (one row per allele with
+its own \code{chrom}/\code{pos}), \code{ref_arm}, \code{com}, \code{shared_com}, \code{allele_matrix}
+(allele x arm product widths), \code{compatibility} (the one-tube dimer table),
+\code{uncovered}, \code{region_results} (every other region candidate that was
+designed), \code{avoid_unread} (schemes whose objective cannot read the avoid
+set), \code{avoid_skipped} (allele rows on another chromosome, screened by
+traps and the allele matrix rather than by the objective), \code{chain},
+\code{provenance} and \code{plan}.
 }
 \description{
 A single allele-design call answers one REF/ALT question.  A breeding panel

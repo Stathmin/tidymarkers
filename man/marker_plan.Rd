@@ -13,10 +13,12 @@ marker_plan(genome, targets = NULL, region = NULL)
 optional \code{label}/\code{type}) to seed the plan; otherwise add them with
 \code{\link[=marker_targets]{marker_targets()}}.}
 
-\item{region}{optional single region (\code{GRanges}, or a data frame with
-\code{chrom}, \code{start}, \code{end}).  At solve time it expands to every variant the
-context places inside it, so the plan sweeps sites x chemistries without a
-target list (roadmap Y2.1); a variant outside the block is never a target.}
+\item{region}{optional region: a \code{GRanges}, or a data frame with \code{chrom},
+\code{start}, \code{end}, that may name several intervals on several chromosomes.
+At solve time it expands to every variant the context places inside any of
+them, so the plan sweeps sites x chemistries without a target list
+(roadmap Y2.1, ADR 0230); a variant outside every interval is never a
+target, and a \code{ref == alt} row is the reference allele, not a target.}
 }
 \value{
 a \code{marker_plan}.

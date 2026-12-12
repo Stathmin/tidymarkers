@@ -244,6 +244,34 @@ scheme_cost <- function(scheme, costs) {
   if (is.na(v)) Inf else v
 }
 
+#' The plan's avoid set as one target can read it
+#'
+#' A system hands one union avoid table to every candidate on every chromosome.
+#' The objective applies a variant as an offset on the target's own template,
+#' so rows on another chromosome are not readable there; the target's own
+#' allele is not an off-target of itself.  The removed rows are still the
+#' plan's input (the chain records the full table); this only shapes what one
+#' designer call can use.
+#' @keywords internal
+#' @noRd
+plan_target_avoid <- function(plan, row) {
+  av <- plan$avoid_union %||% plan$avoid
+  if (is.null(av) || !nrow(av)) {
+    return(plan)
+  }
+  av <- tibble::as_tibble(av)
+  if ("chrom" %in% names(av)) {
+    av <- av[as.character(av$chrom) == as.character(row$chrom[[1L]]), , drop = FALSE]
+  }
+  if (nrow(av)) {
+    self <- as.integer(av$pos) == as.integer(row$pos[[1L]]) &
+      toupper(as.character(av$alt)) == toupper(as.character(row$alt[[1L]]))
+    av <- av[!self, , drop = FALSE]
+  }
+  plan$avoid <- av
+  plan
+}
+
 #' Solve one target cheapest-first, recording every attempt
 #' @keywords internal
 #' @noRd
@@ -251,6 +279,10 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   snp <- target_snp(row)
   # a plan-level kind (a deprecated id named one) wins over the target's own
   if (!is.null(plan$kind)) snp$kind <- plan$kind
+  # the chain records the full avoid input; the designer sees only the rows
+  # this target's own chromosome and allele can read (ADR 0230)
+  plan_full <- plan
+  plan <- plan_target_avoid(plan, row)
   kk <- paste(target_key(row), sep = "")
   costs <- plan$costs %||% KASP_TECH_COSTS
   attempts <- list()
@@ -276,7 +308,12 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     }
     knobs <- design_knobs_for(sc, dots, designer = designer)
     if (!is.null(plan$avoid) && !scheme_uses_avoid(sc)) {
-      if (explicit_schemes) {
+      # a chemistry whose objective has no off-template contrast is recorded
+      # and skipped: traps and the allele x arm matrix are what speak about it,
+      # and the system names the gap in `avoid_unread` (ADR 0229 gap 2).  A
+      # caller's explicit single scheme keeps the refusal unless the system
+      # authorised the skip.
+      if (explicit_schemes && !isTRUE(plan$skip_avoid_unsupported)) {
         abort_msg(
           "Scheme {sc} cannot use the plan's avoid set; only {paste(avoid_schemes(), collapse = ', ')} read it.",
           class = "marker_avoid_unsupported"
@@ -284,7 +321,7 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       }
       attempts[[length(attempts) + 1L]] <- tibble::tibble(
         scheme = sc, cost = scheme_cost(sc, costs), ok = FALSE,
-        cause = gettext("the avoid set is not represented by this chemistry"),
+        cause = avoid_unread_cause(),
         unsupported = NA_character_
       )
       next
@@ -370,7 +407,7 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   }
   if (!is.null(marker)) {
     # the plan's entries first, then the design-time inputs the builder recorded
-    marker$chain <- c(plan_chain_of(plan), marker$chain %||% list())
+    marker$chain <- c(plan_chain_of(plan_full), marker$chain %||% list())
   }
   list(
     scheme = chosen, cost = scheme_cost(chosen, costs), ok = !is.na(chosen),

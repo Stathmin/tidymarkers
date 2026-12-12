@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-#  dev/rht-system.R  --  a marker system for the Rht-B1 alleles on wheat
+#  rht-system.R  --  a marker system for the Rht-B1 alleles on wheat
 # =============================================================================
 #  Same inputs as dev/rht-haplotypes.R (the four Rht-B1 alleles of Porotnikov
 #  et al. 2022) and the same plan syntax: the layer stack is written out with

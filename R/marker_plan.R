@@ -51,6 +51,19 @@ scheme_uses_avoid <- function(scheme) {
   scheme_base(scheme) %in% avoid_schemes()
 }
 
+#' The recorded reason a scheme could not read the plan's avoid set
+#'
+#' `solve_one()` records this cause for a scheme whose objective has no
+#' off-template contrast.  A caller that asked for the scheme explicitly is
+#' refused unless the plan says the skip is authorised (the system does, so a
+#' multi-chemistry system can still report the chemistry and name the gap).
+#' @return a single translated string.
+#' @keywords internal
+#' @noRd
+avoid_unread_cause <- function() {
+  gettext("the avoid set is not represented by this chemistry")
+}
+
 #' Is a pairing of a scheme's primers skipped on a genome-level failure of the
 #' leading one?  (The opt-out of the two-pass design, roadmap X.)
 #'
@@ -363,10 +376,12 @@ marker_layer <- function(apply, label, constructor = label,
 #' @param targets optional target table (`chrom`, `pos`, `ref`, `alt`, and an
 #'   optional `label`/`type`) to seed the plan; otherwise add them with
 #'   [marker_targets()].
-#' @param region optional single region (`GRanges`, or a data frame with
-#'   `chrom`, `start`, `end`).  At solve time it expands to every variant the
-#'   context places inside it, so the plan sweeps sites x chemistries without a
-#'   target list (roadmap Y2.1); a variant outside the block is never a target.
+#' @param region optional region: a `GRanges`, or a data frame with `chrom`,
+#'   `start`, `end`, that may name several intervals on several chromosomes.
+#'   At solve time it expands to every variant the context places inside any of
+#'   them, so the plan sweeps sites x chemistries without a target list
+#'   (roadmap Y2.1, ADR 0230); a variant outside every interval is never a
+#'   target, and a `ref == alt` row is the reference allele, not a target.
 #' @details Add [marker_context()] with `depth =` to weight each genotype by its
 #'   sequencing depth, so low-confidence calls are dropped before design (Y5.3).
 #' @return a `marker_plan`.
@@ -391,7 +406,7 @@ marker_plan <- function(genome, targets = NULL, region = NULL) {
       genome = genome,
       targets = if (is.null(targets)) empty_targets() else normalise_targets(targets),
       region = if (is.null(region)) NULL else normalise_region(region),
-      variants = NULL, haplotypes = NULL, depth = NULL,
+      variants = NULL, haplotypes = NULL, depth = NULL, avoid = NULL,
       schemes = NULL, costs = NULL, exclude = NULL, task = "any",
       kind = NULL, preset = NULL,
       traps = NULL, trap_policy = "reject", trap_max_mismatch = 1L,
@@ -1028,9 +1043,11 @@ print.marker_plan <- function(x, ...) {
     "<marker_plan> {n} target(s); layers: {paste(plan_layer_names(x), collapse = ' + ')}\n"
   ))
   if (!is.null(x$region)) {
-    cat(glue::glue(
-      "  region: {x$region$chrom}:{x$region$start}-{x$region$end}\n"
-    ))
+    ranges <- paste0(
+      x$region$chrom, ":", x$region$start, "-", x$region$end,
+      collapse = ", "
+    )
+    cat(glue::glue("  region: {ranges}\n"))
   }
   chain <- plan_chain_of(x)
   if (length(chain)) {

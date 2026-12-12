@@ -7314,6 +7314,21 @@ total locus seconds 1654.5
       для одного маркера. Артефакт —
       `docs/metrics/t-wet-validation-2026-12-10.md`.
 
+## REGION-TARGETS: the system searches the whole region and every chromosome (2026-12-12)
+
+- [x] **Multi-chromosome alleles.** `normalise_system_alleles()` no longer
+      requires one `chrom`/`pos`: every row carries its own site, exactly one
+      `role = "ref"` row is required, and `design_system()` builds one target
+      per `alt` row with that row's `chrom`/`pos`/`ref`/`alt`. The
+      multi-chromosome target table goes to `marker_solve()`; `system` reports
+      each allele's `chrom`/`pos`. Test `test-region-targets.R`.
+- [x] **Region as a source of targets.** `normalise_region()` accepts several
+      intervals on several chromosomes; `region_targets()` keeps the variants
+      inside any interval, skips `ref == alt` rows (the reference allele), and
+      refuses an empty region with class `marker_region_empty`.
+      `design_system()` carries `context$region` into the solve plan, so the
+      allele sites are a subset of the region's candidates; the extra
+      candidates are reported in `region_results`. Test `test-region-targets.R`.
 ## Архив
 
 206 закрытых секций вынесены в

@@ -31,6 +31,18 @@ entries:
     reason: "`bases$pos` is the layout index of an oligo, not a genomic coordinate."
   - symbol: region_targets
     reason: "`v` is region_variants(plan), built from the validated plan table."
+  - symbol: system_avoid
+    reason: "`vars` is the normalised allele table; normalise_system_alleles() judged every `pos` before this cast."
+  - symbol: system_avoid_union
+    reason: "`vars` is the normalised allele table; normalise_system_alleles() judged every `pos` before this cast."
+  - symbol: plan_target_avoid
+    reason: "`av` is the plan's avoid table, judged by check_avoid() when marker_context(avoid=) stored it; `row` is a normalised target row."
+  - symbol: system_windows
+    reason: "`al` is the normalised allele table; normalise_system_alleles() judged every `pos` before this cast."
+  - symbol: system_allele_matrix
+    reason: "each arm's `snp$pos` is a normalised target row's position, built by target_snp()."
+  - symbol: system_allele_matrix/geometry
+    reason: "`d$snp$pos` is a normalised target row's position, built by target_snp()."
   - symbol: region_signals/
     reason: "`ok` is the per-target report table, built from validated targets."
   - symbol: reprex_shift_variants

@@ -208,7 +208,21 @@ pareto_linkage_risk <- function(base, plan, anchor, recombination) {
     if (is.null(reg)) {
       return(rep(0, nrow(base)))
     }
-    anchor <- (as.numeric(reg$start) + as.numeric(reg$end)) / 2
+    mid <- (as.numeric(reg$start) + as.numeric(reg$end)) / 2
+    if (nrow(reg) == 1L) {
+      anchor <- mid[[1L]]
+    } else {
+      # several ranges: each candidate is measured from the midpoint of its own
+      # interval, or the nearest interval when its chromosome has none (ADR 0230)
+      chrom <- if ("chrom" %in% names(base)) as.character(base$chrom) else rep(NA_character_, nrow(base))
+      pos <- as.numeric(base$pos)
+      anchor <- vapply(seq_len(nrow(base)), function(i) {
+        own <- which(as.character(reg$chrom) == chrom[[i]])
+        pool <- if (length(own)) own else seq_len(nrow(reg))
+        pool[which.min(abs(mid[pool] - pos[[i]]))]
+      }, numeric(1))
+      anchor <- mid[anchor]
+    }
   }
   d <- abs(as.numeric(base$pos) - as.numeric(anchor))
   haldane_fraction(d, recombination)

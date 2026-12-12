@@ -9,31 +9,45 @@
 #'
 #' @param alleles a table with one row per allele: `allele`, `chrom`, `pos`,
 #'   `ref`, `alt` and optional `role` (`"ref"`, `"alt"`, `"avoid"`).  Exactly one
-#'   `ref` row is required; `alt == ref` marks it.  An `avoid` row is an allele
-#'   the system must not amplify but does not have to call.
+#'   `ref` row is required; `alt == ref` marks it.  The rows may sit on several
+#'   chromosomes (a homoeolog set such as 4A/4B/4D): every row carries its own
+#'   `chrom`, `pos`, `ref` and `alt`, and each non-reference allele becomes its
+#'   own target there.  An `avoid` row is an allele the system must not amplify
+#'   but does not have to call.
 #' @param chemistries the allow-list [marker_tech()] takes (`NULL` = every
-#'   scheme).
+#'   scheme, or the context plan's own `schemes`).
 #' @param context a `marker_plan` carrying the genome and context layers
-#'   (`variants`, `haplotypes`, `depth`, `avoid`).  A plan that already carries
-#'   targets, tech or traps is refused: one source of truth per layer.
-#' @param traps the set [marker_traps()] accepts.
+#'   (`region`, `variants`, `haplotypes`, `depth`, `avoid`, `schemes`, `traps`,
+#'   `trap_policy`, `task`).  A plan that already carries targets is refused:
+#'   the system sets that layer itself.  The other layers are inherited, so the
+#'   same plan a single-assay script wrote can be handed to the system.
+#' @param traps the set [marker_traps()] accepts; `NULL` inherits the context
+#'   plan's traps.
 #' @param policy one of `"reject"`, `"penalise"`, `"report"` (see
-#'   [marker_trap_policy()]).
+#'   [marker_trap_policy()]); omitted, it inherits the context plan's policy.
 #' @param task `"any"`, `"codominant"` or `"dominant"`: narrows `chemistries`
 #'   through [marker_schemes_for()], so a presence/absence screen does not land
-#'   on a zygosity-calling chemistry by accident.
+#'   on a zygosity-calling chemistry by accident.  Omitted, it inherits the
+#'   context plan's task.
 #' @param ... passed to [marker_solve()] (`flank`, `cores`, `BPPARAM`, ...).
 #' @return a list of class `marker_system`: `markers` (the full marker objects,
 #'   one per non-reference allele), `arms` (one row per primer: `primer`,
-#'   `role`, `allele`, `tm`, `gc`, `strand`), `system` (one row per allele),
-#'   `ref_arm`, `com`, `shared_com`, `allele_matrix` (allele x arm product
-#'   widths), `compatibility` (the one-tube dimer table), `uncovered` and
-#'   `provenance` (schemes, limits, avoid source and trap engine).
+#'   `role`, `allele`, `tm`, `gc`, `strand`), `system` (one row per allele with
+#'   its own `chrom`/`pos`), `ref_arm`, `com`, `shared_com`, `allele_matrix`
+#'   (allele x arm product widths), `compatibility` (the one-tube dimer table),
+#'   `uncovered`, `region_results` (every other region candidate that was
+#'   designed), `avoid_unread` (schemes whose objective cannot read the avoid
+#'   set), `avoid_skipped` (allele rows on another chromosome, screened by
+#'   traps and the allele matrix rather than by the objective), `chain`,
+#'   `provenance` and `plan`.
 #' @family plan
 #' @export
 design_system <- function(alleles, chemistries = NULL, context = NULL,
                           traps = NULL, policy = c("reject", "penalise", "report"),
                           task = c("any", "codominant", "dominant"), ...) {
+  dots <- rlang::list2(...)
+  policy_missing <- missing(policy)
+  task_missing <- missing(task)
   policy <- match.arg(policy)
   task <- match.arg(task)
   al <- normalise_system_alleles(alleles)
@@ -41,30 +55,34 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     abort_msg("`context` must be a marker_plan carrying the genome (see marker_plan()).")
   }
   # a fresh marker_plan() holds an empty `targets` table, so "already carries"
-  # means non-empty, not non-NULL: the system sets targets, schemes and traps
+  # means non-empty, not non-NULL: the system sets targets itself
   carries <- function(x) {
     if (is.null(x)) {
       return(FALSE)
     }
     if (is.data.frame(x)) nrow(x) > 0L else length(x) > 0L
   }
-  for (layer in c("targets")) {
-    if (carries(context[[layer]])) {
-      abort_msg(gettextf(
-        "`context` already carries `%s`; the system sets that layer itself.",
-        layer
-      ))
-    }
+  if (carries(context$targets)) {
+    abort_msg("`context` already carries `targets`; the system sets that layer itself.")
   }
   genome <- context$genome
   if (is.null(genome)) {
     abort_msg("`context` has no genome; build it with marker_plan(genome).")
   }
+  # the context is the plan chain: a layer the caller already wrote is inherited,
+  # not refused, so `design_system(alleles, context = plan)` reads the same plan
+  # the single-assay script wrote (ADR 0230)
+  if (is.null(chemistries)) chemistries <- context$schemes
+  if (is.null(traps)) traps <- context$traps
+  if (policy_missing && !is.null(context$trap_policy)) policy <- context$trap_policy
+  policy <- match.arg(policy)
+  if (task_missing && !is.null(context$task)) task <- context$task
+  task <- match.arg(task)
 
   # not `ref`/`alt`: those names are also tibble columns below, and the mask
   # would shadow the table with the column halfway through the tibble()
   ref_row <- al[al$role == "ref", , drop = FALSE]
-  alt_rows <- al[al$role != "ref", , drop = FALSE]
+  alt_rows <- al[al$role == "alt", , drop = FALSE]
   if (nrow(ref_row) != 1L) {
     abort_msg("`alleles` must carry exactly one row with role \"ref\" (alt == ref).")
   }
@@ -72,75 +90,97 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     abort_msg("`alleles` must carry at least one non-reference allele.")
   }
 
-  # every alt becomes one biallelic target; the off set is every other allele
-  # (including the avoid rows), which is ADR 0228 with the tables the package
-  # already normalises
+  # every alt becomes one biallelic target on ITS OWN chromosome and position;
+  # the off set is every other allele (including the avoid rows), which is
+  # ADR 0228 with the tables the package already normalises
   targets <- tibble::tibble(
     chrom = alt_rows$chrom, pos = alt_rows$pos,
-    ref = ref_row$ref[[1L]], alt = alt_rows$alt, label = alt_rows$allele
+    ref = alt_rows$ref, alt = alt_rows$alt, label = alt_rows$allele
   )
-  avoid <- tibble::tibble(
-    haplotype = al$allele, freq = NA_real_, chrom = al$chrom,
-    pos = al$pos, ref = al$ref, alt = al$alt
-  )
-  avoid <- avoid[avoid$alt != avoid$ref, , drop = FALSE]
-
-  # one design per non-reference allele: the avoid table must not contain the
-  # target allele itself, and one plan carries one avoid layer, so the loop is
-  # over plans, not over the targets of one plan
-  context_avoid <- context$avoid
-  # one plan per (allele, scheme): the avoid layer is readable by some chemistries
-  # only, and a plan that carries it while also listing the others is refused -
-  # correctly, not silently
-  # the plan is the chain of layers (ADR 0209): the system reads region, tech,
-  # traps and policy from it and adds only the per-allele targets, so the script
-  # shows the same `+` chain as the single-assay one
-  if (is.null(chemistries)) chemistries <- context$schemes
-  if (is.null(traps)) traps <- context$traps
-  if (is.null(context$trap_policy)) policy <- "reject" else policy <- context$trap_policy
-  schemes_run <- chemistries %||% rescue_strategy()$scheme
-  runs <- list()
-  for (i in seq_len(nrow(alt_rows))) {
-    avoid_i <- avoid[avoid$haplotype != alt_rows$allele[[i]], , drop = FALSE]
-    for (sc in schemes_run) {
-      # the region is a search declaration, not a target: carrying it into the
-      # plan makes marker_solve append its own region targets (including a
-      # ref==alt row) next to the allele targets.  It travels in the provenance
-      # and the chain, not as a layer of the solve plan.
-      p <- marker_plan(genome) +
-        marker_targets(targets[i, , drop = FALSE])
-      if (!is.null(context$variants) || !is.null(context$haplotypes) ||
-        !is.null(context$depth)) {
-        p <- p + marker_context(
-          variants = context$variants, haplotypes = context$haplotypes,
-          depth = context$depth
-        )
-      }
-      if (nrow(avoid_i) && scheme_base(sc) %in% avoid_schemes()) {
-        p <- p + marker_context(avoid = avoid_i)
-      }
-      p <- p + marker_tech(schemes = sc, task = task)
-      if (!is.null(context$costs)) p <- p + marker_tech(costs = context$costs)
-      if (!is.null(traps)) {
-        p <- p + marker_traps(traps) + marker_trap_policy(policy)
-      }
-      runs[[length(runs) + 1L]] <- list(plan = p, run = marker_solve(p, ...))
-    }
+  dup <- duplicated(target_key(targets))
+  if (any(dup)) {
+    abort_msg(gettextf(
+      "Alleles %s name the same biallelic target; one of them needs its own site.",
+      paste(targets$label[dup], collapse = ", ")
+    ))
   }
+  context_avoid <- context$avoid
+  # one union avoid set for every candidate: the solver filters it to each
+  # target's own chromosome and drops the target's own allele, so a homoeolog
+  # row on 4D never becomes a 4A offset (ADR 0230)
+  avoid_union <- system_avoid_union(al, context_avoid)
+
+  # one shared design cache: the region candidates are the same table for every
+  # allele, and the avoid set a target reads is deterministic from its own row,
+  # so a cache hit is the same design, not one built under another objective
+  cache <- new.env(parent = emptyenv())
+  runs <- lapply(seq_len(nrow(alt_rows)), function(i) {
+    tgt <- targets[i, , drop = FALSE]
+    av <- system_avoid(al, tgt, context_avoid)
+    p <- marker_plan(genome, region = context$region) + marker_targets(tgt)
+    if (!is.null(context$variants) || !is.null(context$haplotypes) || !is.null(context$depth)) {
+      p <- p + marker_context(
+        variants = context$variants, haplotypes = context$haplotypes,
+        depth = context$depth
+      )
+    }
+    if (nrow(av$table)) {
+      p <- p + marker_context(avoid = av$table)
+    }
+    # the solver narrows this union per target (chromosome and self); the plan's
+    # `avoid` field keeps the loop target's own table for provenance, and each
+    # marker records the slice it actually screened
+    p$avoid_union <- avoid_union
+    p <- p + marker_tech(schemes = chemistries, task = task)
+    if (!is.null(context$costs)) p <- p + marker_tech(costs = context$costs)
+    if (!is.null(traps)) {
+      p <- p + marker_traps(traps) + marker_trap_policy(policy)
+    }
+    # an avoid set a requested chemistry cannot read is recorded, not aborted:
+    # the system reports the scheme in `avoid_unread` (ADR 0229 gap 2)
+    p$skip_avoid_unsupported <- TRUE
+    list(
+      plan = p, run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
+      avoid_skipped = av$skipped
+    )
+  })
   plan <- runs[[1L]]$plan
-  rep <- dplyr::bind_rows(lapply(runs, function(r) r$run$report))
+
+  # one report row per non-reference allele, found by its own target key: the
+  # solve report also carries the region candidates, and the alleles are a
+  # subset of them, not the only targets (ADR 0230)
+  alt_key <- target_key(targets)
+  rep <- dplyr::bind_rows(lapply(seq_along(runs), function(i) {
+    r <- runs[[i]]$run$report
+    hit <- match(alt_key[[i]], target_key(r))
+    if (is.na(hit)) {
+      abort_msg(gettextf(
+        "The design for allele %s is missing from its own solve report.",
+        alt_rows$allele[[i]]
+      ))
+    }
+    r[hit, , drop = FALSE]
+  }))
 
   designs <- rep$marker
   names(designs) <- rep$label
   ok <- vapply(designs, function(m) !is.null(m), logical(1))
 
-  # the shared REF arm and COM: the reference allele's design is the anchor
-  anchor <- designs[ok][[1L]]
-  ref_arm <- anchor$assay$as_ref[[1L]]
-  com <- anchor$assay$com[[1L]]
+  # the shared REF arm and COM: the first allele the ladder solved is the anchor
+  anchor <- if (any(ok)) designs[ok][[1L]] else NULL
+  ref_arm <- if (is.null(anchor)) NA_character_ else anchor$assay$as_ref[[1L]]
+  com <- if (is.null(anchor)) NA_character_ else anchor$assay$com[[1L]]
 
-  windows <- system_windows(anchor, al)
-  matrix <- system_allele_matrix(windows, designs[ok], ref_arm, com)
+  windows <- system_windows(genome, al, anchor)
+  matrix <- if (is.null(anchor)) {
+    matrix(
+      NA_integer_,
+      nrow = length(windows$seq), ncol = 0L,
+      dimnames = list(names(windows$seq), character())
+    )
+  } else {
+    system_allele_matrix(windows, designs[ok], ref_arm)
+  }
   pool <- c(
     `REF` = ref_arm,
     stats::setNames(
@@ -149,17 +189,33 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     ),
     COM = com
   )
+  pool <- pool[!is.na(pool) & nzchar(pool)]
   pool <- pool[!duplicated(pool)]
-  compatibility <- primer_set_compatibility(pool)
+  compatibility <- if (length(pool)) {
+    primer_set_compatibility(pool)
+  } else {
+    tibble::tibble(
+      a = character(), b = character(), kind = character(),
+      run = integer(), dg = numeric(), pass = logical()
+    )
+  }
 
   # one row per allele, reference included: the reference is covered by the
   # shared REF arm by construction, so it has no ALT design of its own
   at <- match(al$allele, rep$label)
+  sys_ok <- ifelse(al$role == "ref", !is.null(anchor), ok[at])
+  sys_scheme <- rep(NA_character_, nrow(al))
+  sys_scheme[al$role == "ref"] <- if (is.null(anchor)) NA_character_ else anchor$scheme
+  sys_scheme[al$role == "alt"] <- rep$scheme[at[al$role == "alt"]]
   system <- tibble::tibble(
     allele = al$allele,
     role = al$role,
-    scheme = ifelse(al$role == "ref", anchor$scheme, rep$scheme[at]),
-    ok = ifelse(al$role == "ref", TRUE, ok[at]),
+    chrom = al$chrom,
+    pos = al$pos,
+    ref = al$ref,
+    alt = al$alt,
+    scheme = sys_scheme,
+    ok = sys_ok,
     verdict = vapply(at, function(i) {
       if (is.na(i) || is.null(designs[[i]])) {
         return(NA_character_)
@@ -178,31 +234,80 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   shared_com <- length(unique(vapply(
     designs[ok], function(m) as.character(m$assay$com[[1L]]), character(1)
   ))) == 1L
+
+  # every other region candidate that was solved, named so a caller can see the
+  # search did not stop at the allele sites (ADR 0230); the allele targets are
+  # already reported above, so they are removed by key
+  region_results <- NULL
+  if (!is.null(context$region)) {
+    rr <- dplyr::bind_rows(lapply(runs, function(r) r$run$report))
+    rr <- rr[!target_key(rr) %in% alt_key, , drop = FALSE]
+    rr <- rr[!duplicated(target_key(rr)), , drop = FALSE]
+    region_results <- tibble::tibble(
+      label = rr$label, chrom = rr$chrom, pos = rr$pos,
+      ref = rr$ref, alt = rr$alt, scheme = rr$scheme,
+      ok = rr$ok, tried = rr$tried
+    )
+  }
+
+  # the schemes that were reached but whose objective cannot read the avoid set
+  avoid_unread <- unique(unlist(lapply(runs, function(r) {
+    a <- r$run$attempts
+    if (!nrow(a)) {
+      return(character())
+    }
+    as.character(a$scheme[a$cause %in% avoid_unread_cause()])
+  }), use.names = FALSE))
+  avoid_skipped <- dplyr::bind_rows(lapply(seq_along(runs), function(i) {
+    s <- runs[[i]]$avoid_skipped
+    if (!nrow(s)) {
+      return(NULL)
+    }
+    s$target <- alt_rows$allele[[i]]
+    s
+  }))
+  if (is.null(avoid_skipped) || !nrow(avoid_skipped)) {
+    avoid_skipped <- tibble::tibble(
+      target = character(), haplotype = character(), chrom = character(),
+      pos = integer(), ref = character(), alt = character(), source = character()
+    )
+  }
+
   # the system's chain is the plan's chain over every allele, plus the
   # design-time inputs the anchor marker recorded
   chain <- plan_chain_of(plan)
   chain$targets <- list(n = nrow(al), labels = as.character(al$allele))
-  anchor_chain <- anchor$chain %||% list()
+  anchor_chain <- if (is.null(anchor)) list() else anchor$chain %||% list()
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
-      system = system, markers = designs, arms = system_arms(designs[ok], ref_arm, com, ref_row$allele[[1L]]),
+      system = system, markers = designs,
+      arms = if (is.null(anchor)) {
+        tibble::tibble(
+          primer = character(), role = character(), allele = character(),
+          tm = numeric(), gc = numeric(), strand = character()
+        )
+      } else {
+        system_arms(designs[ok], ref_arm, com, ref_row$allele[[1L]])
+      },
       ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = matrix, compatibility = compatibility,
       uncovered = system$allele[!system$ok],
-      avoid_unread = if (is.null(chemistries)) character(0) else
-        setdiff(chemistries, avoid_schemes()),
+      region_results = region_results,
+      avoid_unread = avoid_unread,
+      avoid_skipped = avoid_skipped,
       region = context$region,
       chain = chain,
       provenance = list(
         schemes = unique(rep$scheme[ok]),
-        limits = anchor$limits,
+        limits = if (is.null(anchor)) NULL else anchor$limits,
         avoid_source = if (is.null(context_avoid)) "alleles" else "alleles + context",
         trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",
         trap_method = if (is.null(traps)) "none" else "vmatchPattern",
         traps = traps
       ),
-      plan = plan
+      plan = plan,
+      attempts = dplyr::bind_rows(lapply(runs, function(r) r$run$attempts))
     ),
     class = c("marker_system", "list")
   )
@@ -240,7 +345,9 @@ system_arms <- function(designs, ref_arm, com, ref_name) {
 print.marker_system <- function(x, ...) {
   chain_require("print.marker_system", x$chain)
   cat("<marker_system>", nrow(x$system), "alleles,", length(x$markers), "marker(s)\n")
-  print(x$system[, c("allele", "role", "scheme", "ok", "verdict", "discrimination")], ...)
+  print(x$system[, c(
+    "allele", "role", "chrom", "pos", "scheme", "ok", "verdict", "discrimination"
+  )], ...)
   cat(
     "uncovered:",
     if (length(x$uncovered)) paste(x$uncovered, collapse = ", ") else "none", "\n"
@@ -464,59 +571,222 @@ normalise_system_alleles <- function(alleles) {
     abort_msg("Every `pos` in `alleles` must be a positive whole number.")
   }
   al$pos <- as.integer(al$pos)
+  al$chrom <- as.character(al$chrom)
+  al$allele <- as.character(al$allele)
+  al$ref <- toupper(as.character(al$ref))
+  al$alt <- toupper(as.character(al$alt))
+  if (anyNA(al$allele) || any(!nzchar(al$allele))) {
+    abort_msg("Every allele row needs a non-empty `allele` name.")
+  }
+  if (anyDuplicated(al$allele)) {
+    dup <- unique(al$allele[duplicated(al$allele)])
+    abort_msg(gettextf("`allele` must be unique; duplicated: %s.", paste(dup, collapse = ", ")))
+  }
+  if (anyNA(al$chrom) || any(!nzchar(al$chrom))) {
+    abort_msg("Every allele row needs a chromosome name.")
+  }
+  if (anyNA(al$ref) || anyNA(al$alt)) {
+    abort_msg("`ref` and `alt` must be complete for every allele row.")
+  }
   if (!"role" %in% names(al)) {
     al$role <- ifelse(al$alt == al$ref, "ref", "alt")
   }
-  # one locus means one chromosome, not one coordinate: the alleles of a
-  # haplotype differ at several positions of the same gene, and the system has to
-  # search the whole region (ADR 0229: every allele row carries its own site)
-  if (length(unique(al$chrom)) != 1L) {
-    abort_msg("Every allele row must share one `chrom` (one locus).")
+  al$role <- as.character(al$role)
+  if (anyNA(al$role) || any(!al$role %in% c("ref", "alt", "avoid"))) {
+    abort_msg("`role` must be \"ref\", \"alt\" or \"avoid\" on every allele row.")
   }
-  if (anyNA(al$pos) || anyNA(al$ref) || anyNA(al$alt)) {
-    abort_msg("`pos`, `ref` and `alt` must be complete for every allele row.")
-  }
+  # several chromosomes are one system, not several loci: a homoeolog set
+  # (4A/4B/4D) is exactly the case this entry exists for (ADR 0230).  Each row
+  # carries its own chrom/pos/ref/alt; there is no shared locus coordinate.
   al
 }
 
-#' Allele templates on the design window
+#' The plan-level avoid table the system hands to every candidate (internal)
 #'
-#' One window, one row per allele: the reference window with that allele's base
-#' substituted.  Built from the design's own template, so no genome read is
-#' needed and every template covers the amplicon.
+#' Every non-reference allele plus the context's avoid rows, in the variant
+#' shape [marker_context()] validates.  The solver narrows it per target: only
+#' the target's chromosome is an offset there, and the target's own allele is
+#' dropped.  A context avoid table without `chrom` keeps its legacy shape and
+#' is passed through.
 #' @keywords internal
 #' @noRd
-system_windows <- function(anchor, al) {
-  win <- as.character(anchor$template$seq)
-  start <- anchor$snp$pos[[1L]] - (anchor$template$snp_i - 1L)
-  lapply(stats::setNames(seq_len(nrow(al)), al$allele), function(i) {
-    s <- win
-    j <- al$pos[[i]] - start + 1L
-    if (j >= 1L && j <= nchar(s)) {
-      substr(s, j, j) <- al$alt[[i]]
+system_avoid_union <- function(al, context_avoid = NULL) {
+  vars <- al[al$alt != al$ref, , drop = FALSE]
+  tb <- tibble::tibble(
+    haplotype = as.character(vars$allele), freq = NA_real_,
+    chrom = as.character(vars$chrom), pos = as.integer(vars$pos),
+    ref = as.character(vars$ref), alt = as.character(vars$alt),
+    source = "alleles"
+  )
+  if (!is.null(context_avoid) && nrow(context_avoid)) {
+    ca <- tibble::as_tibble(context_avoid)
+    ca$source <- "context"
+    tb <- dplyr::bind_rows(tb, ca)
+  }
+  tb
+}
+
+#' The avoid set a target can actually read (internal)
+#'
+#' The objective applies a variant to the target's own template, so only rows
+#' on the target's chromosome have an offset there.  Rows on another chromosome
+#' are returned as `skipped` and the system reports them, instead of turning
+#' their coordinates into a wrong offset on this template.
+#' @keywords internal
+#' @noRd
+system_avoid <- function(al, target, context_avoid = NULL) {
+  vars <- al[al$alt != al$ref, , drop = FALSE]
+  same <- as.character(vars$chrom) == as.character(target$chrom[[1L]])
+  self <- same & vars$pos == target$pos[[1L]] &
+    vars$alt == target$alt[[1L]] & vars$ref == target$ref[[1L]]
+  tb <- tibble::tibble(
+    haplotype = as.character(vars$allele), freq = NA_real_,
+    chrom = as.character(vars$chrom), pos = as.integer(vars$pos),
+    ref = as.character(vars$ref), alt = as.character(vars$alt),
+    source = "alleles"
+  )
+  out <- tb[same & !self, , drop = FALSE]
+  skipped <- tb[!same, , drop = FALSE]
+  if (!is.null(context_avoid) && nrow(context_avoid)) {
+    ca <- tibble::as_tibble(context_avoid)
+    ca$source <- "context"
+    if (!"chrom" %in% names(ca)) {
+      # the legacy shape is a table of offsets on the target's own template
+      out <- dplyr::bind_rows(out, ca)
+    } else {
+      ca_same <- as.character(ca$chrom) == as.character(target$chrom[[1L]])
+      skipped <- dplyr::bind_rows(skipped, ca[!ca_same, , drop = FALSE])
+      out <- dplyr::bind_rows(out, ca[ca_same, , drop = FALSE])
+    }
+  }
+  list(table = out, skipped = skipped)
+}
+
+#' Allele templates on each allele's own design window (internal)
+#'
+#' One window per allele: the genome interval around that row's own
+#' `chrom`/`pos` with that row's `alt` substituted.  Reading each distinct
+#' window once per call keeps a homoeolog set from re-reading the chromosome
+#' per allele; a row on another chromosome gets its own window, not a base
+#' offset into the anchor's.
+#' @keywords internal
+#' @noRd
+system_windows <- function(genome, al, anchor = NULL) {
+  flank <- if (is.null(anchor)) {
+    150L
+  } else {
+    t <- anchor$template
+    max(
+      as.integer(t$snp_i) - 1L,
+      nchar(as.character(t$seq)) - as.integer(t$snp_i)
+    )
+  }
+  cache <- new.env(parent = emptyenv())
+  snp_i <- integer(nrow(al))
+  out <- vapply(seq_len(nrow(al)), function(i) {
+    k <- paste(al$chrom[[i]], al$pos[[i]], sep = ":")
+    tmpl <- if (exists(k, envir = cache, inherits = FALSE)) {
+      get(k, envir = cache, inherits = FALSE)
+    } else {
+      t <- snp_template(genome, al$chrom[[i]], al$pos[[i]], flank)
+      assign(k, t, envir = cache)
+      t
+    }
+    s <- as.character(tmpl$seq)
+    j <- tmpl$snp_i
+    snp_i[[i]] <<- j
+    ref <- al$ref[[i]]
+    alt <- al$alt[[i]]
+    if (!identical(alt, ref)) {
+      left <- if (j > 1L) substr(s, 1L, j - 1L) else ""
+      right_from <- j + nchar(ref)
+      right <- if (right_from <= nchar(s)) substr(s, right_from, nchar(s)) else ""
+      s <- paste0(left, alt, right)
     }
     s
-  })
+  }, character(1))
+  list(seq = stats::setNames(out, al$allele), snp_i = snp_i, pos = as.integer(al$pos))
 }
 
 #' Allele x arm product matrix
+#'
+#' The shipped AS primers carry a deliberate stabilising mismatch, so an exact
+#' virtual PCR of them finds no product at all.  The matrix rebuilds the
+#' template-matched AS primer for each arm (the same `make_as_primer()` the
+#' design's own amplicon screen uses) on every allele's window, so the tile
+#' answers "does this arm product on this allele" without the stabiliser
+#' confusing the answer.  A 3'-terminal mismatch is still no product: the arm
+#' is required to product on its own allele only.
 #' @keywords internal
 #' @noRd
-system_allele_matrix <- function(windows, designs, ref_arm, com) {
-  seqs <- Biostrings::DNAStringSet(unlist(windows))
+system_allele_matrix <- function(windows, designs, ref_arm) {
+  seqs <- Biostrings::DNAStringSet(windows$seq)
   arms <- c(
     REF = ref_arm,
     vapply(designs, function(m) m$assay$as_alt[[1L]], character(1))
   )
   out <- matrix(
     NA_integer_,
-    nrow = length(windows), ncol = length(arms),
-    dimnames = list(names(windows), names(arms))
+    nrow = length(windows$seq), ncol = length(arms),
+    dimnames = list(names(windows$seq), names(arms))
   )
-  for (a in names(arms)) {
-    res <- suppressWarnings(in_silico_pcr(arms[[a]], com, seqs))
-    if (nrow(res)) {
-      out[res$chrom, a] <- res$width
+  # the reference arm shares the anchor's AS geometry (length, strand, offset);
+  # every ALT arm uses its own design's geometry.  The allele base written into
+  # the primer is the reference base for REF and that arm's allele for ALT.
+  anchor <- designs[[1L]]
+  geometry <- function(d, bases) {
+    list(
+      len = as.integer(d$assay$as_len[[1L]]),
+      strand = as.character(d$assay$strand[[1L]]),
+      voff = as.integer(d$as_variant_offset %||% 0L),
+      bases = bases,
+      ref_len = as.integer(nchar(as.character(d$snp$ref[[1L]]))),
+      pos = as.integer(d$snp$pos[[1L]]),
+      com = as.character(d$assay$com[[1L]])
+    )
+  }
+  # a shared arm carries ONE allele base: the reference base for REF and that
+  # arm's own alt for each ALT.  Applying the row's own alt to every arm made
+  # the ALT arm match the reference window (it was built with the reference
+  # base there), which is the opposite of discrimination.
+  specs <- list(REF = geometry(
+    anchor, rep(as.character(anchor$snp$ref[[1L]]), length(windows$seq))
+  ))
+  for (nm in names(designs)) {
+    specs[[nm]] <- geometry(
+      designs[[nm]],
+      rep(as.character(designs[[nm]]$snp$alt[[1L]]), length(windows$seq))
+    )
+  }
+  for (a in names(specs)) {
+    sp <- specs[[a]]
+    primers <- vapply(seq_along(windows$seq), function(i) {
+      anchor_i <- as_anchor(windows$snp_i[[i]], sp$ref_len, sp$strand, sp$voff)
+      make_as_primer(
+        windows$seq[[i]], anchor_i, sp$len, sp$bases[[i]],
+        strand = sp$strand, variant_offset = sp$voff
+      )
+    }, character(1))
+    # the pool is one call per arm: the shared COM is scanned once, and each
+    # arm's products land on the allele rows they came from.  An arm designed
+    # at a different site is not applicable to this allele's window: a primer
+    # anchored at the wrong position answers nothing, so the tile stays NA
+    # rather than reporting a false negative (ADR 0230).
+    for (i in seq_along(primers)) {
+      if (!identical(as.integer(windows$pos[[i]]), sp$pos)) {
+        next
+      }
+      # the AS primer binds its own strand: on a minus-strand design it is the
+      # reverse primer of the virtual PCR, with the COM on the plus strand
+      pair <- if (identical(sp$strand, "-")) {
+        c(F = sp$com, R = primers[[i]])
+      } else {
+        c(F = primers[[i]], R = sp$com)
+      }
+      res <- suppressWarnings(in_silico_pcr(pair[["F"]], pair[["R"]], seqs[i]))
+      if (nrow(res)) {
+        out[i, a] <- res$width[[1L]]
+      }
     }
   }
   out

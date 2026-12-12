@@ -538,10 +538,20 @@ kasp_design_impl <- function(genome, snp, options) {
   # before the cast, so a fractional `pos` is refused, not truncated.
   avoid_win <- if (!is.null(avoid) && nrow(avoid)) {
     check_avoid(avoid)
-    tibble::tibble(
-      pos = as.integer(avoid$pos) - off + 1L,
-      alt = as.character(avoid$alt)
-    )
+    # an allele is not an off-target of its own target: a system hands one
+    # union avoid set to every candidate, so the row at this target's own
+    # site must not screen the ALT against itself (ADR 0230)
+    self <- as.integer(avoid$pos) == snp$pos &
+      toupper(as.character(avoid$alt)) == toupper(as.character(snp$alt))
+    avoid <- avoid[!self, , drop = FALSE]
+    if (nrow(avoid)) {
+      tibble::tibble(
+        pos = as.integer(avoid$pos) - off + 1L,
+        alt = as.character(avoid$alt)
+      )
+    } else {
+      NULL
+    }
   } else {
     NULL
   }
