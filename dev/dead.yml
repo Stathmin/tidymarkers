@@ -139,3 +139,10 @@ entries:
         `DNAStringSet` by hand.  The public constructor is `marker_genome()`,
         which keeps the path and the index slots; this one is internal since
         2026-12-11, so no example or vignette may name it (dev/check-docs.R).
+
+  - symbol: case_build
+    reason: >-
+        The case-archive entry point (ADR 0231).  It is called by
+        dev/rht-case-build.R and test-case-archive.R, not by a package body:
+        the case contour is an evidence-layer object, not a public designer,
+        so its one entry stays in R/ for the script and the test to share.

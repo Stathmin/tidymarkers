@@ -1,0 +1,11 @@
+case_id,allele,chrom,pos,ref,alt,role
+bhoite2023_yd52,YD52-G,chr1B,411775364,G,G,ref
+bhoite2023_yd52,YD52-C,chr1B,411775364,G,C,alt
+tair10_oracle,oracle-T,Chr4,2718843,T,T,ref
+tair10_oracle,oracle-C,Chr4,2718843,T,C,alt
+bhoite2023_yd6,YD6-T,chr2B,34083794,T,T,ref
+bhoite2023_yd6,YD6-C,chr2B,34083794,T,C,alt
+bhoite2023_pm2,PM2-A,chr1B,53737652,A,A,ref
+bhoite2023_pm2,PM2-T,chr1B,53737652,A,T,alt
+bhoite2023_pm7,PM7-A,chr6B,486517837,A,A,ref
+bhoite2023_pm7,PM7-T,chr6B,486517837,A,T,alt

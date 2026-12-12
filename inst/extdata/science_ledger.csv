@@ -376,3 +376,6 @@
 "shimizu2025_kasp","criterion_offsets.csv","test","test-criterion-offsets.R","the source rejects dimers below -10 kcal/mol; the package bar at -9 is stricter by 1 kcal/mol",NA
 "stadhouders2010","taqman_mismatch_stadhouders2010.csv","test","test-taqman-mismatch-stadhouders2010.R","the measured Delta-Ct decay, the rTth reversal and the failure range are read back and re-checked",""
 "stadhouders2010","taqman_mismatch_guidelines_stadhouders2010.csv","test","test-taqman-mismatch-stadhouders2010.R","Table 1 shape and advice vocabulary are re-checked, and the standard-Taq column must relax away from the 3' end",""
+"corpus_shared","case_archive.csv","test","test-case-archive.R","the case archive: genome, region, alleles, published trio and verdicts",""
+"corpus_shared","case_alleles.csv","test","test-case-archive.R","the claimed allele set a case is rebuilt on",""
+"corpus_shared","case_published_primers.csv","test","test-case-archive.R","the published primer trio assembled as a fixed assay",""

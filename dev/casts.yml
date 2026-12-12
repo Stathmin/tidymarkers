@@ -1,4 +1,8 @@
 entries:
+  - symbol: case_published
+    reason: "`alt$pos` is a case-table position; case_rows() refuses a non-whole `pos` before case_run() reaches this cast."
+  - symbol: case_design
+    reason: "`row$start/end` and `alleles$pos` are judged by case_archive()/case_rows() before the plan is built."
   - symbol: kasp_design_impl
     reason: "`avoid$pos` is judged by check_avoid() before this window offset, and `pair_screen` is validated by kasp_options()."
   - symbol: add_avoid_margin

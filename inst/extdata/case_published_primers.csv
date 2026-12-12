@@ -1,0 +1,16 @@
+case_id,primer,role,sequence
+bhoite2023_yd52,YD52_F1,AS_ref,cgtttgtggttgttttgcaagtaG
+bhoite2023_yd52,YD52_F2,AS_alt,cgtttgtggttgttttgcaagtaC
+bhoite2023_yd52,YD52_R,COM,gtcgctggttggtccaatct
+tair10_oracle,oracle_F1,AS_ref,GACGATTACTCTTGAGGTGGAGAGT
+tair10_oracle,oracle_F2,AS_alt,GACGATTACTCTTGAGGTGGAGAGC
+tair10_oracle,oracle_R,COM,TCCGGCGAAGATCAGCCTCTGCTGG
+bhoite2023_yd6,YD6_F1,AS_ref,gggcaggatgaatgaccttaaA
+bhoite2023_yd6,YD6_F2,AS_alt,gggcaggatgaatgaccttaaG
+bhoite2023_yd6,YD6_R,COM,Gccaagccttagtttagtttgca
+bhoite2023_pm2,PM2_F1,AS_ref,tcctgtaactgttgcaactacgA
+bhoite2023_pm2,PM2_F2,AS_alt,tcctgtaactgttgcaactacgT
+bhoite2023_pm2,PM2_R,COM,ataacttgagtttagagaagctcct
+bhoite2023_pm7,PM7_F1,AS_ref,accagcagagttctgaaaaataaaA
+bhoite2023_pm7,PM7_F2,AS_alt,accagcagagttctgaaaaataaaT
+bhoite2023_pm7,PM7_R,COM,cctggaacttgtacatttcagc

@@ -6,6 +6,18 @@
 
 ## 0.4.1 (в работе)
 
+- **Кейс-архив литературы (ADR 0231):** `inst/extdata/case_archive.csv`,
+  `case_alleles.csv` и `case_published_primers.csv` расширяют слой доказательств
+  полями `genome` (вид + сборка), `region`, `alleles` и `published_primers`.
+  `case_build()` собирает опубликованную тройку через
+  `assemble_primer_assay()`, проектирует тот же набор аллелей через
+  `design_system()` и записывает три вердикта: `published_ok`, `in_silico_ok`
+  и `redesigned_ok`. Частичный кейс называет недостающее поле и не
+  запускается; abstract-only кейс перечислен и не запускается. Согласие
+  пишется в `dev/out/case-agreement.csv` с подозреваемым полем при
+  расхождении; объект — `dev/out/case-<id>.rds`. Тесты
+  `test-case-archive.R`.
+
 - **Система отчитывается по каждой паре «аллель × химия»:** `design_system()`
   больше не останавливает лестницу на первой успешной химии. Каждый
   запрошенный `scheme` решается на каждой аллели, а `system` содержит одну

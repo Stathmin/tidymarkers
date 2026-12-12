@@ -111,7 +111,7 @@ see `docs/architecture.md` §3 and §7.
 | KASP marker-level success 50/60 = 83.3% (CAPS/dCAPS opt-in; KASP-only 20/60) | `docs/metrics/kasp-final-2026-12-05.md` |
 | Exact off-target is a selection filter: 0 pass assays with >1 exact hit (was 5) | `docs/metrics/t-offtarget-filter-2026-12-07.md` |
 | 134 registered literature sources | `inst/extdata/scientific_sources.csv` |
-| 230 ledger `test_file` links across 377 ledger rows | `inst/extdata/science_ledger.csv` |
+| 233 ledger `test_file` links across 380 ledger rows | `inst/extdata/science_ledger.csv` |
 | 212 criterion rows, 0 fitted here | `docs/decision-audit.md` |
 
 The thermodynamic engines are compared, not blended. Against the 4096 measured
@@ -123,8 +123,8 @@ own 1 µM strand), and the offset is recorded, not corrected away
 
 Every count here is re-derived, not hand-typed. `Rscript dev/check-docs.R`
 reads `inst/extdata/` and checks this file against it: 134 registered literature
-sources (each with a DOI and an access level), 230 ledger `test_file` links
-across 377 ledger rows, and 212 criterion rows in the registry, none of them
+sources (each with a DOI and an access level), 233 ledger `test_file` links
+across 380 ledger rows, and 212 criterion rows in the registry, none of them
 fitted here.
 
 ## Quick start
