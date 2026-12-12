@@ -472,7 +472,9 @@ mismatch_profile_grid <- function(mism, n_hits, w, s_len) {
   cols <- col(mism)[mism]
   list(
     n_mismatch = as.integer(colSums(mism)),
-    mismatch_positions = split(pos, factor(cols, levels = seq_len(n_hits))),
+    # unnamed: `split()` names the list by hit column, and whether a chunked
+    # read produced one batch or two must not change the serialised answer
+    mismatch_positions = unname(split(pos, factor(cols, levels = seq_len(n_hits)))),
     three_prime_mismatch = as.integer(colSums(mism[
       seq.int(max(1L, n_nt - THREE_PRIME_WINDOW + 1L), n_nt), ,
       drop = FALSE
