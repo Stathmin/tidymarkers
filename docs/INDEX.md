@@ -650,6 +650,11 @@ Other vignettes:
   8 `pass`, 4 `unknown`, 35 `warn`, 3030.7 s), and the placeholder marker no
   longer appears anywhere under `docs/` or `R/`.
 
+- [REGION-TARGETS metrics](metrics/region-targets-2026-12-12.md) — the
+  multi-chromosome system, the multi-range region, the Rht-B1 wheat system table
+  and the profile: 18 s R CPU in `kasp_design_impl` (dplyr and S4), the rest in
+  BLAST; the batched final screen moves the run from 402 s to 387 s.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table

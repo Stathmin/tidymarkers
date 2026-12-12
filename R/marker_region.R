@@ -40,10 +40,11 @@ normalise_region <- function(region) {
     # region, so judge the spelling before the cast (ADR 0045/0068).
     bad <- bad_position(x$start) | bad_position(x$end)
     if (any(bad)) {
-      i <- which(bad)[[1L]]
-      abort_msg(
-        "`region` needs whole positive `start`/`end`; row {i} is {format(x$start[[i]])}/{format(x$end[[i]])}."
-      )
+      j <- which(bad)[[1L]]
+      abort_msg(gettextf(
+        "`region` needs whole positive `start`/`end`; row %d is %s/%s.",
+        j, format(x$start[[j]]), format(x$end[[j]])
+      ))
     }
     out <- tibble::tibble(
       chrom = as.character(x$chrom),

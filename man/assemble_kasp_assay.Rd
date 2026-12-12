@@ -38,7 +38,8 @@ assemble_kasp_assay(
   as_lengths = KASP_AS_LENGTHS,
   engines = NULL,
   allow_palindromic_as = FALSE,
-  as_stab_ats = c(NA, 2L, 3L)
+  as_stab_ats = c(NA, 2L, 3L),
+  defer_specificity = FALSE
 )
 }
 \arguments{

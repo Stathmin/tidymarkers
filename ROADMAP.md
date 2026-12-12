@@ -7329,6 +7329,14 @@ total locus seconds 1654.5
       `design_system()` carries `context$region` into the solve plan, so the
       allele sites are a subset of the region's candidates; the extra
       candidates are reported in `region_results`. Test `test-region-targets.R`.
+- [x] **Speed.** The wheat run (chr4B:30 860 000–30 863 000, kasp+caps, three
+      alt alleles) profiles as ~18 s R CPU inside `kasp_design_impl`
+      (`dplyr::mutate` ~7 s, S4 construction ~6 s) and the rest in `blastn`
+      passes. Safe wins: one genome window per distinct locus per call, the
+      per-target avoid slice shared through the solve cache, and the final
+      whole-primer screen batched across the system's markers. Report
+      `docs/metrics/region-targets-2026-12-12.md`.
+
 ## Архив
 
 206 закрытых секций вынесены в

@@ -139,6 +139,9 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     # an avoid set a requested chemistry cannot read is recorded, not aborted:
     # the system reports the scheme in `avoid_unread` (ADR 0229 gap 2)
     p$skip_avoid_unsupported <- TRUE
+    # the final whole-primer screen is batched across the system's markers, so
+    # each KASP design skips its own pass and the system runs one (item 3)
+    p$defer_specificity <- TRUE
     list(
       plan = p, run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
       avoid_skipped = av$skipped
@@ -165,6 +168,11 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   designs <- rep$marker
   names(designs) <- rep$label
   ok <- vapply(designs, function(m) !is.null(m), logical(1))
+  # one whole-primer screen for the whole system, not one per allele.  The
+  # backend is the one the designs used: `cores` is what a single design turned
+  # into a BPPARAM, and the batch must not fall back to a serial query.
+  bp <- dots$BPPARAM %||% marker_bpparam(dots$cores %||% getOption("tidymarkers.cores", 1L))
+  designs <- system_specificity(designs, genome, BPPARAM = bp)
 
   # the shared REF arm and COM: the first allele the ladder solved is the anchor
   anchor <- if (any(ok)) designs[ok][[1L]] else NULL
@@ -311,6 +319,77 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     ),
     class = c("marker_system", "list")
   )
+}
+
+#' One whole-primer genome screen for every deferred marker (internal)
+#'
+#' A KASP design normally runs `specificity_of()` on its own three seed
+#' primers.  In a multi-allele system that is one genome pass per allele for a
+#' post-hoc evidence table; the system defers the pass and runs it once over
+#' every marker's primers.  A marker whose design was not deferred (a
+#' non-KASP chemistry, or a caller who set the knob) keeps its own table.
+#' @keywords internal
+#' @noRd
+system_specificity <- function(designs, genome, BPPARAM = NULL) {
+  deferred <- which(vapply(designs, function(m) {
+    !is.null(m) && is.null(m$specificity) && !is.null(m$assay) &&
+      !is.null(m$snp) && !is.null(m$template)
+  }, logical(1)))
+  if (!length(deferred)) {
+    return(designs)
+  }
+  seed_for <- function(m) {
+    best <- m$assay[1L, ]
+    voff <- as.integer(m$as_variant_offset %||% 0L)
+    ref_len <- nchar(as.character(m$snp$ref[[1L]]))
+    anchor <- as_anchor(m$template$snp_i, ref_len, best$strand, voff)
+    c(
+      AS_ref = make_as_primer(
+        m$template$seq, anchor, best$as_len, m$snp$ref,
+        strand = best$strand, variant_offset = voff
+      ),
+      AS_alt = make_as_primer(
+        m$template$seq, anchor, best$as_len, m$snp$alt,
+        strand = best$strand, variant_offset = voff
+      ),
+      COM = as.character(best$com)
+    )
+  }
+  primers <- unlist(lapply(deferred, function(i) {
+    p <- seed_for(designs[[i]])
+    stats::setNames(
+      as.character(p),
+      paste0(names(designs)[[i]], "|", names(p))
+    )
+  }), use.names = TRUE)
+  batch <- tryCatch(
+    specificity_of(primers, genome, BPPARAM = BPPARAM),
+    error = function(e) NULL
+  )
+  # BLAST keeps the FASTA header up to its first `|`, so the returned `primer`
+  # names can be the marker name alone.  The table is one row per input primer
+  # in input order; slice it positionally (three arm rows per marker) rather
+  # than trusting a name BLAST may have shortened.
+  rows_per <- 3L
+  if (is.null(batch) || nrow(batch) != length(deferred) * rows_per) {
+    # the batch is a saving, not a new requirement: an engine that cannot run it
+    # leaves each marker with the per-design screen the design would have run
+    for (i in deferred) {
+      designs[[i]]$specificity <- specificity_of(
+        seed_for(designs[[i]]), genome,
+        BPPARAM = BPPARAM
+      )
+    }
+    return(designs)
+  }
+  for (k in seq_along(deferred)) {
+    i <- deferred[[k]]
+    sel <- batch[((k - 1L) * rows_per + 1L):(k * rows_per), , drop = FALSE]
+    sel$primer <- names(seed_for(designs[[i]]))
+    attr(sel, "scan") <- attr(batch, "scan")
+    designs[[i]]$specificity <- sel
+  }
+  designs
 }
 
 #' One row per primer the system uses

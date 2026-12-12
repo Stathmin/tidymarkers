@@ -157,7 +157,7 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Функция | Польз. | Обязательные | Опциональные | Вход → выход | Назначение |
 |---|---|---|---|---|---|
-| `assemble_kasp_assay()` | нет | genome, snp | variants, flank, strands, min_gc, max_gc, tm_range, clean_3p, max_footprint_variants … +19 | `genome + variant + variants + haplotypes` → `assay` | Assemble and score the best KASP assay for a target SNP |
+| `assemble_kasp_assay()` | нет | genome, snp | variants, flank, strands, min_gc, max_gc, tm_range, clean_3p, max_footprint_variants … +20 | `genome + variant + variants + haplotypes` → `assay` | Assemble and score the best KASP assay for a target SNP |
 | `assemble_primer_assay()` | нет | genome, snp, primers | variants, flank, scheme, salt_method, cores, BPPARAM, diagnostic_positions, engines | `genome + variant + primers` → `assay` | Assemble an assay from fixed (already given) primers |
 | `marker_one_pot()` | да | assays | matrix, max_markers | `marker + matrix` → `one_pot` | Group assays into one-pot multiplexes |
 | `one_pot_compatible()` | да | assays | matrix, require | `marker + matrix` → `logical` | Can these assays share one reaction mix? |

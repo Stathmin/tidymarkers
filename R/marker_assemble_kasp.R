@@ -69,7 +69,10 @@ kasp_options <- function(...) {
     as_tm_target = AS_TM_TARGET, com_tm_target = COM_TM_TARGET,
     com_tm_range = NULL, com_gaps = 18:120, com_lengths = 18:30,
     as_beam = 8L, as_lengths = KASP_AS_LENGTHS, engines = NULL,
-    allow_palindromic_as = FALSE, as_stab_ats = c(NA, 2L, 3L)
+    allow_palindromic_as = FALSE, as_stab_ats = c(NA, 2L, 3L),
+    # a multi-allele system batches the final whole-primer screen across its
+    # markers, so the per-design pass is skipped and filled once by the system
+    defer_specificity = FALSE
   )
   user <- list(...)
   if (length(user)) {
@@ -379,7 +382,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 com_lengths = 18:30, as_beam = 8L,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL,
                                 allow_palindromic_as = FALSE,
-                                as_stab_ats = c(NA, 2L, 3L)) {
+                                as_stab_ats = c(NA, 2L, 3L),
+                                defer_specificity = FALSE) {
   knobs <- list(
     variants = variants, flank = flank, strands = strands,
     min_gc = min_gc, max_gc = max_gc, tm_range = tm_range, clean_3p = clean_3p,
@@ -392,7 +396,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     com_tm_target = com_tm_target, com_tm_range = com_tm_range,
     com_gaps = com_gaps, com_lengths = com_lengths, as_beam = as_beam,
     as_lengths = as_lengths, engines = engines,
-    allow_palindromic_as = allow_palindromic_as
+    allow_palindromic_as = allow_palindromic_as,
+    defer_specificity = defer_specificity
   )
   # keep `missing(as_stab_ats)` meaningful: an omitted grid is the declared
   # default, which is the only grid the multiplex-clean retry may widen
@@ -1032,7 +1037,11 @@ kasp_design_impl <- function(genome, snp, options) {
     efficiency = best_as |> dplyr::select("ref_on", "ref_off", "alt_on", "alt_off", "discrimination"),
     thermo = thermo,
     complementarity = complementarity,
-    specificity = specificity_of(seed_primers, genome, BPPARAM = BPPARAM),
+    specificity = if (isTRUE(options$defer_specificity)) {
+      NULL
+    } else {
+      specificity_of(seed_primers, genome, BPPARAM = BPPARAM)
+    },
     amplicons = amplicons,
     selection = list(
       relaxed = pick$relaxed, violated = pick$violated, as = pick_as$violated,

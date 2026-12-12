@@ -25,6 +25,26 @@ test_that("a task narrows the ladder and an explicit conflict is refused", {
   expect_error(marker_tech(schemes = "hrm", task = "dominant"), "No scheme")
 })
 
+test_that("the batched specificity screen fills every marker", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = "kasp", task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  spec <- sys$markers[[1L]]$specificity
+  expect_equal(nrow(spec), 3L)
+  expect_setequal(spec$primer, c("AS_ref", "AS_alt", "COM"))
+  expect_true(all(nzchar(spec$seed)))
+})
+
 test_that("the MCP design_system tool publishes the entry", {
   skip_if_not_installed("jsonlite")
   env <- .mcp_env()

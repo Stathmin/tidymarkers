@@ -343,6 +343,15 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     designer_msgs <- character()
     if (!known) {
       args <- c(list(plan$genome, snp, sc), knobs$used)
+      # the system batches the final whole-primer screen across its markers;
+      # only the KASP family has that screen, and only when the caller did not
+      # already name the knob
+      defer_kasp <- isTRUE(plan$defer_specificity) &&
+        identical(scheme_base(sc), "kasp") &&
+        !"defer_specificity" %in% names(knobs$used)
+      if (defer_kasp) {
+        args$defer_specificity <- TRUE
+      }
       if (!is.null(plan$variants)) args$variants <- plan$variants
       if (!is.null(plan$haplotypes) && scheme_base(sc) %in% haplotype_schemes()) args$haplotypes <- plan$haplotypes
       # the avoid set is an objective term, not a verdict: it rides with the
