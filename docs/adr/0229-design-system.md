@@ -1,6 +1,6 @@
 # ADR 0229 — A marker system is one entry over alleles, chemistries, context and traps
 
-- Status: proposed (sections 7-9 accepted for implementation)
+- Status: proposed
 - Date: 2026-12-12
 - Builds on: ADR 0209 (a plan is a list of layers), ADR 0224 (traps are plan
   layers), ADR 0225 (the public API is the plan grammar, at most eight
