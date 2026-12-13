@@ -65,6 +65,12 @@ if (!nzchar(system.file(package = "tidymarkers"))) {
   stop("tidymarkers is not installed; run Rscript dev/install-deps.R first")
 }
 
+# testthat's default cap is 10 failures; it stops the run mid-alphabet, so every
+# file after a cluster of failures never runs.  A gate must see the whole tree.
+if (exists("set_max_fails", envir = asNamespace("testthat"))) {
+  testthat::set_max_fails(Inf)
+}
+
 # The cross-scheme contracts.  Matching on file names keeps this independent of
 # test content: a renamed contract file is a deliberate edit here, not a silent
 # drop from the routine gate.
