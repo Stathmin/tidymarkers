@@ -5,28 +5,28 @@ lefever2019,lefever_single_mismatch.csv,test-z7-priors.R,3,convert,inst/extdata/
 lefever2019,z7_priors.csv,test-z7-priors.R,3,convert,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION,done,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION; tests/testthat/test-parameter-provenance.R
 liu2012_arms,liu2012_outcomes.csv,test-z7-priors.R,3,convert,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION,done,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION; tests/testthat/test-parameter-provenance.R
 ye2001,mismatch_discrimination.csv,test-z7-priors.R,3,convert,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_FALLBACK,done,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_FALLBACK; tests/testthat/test-parameter-provenance.R
-makhoul2020,makhoul_design_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:makhoul2020,todo,""
+makhoul2020,makhoul_design_strategies.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#makhoul2020,done,inst/extdata/case_archive.csv#makhoul2020; tests/testthat/test-case-archive.R; pass 30 / fail 0
 grewal2020,grewal_kasp_axes.csv,test-y32-homeolog.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#1
-grewal2020,kasp_homeolog_axes.csv,test-y32-homeolog.R,4,convert,planned:case:grewal2020,todo,""
-grewal2020,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2020,todo,""
-ramirezgonzalez2015,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2015,todo,""
-ramirezgonzalez2014,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2014,todo,""
-grewal2022_amblyopyrum,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2022_amblyopyrum,todo,""
+grewal2020,kasp_homeolog_axes.csv,test-y32-homeolog.R,4,convert,inst/extdata/case_archive.csv#grewal2020,done,inst/extdata/case_archive.csv#grewal2020; tests/testthat/test-case-archive.R; pass 30 / fail 0
+grewal2020,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#grewal2020,done,inst/extdata/case_archive.csv#grewal2020; tests/testthat/test-case-archive.R; pass 30 / fail 0
+ramirezgonzalez2015,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#ramirezgonzalez2015,done,inst/extdata/case_archive.csv#ramirezgonzalez2015; tests/testthat/test-case-archive.R; pass 30 / fail 0
+ramirezgonzalez2014,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#ramirezgonzalez2014,done,inst/extdata/case_archive.csv#ramirezgonzalez2014; tests/testthat/test-case-archive.R; pass 30 / fail 0
+grewal2022_amblyopyrum,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#grewal2022_amblyopyrum,done,inst/extdata/case_archive.csv#grewal2022_amblyopyrum; tests/testthat/test-case-archive.R; pass 30 / fail 0
 newton1989,mismatch_discrimination.csv,test-z7-priors.R,3,convert,inst/extdata/parameter_sources.csv#MISMATCH_SEVERITY_ENUMERATED,done,inst/extdata/parameter_sources.csv#MISMATCH_SEVERITY_ENUMERATED; tests/testthat/test-parameter-provenance.R
 ye2001_primer_set,ye2001_arms_primer_set.csv,test-ye2001-arms-primers.R,2,convert,tests/testthat/test-golden-assays.R#golden: ye2001 ARMS allele bands are resolvable,done,tests/testthat/test-golden-assays.R#golden: ye2001 ARMS allele bands are resolvable; pass 85 / fail 0
-desilva2009,desilva2009_outcomes.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,""
+desilva2009,desilva2009_outcomes.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#desilva2009,done,inst/extdata/case_archive.csv#desilva2009; tests/testthat/test-case-archive.R; pass 30 / fail 0
 ace1r_aslamp2015,ace1r_aslamp2015_counts.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#2
-liu2016_caps,liu2016_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:liu2016_caps,todo,""
-soybean_est_caps,soybean_est_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:soybean_est_caps,todo,""
+liu2016_caps,liu2016_caps_funnel.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#liu2016_caps,done,inst/extdata/case_archive.csv#liu2016_caps; tests/testthat/test-case-archive.R; pass 30 / fail 0
+soybean_est_caps,soybean_est_caps_funnel.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#soybean_est_caps,done,inst/extdata/case_archive.csv#soybean_est_caps; tests/testthat/test-case-archive.R; pass 30 / fail 0
 snap2caps,snap2caps_markers.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#3
 jak2v617f_ddpcr,jak2v617f_ddpcr_limits.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#4
-gao2022,"polyploid_gao2022_sugarcane_chain.csv,gao2022_kasp_marker_pvalues.csv",test-polyploid-gao2022.R,4,convert,planned:case:gao2022,todo,""
-jaimes2024,polyploid_jaimes2024_sugarcane_dosage.csv,test-polyploid-jaimes2024.R,4,convert,planned:case:jaimes2024,todo,""
+gao2022,"polyploid_gao2022_sugarcane_chain.csv,gao2022_kasp_marker_pvalues.csv",test-polyploid-gao2022.R,4,convert,inst/extdata/case_archive.csv#gao2022,done,inst/extdata/case_archive.csv#gao2022; tests/testthat/test-case-archive.R; pass 30 / fail 0
+jaimes2024,polyploid_jaimes2024_sugarcane_dosage.csv,test-polyploid-jaimes2024.R,4,convert,inst/extdata/case_archive.csv#jaimes2024,done,inst/extdata/case_archive.csv#jaimes2024; tests/testthat/test-case-archive.R; pass 30 / fail 0
 durum2019,polyploid_durum2019_hexaploid_vs_tetraploid.csv,test-polyploid-durum2019.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#5
 cotton2023,polyploid_cotton2023_kasp_screen.csv,test-polyploid-cotton2023.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#6
 citrus2020,"taqman_citrus2020_amplicons.csv,taqman_citrus2020_calls.csv,taqman_citrus2020_probes.csv",test-taqman-sources-citrus.R,3,convert,inst/extdata/parameter_sources.csv#TAQMAN_MISMATCH_DG,done,inst/extdata/parameter_sources.csv#TAQMAN_MISMATCH_DG; tests/testthat/test-parameter-provenance.R
 apol1_2019,taqman_apol1_2019_failure.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#7
-wheat2019,"taqman_wheat2019_anova.csv,taqman_wheat2019_composition.csv,taqman_wheat2019_concordance.csv,taqman_wheat2019_platform.csv",test-taqman-sources.R,4,convert,planned:case:wheat2019,todo,""
+wheat2019,"taqman_wheat2019_anova.csv,taqman_wheat2019_composition.csv,taqman_wheat2019_concordance.csv,taqman_wheat2019_platform.csv",test-taqman-sources.R,4,convert,inst/extdata/case_archive.csv#wheat2019,done,inst/extdata/case_archive.csv#wheat2019; tests/testthat/test-case-archive.R; pass 30 / fail 0
 dnamate,dnamate_operating_domain.csv,test-dnamate-domain.R,3,convert,inst/extdata/parameter_sources.csv#TM_SALT_METHOD,done,inst/extdata/parameter_sources.csv#TM_SALT_METHOD; tests/testthat/test-parameter-provenance.R
 huguet2017,huguet2017_nn_mg.csv,test-scientific-data.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#8
 aml_idh_ddpcr,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#9
@@ -60,7 +60,7 @@ jsbbs2018,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,"",done,do
 jsbbs2018,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,inst/extdata/parameter_sources.csv#HRM_BIMORPHISM_CG_MIN,done,inst/extdata/parameter_sources.csv#HRM_BIMORPHISM_CG_MIN; tests/testthat/test-parameter-provenance.R
 jsbbs2018,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
 jsbbs2018,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
-jsbbs2018,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:jsbbs2018,todo,""
+jsbbs2018,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,inst/extdata/case_archive.csv#jsbbs2018,done,inst/extdata/case_archive.csv#jsbbs2018; tests/testthat/test-case-archive.R; pass 30 / fail 0
 jsbbs2018,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#34
 jsbbs2018,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#35
 jsbbs2018,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#36
@@ -72,7 +72,7 @@ lamp_comp2018b,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,"",d
 lamp_comp2018b,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#42
 lamp_comp2018b,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#43
 maize_kasp2020,maize_kasp2020_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the maize KASP assays carry the printed allele arms,done,tests/testthat/test-golden-assays.R#golden: the maize KASP assays carry the printed allele arms; pass 85 / fail 0
-maize_kasp2020,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:maize_kasp2020,todo,""
+maize_kasp2020,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,inst/extdata/case_archive.csv#maize_kasp2020,done,inst/extdata/case_archive.csv#maize_kasp2020; tests/testthat/test-case-archive.R; pass 30 / fail 0
 mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_contradictions.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,inst/extdata/parameter_sources.csv#LAMP_3P_BASES,done,inst/extdata/parameter_sources.csv#LAMP_3P_BASES; tests/testthat/test-parameter-provenance.R
 mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_position_rules.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,inst/extdata/parameter_sources.csv#LAMP_3P_BASES,done,inst/extdata/parameter_sources.csv#LAMP_3P_BASES; tests/testthat/test-parameter-provenance.R
 mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_tt.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,inst/extdata/parameter_sources.csv#LAMP_3P_BASES,done,inst/extdata/parameter_sources.csv#LAMP_3P_BASES; tests/testthat/test-parameter-provenance.R
@@ -81,14 +81,14 @@ mps2024,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/me
 quantas2013,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#46
 rice2018,rice2018_kasp_validation.csv,test-probes-rice2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#47
 rice2018,rice2018_marker_cross.csv,test-probes-rice2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#48
-rice2024,rice2024_kasp_error_rates.csv,test-probes-rice2024.R,4,convert,planned:case:rice2024,todo,""
+rice2024,rice2024_kasp_error_rates.csv,test-probes-rice2024.R,4,convert,inst/extdata/case_archive.csv#rice2024,done,inst/extdata/case_archive.csv#rice2024; tests/testthat/test-case-archive.R; pass 30 / fail 0
 rpa_mismatch_class,rpa_mismatch_claims.csv,test-rpa-sources.R,3,convert,inst/extdata/parameter_sources.csv#RPA_ANCHOR_NT,done,inst/extdata/parameter_sources.csv#RPA_ANCHOR_NT; tests/testthat/test-parameter-provenance.R
 rpa_mismatch_class,rpa_mismatch_position.csv,test-rpa-sources.R,3,convert,inst/extdata/parameter_sources.csv#RPA_3P_WINDOW,done,inst/extdata/parameter_sources.csv#RPA_3P_WINDOW; tests/testthat/test-parameter-provenance.R
 rpa_mismatch_class,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,inst/extdata/parameter_sources.csv#RPA_3P_WINDOW,done,inst/extdata/parameter_sources.csv#RPA_3P_WINDOW; tests/testthat/test-parameter-provenance.R
 sars2022,sars2022_dmas_ct.csv,test-probes-sars2022.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#49
 sars2022,sars2022_dmas_primers.csv,test-probes-sars2022.R,2,convert,tests/testthat/test-golden-assays.R#golden: the SARS-CoV-2 allele arms carry the default mismatch,done,tests/testthat/test-golden-assays.R#golden: the SARS-CoV-2 allele arms carry the default mismatch; pass 85 / fail 0
 sharplab2021,sharplab2021_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles,done,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles; pass 85 / fail 0
-sharplab2021,sharplab2021_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:sharplab2021,todo,""
+sharplab2021,sharplab2021_outcomes.csv,test-kasp-platforms.R,4,convert,inst/extdata/case_archive.csv#sharplab2021,done,inst/extdata/case_archive.csv#sharplab2021; tests/testthat/test-case-archive.R; pass 30 / fail 0
 sharplab2021,sharplab2021_primers.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles,done,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles; pass 85 / fail 0
 snapshot_str2026,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts,done,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts; pass 10 / fail 0
 snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#50
@@ -97,36 +97,36 @@ snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.
 snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_primers.csv,test-lamp-snp_lamp_lfd2025.R,2,convert,tests/testthat/test-golden-assays.R#golden: the LFD LAMP set passes the pool gate,done,tests/testthat/test-golden-assays.R#golden: the LFD LAMP set passes the pool gate; pass 85 / fail 0
 sorghum_arms2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#53
 sorghum_arms2021,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION,done,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION; tests/testthat/test-parameter-provenance.R
-sorghum_arms2021,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:sorghum_arms2021,todo,""
+sorghum_arms2021,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,inst/extdata/case_archive.csv#sorghum_arms2021,done,inst/extdata/case_archive.csv#sorghum_arms2021; tests/testthat/test-case-archive.R; pass 30 / fail 0
 tparms2026,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#54
 vcf2caps2021,vcf2caps2021_verification.csv,test-typing-vcf2caps2021.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#55
 wheat_as2023,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#56
-wheat_as2023,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,""
-wheat_as2023,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,""
+wheat_as2023,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,inst/extdata/case_archive.csv#wheat_as2023,done,inst/extdata/case_archive.csv#wheat_as2023; tests/testthat/test-case-archive.R; pass 30 / fail 0
+wheat_as2023,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,inst/extdata/case_archive.csv#wheat_as2023,done,inst/extdata/case_archive.csv#wheat_as2023; tests/testthat/test-case-archive.R; pass 30 / fail 0
 wheat_platform2019,taqman_wheat2019_anova.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#57
 wheat_platform2019,taqman_wheat2019_composition.csv,test-taqman-sources.R,3,convert,inst/extdata/parameter_sources.csv#TAQMAN_MISMATCH_DG,done,inst/extdata/parameter_sources.csv#TAQMAN_MISMATCH_DG; tests/testthat/test-parameter-provenance.R
 wheat_platform2019,taqman_wheat2019_concordance.csv,test-taqman-sources.R,1,delete,planned:tolerance:wheat_platform2019,done,docs/metrics/claims-audit-2026-12-13.md#58
 wheat_platform2019,taqman_wheat2019_platform.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#59
 wheat_platform2019,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#60
 wheat_platform2019,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the wheat platform KASP arms carry the bracketed alleles,done,tests/testthat/test-golden-assays.R#golden: the wheat platform KASP arms carry the bracketed alleles; pass 85 / fail 0
-wheat_platform2019,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:wheat_platform2019,todo,""
+wheat_platform2019,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,inst/extdata/case_archive.csv#wheat_platform2019,done,inst/extdata/case_archive.csv#wheat_platform2019; tests/testthat/test-case-archive.R; pass 30 / fail 0
 woerner_stutter2017,stutter_woerner2017.csv,test-typing-stutter.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#61
 corpus_shared,ace1r_aslamp2015_contradictions.csv,test-lamp-window.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#62
 corpus_shared,ace1r_aslamp2015_design_rules.csv,test-lamp-window.R,3,convert,inst/extdata/parameter_sources.csv#LAMP_3P_BASES,done,inst/extdata/parameter_sources.csv#LAMP_3P_BASES; tests/testthat/test-parameter-provenance.R
 corpus_shared,ace1r_aslamp2015_metrics.csv,test-lamp-window.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#63
-corpus_shared,ace1r_aslamp2015_time_to_positive.csv,test-z8-outcomes.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,ace1r_aslamp2015_time_to_positive.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#ace1r_aslamp2015,done,inst/extdata/case_archive.csv#ace1r_aslamp2015; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,arms_barley_arms2004_blocked.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#64
 corpus_shared,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#65
 corpus_shared,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION,done,inst/extdata/parameter_sources.csv#ARMS_EXTRA_MISMATCH_POSITION; tests/testthat/test-parameter-provenance.R
-corpus_shared,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:corpus_shared,todo,""
-corpus_shared,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,""
-corpus_shared,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,inst/extdata/case_archive.csv#sorghum_arms2021,done,inst/extdata/case_archive.csv#sorghum_arms2021; tests/testthat/test-case-archive.R; pass 30 / fail 0
+corpus_shared,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,inst/extdata/case_archive.csv#wheat_as2023,done,inst/extdata/case_archive.csv#wheat_as2023; tests/testthat/test-case-archive.R; pass 30 / fail 0
+corpus_shared,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,inst/extdata/case_archive.csv#wheat_as2023,done,inst/extdata/case_archive.csv#wheat_as2023; tests/testthat/test-case-archive.R; pass 30 / fail 0
 celegans2018,celegans2018_arms_primers.csv,test-probes-celegans2018.R,2,convert,tests/testthat/test-golden-assays.R#golden: the C. elegans tetra-primer bands are resolvable,done,tests/testthat/test-golden-assays.R#golden: the C. elegans tetra-primer bands are resolvable; pass 85 / fail 0
 corpus_shared,communbiol2024_crrna_activators.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#66
 corpus_shared,communbiol2024_crrna_ratio.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#67
 desilva2009,desilva2009_amplicons.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#68
 desilva2009,desilva2009_snps.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#69
-desilva2009,desilva2009_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,""
+desilva2009,desilva2009_strategies.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#desilva2009,done,inst/extdata/case_archive.csv#desilva2009; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#70
 corpus_shared,dpcr_cpn_lob_variability.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#71
 corpus_shared,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#72
@@ -139,21 +139,21 @@ corpus_shared,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,inst/
 corpus_shared,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable,done,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable; pass 10 / fail 0
 corpus_shared,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#78
 corpus_shared,hrm_ijms2022_dtm_single_snp_controls.csv,test-hrm-curve.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
-corpus_shared,hrm_ijms2022_min_input.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,hrm_ijms2022_min_input.csv,test-readout-physics.R,4,convert,inst/extdata/case_archive.csv#hrm_ijms2022,done,inst/extdata/case_archive.csv#hrm_ijms2022; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,hrm_ijms2022_partition_2snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#79
 corpus_shared,hrm_ijms2022_unresolvable_3snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#80
 corpus_shared,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#81
 corpus_shared,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,inst/extdata/parameter_sources.csv#HRM_BIMORPHISM_CG_MIN,done,inst/extdata/parameter_sources.csv#HRM_BIMORPHISM_CG_MIN; tests/testthat/test-parameter-provenance.R
 corpus_shared,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
 corpus_shared,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
-corpus_shared,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,inst/extdata/case_archive.csv#jsbbs2018,done,inst/extdata/case_archive.csv#jsbbs2018; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#82
 corpus_shared,hrm_jsbbs2018_selection_rule.csv,test-hrm-jsbbs2018.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
 corpus_shared,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#83
 corpus_shared,hrm_jsbbs2018_summary.csv,test-hrm-curve.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#84
 corpus_shared,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#85
 corpus_shared,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#86
-corpus_shared,jak2v617f_ddpcr_precision.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,jak2v617f_ddpcr_precision.csv,test-readout-physics.R,4,convert,inst/extdata/case_archive.csv#jak2v617f,done,inst/extdata/case_archive.csv#jak2v617f; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,lamp_badolo_kdr2012_contradictions.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#87
 corpus_shared,lamp_badolo_kdr2012_counts.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#88
 corpus_shared,lamp_badolo_kdr2012_metrics.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#89
@@ -173,7 +173,7 @@ corpus_shared,lefever_design_rules.csv,test-kasp-mismatch-type.R,3,convert,inst/
 corpus_shared,liu2012_primers.csv,test-arms-mismatch-position.R,2,convert,tests/testthat/test-golden-assays.R#golden: every Liu 2012 allele pair reaches a Kwok severity class,done,tests/testthat/test-golden-assays.R#golden: every Liu 2012 allele pair reaches a Kwok severity class; pass 85 / fail 0
 corpus_shared,liu2016_caps_snp_types.csv,test-caps.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#97
 corpus_shared,maize_kasp2020_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the maize KASP assays carry the printed allele arms,done,tests/testthat/test-golden-assays.R#golden: the maize KASP assays carry the printed allele arms; pass 85 / fail 0
-corpus_shared,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,inst/extdata/case_archive.csv#maize_kasp2020,done,inst/extdata/case_archive.csv#maize_kasp2020; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,mismatch_anchor.csv,test-scientific-data.R,3,convert,inst/extdata/parameter_sources.csv#KASP_LIMITS_DISCRIMINATION,done,inst/extdata/parameter_sources.csv#KASP_LIMITS_DISCRIMINATION; tests/testthat/test-parameter-provenance.R
 corpus_shared,mismatch_panel.csv,test-kasp-mismatch-type.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#98
 corpus_shared,restriction_enzymes.csv,test-caps.R,2,convert,tests/testthat/test-golden-assays.R#golden: the restriction catalogue cuts its own printed site,done,tests/testthat/test-golden-assays.R#golden: the restriction catalogue cuts its own printed site; pass 85 / fail 0
@@ -196,11 +196,11 @@ corpus_shared,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,inst/extdata/
 vcf2caps2021,vcf2caps2021_headline.csv,test-typing-vcf2caps2021.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#108
 corpus_shared,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#109
 corpus_shared,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the wheat platform KASP arms carry the bracketed alleles,done,tests/testthat/test-golden-assays.R#golden: the wheat platform KASP arms carry the bracketed alleles; pass 85 / fail 0
-corpus_shared,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,inst/extdata/case_archive.csv#wheat_platform2019,done,inst/extdata/case_archive.csv#wheat_platform2019; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,z7_engine_probe.csv,test-z7-priors.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#110
 corpus_shared,scientific_sources.csv,test-scientific-data.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#111
 corpus_shared,scientific_backlog.csv,test-lamp-status.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#112
-corpus_shared,soybean_worked_panel_assays.csv,test-soybean-worked-panel.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,soybean_worked_panel_assays.csv,test-soybean-worked-panel.R,4,convert,inst/extdata/case_archive.csv#soybean_worked_panel,done,inst/extdata/case_archive.csv#soybean_worked_panel; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,soybean_worked_panel_primers.csv,test-soybean-worked-panel.R,2,convert,tests/testthat/test-golden-assays.R#golden: the soybean printed panel Tm is reproduced by primer_tm,done,tests/testthat/test-golden-assays.R#golden: the soybean printed panel Tm is reproduced by primer_tm; pass 85 / fail 0
 corpus_shared,soybean_worked_panel_kasp_gates.csv,test-soybean-worked-panel.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#113
 lamp_melting_allele_spectrum2025,"mismatch_family_lamp.csv,lamp_tp0705_melting_calls.csv,lamp_tp0705_reaction_conditions.csv",test-lamp-melting-spectrum.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#114
@@ -208,12 +208,12 @@ jrc2025_h5nx,dpcr_tm_jrc2025.csv,test-dpcr-jrc2025.R,3,convert,inst/extdata/para
 kutyavin2000,taqman_kutyavin2000_mgb_tm.csv,test-taqman-sources.R,3,convert,inst/extdata/parameter_sources.csv#TAQMAN_MGB_TM_OFFSET,done,inst/extdata/parameter_sources.csv#TAQMAN_MGB_TM_OFFSET; tests/testthat/test-parameter-provenance.R
 hm2025,tm_hm2025_amplicon_psaa2.csv,test-tm-hm2025.R,3,convert,inst/extdata/parameter_sources.csv#PCR_COND_MG,done,inst/extdata/parameter_sources.csv#PCR_COND_MG; tests/testthat/test-parameter-provenance.R
 mm2020,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,inst/extdata/parameter_sources.csv#PCR_COND_MG,done,inst/extdata/parameter_sources.csv#PCR_COND_MG; tests/testthat/test-parameter-provenance.R
-bai2025_aegilops,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:bai2025_aegilops,todo,""
-shen2026_jujube,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:shen2026_jujube,todo,""
-thakur2026_bittergourd,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:thakur2026_bittergourd,todo,""
-steele2025_rice_kasp,"conversion_rates.csv,steele2025_rice_kasp_calls.csv,steele2025_design_sweep.csv",test-steele-s2.R,4,convert,planned:case:steele2025_rice_kasp,todo,""
+bai2025_aegilops,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#bai2025_aegilops,done,inst/extdata/case_archive.csv#bai2025_aegilops; tests/testthat/test-case-archive.R; pass 30 / fail 0
+shen2026_jujube,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#shen2026_jujube,done,inst/extdata/case_archive.csv#shen2026_jujube; tests/testthat/test-case-archive.R; pass 30 / fail 0
+thakur2026_bittergourd,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#thakur2026_bittergourd,done,inst/extdata/case_archive.csv#thakur2026_bittergourd; tests/testthat/test-case-archive.R; pass 30 / fail 0
+steele2025_rice_kasp,"conversion_rates.csv,steele2025_rice_kasp_calls.csv,steele2025_design_sweep.csv",test-steele-s2.R,4,convert,inst/extdata/case_archive.csv#steele2025_rice_kasp,done,inst/extdata/case_archive.csv#steele2025_rice_kasp; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,criterion_provenance.csv,test-criteria.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#115
-yang2020_brassica_kasp,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:yang2020_brassica_kasp,todo,""
+yang2020_brassica_kasp,conversion_rates.csv,test-z8-outcomes.R,4,convert,inst/extdata/case_archive.csv#yang2020_brassica_kasp,done,inst/extdata/case_archive.csv#yang2020_brassica_kasp; tests/testthat/test-case-archive.R; pass 30 / fail 0
 vavilov2024,criterion_offsets.csv,test-criterion-offsets.R,3,convert,inst/extdata/parameter_sources.csv#KASP_LIMITS_HOMODIMER_DG,done,inst/extdata/parameter_sources.csv#KASP_LIMITS_HOMODIMER_DG; tests/testthat/test-parameter-provenance.R
 ppr_ddpcr2026,criterion_offsets.csv,test-criterion-offsets.R,3,convert,inst/extdata/parameter_sources.csv#dpcr:gate:gate_dpcr_primer_tm,done,inst/extdata/parameter_sources.csv#dpcr:gate:gate_dpcr_primer_tm; tests/testthat/test-parameter-provenance.R
 ssr_gel2026,criterion_offsets.csv,test-criterion-offsets.R,3,convert,inst/extdata/parameter_sources.csv#ssr:gate:gate_ssr_amplicon,done,inst/extdata/parameter_sources.csv#ssr:gate:gate_ssr_amplicon; tests/testthat/test-parameter-provenance.R
@@ -222,6 +222,6 @@ zhao2026_snapshot,criterion_offsets.csv,test-criterion-offsets.R,3,convert,inst/
 shimizu2025_kasp,criterion_offsets.csv,test-criterion-offsets.R,3,convert,inst/extdata/parameter_sources.csv#KASP_LIMITS_HOMODIMER_DG,done,inst/extdata/parameter_sources.csv#KASP_LIMITS_HOMODIMER_DG; tests/testthat/test-parameter-provenance.R
 stadhouders2010,taqman_mismatch_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#116
 stadhouders2010,taqman_mismatch_guidelines_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#117
-corpus_shared,case_archive.csv,test-case-archive.R,4,convert,planned:case:bhoite2023_yd52,todo,""
-corpus_shared,case_alleles.csv,test-case-archive.R,4,convert,planned:case:bhoite2023_yd52,todo,""
+corpus_shared,case_archive.csv,test-case-archive.R,4,convert,inst/extdata/case_archive.csv#bhoite2023_yd52,done,inst/extdata/case_archive.csv#bhoite2023_yd52; tests/testthat/test-case-archive.R; pass 30 / fail 0
+corpus_shared,case_alleles.csv,test-case-archive.R,4,convert,inst/extdata/case_archive.csv#bhoite2023_yd52,done,inst/extdata/case_archive.csv#bhoite2023_yd52; tests/testthat/test-case-archive.R; pass 30 / fail 0
 corpus_shared,case_published_primers.csv,test-case-archive.R,2,convert,tests/testthat/test-golden-assays.R#golden: the published TAIR10 trio assembles the documented product,done,tests/testthat/test-golden-assays.R#golden: the published TAIR10 trio assembles the documented product; pass 85 / fail 0

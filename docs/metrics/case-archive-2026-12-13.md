@@ -50,6 +50,17 @@ missing field and is never run.  An abstract-only case is listed too.
 | `celegans2018_tetra_arms` | tetra-primer ARMS | fulltext | `genome_build`, `region`, `alleles` | the extract has the ARMS primers but no assembly or coordinate |
 | `kwok1990_terminal_mismatch` | Kwok 1990 | abstract | `genome_build`, `region`, `alleles`, `published_primers` | abstract only; the ledger already refuses to let an abstract calibrate a rule |
 
+## Partial cases added by the evidence conversion
+
+The evidence conversion (`dev/evidence-buckets.csv`, bucket 4) turned every
+ledger row that reports an outcome rate into an archive row: 27 further partial
+cases now sit in `inst/extdata/case_archive.csv`, each carrying the paper's claim
+in `published_outcome` and naming `genome_build`, `region` and `alleles` as the
+missing fields.  They are listed and counted, never run, exactly as the section
+above states.  `tests/testthat/test-case-archive.R` checks that such a case still
+carries the three verdict columns with `NA` values and a reason that names the
+missing field.
+
 ## Falsifiability
 
 The disagreement test uses a published trio whose two AS arms are identical at

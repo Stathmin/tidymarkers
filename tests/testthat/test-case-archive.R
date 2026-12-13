@@ -141,3 +141,18 @@ test_that("the case object round-trips through saveRDS/readRDS", {
   expect_equal(back$verdicts, case$verdicts)
   expect_equal(back$agreement, case$agreement)
 })
+
+test_that("a converted partial case carries all three verdict columns with a reason", {
+  # the evidence conversion records a bucket-4 row as a case even when the
+  # extract prints no build/region/alleles: ADR 0231 keeps it as a partial with
+  # the missing field named, and the object still carries the three verdicts
+  case <- tidymarkers:::case_build("makhoul2020")
+  expect_false(case$ran)
+  expect_true(all(c(
+    "published_ok", "in_silico_ok", "redesigned_ok"
+  ) %in% names(case$verdicts)))
+  expect_true(is.na(case$verdicts$in_silico_ok))
+  expect_true(is.na(case$verdicts$redesigned_ok))
+  expect_match(case$reason, "missing genome_build")
+  expect_match(case$reason, "alleles")
+})
