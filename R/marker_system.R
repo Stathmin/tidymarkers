@@ -186,11 +186,25 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
         next
       }
       p <- plan_for(tgt, sc, av$table)
+      # a per-locus budget that cuts the solve is a bounded answer, not a
+      # crash: the row keeps the budget message and the chain says so
+      # purrr wraps the condition, so the budget is recognised by its own
+      # message; any other error still stops the design
+      solved <- tryCatch(
+        rlang::exec(marker_solve, p, !!!dots, cache = cache),
+        error = function(e) e
+      )
+      timed_out <- inherits(solved, "error") &&
+        grepl("max_seconds_per_locus", conditionMessage(solved), fixed = TRUE)
+      if (inherits(solved, "error") && !timed_out) {
+        stop(solved)
+      }
       runs[[length(runs) + 1L]] <- list(
         allele = alt_rows$allele[[i]], scheme = sc, key = key,
         target = target_key_i, plan = p,
-        run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
-        skip_cause = NA_character_, avoid_skipped = av$skipped
+        run = if (timed_out) NULL else solved,
+        skip_cause = if (timed_out) conditionMessage(solved) else NA_character_,
+        avoid_skipped = av$skipped
       )
     }
   }
@@ -490,6 +504,13 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   anchor <- if (length(designed)) markers[[designed[[1L]]]] else NULL
   anchor_chain <- if (is.null(anchor)) list() else anchor$chain %||% list()
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
+  # a per-locus time budget that cut a search short is the same visible flag a
+  # BLAST hit cap sets: the answer was bounded, not complete (ADR 0236 s.7)
+  budget <- grep(
+    "max_seconds_per_locus", designs_info$cause %||% character(),
+    value = TRUE
+  )
+  chain$bounded <- list(cut = length(budget) > 0L, reasons = unique(budget))
   structure(
     list(
       system = system, markers = markers, designs = designs,

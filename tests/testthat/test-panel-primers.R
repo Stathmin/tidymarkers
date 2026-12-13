@@ -446,3 +446,22 @@ test_that("a genome without an index names the missing index, not an error (F-PA
   )
   expect_false(grepl("it may have errored", res$design$reason[[1L]], fixed = TRUE))
 })
+
+test_that("a per-locus budget that cuts the panel sets the bounded flag", {
+  genome <- read_genome_fasta(
+    system.file("extdata", "example_region.fa", package = "tidymarkers")
+  )
+  panel <- data.frame(
+    locus = "budget", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C"
+  )
+  out <- suppressWarnings(
+    panel_design_primers(
+      panel, genome,
+      flank = 300L, on_failure = "collect", schemes = "arms",
+      max_seconds_per_locus = 1e-9
+    )
+  )
+  expect_true(out$bounded$cut)
+  expect_true(out$counts[["timeout"]] >= 1L)
+  expect_match(out$bounded$reasons, "max_seconds_per_locus")
+})

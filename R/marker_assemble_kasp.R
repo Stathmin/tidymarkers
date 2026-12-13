@@ -46,6 +46,7 @@ kasp_options <- function(...) {
     com_tm_range = NULL, com_gaps = 18:120, com_lengths = 18:30,
     as_lengths = KASP_AS_LENGTHS, engines = NULL,
     allow_palindromic_as = FALSE, as_stab_ats = c(NA, 2L, 3L),
+    max_seconds_per_locus = Inf,
     # a multi-allele system batches the final whole-primer screen across its
     # markers, so the per-design pass is skipped and filled once by the system
     defer_specificity = FALSE
@@ -316,6 +317,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL,
                                 allow_palindromic_as = FALSE,
                                 as_stab_ats = c(NA, 2L, 3L),
+                                max_seconds_per_locus = Inf,
                                 defer_specificity = FALSE) {
   knobs <- list(
     variants = variants, flank = flank, strands = strands,
@@ -329,6 +331,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     com_gaps = com_gaps, com_lengths = com_lengths,
     as_lengths = as_lengths, engines = engines,
     allow_palindromic_as = allow_palindromic_as,
+    max_seconds_per_locus = max_seconds_per_locus,
     defer_specificity = defer_specificity
   )
   # keep `missing(as_stab_ats)` meaningful: an omitted grid is the declared
@@ -500,7 +503,8 @@ kasp_design_impl <- function(genome, snp, options) {
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
     conditions = conditions, variant_offset = variant_offset, as_lengths = as_lengths,
-    max_run = limits$max_run, stab_ats = as_stab_ats, avoid = avoid_win
+    max_run = limits$max_run, stab_ats = as_stab_ats, avoid = avoid_win,
+    max_seconds_per_locus = options$max_seconds_per_locus %||% Inf
   )
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)

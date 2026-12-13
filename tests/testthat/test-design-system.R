@@ -226,3 +226,30 @@ test_that("a CAPS digest shared with another allele is not a marker", {
   expect_identical(tidymarkers:::caps_clash(clash, "Rht.B1b"), NA_character_)
   expect_identical(tidymarkers:::caps_clash(clash, "Rht.B1a"), "Rht.B1e")
 })
+
+test_that("a per-locus time budget that cuts a design is a bounded chain", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  cut <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = "kasp", task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE,
+    max_seconds_per_locus = 1e-9
+  )
+  expect_true(cut$chain$bounded$cut)
+  expect_true(any(grepl("max_seconds_per_locus", cut$chain$bounded$reasons)))
+
+  free <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = "kasp", task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_false(free$chain$bounded$cut)
+})
