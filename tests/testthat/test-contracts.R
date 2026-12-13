@@ -103,7 +103,9 @@ test_that("assemble_kasp_assay fails its own precondition, not downstream", {
   bad$pos <- 0L
   err <- expect_contract_error(assemble_kasp_assay(f$genome, bad, flank = 150L), "assemble_kasp_assay")
   expect_match(conditionMessage(err), "position", fixed = TRUE)
-  expect_match(paste(deparse(conditionCall(err)), collapse = " "), "assemble_kasp_assay", fixed = TRUE)
+  # the call shown to the user is the frame that raises it, which is the engine
+  # `assemble_kasp_assay()` now wraps
+  expect_match(paste(deparse(conditionCall(err)), collapse = " "), "kasp_design_impl", fixed = TRUE)
   expect_true(no_contract_error(withr::with_options(
     list(tidymarkers.contracts = FALSE),
     assemble_kasp_assay(f$genome, bad, flank = 150L)
