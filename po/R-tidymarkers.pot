@@ -124,7 +124,7 @@ msgid "to draw the ARMS gel"
 msgstr ""
 
 #: marker_arms.R:413
-msgid "`marker` must be a marker_arms object (see design_arms_marker())."
+msgid "`marker` must be a marker_arms object (see marker_solve())."
 msgstr ""
 
 #: marker_artefact.R:297
@@ -570,7 +570,7 @@ msgid "to draw the CAPS gel"
 msgstr ""
 
 #: marker_caps.R:822
-msgid "`marker` must be a marker_caps object (see design_caps_marker())."
+msgid "`marker` must be a marker_caps object (see marker_solve())."
 msgstr ""
 
 #: marker_castpcr.R:236
@@ -1258,7 +1258,7 @@ msgid "No HRM flanking pair's in-silico PCR gives one product."
 msgstr ""
 
 #: marker_hrm.R:447
-msgid "`marker` must be a marker_hrm object (see design_hrm_marker())."
+msgid "`marker` must be a marker_hrm object (see marker_solve())."
 msgstr ""
 
 #: marker_indel_size.R:148

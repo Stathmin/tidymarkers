@@ -323,23 +323,8 @@ hrm_flanking_pair <- function(seq, lo, hi, lengths, min_product, max_product,
 #' )$report$marker[[1]]
 #' hrm$primers
 #' @family HRM
-#' @export
-design_hrm_marker <- function(genome, snp, flank = 150L,
-                              min_product = KASP_LIMITS$amplicon[1L],
-                              max_product = KASP_LIMITS$amplicon[2L], lengths = 18:25,
-                              tm_range = KASP_LIMITS$com_tm, gc_range = KASP_LIMITS$gc) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_hrm_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_hrm_marker"
-  )
-  design_hrm_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_product = min_product, max_product = max_product, lengths = lengths,
-    tm_range = tm_range, gc_range = gc_range
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_hrm_marker_engine <- function(genome, snp, flank = 150L,
                                      min_product = KASP_LIMITS$amplicon[1L],
@@ -450,13 +435,14 @@ marker_print_hrm <- function(x, ...) {
 #' primers on it and the variant at the centre of the melt domain.  There is no
 #' melt curve to draw here (we do not simulate it), so this shows *where* the
 #' amplicon sits rather than how it melts.
-#' @param marker a `marker_hrm` marker (see [design_hrm_marker()]).
+#' @param marker a `marker_hrm` marker (see [marker_solve()]).
 #' @return a `ggplot`.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
 #' snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
-#' plot_hrm_amplicon(design_hrm_marker(genome, snp))
+#' plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "hrm")
+#' plot_hrm_amplicon(marker_solve(plan, progress = FALSE)$report$marker[[1]])
 #' }
 #' @family HRM
 #' @noRd
@@ -471,7 +457,7 @@ marker_map_hrm <- function(marker, scheme = NULL, ...) {
 
 plot_hrm_amplicon <- function(marker) {
   if (!inherits(marker, "marker_hrm")) {
-    abort_msg("`marker` must be a marker_hrm object (see design_hrm_marker()).")
+    abort_msg("`marker` must be a marker_hrm object (see marker_solve()).")
   }
   amp <- marker$amplicon
   pr <- marker$primers

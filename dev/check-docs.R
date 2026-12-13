@@ -398,7 +398,7 @@ for (rd in list.files("man", pattern = "[.]Rd$", full.names = TRUE)) {
 #  one of them in one file cannot tell whether the others were updated.
 for (path in c(
   "README.md", "VALIDATION.md", "R/marker_dpcr.R",
-  "man/design_dpcr_marker.Rd", "data-raw/mm2020.R"
+  "data-raw/mm2020.R"
 )) {
   body <- sub("^\\s*#'?\\s?", "", readLines(path, warn = FALSE, encoding = "UTF-8"))
   body <- gsub(intToUtf8(0x2212), "-", paste(body, collapse = " "), fixed = TRUE)

@@ -106,12 +106,15 @@ passes_all(assay) # one verdict over every row
 
 ## Batch design
 
-For hundreds of loci - a table with a verdict per locus (one bad locus does not
-sink the run):
+For hundreds of loci - one plan, one row per locus.  A locus that does not
+design keeps its cause in `$attempts` and the run goes on:
 
 ```{r, eval = FALSE}
 loci <- marker_example()[c("chrom", "pos", "ref", "alt")]
-design_kasp_markers(genome, loci) # status plus reason
+plan <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "kasp")
+solved <- marker_solve(plan, progress = FALSE)
+solved$report[solved$report$ok, ]
+solved$attempts[!solved$attempts$ok, c("label", "scheme", "cause")]
 ```
 
 ## Results and ordering

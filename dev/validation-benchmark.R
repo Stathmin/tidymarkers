@@ -448,7 +448,7 @@ bench_contract_raw_hits <- function() {
 bench_contract_off_by_one <- function() {
   task <- "contract:off_target == hits - 1"
   family <- "contract"
-  expected <- "design_crispr_marker()$off_target equals crispr_spacer_hits(guide) - 1"
+  expected <- "design_crispr_marker_engine()$off_target equals crispr_spacer_hits(guide) - 1"
   if (!bench_has_tool("hybrid-ss-min")) {
     return(bench_not_run(task, family, expected, "OligoArrayAux absent (hybrid-ss-min not on PATH)"))
   }
@@ -459,7 +459,7 @@ bench_contract_off_by_one <- function() {
       substr(w, 300L, 300L) <- "T"
       genome <- Biostrings::DNAStringSet(c(Chr1 = w))
       snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
-      m <- suppressWarnings(design_crispr_marker(genome, snp, flank = 200L, cas = "cas13"))
+      m <- suppressWarnings(design_crispr_marker_engine(genome, snp, flank = 200L, cas = "cas13"))
       if (is.null(m)) NULL else list(off = m$off_target, hits = crispr_spacer_hits(m$guide, genome))
     },
     error = function(e) e
@@ -487,7 +487,7 @@ bench_contract_crispr_flow <- function() {
     {
       list(
         gates = scheme_def_crispr()$gates,
-        preamp = formals(design_crispr_marker)$preamp
+        preamp = formals(design_crispr_marker_engine)$preamp
       )
     },
     error = function(e) e

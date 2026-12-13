@@ -72,7 +72,8 @@ assay
 
 ```{r, eval = FALSE}
 loci <- variants[order(variants$pos), ][1:200, c("chrom", "pos", "ref", "alt")]
-design_kasp_markers(genome, loci, BPPARAM = BiocParallel::MulticoreParam(4))
+plan <- marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "kasp")
+marker_solve(plan, BPPARAM = BiocParallel::MulticoreParam(4), progress = FALSE)$report
 ```
 
 See also `vignette("kasp-intro")` and `?read_variants_vcf`, `?marker_solve`.

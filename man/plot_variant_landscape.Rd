@@ -33,7 +33,10 @@ loci <- utils::read.csv(
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
 \dontrun{
-assay <- design_asq_marker(genome, loci)
+assay <- marker_solve(
+  marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+  progress = FALSE
+)$report$marker[[1]]
 # a gene record over this slice; ensembl_gene("AT4G05320") fetches the real one
 # over the network
 gene <- list(symbol = "AT4G05320", chrom = "Chr4", start = 2400L, end = 3200L, strand = "+")

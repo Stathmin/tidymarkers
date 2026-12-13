@@ -52,7 +52,7 @@ test_that("the partition table is the Poisson law over the dPCR loading range", 
 test_that("a dpcr design reports the probe readout and the partitioning model", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture(seed = 1L)
-  m <- design_dpcr_marker(f$genome, f$snp, flank = 150L)
+  m <- design_dpcr_marker_engine(f$genome, f$snp, flank = 150L)
   r <- marker_readout(m)
   expect_true(r$simulated)
   expect_equal(r$scheme, "dpcr")

@@ -4,8 +4,8 @@
 
 test_that("probe_modification = 'none' is byte-identical to the default design", {
   f <- snp_fixture()
-  m_default <- design_taqman_marker(f$genome, f$snp, flank = 150L)
-  m_none <- design_taqman_marker(f$genome, f$snp, flank = 150L, probe_modification = "none")
+  m_default <- design_taqman_marker_engine(f$genome, f$snp, flank = 150L)
+  m_none <- design_taqman_marker_engine(f$genome, f$snp, flank = 150L, probe_modification = "none")
   expect_identical(m_none, m_default)
   # the unmodified path records no offset or modifier
   expect_null(m_default$probe_tm_offset)
@@ -26,7 +26,7 @@ test_that("mgb shifts the accepted probe Tm window down and records the rule of 
   offset <- taqman_mgb_tm_offset()
   # short MGB probes (12-20 nt) anneal like longer unmodified probes: the
   # effective window is the declared one shifted down by the sourced gain
-  m <- design_taqman_marker(
+  m <- design_taqman_marker_engine(
     f$genome, f$snp,
     flank = 150L,
     probe_lengths = 12:20, probe_modification = "mgb"
@@ -43,7 +43,7 @@ test_that("mgb shifts the accepted probe Tm window down and records the rule of 
 test_that("lna is honestly unsupported (no LNA arm in the source)", {
   f <- snp_fixture()
   expect_error(
-    design_taqman_marker(f$genome, f$snp, flank = 150L, probe_modification = "lna"),
+    design_taqman_marker_engine(f$genome, f$snp, flank = 150L, probe_modification = "lna"),
     "no LNA arm"
   )
 })

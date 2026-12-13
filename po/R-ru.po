@@ -128,8 +128,8 @@ msgid "to draw the ARMS gel"
 msgstr "для отрисовки геля ARMS"
 
 #: marker_arms.R:413
-msgid "`marker` must be a marker_arms object (see design_arms_marker())."
-msgstr "`marker` должен быть объектом marker_arms (см. design_arms_marker())."
+msgid "`marker` must be a marker_arms object (see marker_solve())."
+msgstr "`marker` должен быть объектом marker_arms (см. marker_solve())."
 
 #: marker_artefact.R:297
 msgid "the designer returned no marker object"
@@ -635,8 +635,8 @@ msgid "to draw the CAPS gel"
 msgstr "для отрисовки геля CAPS"
 
 #: marker_caps.R:822
-msgid "`marker` must be a marker_caps object (see design_caps_marker())."
-msgstr "`marker` должен быть объектом marker_caps (см. design_caps_marker())."
+msgid "`marker` must be a marker_caps object (see marker_solve())."
+msgstr "`marker` должен быть объектом marker_caps (см. marker_solve())."
 
 #: marker_castpcr.R:236
 msgid "castPCR is implemented for single-base substitutions only."
@@ -1375,8 +1375,8 @@ msgid "No HRM flanking pair's in-silico PCR gives one product."
 msgstr ""
 
 #: marker_hrm.R:447
-msgid "`marker` must be a marker_hrm object (see design_hrm_marker())."
-msgstr "`marker` должен быть объектом marker_hrm (см. design_hrm_marker())."
+msgid "`marker` must be a marker_hrm object (see marker_solve())."
+msgstr "`marker` должен быть объектом marker_hrm (см. marker_solve())."
 
 #: marker_indel_size.R:148
 msgid "Not an InDel size polymorphism: `ref` and `alt` are the same length."

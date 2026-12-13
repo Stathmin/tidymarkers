@@ -19,10 +19,10 @@ test_that("plot() is the only plot S3 method and lookup walks the class vector",
 })
 
 test_that("result objects carry marker as their last class", {
-  # design_asq_marker() ranks by pcr_efficiency(): no engine, no metric
+  # design_asq_marker_engine() ranks by pcr_efficiency(): no engine, no metric
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  a <- suppressWarnings(design_asq_marker(f$genome, f$snp, cores = 1L))
+  a <- suppressWarnings(design_asq_marker_engine(f$genome, f$snp, cores = 1L))
   expect_identical(class(a)[1L], "marker_assay")
   expect_identical(class(a)[length(class(a))], "marker")
 })

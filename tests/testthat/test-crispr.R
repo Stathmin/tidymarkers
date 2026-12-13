@@ -1,6 +1,6 @@
 # CRISPR-Dx (SHERLOCK / DETECTR): the guide design and the classed marker.
 
-test_that("design_crispr_marker builds a Cas12a guide with a TTTV PAM and an amplicon", {
+test_that("design_crispr_marker_engine builds a Cas12a guide with a TTTV PAM and an amplicon", {
   skip_if_no_oligoarrayaux()
   W <- bseq(600L, 7L)
   substr(W, 293L, 296L) <- "TTTA" # 5'-TTTV PAM immediately 5' of the protospacer
@@ -27,10 +27,10 @@ test_that("design_crispr_marker builds a Cas12a guide with a TTTV PAM and an amp
   expect_output(print(m), "marker_crispr")
 })
 
-test_that("design_crispr_marker builds a Cas13a guide with a 3' non-G PFS", {
+test_that("design_crispr_marker_engine builds a Cas13a guide with a 3' non-G PFS", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- suppressWarnings(design_crispr_marker(f$genome, f$snp, flank = 200L, cas = "cas13"))
+  m <- suppressWarnings(design_crispr_marker_engine(f$genome, f$snp, flank = 200L, cas = "cas13"))
   expect_s3_class(m, "marker_crispr")
   expect_equal(m$cas, "cas13")
   expect_true(is.na(m$pam)) # no DNA PAM: Cas13 targets RNA
@@ -132,7 +132,7 @@ test_that("Cas13b warns that its 3' NAN/NNA PFS is not enforced", {
   expect_false("gate_crispr_spacer" %in% m$relaxed)
 })
 
-test_that("design_crispr_marker refuses a spacer length it would have truncated", {
+test_that("design_crispr_marker_engine refuses a spacer length it would have truncated", {
   W <- bseq(600L, 7L)
   substr(W, 293L, 296L) <- "TTTA"
   substr(W, 297L, 316L) <- "ACGTGCTAGCTAGCATGCA"
@@ -155,7 +155,7 @@ test_that("design_crispr_marker refuses a spacer length it would have truncated"
   expect_true(nchar(m$guide) %in% 20:23)
 })
 
-test_that("design_crispr_marker informs and returns NULL when no guide passes", {
+test_that("design_crispr_marker_engine informs and returns NULL when no guide passes", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("AT", 300L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
   expect_message(m <- design_crispr_marker_engine(genome, snp, flank = 200L, cas = "cas12a"), "guide")
@@ -223,22 +223,22 @@ test_that("guide specificity is a hard gate", {
   )
 })
 
-test_that("design_crispr_marker supports only the RPA pre-amplification", {
+test_that("design_crispr_marker_engine supports only the RPA pre-amplification", {
   # `lamp` was accepted but only reused the flanking-pair designer, which is not
   # a LAMP reaction (no FIP/BIP): the choice is gone until a LAMP engine exists.
-  expect_false(any(grepl("lamp", deparse(formals(design_crispr_marker)$preamp))))
-  expect_identical(formals(design_crispr_marker)$preamp, "rpa")
+  expect_false(any(grepl("lamp", deparse(formals(design_crispr_marker_engine)$preamp))))
+  expect_identical(formals(design_crispr_marker_engine)$preamp, "rpa")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("AT", 300L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
-  expect_error(design_crispr_marker(genome, snp, preamp = "lamp"), "rpa")
+  expect_error(design_crispr_marker_engine(genome, snp, preamp = "lamp"), "rpa")
 })
 
 test_that("the crispr DAG obeys the contract", expect_dag_invariants("crispr"))
 
-test_that("design_crispr_marker ranks its gated guides and returns the first as the pick", {
+test_that("design_crispr_marker_engine ranks its gated guides and returns the first as the pick", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- suppressWarnings(design_crispr_marker(f$genome, f$snp, flank = 200L, cas = "cas13"))
+  m <- suppressWarnings(design_crispr_marker_engine(f$genome, f$snp, flank = 200L, cas = "cas13"))
   cd <- m$candidates
   expect_s3_class(cd, "tbl_df")
   expect_gt(nrow(cd), 1L)
@@ -277,7 +277,7 @@ test_that("an off-target protospacer is excluded, or explains why a guide was no
     substr(W, copy_at, copy_at + nchar(sp) - 1L) <- sp
   }
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
-  m <- suppressWarnings(design_crispr_marker(genome, f$snp, flank = 200L, cas = "cas13"))
+  m <- suppressWarnings(design_crispr_marker_engine(genome, f$snp, flank = 200L, cas = "cas13"))
   skip_if(is.null(m), "no guide survived the duplicated spacer")
   expect_false(identical(m$guide, sp))
   expect_lte(m$off_target, 0L)
@@ -296,7 +296,7 @@ test_that("an off-target protospacer is excluded, or explains why a guide was no
 test_that("the CRISPR readout stays unsimulated: no reporter kinetics model", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- suppressWarnings(design_crispr_marker(f$genome, f$snp, flank = 200L, cas = "cas13"))
+  m <- suppressWarnings(design_crispr_marker_engine(f$genome, f$snp, flank = 200L, cas = "cas13"))
   # no guide -> activity dataset exists, so a predicted signal would be invented
   expect_false(m$simulated)
   expect_equal(m$kinetics, "unknown")
@@ -308,15 +308,15 @@ test_that("the CRISPR readout stays unsimulated: no reporter kinetics model", {
   expect_equal(crispr_seed_evidence()$magnitude, "unknown - no model predicts the ratio for a target")
 })
 
-test_that("design_crispr_marker judges gc_range before the template", {
+test_that("design_crispr_marker_engine judges gc_range before the template", {
   # NULL selects the default 0.35-0.65; a percent or reversed window used to be
   # filtered as a proportion and looked like "no guide" (ADR 0088, ZV118)
   expect_error(
-    design_crispr_marker(NULL, NULL, gc_range = c(40, 60)),
+    design_crispr_marker_engine(NULL, NULL, gc_range = c(40, 60)),
     "`gc_range`.*fractions in \\[0, 1\\]"
   )
   expect_error(
-    design_crispr_marker(NULL, NULL, gc_range = c(0.6, 0.4)),
+    design_crispr_marker_engine(NULL, NULL, gc_range = c(0.6, 0.4)),
     "`gc_range`.*increasing"
   )
 })

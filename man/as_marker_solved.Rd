@@ -2,24 +2,21 @@
 % Please edit documentation in R/marker_batch.R
 \name{as_marker_solved}
 \alias{as_marker_solved}
-\title{Continue a batch report as a solved object}
+\title{Continue a design as a solved object}
 \usage{
 as_marker_solved(x)
 }
 \arguments{
-\item{x}{a \code{marker_batch} report from \code{\link[=design_kasp_markers]{design_kasp_markers()}}, a
-\code{marker_solved} (returned unchanged), or a \code{marker_panel} (its \code{solved}).}
+\item{x}{a \code{marker_solved} (returned unchanged) or a \code{marker_panel} (its
+\code{solved}).}
 }
 \value{
 a \code{marker_solved}.
 }
 \description{
-J2 ends with a table of per-locus verdicts.  The scenarios continue that run
-through the typed pipeline, so the report becomes a \code{marker_solved}: the same
-rows as \code{report}, one attempt per locus in \code{attempts}, and the assays the
-batch built in \code{report$marker}.  \code{plan} is \code{NULL}, because a batch design was
-not driven by a plan; \code{marker_artefact()} therefore needs a plan and the bare
-tables are exported with \code{marker_export(artefact = FALSE)}.
+A solved plan is already the typed object; a panel carries its own solved
+plan.  The entry exists so a script can hand either to the pipeline without
+branching.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -29,9 +26,11 @@ loci <- utils::read.csv(
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
 \dontrun{
-# deprecated batch entry: the plan grammar returns the marker objects
-solved <- as_marker_solved(design_kasp_markers(genome, loci[1, ], flank = 150L))
-solved
+solved <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "kasp"),
+  progress = FALSE
+)
+identical(as_marker_solved(solved), solved)
 }
 }
 \seealso{
@@ -44,18 +43,13 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

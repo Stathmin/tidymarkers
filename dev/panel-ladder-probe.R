@@ -59,7 +59,7 @@ memoise <- function() {
   msgs <- character()
   t0 <- proc.time()[["elapsed"]]
   marker <- withCallingHandlers(
-    design_arms_marker(genome, snp, flank = 300L, max_seconds = 21600),
+    design_arms_marker_engine(genome, snp, flank = 300L, max_seconds = 21600),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -98,7 +98,7 @@ sanity <- function() {
     t0 <- proc.time()[["elapsed"]]
     e <- tryCatch(
       withCallingHandlers(
-        design_arms_marker(genome, snp, flank = 300L, max_seconds = 1),
+        design_arms_marker_engine(genome, snp, flank = 300L, max_seconds = 1),
         message = function(m) {
           msgs <<- c(msgs, conditionMessage(m))
           invokeRestart("muffleMessage")
@@ -335,7 +335,7 @@ budget <- function() {
   msgs <- character()
   t0 <- proc.time()[["elapsed"]]
   marker <- withCallingHandlers(
-    design_arms_marker(genome, snp, flank = 300L, max_seconds = 21600),
+    design_arms_marker_engine(genome, snp, flank = 300L, max_seconds = 21600),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")

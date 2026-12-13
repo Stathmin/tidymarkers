@@ -37,12 +37,12 @@ lax_design <- local({
     if (with_haplotypes) {
       args$haplotypes <- chunk_haplotypes(ch)
     }
-    cache[[key]] <- suppressWarnings(do.call(design_lax_marker, args))
+    cache[[key]] <- suppressWarnings(do.call(design_lax_marker_engine, args))
     cache[[key]]
   }
 })
 
-test_that("design_lax_marker groups matching ALT haplotypes into one primer each", {
+test_that("design_lax_marker_engine groups matching ALT haplotypes into one primer each", {
   skip_if(is.null(lax_hp), "bundled SAT2 FASTA not found")
   skip_if_no_oligoarrayaux()
   x <- lax_design()
@@ -66,7 +66,7 @@ test_that("design_lax_marker groups matching ALT haplotypes into one primer each
   expect_output(print(x), "marker_lax")
 })
 
-test_that("design_lax_marker leaves a plain ALT primer without haplotypes", {
+test_that("design_lax_marker_engine leaves a plain ALT primer without haplotypes", {
   skip_if(is.null(lax_hp), "bundled SAT2 FASTA not found")
   skip_if_no_oligoarrayaux()
   x <- lax_design(with_haplotypes = FALSE)
@@ -135,7 +135,7 @@ test_that("the lax preset keeps its hard gate, two-rung ladder and tier", {
   expect_identical(plan$schemes, "kasp")
 })
 
-test_that("design_lax_marker evaluates the lax gates and records them (C7)", {
+test_that("design_lax_marker_engine evaluates the lax gates and records them (C7)", {
   skip_if(is.null(lax_hp), "bundled SAT2 FASTA not found")
   skip_if_no_oligoarrayaux()
   x <- lax_design()

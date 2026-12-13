@@ -824,7 +824,7 @@ test_that("every non-KASP ladder runs fail-fast and never invents a candidate", 
   for (sc in names(fixture)) {
     design <- function() {
       rlang::exec(
-        get(paste0("design_", sc, "_marker"), envir = asNamespace("tidymarkers")),
+        get(paste0("design_", sc, "_marker_engine"), envir = asNamespace("tidymarkers")),
         f$genome, fixture[[sc]],
         flank = 250L
       )

@@ -72,26 +72,13 @@ scheme_avoid_mode <- function(scheme) {
   mode
 }
 
-#' The recorded reason a scheme could not read the plan's avoid set
-#'
-#' Kept for the `avoid_unread` schema.  No chemistry produces this cause any
-#' more: `scheme_avoid_mode()` gives every scheme a readout and `solve_one()`
-#' screens it (ADR 0231).  A future scheme with no declared mode still has a
-#' name for the gap rather than a silent skip.
-#' @return a single translated string.
-#' @keywords internal
-#' @noRd
-avoid_unread_cause <- function() {
-  gettext("the avoid set is not represented by this chemistry")
-}
-
 #' Is a pairing of a scheme's primers skipped on a genome-level failure of the
 #' leading one?  (The opt-out of the two-pass design, roadmap X.)
 #'
 #' The two-pass design ranks a scheme's candidate pairings on genome-free margins
 #' first (the ladder), then genome-screens the leading ones (an off-target exact
 #' primer hit, a second in-silico PCR product, an inverted repeat) and keeps the
-#' first clean pairing - see [assemble_kasp_assay()] (`pair_screen`); the fragment
+#' first clean pairing - see [assemble_kasp_assay()] (the pair screen); the fragment
 #' schemes confirm through `select_flanking_pair()` instead.  A pairing-level
 #' failure is fatal only where the scheme is strict (`KASP_SPECIFICITY_STRICT`):
 #' strict, the pass can doom the target; tolerant, it only moves the winner.
@@ -157,7 +144,7 @@ pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target =
     NULL
   } else {
     paste(
-      "pair_screen", family, primer_f, primer_r,
+      "pair_screen_ok", family, primer_f, primer_r,
       if (is.null(target)) "" else paste(target, collapse = ":"),
       sep = "\r"
     )
@@ -179,7 +166,7 @@ pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target =
 
 #' The schemes whose designer runs the two-pass design (roadmap X)
 #'
-#' The assembly family screens its leading assay through `pair_screen` in
+#' The assembly family screens its leading assay through the pair screen in
 #' [assemble_kasp_assay()]; the remaining designers screen the pairing they
 #' picked (`confirm` in `select_flanking_pair()`, or HRM's widened shortlist).
 #' Every scheme here therefore decides on genome-free margins in the first pass
@@ -907,23 +894,6 @@ normalise_traps <- function(traps) {
   need_cols(traps, "sequence", arg = "traps")
   list("*" = traps)
 }
-
-#' Resolve a traps list to one set for the legacy global wrapper
-#' @keywords internal
-#' @noRd
-global_traps <- function(sets) {
-  if (is.null(sets) || !length(sets)) {
-    return(NULL)
-  }
-  if (!is.null(sets[["*"]])) {
-    return(sets[["*"]])
-  }
-  if (length(sets) == 1L) {
-    return(sets[[1L]])
-  }
-  dplyr::bind_rows(sets)
-}
-
 #' Screen the plan's primers against competitive homologs
 #'
 #' The traps layer.  A designed primer that anneals to a near-identical copy

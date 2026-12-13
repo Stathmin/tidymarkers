@@ -36,6 +36,8 @@
 #   2b3l. the newest shift commit (`fix(`/`docs(roadmap`) has a self-repair
 #         log row dated its own day (dev/check-repair-row.R)
 #   2b3m. a panel-level yield is 53 loci or a scoped pilot (dev/check-panel-yield.R)
+#   2b3n. no symbol ADR 0233 deleted survives anywhere in the tree
+#         (dev/deleted.yml, dev/check-no-ghost.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
 #   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
@@ -491,6 +493,17 @@ step("panel yield contract", function() {
     stop("dev/check-panel-yield.R failed (status ", status, ")")
   }
   ok("panel yield claims are 53 loci or a scoped pilot")
+})
+
+# 2b3n. no deleted symbol survives ------------------------------------------
+step("no ghost of a deleted symbol", function() {
+  # ADR 0233 deletes a symbol instead of wrapping it; the list is
+  # dev/deleted.yml, and an occurrence anywhere in the live tree is a shim
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-no-ghost.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-no-ghost.R failed (status ", status, ")")
+  }
+  ok("no occurrence of a deleted symbol in the live tree")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

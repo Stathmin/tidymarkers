@@ -26,13 +26,13 @@ settings are:
 \itemize{
 \item evidence: \code{variants}, \code{haplotypes}, \code{linked}, \code{avoid}, \code{flank},
 \code{diagnostic_positions};
-\item AS geometry: \code{strands}, \code{as_lengths}, \code{as_stab_ats}, \code{as_beam},
+\item AS geometry: \code{strands}, \code{as_lengths}, \code{as_stab_ats},
 \code{variant_offset}, \code{clean_3p}, \code{max_footprint_variants}, \code{min_gc}, \code{max_gc},
-\code{tm_range}, \code{as_tm_target}, \code{min_disc}, \code{specificity_candidates};
+\code{tm_range}, \code{as_tm_target}, \code{min_disc};
 \item COM geometry: \code{com_gaps}, \code{com_lengths}, \code{com_tm_range}, \code{com_tm_target};
 \item chemistry and engines: \code{scheme}, \code{on_offtarget}, \code{limits}, \code{engines},
 \code{cores}, \code{BPPARAM};
-\item screens and retries: \code{run_blast}, \code{pair_screen}, \code{allow_palindromic_as}.
+\item screens and retries: \code{run_blast}, \code{allow_palindromic_as}.
 }
 }
 \examples{
@@ -49,17 +49,12 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

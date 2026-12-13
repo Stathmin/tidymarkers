@@ -273,11 +273,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "family_rpa_variant_under", rpa,
-      "::design_rpa_marker declines non-substitution alleles"
+      "::design_rpa_marker_engine declines non-substitution alleles"
     ),
     zw1_fixture(
       "family_crispr_pam", crispr,
-      "::design_crispr_marker builds a Cas13a guide with a 3' non-G PFS"
+      "::design_crispr_marker_engine builds a Cas13a guide with a 3' non-G PFS"
     ),
     zw1_fixture(
       "family_crispr_seed", crispr,
@@ -285,7 +285,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "family_crispr_guide_spans", crispr,
-      "::design_crispr_marker informs and returns NULL when no guide passes"
+      "::design_crispr_marker_engine informs and returns NULL when no guide passes"
     ),
     zw1_fixture(
       "family_crispr_conserved", tech,
@@ -321,11 +321,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "family_sanger_pair_defined", san,
-      "::design_sanger_marker declines when no pair keeps the variant off the read start"
+      "::design_sanger_marker_engine declines when no pair keeps the variant off the read start"
     ),
     zw1_fixture(
       "family_size_repeat_unit", ssr,
-      "::design_ssr_marker declines when no repeat is in the window"
+      "::design_ssr_marker_engine declines when no repeat is in the window"
     ),
     zw1_fixture(
       "family_size_repeat_copies", ssr,
@@ -357,11 +357,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "arms:gate:gate_arms_disc", arms,
-      "::design_arms_marker evaluates the arms gates and gives a resolvable gel"
+      "::design_arms_marker_engine evaluates the arms gates and gives a resolvable gel"
     ),
     zw1_fixture(
       "arms:gate:gate_arms_bands", arms,
-      "::design_arms_marker evaluates the arms gates and gives a resolvable gel"
+      "::design_arms_marker_engine evaluates the arms gates and gives a resolvable gel"
     ),
     zw1_fixture(
       "arms:gate:gate_arms_outer", arms,
@@ -377,7 +377,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "castpcr:gate:gate_castpcr_as3", cast,
-      "::design_castpcr_marker detects the MUTANT allele, with a WT blocker and a locus probe"
+      "::design_castpcr_marker_engine detects the MUTANT allele, with a WT blocker and a locus probe"
     ),
     zw1_fixture(
       "castpcr:gate:gate_castpcr_mismatch", cast,
@@ -409,7 +409,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "crispr:gate:gate_crispr_spacer", crispr,
-      "::design_crispr_marker informs and returns NULL when no guide passes"
+      "::design_crispr_marker_engine informs and returns NULL when no guide passes"
     ),
     zw1_fixture(
       "crispr:gate:gate_crispr_specificity", crispr,
@@ -417,11 +417,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "crispr:gate:gate_crispr_gc", crispr,
-      "::design_crispr_marker informs and returns NULL when no guide passes"
+      "::design_crispr_marker_engine informs and returns NULL when no guide passes"
     ),
     zw1_fixture(
       "crispr:gate:gate_crispr_amplicon", crispr,
-      "::design_crispr_marker builds a Cas12a guide with a TTTV PAM and an amplicon"
+      "::design_crispr_marker_engine builds a Cas12a guide with a TTTV PAM and an amplicon"
     ),
     zw1_fixture(
       "dpcr:gate:gate_dpcr_probe_comp", dpcr,
@@ -477,11 +477,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "lamp:gate:gate_lamp_outer_tm", lamp,
-      "::design_lamp_marker surfaces failed inner-primer geometry"
+      "::design_lamp_marker_engine surfaces failed inner-primer geometry"
     ),
     zw1_fixture(
       "lamp:gate:gate_lamp_structure", lamp,
-      "::design_lamp_marker surfaces failed inner-primer geometry"
+      "::design_lamp_marker_engine surfaces failed inner-primer geometry"
     ),
     zw1_fixture(
       "lamp:gate:gate_lamp_cross_dimer", lamp,
@@ -497,7 +497,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "rpa:gate:gate_rpa_primer_len", rpa,
-      "::design_rpa_marker returns long primers and a short amplicon"
+      "::design_rpa_marker_engine returns long primers and a short amplicon"
     ),
     zw1_fixture(
       "rpa:gate:gate_rpa_structure", rpa,
@@ -509,7 +509,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "rpa:gate:gate_rpa_amplicon", rpa,
-      "::design_rpa_marker can add an exo probe that covers the variant"
+      "::design_rpa_marker_engine can add an exo probe that covers the variant"
     ),
     zw1_fixture(
       "sanger:gate:gate_sanger_dist", san,
@@ -565,7 +565,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "ssr:gate:gate_ssr_amplicon", ssr,
-      "::design_ssr_marker declines when no repeat is in the window"
+      "::design_ssr_marker_engine declines when no repeat is in the window"
     ),
     zw1_fixture(
       "ssr:gate:gate_ssr_tm", ssr,
@@ -573,7 +573,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "ssr:gate:gate_ssr_offtarget", ssr,
-      "::design_ssr_marker returns a clean flanking pair outside the repeat"
+      "::design_ssr_marker_engine returns a clean flanking pair outside the repeat"
     ),
     zw1_fixture(
       "taqman:gate:gate_taqman_probe_comp", taq,

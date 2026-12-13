@@ -133,7 +133,7 @@ test_that("the design windows and the salt correction are one coordinate", {
   expect_equal(tidymarkers:::KASP_LIMITS$as_tm, c(55, 65))
   expect_equal(tidymarkers:::KASP_LIMITS$com_tm, c(58, 63))
   # the dPCR window is a written literal, not a copy of KASP's
-  expect_identical(deparse(formals(design_dpcr_marker)$tm_range), "c(44, 50)")
+  expect_identical(deparse(formals(design_dpcr_marker_engine)$tm_range), "c(44, 50)")
 
   # both consumers reach the same symbol, so neither can drift alone
   expect_identical(deparse(formals(assemble_primer_assay)$salt_method), "TM_SALT_METHOD")

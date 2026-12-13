@@ -163,7 +163,7 @@ ssr_span_at <- function(seq, anchor, units = 2:4, min_copies = KASP_SSR_LIMITS$m
 
 #' Design an SSR / microsatellite marker at a repeat locus
 #'
-#' The size-marker analogue of [design_hrm_marker()]: a single flanking pair
+#' The size-marker analogue of the `hrm` designer: a single flanking pair
 #' straddles the repeat, which sits under neither primer, and the amplicon is
 #' sized to the ~100-300 bp window a capillary/gel readout wants.  The repeat is
 #' located around `snp$pos`, the pair is placed in the unique flanks (so both
@@ -196,29 +196,13 @@ ssr_span_at <- function(seq, anchor, units = 2:4, min_copies = KASP_SSR_LIMITS$m
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' design_ssr_marker(genome, marker_example("SNP")[1, ])
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "ssr")
+#' marker_solve(plan, progress = FALSE)$report$marker[[1]]
 #' }
 #' @family SSR
-#' @export
-design_ssr_marker <- function(genome, snp, flank = 250L,
-                              min_product = KASP_SSR_LIMITS$amplicon[1L],
-                              max_product = KASP_SSR_LIMITS$amplicon[2L],
-                              lengths = 18:25, units = 2:4,
-                              min_copies = KASP_SSR_LIMITS$min_copies,
-                              tm_range = KASP_SSR_LIMITS$tm, gc_range = KASP_SSR_LIMITS$gc, ...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_ssr_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_ssr_marker"
-  )
-  design_ssr_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_product = min_product, max_product = max_product, lengths = lengths,
-    units = units, min_copies = min_copies, tm_range = tm_range,
-    gc_range = gc_range, ...
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_ssr_marker_engine <- function(genome, snp, flank = 250L,
                                      min_product = KASP_SSR_LIMITS$amplicon[1L],
@@ -355,7 +339,7 @@ marker_print_ssr <- function(x, ...) {
 #' flanking primers must sit in *unique* sequence outside the repeat, the repeat
 #' must be long enough to vary between alleles, the amplicon stays in the size
 #' window, the pair is Tm-balanced and it must amplify exactly one locus.  Every
-#' gate declared here is evaluated by [design_ssr_marker()] (C7).
+#' gate declared here is evaluated by the `ssr` designer (C7).
 #' @return a list (`scheme`, `family`, `label`, `discrimination`, `readout`,
 #'   `zygosity`, `amplicon`, `loci`, `verdict`, `gates`, `relax`, `tiers`,
 #'   `gate_short`, `gate_limit`, `gate_floor_label`, `gate_hard_label`,

@@ -30,6 +30,23 @@ g <- if (nzchar(bowtie_base)) {
 }
 
 read_tsv <- function(f) utils::read.delim(f, sep = "\t", check.names = FALSE)
+# one locus through the plan grammar: the marker''s own verdict and the reason
+# the scheme gave when nothing was designed
+kasp_verdict <- function(genome, target, flank = 150L) {
+  solved <- suppressWarnings(marker_solve(
+    marker_plan(genome) + marker_targets(target) + marker_context(variants = target) +
+      marker_tech(schemes = "kasp"),
+    flank = flank, progress = FALSE
+  ))
+  marker <- solved$report$marker[[1L]]
+  if (is.null(marker)) {
+    return(list(verdict = "fail", note = solved$attempts$cause[[1L]]))
+  }
+  list(
+    verdict = evaluation_verdict(marker),
+    note = marker$trap_note %||% NA_character_
+  )
+}
 d <- rbind(
   read_tsv(file.path(tsv_dir, "spring.tsv")),
   read_tsv(file.path(tsv_dir, "winter.tsv"))
@@ -43,7 +60,7 @@ for (i in seq_len(nrow(d))) {
   if (nzchar(bowtie_base)) {
     target <- tibble::tibble(chrom = row$chrom, pos = as.integer(row$pos), ref = row$ref, alt = row$alt)
     ans <- tryCatch(
-      suppressWarnings(design_kasp_markers(g, target, variants = target)),
+      kasp_verdict(g, target),
       error = function(e) NULL
     )
   } else {
@@ -51,14 +68,14 @@ for (i in seq_len(nrow(d))) {
     mini <- Biostrings::DNAStringSet(stats::setNames(as.character(tm$seq), row$chrom))
     target <- tibble::tibble(chrom = row$chrom, pos = tm$snp_i, ref = row$ref, alt = row$alt)
     ans <- tryCatch(
-      suppressWarnings(design_kasp_markers(mini, target, variants = target)),
+      kasp_verdict(mini, target),
       error = function(e) NULL
     )
   }
   rows[[i]] <- data.frame(
     snp_id = row$snp_id,
-    verdict = if (is.null(ans)) "error" else ans$verdict[[1L]],
-    note = if (is.null(ans)) "error" else ans$note[[1L]],
+    verdict = if (is.null(ans)) "error" else ans$verdict,
+    note = if (is.null(ans)) "error" else ans$note,
     elapsed_s = round(proc.time()[["elapsed"]] - t0, 1),
     stringsAsFactors = FALSE
   )

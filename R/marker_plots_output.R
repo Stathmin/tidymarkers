@@ -85,7 +85,10 @@ assay_output_base <- function(assay, gene) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' gene <- list(symbol = "AT4G05320")
 #' basename(write_marker_results(assay, gene, dir = tempdir()))
 #' }
@@ -165,7 +168,10 @@ write_kasp_results <- function(...) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' gene <- list(symbol = "AT4G05320")
 #' marker_primer_table(assay, gene)
 #' }
@@ -227,7 +233,10 @@ marker_primer_table <- function(assay, gene) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' gene <- list(symbol = "AT4G05320")
 #' head(export_primers(assay, gene, dir = tempdir()))
 #' }

@@ -1,18 +1,17 @@
 # Exact pruning instead of caps (wave 2026-12-12 #4).
 #
-# The default must mean "no truncation": the search prunes a candidate only when
-# arithmetic or domination proves it cannot win.  A finite knob is still allowed
-# for a caller who wants a bound, and the chain says the bound was used.
+# There is no search cap to set (ADR 0233): the search prunes a candidate only
+# when arithmetic or domination proves it cannot win, and the chain records what
+# the screen actually looked at.
 
 rand_oligo <- function(n) {
   paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
 }
 
-test_that("the KASP defaults do not cap the search", {
-  opts <- kasp_options()
-  expect_identical(opts$specificity_candidates, Inf)
-  expect_identical(opts$pair_screen, Inf)
-  expect_identical(opts$as_beam, Inf)
+test_that("the KASP settings carry no search cap", {
+  capped <- c("specificity_candidates", "pair_screen", "as_beam")
+  expect_false(any(capped %in% names(kasp_options())))
+  expect_error(kasp_options(specificity_candidates = 4L), "Unknown KASP setting")
 })
 
 test_that("the seed screen covers every placement tied with the tier leader", {
@@ -42,19 +41,15 @@ test_that("the seed screen covers every placement tied with the tier leader", {
     duplex_selfcomp = function(x) list(run = 0L),
     .package = "tidymarkers"
   )
-  pick <- function(k) {
-    marker_pick_as(
-      as_cand, genome,
-      min_disc = 0.5, specificity_candidates = k,
-      BPPARAM = NULL, snp = list(chrom = "chr1", pos = 200L), tmpl = NULL
-    )
-  }
-  exact <- pick(Inf)
+  exact <- marker_pick_as(
+    as_cand, genome,
+    min_disc = 0.5,
+    BPPARAM = NULL, snp = list(chrom = "chr1", pos = 200L), tmpl = NULL
+  )
   expect_identical(exact$best_as$as_id, "r12")
-  # the fixture really is a case the old cap would have got wrong
-  capped <- pick(10L)
-  expect_identical(capped$best_as$as_id, "r1")
-  expect_equal(sum(!is.na(capped$as_cand$seed_hits)), 10L)
+  # the fixture really is a case a top-10 shortlist would have got wrong: the
+  # winner is the last of the twelve tied rows, and all twelve are screened
+  expect_equal(sum(!is.na(exact$as_cand$seed_hits)), 12L)
 })
 
 test_that("a placement that cannot reach the COM Tm window is skipped before the engine", {
@@ -109,20 +104,19 @@ test_that("a hit-capped screen raises marker_screen_saturated and marks the pool
   expect_equal(nrow(capped), 0L)
 })
 
-test_that("the chain records a bound and a saturated screen", {
-  opts <- kasp_options(specificity_candidates = 4L)
+test_that("the chain records what the screen looked at", {
+  opts <- kasp_options()
   chain <- tidymarkers:::design_chain(
     opts,
     screens = list(
-      as_seed_screened = 4L, as_bounded = TRUE,
+      as_seed_screened = 4L,
       pair_placements = 3L, pairs_graded = 120L, pair_genome_screened = 3L,
       saturated = "in-silico PCR hit cap (2)"
     )
   )
-  expect_true(isTRUE(chain$specificity_candidates$bounded))
-  expect_equal(chain$specificity_candidates$screened, 4L)
+  expect_equal(chain$as_seed_screen$screened, 4L)
   expect_match(chain$options$saturated, "hit cap")
-  expect_match(paste(chain_lines(chain), collapse = "\n"), "bounded")
+  expect_match(paste(chain_lines(chain), collapse = "\n"), "screened=4")
 })
 
 test_that("overlapping range windows see every hit exactly once", {

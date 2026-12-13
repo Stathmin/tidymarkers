@@ -177,7 +177,7 @@ test_that("Y3.2: PolyMarker is a benchmark and rule source, never reimplemented"
 test_that("Y3.1: a designed candidate carries the two 3' axes explicitly", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, pair_screen = 0L, cores = 1L))
+  m <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, cores = 1L))
   ax <- homeolog_axes(m)
 
   # the allele axis is the AS 3' base (REF/ALT), named and always filled
@@ -209,11 +209,11 @@ test_that("Y3.1: a designed candidate carries the two 3' axes explicitly", {
 test_that("Y3.1: a diagnostic mask hit reports unique", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m0 <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, pair_screen = 0L, cores = 1L))
+  m0 <- suppressWarnings(assemble_kasp_assay(f$genome, f$snp, cores = 1L))
   ap <- homeolog_axes(m0)$anchor_pos
   m <- suppressWarnings(assemble_kasp_assay(
     f$genome, f$snp,
-    pair_screen = 0L, cores = 1L,
+    cores = 1L,
     diagnostic_positions = data.frame(chrom = "Chr1", pos = ap)
   ))
   ax <- homeolog_axes(m)
@@ -225,12 +225,12 @@ test_that("Y3.1: a diagnostic mask hit reports unique", {
 test_that("Y3.1: a diagnostic mask miss warns and reports multicopy", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m0 <- assemble_kasp_assay(f$genome, f$snp, pair_screen = 0L, cores = 1L)
+  m0 <- assemble_kasp_assay(f$genome, f$snp, cores = 1L)
   ap <- homeolog_axes(m0)$anchor_pos
   expect_warning(
     m <- assemble_kasp_assay(
       f$genome, f$snp,
-      pair_screen = 0L, cores = 1L,
+      cores = 1L,
       diagnostic_positions = data.frame(chrom = "Chr1", pos = ap + 1000L)
     ),
     "does not localise"

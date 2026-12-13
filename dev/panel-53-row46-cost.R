@@ -5,7 +5,7 @@
 #
 #   Rscript dev/panel-53-row46-cost.R [row]
 #
-# Part 1 runs the real `design_arms_marker()` on the locus, with only the
+# Part 1 runs the real `design_arms_marker_engine()` on the locus, with only the
 # 946 MB screen replaced by a constant FALSE. The grid, the ladder and the walk
 # are the real ones, so the count printed is the number of genome screens the
 # real run performs; the terminal message must be the recorded `failed` one.
@@ -28,12 +28,12 @@ genome <- panel_genome()
 # --- Part 1: the real design path, screen stubbed to FALSE --------------------
 count <- new.env(parent = emptyenv())
 count$n <- 0L
-stub_env <- new.env(parent = environment(design_arms_marker))
+stub_env <- new.env(parent = environment(design_arms_marker_engine))
 stub_env$pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target = NULL) {
   count$n <- count$n + 1L
   FALSE
 }
-design_stub <- design_arms_marker
+design_stub <- design_arms_marker_engine
 environment(design_stub) <- stub_env
 
 msg <- character(0)

@@ -1,12 +1,12 @@
 # RPA (isothermal, recombinase-driven): two long primers, a short amplicon and an
 # optional exo probe.  Design rules are grounded in the file header of marker_rpa.R.
 
-test_that("design_rpa_marker returns long primers and a short amplicon", {
+test_that("design_rpa_marker_engine returns long primers and a short amplicon", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_rpa_marker(genome, snp, flank = 200L)
+  m <- design_rpa_marker_engine(genome, snp, flank = 200L)
   expect_s3_class(m, "marker_rpa")
   expect_true(all(c("a", "b", "kind", "run", "pass") %in% names(m$compatibility)))
 
@@ -24,12 +24,12 @@ test_that("design_rpa_marker returns long primers and a short amplicon", {
   expect_output(print(m), "marker_rpa")
 })
 
-test_that("design_rpa_marker can add an exo probe that covers the variant", {
+test_that("design_rpa_marker_engine can add an exo probe that covers the variant", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_rpa_marker(genome, snp, flank = 200L, design_probe = TRUE)
+  m <- design_rpa_marker_engine(genome, snp, flank = 200L, design_probe = TRUE)
   expect_s3_class(m, "marker_rpa")
   # the primers now flank the variant; the probe carries the discrimination
   expect_identical(m$primers$variant_under, "probe")
@@ -53,7 +53,7 @@ test_that("the exo probe lies inside the amplicon between the primer 3' ends", {
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_rpa_marker(genome, snp, flank = 200L, design_probe = TRUE)
+  m <- design_rpa_marker_engine(genome, snp, flank = 200L, design_probe = TRUE)
   expect_s3_class(m, "marker_rpa")
   # the probe must anneal between the primers' 3' ends, not on top of one
   inner_lo <- m$primers$start + nchar(m$primers$forward)
@@ -76,7 +76,7 @@ test_that("the probe gate records the relaxed THF/FQ rung honestly (C6/C7)", {
   expect_false(rpa_probe_gate(probe, TRUE))
 })
 
-test_that("design_rpa_marker declines non-substitution alleles", {
+test_that("design_rpa_marker_engine declines non-substitution alleles", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
@@ -104,7 +104,7 @@ test_that("the RPA variant gate checks the actual placement", {
 test_that("RPA dimers are screened at the RPA temperature, not 37 C (Z3)", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- design_rpa_marker(f$genome, f$snp, flank = 200L)
+  m <- design_rpa_marker_engine(f$genome, f$snp, flank = 200L)
   p <- c(forward = m$primers$forward, reverse = m$primers$reverse)
   rpa <- scheme_conditions("rpa")
   hot <- dimer_thermo(p, conditions = rpa)
@@ -146,17 +146,17 @@ test_that("scheme_def_rpa describes the chemistry's gates, tiers and stage", {
 
 test_that("the rpa DAG obeys the contract", expect_dag_invariants("rpa"))
 
-test_that("design_rpa_marker refuses a primer length it would have truncated", {
+test_that("design_rpa_marker_engine refuses a primer length it would have truncated", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(600L, 7L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
   # 30.9 used to become a 30 nt primer, a length the caller never named
   for (bad in list(c(30.9, 31.5), 30.5, 0L, -1L, NA, Inf, c(30L, NA))) {
-    expect_error(design_rpa_marker(genome, snp, primer_len = bad), "positive whole numbers of nucleotides")
+    expect_error(design_rpa_marker_engine(genome, snp, primer_len = bad), "positive whole numbers of nucleotides")
   }
 })
 
-test_that("design_rpa_marker judges its windows, with RPA_NO_TM still open", {
-  expect_error(design_rpa_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
-  expect_error(design_rpa_marker(NULL, NULL, tm_range = c(50, 40)), "`tm_range`.*increasing")
+test_that("design_rpa_marker_engine judges its windows, with RPA_NO_TM still open", {
+  expect_error(design_rpa_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_rpa_marker_engine(NULL, NULL, tm_range = c(50, 40)), "`tm_range`.*increasing")
   expect_equal(check_window(RPA_NO_TM, "tm_range"), RPA_NO_TM)
 })

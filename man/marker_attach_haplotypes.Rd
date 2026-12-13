@@ -29,7 +29,7 @@ This is the population layer, independent of chemistry: a marker can carry
 the haplotypes and their frequencies even when its design engine does not use
 them (e.g. CAPS, TaqMan).  The attached table drives the generic haplotype
 track in \code{plot_marker_map()} and the population rows in the check column;
-haplotype-aware engines such as \code{\link[=design_lax_marker]{design_lax_marker()}} additionally use it for
+haplotype-aware engines such as the lax KASP preset additionally use it for
 primer selection.
 }
 \examples{

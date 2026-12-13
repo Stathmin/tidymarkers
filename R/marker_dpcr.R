@@ -175,40 +175,13 @@ grade_one_marker <- function(graded, gates, relax_order, tiers, gate_margin, gat
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' design_dpcr_marker(genome, marker_example("SNP")[1, ])
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "dpcr")
+#' marker_solve(plan, progress = FALSE)$report$marker[[1]]
 #' }
 #' @family dPCR
-#' @export
-design_dpcr_marker <- function(genome, snp, flank = 150L,
-                               min_product = 60L, max_product = 150L, lengths = 18:25,
-                               # calibration debt (Z0.2/ZW3.4): 44-50 C tracks
-                               # primer_tm()'s -16.86 C bias, which decomposes
-                               # into the salt term (-16.9 C), the NN-consistent
-                               # table (-9.6 C) and the source's 1 uM strand
-                               # (~-5.4 C).  None is a correction yet.  Not the
-                               # textbook 58-62 C; do not move it until ZW3.4
-                               # closes.
-                               tm_range = c(44, 50), gc_range = c(0.40, 0.60),
-                               probe_lengths = 18:25, probe_gc = c(0.40, 0.60),
-                               probe_tm_margin = 8, engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_dpcr_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_dpcr_marker"
-  )
-  design_dpcr_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_product = min_product, max_product = max_product, lengths = lengths,
-    # calibration debt (Z0.2/ZW3.4): 44-50 C tracks primer_tm()'s -16.86 C
-    # bias, which decomposes into the salt term (-16.9 C), the NN-consistent
-    # table (-9.6 C) and the source's 1 uM strand (~-5.4 C).  None is a
-    # correction yet; do not move it until ZW3.4 closes.
-    tm_range = tm_range,
-    gc_range = gc_range, probe_lengths = probe_lengths, probe_gc = probe_gc,
-    probe_tm_margin = probe_tm_margin, engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_dpcr_marker_engine <- function(genome, snp, flank = 150L,
                                       min_product = 60L, max_product = 150L, lengths = 18:25,
@@ -479,7 +452,7 @@ scheme_def_dpcr <- function() {
       gate_dpcr_probe_specific = "exactly one perfect probe site in the genome",
       gate_dpcr_probe_structure = glue::glue("probe hairpin/homodimer dG (reaction T) >= {KASP_LIMITS$hairpin_dg}"),
       gate_dpcr_probe_tm = glue::glue("probe Tm >= primer Tm + {pmar} C"),
-      # the annealing window the designer applies (design_dpcr_marker's tm_range
+      # the annealing window the designer applies (the `dpcr` designer's tm_range
       # default): a real parameterised value, never a `[lo, hi]` (C9)
       gate_dpcr_primer_tm = glue::glue("both primers Tm within [{tm[1L]}, {tm[2L]}] C"),
       gate_dpcr_amplicon = glue::glue("amplicon within [{amp[1L]}, {amp[2L]}] bp")

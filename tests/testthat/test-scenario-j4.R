@@ -27,17 +27,23 @@ test_that("J4: an index scan feeds the next design decision", {
   # the scan is advisory here: it narrows what is designed, it does not design
   target <- utils::read.csv(scenario_file("j1_target.csv"), stringsAsFactors = FALSE)
   target$pos <- as.integer(target$pos)
-  report <- scenario_step(
-    "j4", "design", "report",
-    design_kasp_markers(genome, target, cores = 1L)
+  solved <- scenario_step(
+    "j4", "design", "solved",
+    suppressWarnings(marker_solve(
+      marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "kasp"),
+      cores = 1L, progress = FALSE
+    ))
   )
-  expect_s3_class(report, "marker_batch")
-  expect_identical(nrow(report), 1L)
+  expect_s3_class(solved, "marker_solved")
+  expect_identical(nrow(solved$report), 1L)
   # the design is built and clears every acceptance check; the assembly may
   # still warn that it needed the documented soft-gate relaxation (D12), so
   # `warn` with zero failed checks is the honest success verdict here.
-  expect_true(report$verdict %in% c("pass", "warn"))
-  expect_identical(report$n_fail, 0L)
+  expect_true(solved$report$ok[[1L]])
+  marker <- solved$report$marker[[1L]]
+  expect_identical(
+    sum(evaluation_row_status(marker_design_checks(marker)) == "fail"), 0L
+  )
 
   # a bowed-out primer must not hit the single 600 bp chromosome anywhere
   clean <- specificity_of(c(unique = "TTTTTTTTTTTTTTTTTTTT"), index)

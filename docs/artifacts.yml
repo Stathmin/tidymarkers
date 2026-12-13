@@ -117,7 +117,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 1100adc98eeeb40668f48ba1f2e59fc2
+  input_hash: 386a701e8c3f3f7328af6a33d8c80f0d
   output_hash: cef1c3510d13ad2d091dae2949228206
   docs: vignettes/markers-kasp.Rmd
   code:
@@ -152,7 +152,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 0499f8f2abe9c6743dc5441375512830
+  input_hash: 4fdda73fa6af234823628cb33aa799f1
   output_hash: e31b0114876ea21c4eda5d41692b7667
   docs: vignettes/markers-gel.Rmd
   code:
@@ -169,7 +169,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 390f8c0992047f731e01c7bed10ffb5b
+  input_hash: 83317d5f1cdcedb5fdfbe84d6b863d9e
   output_hash: 790d4232e5dcce40848154d14bde73c7
   docs: vignettes/markers-gel.Rmd
   code:
@@ -186,7 +186,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: a7df4bb9a787889dcc3b4823d9c77591
+  input_hash: 691ae942f06294105d9343256e4e8b85
   output_hash: 2e2e4196c0fddf79c98ccc64783038df
   docs: vignettes/markers-gel.Rmd
   code:
@@ -203,7 +203,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 1874a1d59ac48573ef17990750ee7f4d
+  input_hash: 259d20660ce3a52f78182cc784977de0
   output_hash: 7d0dfd4d396771af81fb5f6f948ac73b
   docs: vignettes/markers-gel.Rmd
   code:
@@ -220,7 +220,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: abee76f584df3786f210714747f29994
+  input_hash: d1456ccc651f20760bdd056361870ca4
   output_hash: be3c910c0229b8a06f4fa077a8e1fe29
   docs: vignettes/markers-gel.Rmd
   code:
@@ -237,7 +237,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 1073aa6466f96162ff6e40eeff6c9608
+  input_hash: 2ea1d2f3c90714ee3bce5efaef587931
   output_hash: 18a3a28388708a60a1fe85f69589fe7f
   docs: vignettes/markers-probe.Rmd
   code:
@@ -254,7 +254,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 09ba2c7cc0aa66dd437d5048d2bcc74e
+  input_hash: ebb14a4bce8cd910b28e3689aea9b348
   output_hash: a7097e340f8e673032ba4b1b03471bb0
   docs: vignettes/markers-probe.Rmd
   code:
@@ -271,7 +271,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: c402f6a2b0de98c47f6bfa20cfa28ba3
+  input_hash: c6328e525590d7fe36ebfb6094695df9
   output_hash: 7268c8685f68a5a8fadffa436ff31c25
   docs: vignettes/markers-probe.Rmd
   code:
@@ -288,7 +288,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 8826cec35cf0adbe3ff5bef80140522f
+  input_hash: c92bb661fea45fb53a8affb2c9653fce
   output_hash: 66799e34c3e3cb124aa59d754b7ca607
   docs: vignettes/markers-probe.Rmd
   code:
@@ -305,7 +305,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 9f6cc6f82e5c4653aee8803110373083
+  input_hash: f8b756909d0d6683973f47989a0407bb
   output_hash: e5673c58fb28b5ef17109ae412224b73
   docs: vignettes/markers-isothermal.Rmd
   code:
@@ -322,7 +322,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: 3929e040b817bbe1fa32251cae598a88
+  input_hash: d96fa1c5a2b1e2311267f3fe62a3969d
   output_hash: aa81a63f0e6af93c178fa9494178069e
   docs: vignettes/markers-isothermal.Rmd
   code:
@@ -339,7 +339,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: e4cad9724e9cdd9aa86f9edcbaca40f5
+  input_hash: b35971040fb987a71bdec0eb61a93a97
   output_hash: bdb419eaa5c5f48898e9ed5db581ccce
   docs: vignettes/markers-crispr-sequencing.Rmd
   code:
@@ -356,7 +356,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: a1d02951de004daee103ad7538eae06b
+  input_hash: 1970aaaf4a8c617b3c8502048b4172e1
   output_hash: 8a625bbb220698c077177c5439c2cb85
   docs: vignettes/markers-crispr-sequencing.Rmd
   code:
@@ -370,7 +370,7 @@ artifacts:
   inputs:
   - R/marker_arms.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 1cdb048ccee5b060a371eb2e041a2aee
+  input_hash: dce10008e581420dad69c26844d811a7
   output_hash: eca75cf5afcb1b4b4b949b96828f9186
   docs: vignettes/markers-gel.Rmd
   status: verified
@@ -385,7 +385,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 118c704943fe71f2090e6edfb6461542
+  input_hash: ad9d1fd1a270b64cd9062eb71ba04a65
   output_hash: 5477946d9149103810a4f47183c572e7
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -400,7 +400,7 @@ artifacts:
   inputs:
   - R/marker_caps.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 3974a69ff907c134b56568b7cbfbf891
+  input_hash: 16a400e18ecd1022ef1c3ef3051c1672
   output_hash: b2bff013f7bed45cef400c34e3c0861e
   docs: vignettes/markers-gel.Rmd
   status: verified
@@ -415,7 +415,7 @@ artifacts:
   inputs:
   - R/marker_castpcr.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 3157f84b497a84038f95916ed4e95760
+  input_hash: 7fe41749c7c0546a81910151113bef11
   output_hash: 521a35be33589f5a163bfc9b00097c28
   docs: vignettes/markers-probe.Rmd
   status: verified
@@ -430,7 +430,7 @@ artifacts:
   inputs:
   - R/marker_crispr.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: c03cb3c6c77dcb37fa99c831420bd0ee
+  input_hash: 71b7654a38a72a880f3ee12073645644
   output_hash: a5ea64e553f82e01b1b7ef383ecd6771
   docs: vignettes/markers-crispr-sequencing.Rmd
   status: verified
@@ -445,7 +445,7 @@ artifacts:
   inputs:
   - R/marker_dpcr.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 646894112077b56a8db791fea1ca4850
+  input_hash: 5bee2f76a1bdaa24b9e48732287adca6
   output_hash: b7fefb625629a3ddb2bd9a1023d64efe
   docs: vignettes/markers-probe.Rmd
   status: verified
@@ -460,7 +460,7 @@ artifacts:
   inputs:
   - R/marker_duplex.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 09e92188c7969659207e9cd5938fb619
+  input_hash: 93d35b2c3d2c9d5b8b77ae22b0fd7d94
   output_hash: b16c74ab49b1b331cbcaa2443e05a2f3
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -475,7 +475,7 @@ artifacts:
   inputs:
   - R/marker_hrm.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 85245481003a008e78fcdbdf1120a3b6
+  input_hash: 724989e184a2b06467d09aa88f3a9a3f
   output_hash: 24d9b1e01cc22e031cfe062890d5769d
   docs: vignettes/markers-gel.Rmd
   status: verified
@@ -490,7 +490,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 118c704943fe71f2090e6edfb6461542
+  input_hash: ad9d1fd1a270b64cd9062eb71ba04a65
   output_hash: 2d508080e7245543088be4551c7dfcb0
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -505,7 +505,7 @@ artifacts:
   inputs:
   - R/marker_indel_size.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 62461e0c5cf3880c4ad6b8588596a8a0
+  input_hash: 0ef8bcc8dd15b717b37071bd5a86a18a
   output_hash: a7aabc46a26ff3cff2f52e4509e776b5
   docs: vignettes/markers-gel.Rmd
   status: verified
@@ -520,7 +520,7 @@ artifacts:
   inputs:
   - R/marker_lamp.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: cc439ab7a576d6af0b4c272816036075
+  input_hash: cda82a262244657f79d024496d1ad7a3
   output_hash: 7e348f49173bdc0d47e09d636ebd244f
   docs: vignettes/markers-isothermal.Rmd
   status: verified
@@ -535,7 +535,7 @@ artifacts:
   inputs:
   - R/marker_lax.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 81fbea646bd428d6b93ccd617a63442f
+  input_hash: 853944d2384ed74f54bd76e6d99895c3
   output_hash: d30aa46ea01f70e92caf6eee5c5de240
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -550,7 +550,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 118c704943fe71f2090e6edfb6461542
+  input_hash: ad9d1fd1a270b64cd9062eb71ba04a65
   output_hash: 93d98ee00bf4e40dc5d049fad987922f
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -565,7 +565,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 118c704943fe71f2090e6edfb6461542
+  input_hash: ad9d1fd1a270b64cd9062eb71ba04a65
   output_hash: 7a94966f32cb0fdb52cbddb07ad023ed
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -580,7 +580,7 @@ artifacts:
   inputs:
   - R/marker_rpa.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 6d72c64e4a6399902a2c77a8ec12225b
+  input_hash: 43e71d1bb7ac31ee60218de68fb4dfa6
   output_hash: 4cdcfc2cfe39a51a7248a5db3b9d30c1
   docs: vignettes/markers-isothermal.Rmd
   status: verified
@@ -595,7 +595,7 @@ artifacts:
   inputs:
   - R/marker_sanger.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 429c4b81cfe470614db4072d7bf1c174
+  input_hash: 6152289650fae5740c2a37968b227c4e
   output_hash: a5d03a4a537903e51aa04932670258ed
   docs: vignettes/markers-crispr-sequencing.Rmd
   status: verified
@@ -610,7 +610,7 @@ artifacts:
   inputs:
   - R/marker_snapshot.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: aff40fd5cd9e4ba8b8fa372f6b25d858
+  input_hash: 15017073c853670df87708ffcda97990
   output_hash: 86a50dcf7503de7a0f84bd63d03f8ad4
   docs: vignettes/markers-probe.Rmd
   status: verified
@@ -625,7 +625,7 @@ artifacts:
   inputs:
   - R/marker_assemble.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 118c704943fe71f2090e6edfb6461542
+  input_hash: ad9d1fd1a270b64cd9062eb71ba04a65
   output_hash: f98c1c1767526fb883e55c272d86f7fe
   docs: vignettes/markers-kasp.Rmd
   status: verified
@@ -640,7 +640,7 @@ artifacts:
   inputs:
   - R/marker_ssr.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: ae74865c9b7a0fc7acb851425bd9e706
+  input_hash: b5abc7704fb179aa801ff21efe947d45
   output_hash: ddaeac932c1596e48592e872cc63e089
   docs: vignettes/markers-gel.Rmd
   status: verified
@@ -655,7 +655,7 @@ artifacts:
   inputs:
   - R/marker_taqman.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: 9b1faed0c1d6352b41408d2ea791a1d6
+  input_hash: da01c9ae65a3ed7016b23bb0e5b13756
   output_hash: 4ebfba5b335a7ca0cc16e7b61c65e06a
   docs: vignettes/markers-probe.Rmd
   status: verified

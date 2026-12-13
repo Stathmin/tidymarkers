@@ -9,7 +9,6 @@ pick_target_snp(
   genome,
   gene,
   clean_3p = 5L,
-  specificity_candidates = 10L,
   BPPARAM = NULL,
   scheme = NULL,
   max_tries = 10L
@@ -27,14 +26,6 @@ of \emph{other} variants, as one positive whole number of nucleotides.  Because
 the AS primer may be placed on either strand,
 the "clean" count is the best (smallest) of the two orientations: the chosen
 variant just has to be clean in \emph{at least one} direction.}
-
-\item{specificity_candidates}{how many top-ranked loci to check for 3'-seed
-specificity.  The seed scan is genome-wide, so only this many of the best
-candidates (by the other criteria) are checked, as one non-negative whole
-number; set \code{0} to skip it.  Loci
-outside the shortlist keep \code{seed_hits = NA}, which sorts last (an unscreened
-row can never outrank a screened one) but means \emph{not screened}, not \emph{not
-specific}.}
 
 \item{BPPARAM}{optional \code{BiocParallel} backend for the seed scan (split by
 chromosome, see \code{\link[=specificity_seed]{specificity_seed()}}).}
@@ -67,17 +58,16 @@ Among the designable substitutions the best one is picked by, in order:
 \item consequence severity -- the Ensembl VEP \code{impact} column if the table has it,
 otherwise the canonical SO terms in \code{SO_TERM_RANK} (\code{missense_variant}, ...);
 \item a transition (A>G / C>T) over a transversion;
-\item 3'-seed specificity (\code{seed_hits}, best of the two strands) -- a \emph{partial}
-tie-break, because the genome-wide scan runs only on the best
-\code{specificity_candidates} loci and every other candidate has \code{seed_hits = NA}; \code{NA} means \emph{not screened}, not \emph{not specific};
+\item 3'-seed specificity (\code{seed_hits}, best of the two strands) -- a
+tie-break; \code{NA} means \emph{not screened} (no seed could be built), not \emph{not
+specific};
 \item the leftmost position.
 Every substitution is separable by its 3'-terminal base, including the
 transversions A/T and C/G (their wrong-template mismatch is a strong
 \emph{same-base} pair).  The weak case is the G:T / A:C \emph{wobble} (transitions), a
 soft penalty carried by \code{\link[=wobble_mismatch]{wobble_mismatch()}}, not a reason to skip a site.
-The genome-wide seed scan runs only on the best \code{specificity_candidates} loci,
-so \code{seed_hits} is \code{NA} outside that shortlist and must not be used as a
-complete ranking key.
+The seed scan runs on every ranked candidate, so \code{seed_hits} never carries a
+shortlist's blind spot.
 }
 }
 
@@ -97,7 +87,7 @@ variants <- tibble::tibble(
   ref_genome = list(c(loci$ref, loci$alt)), consequence = "synonymous_variant"
 )
 gene <- tibble::tibble(chrom = loci$chrom)
-pick_target_snp(variants, region, gene, specificity_candidates = 0L)
+pick_target_snp(variants, region, gene)
 # a target that designs specifically as a CAPS marker:
 pick_target_snp(variants, region, gene, scheme = "caps")
 }
@@ -112,18 +102,13 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=rescue_strategy]{rescue_strategy()}},

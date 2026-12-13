@@ -297,18 +297,16 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #' 2. consequence severity -- the Ensembl VEP `impact` column if the table has it,
 #'    otherwise the canonical SO terms in `SO_TERM_RANK` (`missense_variant`, ...);
 #' 3. a transition (A>G / C>T) over a transversion;
-#' 4. 3'-seed specificity (`seed_hits`, best of the two strands) -- a *partial*
-#'    tie-break, because the genome-wide scan runs only on the best
-#'    `specificity_candidates` loci and every other candidate has `seed_hits =
-#'    NA`; `NA` means *not screened*, not *not specific*;
+#' 4. 3'-seed specificity (`seed_hits`, best of the two strands) -- a
+#'    tie-break; `NA` means *not screened* (no seed could be built), not *not
+#'    specific*;
 #' 5. the leftmost position.
 #' Every substitution is separable by its 3'-terminal base, including the
 #' transversions A/T and C/G (their wrong-template mismatch is a strong
 #' *same-base* pair).  The weak case is the G:T / A:C *wobble* (transitions), a
 #' soft penalty carried by [wobble_mismatch()], not a reason to skip a site.
-#' The genome-wide seed scan runs only on the best `specificity_candidates` loci,
-#' so `seed_hits` is `NA` outside that shortlist and must not be used as a
-#' complete ranking key.
+#' The seed scan runs on every ranked candidate, so `seed_hits` never carries a
+#' shortlist's blind spot.
 #'
 #' @param variants variant table (Ensembl REST shape).
 #' @param genome DNAStringSet.
@@ -318,13 +316,6 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #'   the AS primer may be placed on either strand,
 #'   the "clean" count is the best (smallest) of the two orientations: the chosen
 #'   variant just has to be clean in *at least one* direction.
-#' @param specificity_candidates how many top-ranked loci to check for 3'-seed
-#'   specificity.  The seed scan is genome-wide, so only this many of the best
-#'   candidates (by the other criteria) are checked, as one non-negative whole
-#'   number; set `0` to skip it.  Loci
-#'   outside the shortlist keep `seed_hits = NA`, which sorts last (an unscreened
-#'   row can never outrank a screened one) but means *not screened*, not *not
-#'   specific*.
 #' @param BPPARAM optional `BiocParallel` backend for the seed scan (split by
 #'   chromosome, see [specificity_seed()]).
 #' @param scheme optional marker scheme to require (see [marker_schemes()]).  When
@@ -353,13 +344,13 @@ seed_seq <- function(genome, chrom, pos, ref_len, strand, k = SEED_K) {
 #'   ref_genome = list(c(loci$ref, loci$alt)), consequence = "synonymous_variant"
 #' )
 #' gene <- tibble::tibble(chrom = loci$chrom)
-#' pick_target_snp(variants, region, gene, specificity_candidates = 0L)
+#' pick_target_snp(variants, region, gene)
 #' # a target that designs specifically as a CAPS marker:
 #' pick_target_snp(variants, region, gene, scheme = "caps")
 #' @family design
 #' @export
 pick_target_snp <- function(variants, genome, gene, clean_3p = 5L,
-                            specificity_candidates = 10L, BPPARAM = NULL,
+                            BPPARAM = NULL,
                             scheme = NULL, max_tries = 10L) {
   call <- sys.call()
   if (contracts_enabled()) {
@@ -381,14 +372,9 @@ pick_target_snp <- function(variants, genome, gene, clean_3p = 5L,
       call = call
     )
   }
-  # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`; a fractional
-  # `specificity_candidates` reached dplyr's own "`n` must be a round number"
-  # (ADR 0061).  Name the tuning counts before the scan.
+  # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`; name the
+  # tuning counts before the scan (ADR 0061).
   clean_3p <- check_nucleotide_length(clean_3p, "clean_3p")
-  specificity_candidates <- check_scan_radius(
-    specificity_candidates, "specificity_candidates",
-    min = 0L
-  )
   max_tries <- check_scan_radius(max_tries, "max_tries", min = 1L)
 
   # REF length comes from the VCF (its first allele); the reference bases are
@@ -459,43 +445,37 @@ pick_target_snp <- function(variants, genome, gene, clean_3p = 5L,
     ) |>
     dplyr::arrange(.data$n_3p, .data$rank, dplyr::desc(.data$transition), dplyr::desc(.data$maf), .data$pos)
 
-  # among the best candidates, prefer the most specific AS 3'-seed (best of the
-  # two strands).  The genome-wide scan is one [specificity_seed()] call over
-  # both strands' seeds of the whole shortlist, so it can fan out by chromosome.
-  short <- dplyr::slice_head(ranked, n = max(1L, specificity_candidates))
-  if (specificity_candidates > 0L) {
-    short <- dplyr::mutate(short, candidate = dplyr::row_number())
-    # one seed per candidate per strand; a stable key carries it through the scan
-    seed_tbl <- tidyr::crossing(candidate = short$candidate, strand = c("+", "-")) |>
-      dplyr::mutate(
-        seed = purrr::pmap_chr(
-          list(
-            short$chrom[.data$candidate], short$pos[.data$candidate],
-            short$ref_len[.data$candidate], .data$strand
-          ),
-          function(ch, p, rl, st) seed_seq(genome, ch, p, rl, st)
+  # among the candidates, prefer the most specific AS 3'-seed (best of the two
+  # strands).  The genome-wide scan is one [specificity_seed()] call over both
+  # strands' seeds of the whole ranked table, so it can fan out by chromosome.
+  short <- dplyr::mutate(ranked, candidate = dplyr::row_number())
+  # one seed per candidate per strand; a stable key carries it through the scan
+  seed_tbl <- tidyr::crossing(candidate = short$candidate, strand = c("+", "-")) |>
+    dplyr::mutate(
+      seed = purrr::pmap_chr(
+        list(
+          short$chrom[.data$candidate], short$pos[.data$candidate],
+          short$ref_len[.data$candidate], .data$strand
         ),
-        key = paste0(.data$candidate, .data$strand)
-      ) |>
-      dplyr::filter(!is.na(.data$seed))
-    if (nrow(seed_tbl) > 0L) {
-      seed_tbl <- specificity_of(rlang::set_names(seed_tbl$seed, seed_tbl$key), genome,
-        BPPARAM = BPPARAM
-      ) |>
-        dplyr::select(key = "primer", "hits") |>
-        dplyr::right_join(seed_tbl, by = "key")
-    } else {
-      seed_tbl$hits <- integer()
-    }
-    # seed specificity breaks ties among otherwise comparable loci (it does not
-    # outrank the biological/chemical preferences above); best of the two strands
-    short <- seed_tbl |>
-      dplyr::summarise(seed_hits = min(.data$hits), .by = "candidate") |>
-      dplyr::right_join(short, by = "candidate")
+        function(ch, p, rl, st) seed_seq(genome, ch, p, rl, st)
+      ),
+      key = paste0(.data$candidate, .data$strand)
+    ) |>
+    dplyr::filter(!is.na(.data$seed))
+  if (nrow(seed_tbl) > 0L) {
+    seed_tbl <- specificity_of(rlang::set_names(seed_tbl$seed, seed_tbl$key), genome,
+      BPPARAM = BPPARAM
+    ) |>
+      dplyr::select(key = "primer", "hits") |>
+      dplyr::right_join(seed_tbl, by = "key")
   } else {
-    short$candidate <- seq_len(nrow(short))
-    short$seed_hits <- NA_integer_
+    seed_tbl$hits <- integer()
   }
+  # seed specificity breaks ties among otherwise comparable loci (it does not
+  # outrank the biological/chemical preferences above); best of the two strands
+  short <- seed_tbl |>
+    dplyr::summarise(seed_hits = min(.data$hits), .by = "candidate") |>
+    dplyr::right_join(short, by = "candidate")
   short <- dplyr::arrange(
     short,
     .data$n_3p, .data$rank, dplyr::desc(.data$transition),
@@ -773,7 +753,6 @@ is_target_designable <- function(marker) {
 #' HRM marker (see [marker_schemes()]).  This walks the schemes in order, designing
 #' each in turn, and returns the first usable one together with a tidy verdict for
 #' every scheme it tried - "which chemistry takes this target", in one call.
-#' `design_marker()` is a deprecated alias that forwards here.
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param snp one-row target (`chrom`, `pos`, `ref`, `alt`; an `alt2` list-column
 #'   is honoured by the KASP scheme).
@@ -787,7 +766,7 @@ is_target_designable <- function(marker) {
 #' @return a list: `snp`, `scheme` (the winner, or `NA`), `marker` (the winning
 #'   object, or `NULL`), and `tried` (a tibble `scheme`, `ok`, `marker`).  For a
 #'   table of loci and a one-row-per-locus summary, use [design_markers()]; for the
-#'   KASP batch with full per-locus verdicts, use [design_kasp_markers()].
+#'   KASP batch with per-locus verdicts, use [design_marker_batch()].
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
 #' loci <- utils::read.csv(
@@ -796,24 +775,13 @@ is_target_designable <- function(marker) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' # deprecated entry: use marker_plan() + marker_tech() + marker_solve()
-#' design_auto_marker(genome, loci[1, ])$tried
+#' plan <- marker_plan(genome) + marker_targets(loci[1, ]) +
+#'   marker_tech(schemes = "kasp")
+#' marker_solve(plan, progress = FALSE)$attempts
 #' }
 #' @family design
-#' @export
-design_auto_marker <- function(genome, snp, strategy = NULL, schemes = NULL, ...,
-                               context = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_auto_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_auto_marker"
-  )
-  design_auto_marker_engine(
-    genome = genome, snp = snp, strategy = strategy,
-    schemes = schemes, ..., context = context
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_auto_marker_engine <- function(genome, snp, strategy = NULL, schemes = NULL, ...,
                                       context = NULL) {
@@ -848,16 +816,4 @@ design_auto_marker_engine <- function(genome, snp, strategy = NULL, schemes = NU
     marker = if (is.na(scheme)) NULL else win$marker[[1L]],
     tried = tried
   )
-}
-
-#' @rdname design_auto_marker
-#' @export
-design_marker <- function(...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_marker"
-  )
-  design_auto_marker_engine(...)
 }

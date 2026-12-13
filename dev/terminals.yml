@@ -69,7 +69,7 @@ entries:
     reason: >-
       The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
   - terminal: plot.marker
-    entry: specificity_candidates
+    entry: as_seed_screen
     reason: >-
       The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
   - terminal: plot.marker
@@ -137,7 +137,7 @@ entries:
     reason: >-
       The marker printout summarises the assay; it names no input line.
   - terminal: print.marker
-    entry: specificity_candidates
+    entry: as_seed_screen
     reason: >-
       The marker printout summarises the assay; it names no input line.
   - terminal: print.marker

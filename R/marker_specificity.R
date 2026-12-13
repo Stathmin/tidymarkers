@@ -767,7 +767,7 @@ hit_profile <- function(pattern, footprints, scheme, seed_len = NA_integer_,
 #' number of patterns in a pass: one `matchPattern()` call on a whole 30 Mb
 #' chromosome is 0.27 s whether it is handed one 27-mer or forty of them.  A
 #' caller that needs the hits of several primers (the two allele-specific
-#' pairings of an assay, the `pair_screen` candidates of an assembly) therefore
+#' pairings of an assay, the pair-screen candidates of an assembly) therefore
 #' collects every pattern it will ask for, and this answers all of them with one
 #' grouped search per chromosome per radius.
 #'

@@ -53,14 +53,14 @@ plant_m <- list(
   ))
 )
 profiles <- list(
-  default = list(as_beam = 32L),
+  default = list(),
   plant_m = plant_m,
   # R2-T.8: the same gates, a wider candidate grid.  Two of the 14 sets the
   # default/plant_m grids left dirty (a COM self-run and an AS-COM cross-run)
   # clear here; the 11 allele-specific palindromes do not - no AS primer length
   # in 16:36 removes the repeat.
   wide = list(
-    as_beam = 64L, as_lengths = 16:36L, com_lengths = 16:36L, com_gaps = 8:250L
+    as_lengths = 16:36L, com_lengths = 16:36L, com_gaps = 8:250L
   )
 )
 

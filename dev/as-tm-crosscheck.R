@@ -14,7 +14,7 @@
 #      targets.
 #    * Two independent numbers per row, from different models:
 #        - `discrimination` and `dgap`: DECIPHER's PCR efficiency at the
-#          package's conditions (4-term formula used by `design_asq_marker()`;
+#          package's conditions (4-term formula used by `design_asq_marker_engine()`;
 #          see R/marker_assemble.R).
 #        - `dtm`: Biopython `Tm_NN` (Allawi & SantaLucia 1997 NN table) with
 #          the 3'-terminal mismatch table (SantaLucia & Peyret 2001), matching

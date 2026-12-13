@@ -125,7 +125,7 @@ knitr::include_graphics("figures/lax.svg")
 
 The table defines three haplotypes with explicit frequencies. `H1` and `H2`
 carry the ALT at the target, but `H1` additionally carries a linked variant at
-310; `H0` is REF. `marker_attach_haplotypes()` (or `design_lax_marker()` for a
+310; `H0` is REF. `marker_context(haplotypes = )` (or the lax KASP preset for a
 real haplotype design) adds `$population`, and the map draws a haplotype track
 and the rows `ALT freq / haplotypes / ALT haplotypes / hap covered`.
 
@@ -143,7 +143,10 @@ hap <- tibble::tibble(
   ref = c("A", "C", "A", "G"), alt = c("G", "T", "G", "A")
 )
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G")
-m <- design_lax_marker(genome, snp, haplotypes = hap)
+plan <- marker_plan(genome) + marker_targets(snp) +
+  marker_context(haplotypes = hap) +
+  marker_tech(schemes = "kasp", preset = "lax")
+m <- marker_solve(plan, progress = FALSE)$report$marker[[1]]
 m$population
 plot(m)
 ```
@@ -153,7 +156,7 @@ plot(m)
 ASQ/PACE is an allele-specific quantitative reaction with extension readout. It
 uses the same AS + common primer pair as KASP, but places the variant at the
 **penultimate** 3' base of the allele-specific primer, so that base (not the
-terminus) is the mismatch that controls extension. `design_asq_marker()` is the
+terminus) is the mismatch that controls extension. The ASQ designer is the
 real engine for that geometry: the same KASP assembly with `variant_offset = 1`,
 ASQ's own windows (`asq_limits()`: 100-200 bp amplicon, AS Tm 62-64 C with a 63 C
 optimum) and longer AS primers (22-35 nt) to reach the 63 C window. The universal
@@ -254,7 +257,7 @@ valid only in carriers of the linked haplotype. `lax` goes further: the hard
 **Weak spot.** All three metrics are computed from the **supplied** haplotype
 table. If it lacks a rare group or the frequencies are approximate,
 coverage/leakage/cross-priming look better than they are in the population. For
-`design_lax_marker(haplotypes = NULL)` the gates are vacuous altogether: no set,
+the lax KASP preset with no haplotype table the gates are vacuous altogether: no set,
 no uncovered haplotypes, no leakage and no cross-priming. In `snp`/`multi`
 there is no coverage gate, and `linked_dependent` is only a warning.
 
@@ -333,7 +336,7 @@ structure, nor polymerase kinetics are varied. The 5' universal tails
 in `assay$thermo`/`assay$complementarity`, so their hairpins/dimers and the real
 Tm of the tailed oligo are not checked. "All checks pass" is a design prior, not
 a genotyping guarantee. `asq` now has its own engine and windows
-(`design_asq_marker()`, `asq_limits()`: 100-200 bp, AS Tm 62-64 C); the
+(`asq_limits()`: 100-200 bp, AS Tm 62-64 C); the
 extension/readout (kinetics, universal probes) is still not modelled. For
 `primer` there is no allelic discrimination at all.
 
@@ -398,9 +401,10 @@ to `DOOMED`. `evaluation_verdict()` counts the same way
 `assay$selection` and colours the check nodes from `evaluation`. In a single
 design `marker_solve()` warns only about `KASP_UNGATED_CHECKS`, so a
 failure of, say, `AS GC`, `worst hairpin` or `worst cross-dimer` passes
-silently; in the batch `design_kasp_markers()` any FAIL gives `warn`, but not
-`fail`. That is, "all checks passed" is the condition for the verdict in the
-graph and in `evaluation_verdict()`, but not in `marker_solve()` itself.
+silently; `marker_solve()`'s `ok` is designability, so a failing check shows as
+`doomed` in `evaluation_verdict()` without dropping the target. That is, "all
+checks passed" is the condition for the verdict in the graph and in
+`evaluation_verdict()`, but not for `ok` in `marker_solve()` itself.
 
 **An unknown margin fails selection; acceptance still passes an unknown value.**
 `select_with_ladder()` rejects an unknown margin: `!is.na(m) & m >= bar`
@@ -454,7 +458,7 @@ so a paralogue with one mismatch has neither a gate nor a check node unless you
 ask for the genome-wide tier.
 
 **Lax: an empty set passes the gate; duplex: an undeclared relationship fails
-it.** `design_lax_marker(haplotypes = NULL)` calls `lax_stage_pick()` with
+it.** The lax KASP preset with no haplotype table calls `lax_stage_pick()` with
 zeros, `lax_ref_leakage()` returns 0 when there are no REF haplotypes and
 `lax_cross_priming_pairs()` returns 0 at <2 designs (`R/marker_lax.R`) – those
 gates are vacuous, not satisfied.

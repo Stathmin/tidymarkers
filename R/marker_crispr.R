@@ -386,33 +386,14 @@ crispr_default_spacer <- function(cas) {
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' design_crispr_marker(genome, marker_example("SNP")[1, ], cas = "cas12a")
-#' design_crispr_marker(genome, marker_example("SNP")[1, ], cas = "cas13")
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "crispr")
+#' marker_solve(plan, cas = "cas12a", progress = FALSE)$report$marker[[1]]
+#' marker_solve(plan, cas = "cas13", progress = FALSE)$report$marker[[1]]
 #' }
 #' @family CRISPR
-#' @export
-design_crispr_marker <- function(genome, snp, flank = 200L,
-                                 cas = c("cas12a", "cas13", "cas13a", "cas13b"),
-                                 strand = c("both", "+", "-"),
-                                 spacer_lengths = NULL, gc_range = NULL,
-                                 specificity_max = 0L,
-                                 preamp = "rpa",
-                                 min_product = 80L, max_product = 250L,
-                                 haplotypes = NULL, BPPARAM = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_crispr_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_crispr_marker"
-  )
-  design_crispr_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    cas = cas, strand = strand, spacer_lengths = spacer_lengths,
-    gc_range = gc_range, specificity_max = specificity_max, preamp = preamp,
-    min_product = min_product, max_product = max_product,
-    haplotypes = haplotypes, BPPARAM = BPPARAM
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_crispr_marker_engine <- function(genome, snp, flank = 200L,
                                         cas = c("cas12a", "cas13", "cas13a", "cas13b"),

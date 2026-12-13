@@ -186,21 +186,6 @@ test_that("the dropout gate tolerates benign footprint variants (dropout <= tol)
   expect_false(g$data$gate_com_footprint[2])
 })
 
-test_that("a fractional pair_screen is refused before any design work", {
-  f <- snp_fixture()
-  for (x in list(2.5, -1L, "3", c(1L, 3L))) {
-    expect_error(
-      assemble_kasp_assay(f$genome, f$snp, pair_screen = x, cores = 1L),
-      "non-negative whole number"
-    )
-  }
-  # `Inf` is the documented "no truncation" default, so it is accepted
-  expect_s3_class(
-    suppressWarnings(assemble_kasp_assay(f$genome, f$snp, pair_screen = Inf, cores = 1L)),
-    "marker_assay"
-  )
-})
-
 test_that("the AS-zone and ranking knobs are judged before any design work", {
   f <- snp_fixture()
   for (x in list(NA_real_, -1L, 2.5, "2", c(0L, 5L))) {
@@ -211,10 +196,6 @@ test_that("the AS-zone and ranking knobs are judged before any design work", {
     expect_error(
       assemble_kasp_assay(f$genome, f$snp, clean_3p = x, cores = 1L),
       "clean_3p` must be one non-negative whole number"
-    )
-    expect_error(
-      assemble_kasp_assay(f$genome, f$snp, specificity_candidates = x, cores = 1L),
-      "specificity_candidates` must be one non-negative whole number"
     )
   }
   for (x in list(NA_real_, -0.1, 1.5, Inf, TRUE, c(0.1, 0.5))) {
@@ -237,9 +218,9 @@ test_that("the pair screen reports an unpaired off-target COM duplicate", {
   W <- f$W
   genome <- f$genome
   snp <- f$snp
-  # the ranked winner with the screen off, so we know which COM to sabotage
+  # the ranked winner on the clean fixture, so we know which COM to sabotage
   base <- suppressWarnings(
-    assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L, pair_screen = 0L)
+    assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
   )
   com0 <- base$assay$com[1L]
   # duplicate the winner COM's exact site on a second chromosome: it now has an
@@ -269,7 +250,7 @@ test_that("the pair screen reports an unpaired off-target COM duplicate", {
   expect_identical(hit_chroms(real_seq), "Chr1")
   msgs <- character()
   a <- withCallingHandlers(
-    assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L, pair_screen = 3L),
+    assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L),
     warning = function(w) {
       msgs <<- c(msgs, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -291,10 +272,10 @@ test_that("an exact multi-copy primer is reported, never silently clean (Y3)", {
   W <- f$W
   genome <- f$genome
   snp <- f$snp
-  # the AS oligo of the ranked winner (screen off), then duplicate its exact site
+  # the AS oligo of the ranked winner, then duplicate its exact site
   # on a second chromosome
   base <- suppressWarnings(
-    assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L, pair_screen = 0L)
+    assemble_kasp_assay(genome, snp, flank = 150L, cores = 1L)
   )
   as0 <- base$assay$as_ref[1L]
   genome2 <- Biostrings::DNAStringSet(c(
@@ -303,7 +284,7 @@ test_that("an exact multi-copy primer is reported, never silently clean (Y3)", {
   ))
   d <- suppressWarnings(
     assemble_kasp_assay(genome2, snp,
-      flank = 150L, cores = 1L, pair_screen = 3L,
+      flank = 150L, cores = 1L,
       on_offtarget = "doom"
     )
   )
@@ -317,7 +298,7 @@ test_that("an exact multi-copy primer is reported, never silently clean (Y3)", {
   expect_false(ot_d$pass[1L])
   # the default policy reports the same duplicate and ships the design
   a <- suppressWarnings(
-    assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L, pair_screen = 3L)
+    assemble_kasp_assay(genome2, snp, flank = 150L, cores = 1L)
   )
   expect_false(inherits(a, "marker_doomed"))
   chk <- marker_design_checks(a)
@@ -462,8 +443,8 @@ test_that("the AS tie-break is content-only, so it cannot rank by chromosome pos
 })
 
 test_that("the AS seed screen is partial: an unscreened row is NA and cannot outrank a screened one", {
-  # Only the top `specificity_candidates` placements are seed-screened, so
-  # `seed_hits` is a PARTIAL tie-break: NA means "not screened", not "not
+  # A row whose seed could not be built keeps `seed_hits = NA`, so the column is
+  # a tie-break with an honest "not screened": NA means not screened, not "not
   # specific".  Two rows tying on every margin differ only in that column; the
   # (lower = more specific) must win, i.e. NA sorts last rather than dropping the
   # row or dropping the column.
@@ -478,29 +459,6 @@ test_that("the AS seed screen is partial: an unscreened row is NA and cannot out
   expect_identical(pick_as(placements(c(NA_integer_, 50L)))$best$as_id, "row2")
   # 50 hits is the more specific row here, so it also beats a screened 80
   expect_identical(pick_as(placements(c(80L, 50L)))$best$as_id, "row2")
-})
-
-test_that("marker_pick_as screens exactly `specificity_candidates` placements", {
-  skip_if_no_oligoarrayaux()
-  # a random genome so the seeds are unique; three placements that tie on every
-  # margin, so the reported NA count is the screen width, not the ranking
-  withr::local_seed(11)
-  rand <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
-  genome <- Biostrings::DNAStringSet(c(chr1 = rand(400L)))
-  as_cand <- tibble::tibble(
-    ref_primer = vapply(1:3, function(i) rand(24L), character(1)),
-    discrimination = 0.9, tm = 58, dg_3p = -1,
-    wobble = FALSE, n_var = 0L, w_var = 0, n_3p = 0L
-  )
-  pick <- function(k) {
-    marker_pick_as(as_cand, genome,
-      min_disc = 0.5, specificity_candidates = k, BPPARAM = NULL,
-      snp = list(chrom = "chr1", pos = 200L), tmpl = NULL
-    )
-  }
-  short <- pick(2L)$as_cand
-  expect_equal(sum(!is.na(short$seed_hits)), 2L) # two screened of three rows
-  expect_equal(sum(is.na(pick(0L)$as_cand$seed_hits)), 3L) # 0 = no screen at all
 })
 
 test_that("the COM primer is also ranked for a weaker 3' end (README section 3)", {
@@ -538,7 +496,7 @@ test_that("gate_wobble is really evaluated and relaxable for the AS stage (C7)",
 test_that("the AS ladder refuses a self-complementary primer its own pool check rejects", {
   # Wang 2025's <= 5 self-complementary base rule is what the joint pool already
   # enforces.  An AT-rich 30-mer with a 10 bp run used to win the AS ladder and
-  # then fail design_lax_marker()'s pool check, so the designer returned an
+  # then fail design_lax_marker_engine()'s pool check, so the designer returned an
   # assay its own acceptance check refused.
   d <- as_table(c(0.9, 0.9))
   d$ref_primer <- c("AATCGACATTTTCAATGACGTCATGATA", "GAAGGTGACCAAGTTCATGCT")

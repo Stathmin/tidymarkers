@@ -72,7 +72,10 @@ PATENT_DISCLAIMER <- "draft documents; patent filing requires qualified patent a
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci[1, ])
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' marker_patent_export(assay, format = "st26", output = tempfile(fileext = ".xml"))
 #' marker_patent_export(assay, format = "docx", output = tempfile(fileext = ".docx"))
 #' }
@@ -195,7 +198,11 @@ marker_patent_validate <- function(path, schema = patent_schema_path()) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' cat(marker_defensive_publication(design_asq_marker(genome, loci[1, ])))
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
+#' cat(marker_defensive_publication(assay))
 #' }
 #' @family patent
 #' @export
@@ -246,7 +253,11 @@ PATENT_MARKER_COLUMNS <- c(
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' marker_patent_markers(design_asq_marker(genome, loci[1, ]))
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
+#' marker_patent_markers(assay)
 #' }
 #' @family patent
 #' @export

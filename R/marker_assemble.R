@@ -493,7 +493,7 @@ marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
 #' the tidied candidate table, or a `marker_doomed` object.
 #' @keywords internal
 #' @noRd
-marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BPPARAM, snp, tmpl,
+marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
                            limits = KASP_LIMITS, tm_target = AS_TM_TARGET,
                            prefer_clean = FALSE) {
   # An inverted repeat is an acceptance row on the assembled triple, so an AS
@@ -513,74 +513,58 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
     graded_as <- grade_as_candidates(cand, limits, min_disc, tm_target = tm_target)
     graded_as$data$seed_hits <- NA_integer_
     n_screened <- 0L
-    bounded <- FALSE
     saturated <- character()
-    if (specificity_candidates > 0L) {
-      # `seed_hits` is a TIE-BREAK after every tier margin, so only a row that
-      # ties the tier leader on all of them can win through it.  A row that is
-      # worse on any tier is dominated and leaves without a screen; screening
-      # the tied frontier is therefore exact, where the old top-N shortlist
-      # could drop the true winner (wave 2026-12-12 #4).  The probe runs the
-      # ladder with the tie-break unscreened: its winner's tier vector is the
-      # only one the final ladder can select, because gate relaxation reads the
-      # margins, not `seed_hits`.
-      probe <- select_with_ladder(
-        graded_as$data, graded_as$gates, KASP_RELAX_AS,
-        graded_as$tiers, setdiff(graded_as$ties, "seed_hits"),
-        graded_as$gate_margin, graded_as$gate_floor
-      )
-      if (!is.null(probe$best)) {
-        tied <- rep(TRUE, nrow(graded_as$data))
-        for (col in graded_as$tiers) {
-          same <- (graded_as$data[[col]] == probe$best[[col]]) |
-            (is.na(graded_as$data[[col]]) & is.na(probe$best[[col]]))
-          tied <- tied & same
-        }
-        tied[is.na(tied)] <- FALSE
-        idx <- which(tied)
-        # a finite `specificity_candidates` is a caller's bound, not a proof:
-        # keep the first N of the seed-excluded order and say so in the chain
-        if (is.finite(specificity_candidates) && length(idx) > specificity_candidates) {
-          ord <- rank_candidates(
-            graded_as$data[idx, , drop = FALSE], graded_as$tiers,
-            setdiff(graded_as$ties, "seed_hits")
-          )
-          idx <- match(
-            utils::head(ord$as_row, as.integer(specificity_candidates)),
-            graded_as$data$as_row
-          )
-          bounded <- TRUE
-        }
-        seeds <- rlang::set_names(
-          substr(
-            graded_as$data$ref_primer[idx],
-            nchar(graded_as$data$ref_primer[idx]) - SEED_K + 1L,
-            nchar(graded_as$data$ref_primer[idx])
-          ),
-          graded_as$data$as_row[idx]
-        )
-        # Ranking, not acceptance: the final `specificity_of()` and the pooled PCR
-        # screen still scan every chromosome.  On a 14.7 Gb hexaploid, however,
-        # `-v 1` over 21 indexes for each placement dominated a locus (measured
-        # 19 min before any row); ranking on the target chromosome keeps the same
-        # final gate and cuts that to one index.
-        seed_genome <- genome
-        bi <- genome$bowtie_index
-        if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
-          seed_genome$bowtie_index <- bi[snp$chrom]
-        }
-        hits <- withCallingHandlers(
-          specificity_seed(seeds, seed_genome,
-            k = SEED_K, max_mismatch = SEED_MISMATCH,
-            BPPARAM = BPPARAM
-          )$hits,
-          marker_screen_saturated = function(c) {
-            saturated <<- c(saturated, conditionMessage(c))
-          }
-        )
-        graded_as$data$seed_hits[idx] <- hits
-        n_screened <- length(idx)
+    # `seed_hits` is a TIE-BREAK after every tier margin, so only a row that
+    # ties the tier leader on all of them can win through it.  A row that is
+    # worse on any tier is dominated and leaves without a screen; screening
+    # the tied frontier is therefore exact, where the old top-N shortlist
+    # could drop the true winner (wave 2026-12-12 #4).  The probe runs the
+    # ladder with the tie-break unscreened: its winner's tier vector is the
+    # only one the final ladder can select, because gate relaxation reads the
+    # margins, not `seed_hits`.
+    probe <- select_with_ladder(
+      graded_as$data, graded_as$gates, KASP_RELAX_AS,
+      graded_as$tiers, setdiff(graded_as$ties, "seed_hits"),
+      graded_as$gate_margin, graded_as$gate_floor
+    )
+    if (!is.null(probe$best)) {
+      tied <- rep(TRUE, nrow(graded_as$data))
+      for (col in graded_as$tiers) {
+        same <- (graded_as$data[[col]] == probe$best[[col]]) |
+          (is.na(graded_as$data[[col]]) & is.na(probe$best[[col]]))
+        tied <- tied & same
       }
+      tied[is.na(tied)] <- FALSE
+      idx <- which(tied)
+      seeds <- rlang::set_names(
+        substr(
+          graded_as$data$ref_primer[idx],
+          nchar(graded_as$data$ref_primer[idx]) - SEED_K + 1L,
+          nchar(graded_as$data$ref_primer[idx])
+        ),
+        graded_as$data$as_row[idx]
+      )
+      # Ranking, not acceptance: the final `specificity_of()` and the pooled PCR
+      # screen still scan every chromosome.  On a 14.7 Gb hexaploid, however,
+      # `-v 1` over 21 indexes for each placement dominated a locus (measured
+      # 19 min before any row); ranking on the target chromosome keeps the same
+      # final gate and cuts that to one index.
+      seed_genome <- genome
+      bi <- genome$bowtie_index
+      if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
+        seed_genome$bowtie_index <- bi[snp$chrom]
+      }
+      hits <- withCallingHandlers(
+        specificity_seed(seeds, seed_genome,
+          k = SEED_K, max_mismatch = SEED_MISMATCH,
+          BPPARAM = BPPARAM
+        )$hits,
+        marker_screen_saturated = function(c) {
+          saturated <<- c(saturated, conditionMessage(c))
+        }
+      )
+      graded_as$data$seed_hits[idx] <- hits
+      n_screened <- length(idx)
     }
     list(
       graded = graded_as,
@@ -589,7 +573,6 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
         graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
       ),
       n_seed_screened = n_screened,
-      seed_bounded = bounded,
       saturated = saturated
     )
   }
@@ -612,7 +595,6 @@ marker_pick_as <- function(as_cand, genome, min_disc, specificity_candidates, BP
     best_as = pick_as$best, pick_as = pick_as, used_clean = used_clean,
     as_cand = tidy_as_candidates(rank_candidates(graded_as$data, graded_as$tiers, graded_as$ties)),
     n_seed_screened = sel$n_seed_screened,
-    seed_bounded = sel$seed_bounded,
     saturated = sel$saturated
   )
 }

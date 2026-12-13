@@ -7,7 +7,7 @@ test_that("an outer flanking pair sits outside the region and codes a product", 
   expect_true(p$product >= 200L && p$product <= 800L)
 })
 
-test_that("design_arms_marker gives two resolvable, different-sized diagnostic bands", {
+test_that("design_arms_marker_engine gives two resolvable, different-sized diagnostic bands", {
   skip_if_no_oligoarrayaux()
   withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 800L, TRUE), collapse = ""))
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -16,7 +16,7 @@ test_that("design_arms_marker gives two resolvable, different-sized diagnostic b
     chrom = "Chr1", pos = 400L, ref = ref,
     alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
-  m <- design_arms_marker(genome, snp, flank = 250L)
+  m <- design_arms_marker_engine(genome, snp, flank = 250L)
   expect_s3_class(m, "marker_arms")
   expect_true(all(c("a", "b", "kind", "run", "pass") %in% names(m$compatibility)))
   b <- m$bands
@@ -26,7 +26,7 @@ test_that("design_arms_marker gives two resolvable, different-sized diagnostic b
   expect_true(inherits(plot(m), c("patchwork", "ggplot")))
 })
 
-test_that("design_arms_marker declines non-substitution alleles", {
+test_that("design_arms_marker_engine declines non-substitution alleles", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 40L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
@@ -35,13 +35,13 @@ test_that("design_arms_marker declines non-substitution alleles", {
   expect_true("family_single_base" %in% marker_criteria(scheme = "arms")$id)
 })
 
-test_that("design_arms_marker refuses a band gap that is not whole base pairs", {
+test_that("design_arms_marker_engine refuses a band gap that is not whole base pairs", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 200L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 400L, ref = "A", alt = "G")
   for (g in list(20.9, 0, -1, NA_real_, Inf, c(20, 30), "20")) {
     expect_error(
-      design_arms_marker(genome, snp, min_band_gap = g),
+      design_arms_marker_engine(genome, snp, min_band_gap = g),
       "positive whole number of base pairs"
     )
   }
@@ -73,7 +73,7 @@ test_that("the arms scheme is registered and yields a DAG with its own stage", {
   expect_true(all(ord[s$edges$to] > ord[s$edges$from]))
 })
 
-test_that("design_arms_marker refuses a signed mismatch position (Z7.1)", {
+test_that("design_arms_marker_engine refuses a signed mismatch position (Z7.1)", {
   withr::local_envvar(LANGUAGE = "en")
   # the position is a distance from the 3' end (3L); the policy constant is the
   # signed offset (-3).  A signed value used to clear the request in silence
@@ -81,16 +81,16 @@ test_that("design_arms_marker refuses a signed mismatch position (Z7.1)", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 200L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 400L, ref = "A", alt = "T")
   expect_error(
-    design_arms_marker(genome, snp, flank = 100L, stab_ats = ARMS_EXTRA_MISMATCH_POSITION),
+    design_arms_marker_engine(genome, snp, flank = 100L, stab_ats = ARMS_EXTRA_MISMATCH_POSITION),
     "distance from the 3' end"
   )
   expect_error(
-    design_arms_marker(genome, snp, flank = 100L, stab_ats = c(-3L, 3L)),
+    design_arms_marker_engine(genome, snp, flank = 100L, stab_ats = c(-3L, 3L)),
     "distance from the 3' end"
   )
 })
 
-test_that("design_arms_marker tolerates a missing stab_ats entry (Z7.1)", {
+test_that("design_arms_marker_engine tolerates a missing stab_ats entry (Z7.1)", {
   skip_if_no_oligoarrayaux()
   withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 800L, TRUE), collapse = ""))
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -101,7 +101,7 @@ test_that("design_arms_marker tolerates a missing stab_ats entry (Z7.1)", {
   )
   # NA is "no extra mismatch", not a negative distance: it is ignored, not an abort
   expect_s3_class(
-    design_arms_marker(genome, snp, flank = 250L, stab_ats = NA_integer_),
+    design_arms_marker_engine(genome, snp, flank = 250L, stab_ats = NA_integer_),
     "marker_arms"
   )
 })
@@ -160,7 +160,7 @@ test_that("arms declares its gate set, hardness, both orders and real floors", {
   expect_false(any(grepl("\\[lo, ?hi\\]", gates$limit)))
 })
 
-test_that("design_arms_marker evaluates the arms gates and gives a resolvable gel", {
+test_that("design_arms_marker_engine evaluates the arms gates and gives a resolvable gel", {
   skip_if_no_oligoarrayaux()
   withr::with_seed(1L, w <- paste(sample(c("A", "C", "G", "T"), 800L, TRUE), collapse = ""))
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -169,7 +169,7 @@ test_that("design_arms_marker evaluates the arms gates and gives a resolvable ge
     chrom = "Chr1", pos = 400L, ref = ref,
     alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
-  m <- design_arms_marker(genome, snp, flank = 250L)
+  m <- design_arms_marker_engine(genome, snp, flank = 250L)
   # the gates are *evaluated*, not decorative (C7): the marker carries the outcome
   expect_setequal(names(m$selection), c("relaxed", "violated"))
   expect_true(all(unlist(m$selection) %in% KASP_GATES_ARMS))

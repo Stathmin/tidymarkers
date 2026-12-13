@@ -40,7 +40,7 @@
 #    are SNVs, have exactly two single-base alleles, and whose first allele
 #    equals the TAIR10 base in `ath_genome()`; ALT = the other allele.
 #    The loci are thinned to >= 1 kb apart because the whole 60 kb cache region
-#    is dense (~10 bp between SNVs): `design_kasp_markers()` passes `loci` as
+#    is dense (~10 bp between SNVs): the plan passes `loci` as
 #    its own `variants` table for footprint accounting, so clustered loci would
 #    count each other as footprint variants and every assay would look doomed.
 #    Spacing, not a change to `variants`, is the honest fix - a genome-wide
@@ -58,7 +58,7 @@
 #      longer than tidymarkers allows" cannot be the explanation for a
 #      disagreement.  The wide run is reported only as "how often Primer3 would
 #      have solved the locus with a product the package rejects on length".
-#    tidymarkers `design_kasp_markers(genome, loci)` with its own defaults:
+#    tidymarkers' plan solve on the same loci with its own defaults:
 #      flank 150 (the same 300 bp window), KASP_LIMITS: amplicon 50-100 bp,
 #      GC 0.40-0.60, AS Tm 55-65 C, COM Tm 58-63 C, max_run 4, hairpin dG >= -3,
 #      cross/homodimer dG >= -9, discrimination >= 0.5.
@@ -320,7 +320,7 @@ tab_panel <- build_rows(c(random20_named, edge, kasptails), "panel") |>
 stat_panel <- report1(tab_panel, synth_dimer, "panel only")
 
 # =============================================================================
-#  PART 2 - design: 20 real SNPs, Primer3 vs design_kasp_markers()
+#  PART 2 - design: 20 real SNPs, Primer3 vs the plan solve
 # =============================================================================
 cat("\n===== PART 2: design on a shared SNP panel =====\n")
 
@@ -445,17 +445,25 @@ cat(sprintf(
 # --- tidymarkers on the same loci ------------------------------------------
 loci <- panel[c("chrom", "pos", "ref", "alt")]
 n_loci <- nrow(loci)
-cat(sprintf("design_kasp_markers(): %d loci, single core\n", n_loci))
+cat(sprintf("plan solve: %d loci, single core\n", n_loci))
 t_tm0 <- proc.time()[["elapsed"]]
-tm_design <- suppressWarnings(design_kasp_markers(genome, loci))
+tm_design <- suppressWarnings(marker_solve(
+  marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "kasp"),
+  progress = FALSE
+))$report
+tm_verdict <- vapply(
+  tm_design$marker,
+  function(m) if (is.null(m)) "doomed" else evaluation_verdict(m),
+  character(1)
+)
 t_tm_design <- proc.time()[["elapsed"]] - t_tm0
 cat(sprintf(
   "tidymarkers: %s s total, %s s per locus (n = %d); verdicts: %s\n",
   fmt(t_tm_design, 1L), fmt(t_tm_design / n_loci, 1L), n_loci,
-  paste(names(table(tm_design$verdict)), as.integer(table(tm_design$verdict)), sep = "=", collapse = ", ")
+  paste(names(table(tm_verdict)), as.integer(table(tm_verdict)), sep = "=", collapse = ", ")
 ))
 
-# The assays (cheap: design_kasp_markers() is the expensive pass; this repeats
+# The assays (cheap: the plan solve is the expensive pass; this repeats
 # it once per locus to keep the primer sequences, which the table does not carry)
 tm_assays <- vector("list", n_loci)
 tm_checks <- vector("list", n_loci)

@@ -47,7 +47,8 @@ knitr::include_graphics("figures/crispr.svg")
 
 ```{r, eval = FALSE}
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
-design_crispr_marker(genome, snp, flank = 200, cas = "cas12a")
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "crispr")
+marker_solve(plan, flank = 200, cas = "cas12a", progress = FALSE)$report$marker[[1]]
 ```
 
 ## Sanger
@@ -66,14 +67,15 @@ knitr::include_graphics("figures/sanger.svg")
 ```
 
 ```{r, eval = FALSE}
-design_sanger_marker(genome, snp, flank = 500)
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "sanger")
+marker_solve(plan, flank = 500, progress = FALSE)$report$marker[[1]]
 ```
 
 ## Failed markers and missing checks
 
 A design may pass every gate and still give an "empty" marker (a dud marker): no
 signal, no discrimination, or a signal that comes from the wrong target. Some of
-these cases are visible at once – `design_crispr_marker()`/`design_sanger_marker()`
+these cases are visible at once – the CRISPR and Sanger designers
 return `NULL`; some pass design and fail only in the lab. Below are specific
 cases. **In the package** – the check is actually computed or gated;
 **recommendation** – this is not in the model, check it by hand.
@@ -81,7 +83,7 @@ cases. **In the package** – the check is actually computed or gated;
 ### CRISPR-Dx
 
 - **PAM/spacer conservation in the population.** **In the package:** the search
-  runs on one reference sequence; `design_crispr_marker()` does not look into
+  runs on one reference sequence; the CRISPR designer does not look into
   VCF/population data. A frequent SNP in the spacer, seed or PAM will break
   binding in part of the genotypes. **Recommendation:** check population variation
   in the spacer/PAM/seed; PAM and seed – [Addgene CRISPR Guide](https://www.addgene.org/guides/crispr/),
@@ -100,7 +102,7 @@ cases. **In the package** – the check is actually computed or gated;
 
 - Off-target cleavage.** **In the package:** `crispr_spacer_hits()` counts the
   exact occurrences of the spacer and its reverse complement;
-  `design_crispr_marker()` subtracts 1 (`off_target = hits - 1`) and hard-gates
+  the CRISPR designer subtracts 1 (`off_target = hits - 1`) and hard-gates
   `specificity_max = 0`. It is not
   an off-target prediction: the PAM of the found copies is not checked, mismatches
   are not scored, and collateral cleavage at off-targets is not modelled.
@@ -131,7 +133,7 @@ cases. **In the package** – the check is actually computed or gated;
 
 - **Spacer secondary structure.** **In the package:** the spacer is visible in
   the shared oligo checks (`plot(marker)`: hairpin, dimer, inverted repeat,
-  homopolymer, SSR), but `design_crispr_marker()` does not reject on them – they
+  homopolymer, SSR), but the CRISPR designer does not reject on them – they
   are not a design gate. The structure of the full crRNA/scaffold is not
   modelled. **Recommendation:** check the spacer/crRNA structure with an external
   tool, especially for GC-rich spacers.
@@ -148,7 +150,7 @@ cases. **In the package** – the check is actually computed or gated;
 
 - **Variant too close to the read start.** **In the package:** the hard
   `gate_sanger_dist` requires >= 50 bp from the variant to each read start;
-  otherwise `design_sanger_marker()` returns `NULL`. The first
+  otherwise the Sanger designer returns `NULL`. The first
   ~50 bases of a read are traditionally of low quality
   ([molbiologytools](https://molbiologytools.com/sanger_primer_designer_help);
   [Sanger et al. (1977)](https://doi.org/10.1073/pnas.74.12.5463)).
@@ -188,7 +190,7 @@ cases. **In the package** – the check is actually computed or gated;
 
 - **No chromatogram simulation.** **In the package:** `marker_readout()` for
   Sanger returns `simulated = FALSE` and the note "read / peak model not simulated";
-  `design_sanger_marker()` returns the amplicon and primers, not a trace.
+  the Sanger designer returns the amplicon and primers, not a trace.
   **Recommendation:** interpret only a real chromatogram, and treat the design as
   a geometric check.
 
@@ -200,7 +202,7 @@ package has checked from the biology that has to be checked in the lab.
 `vignettes/figures/decision-crispr.txt` and `decision-sanger.txt` describe the
 scheme, not a run trace: `marker_decision_text()` assembles the nodes from
 `marker_criteria()` and `scheme_def_*()`. Below is a comparison of the template
-with what `design_crispr_marker()` / `design_sanger_marker()` actually execute,
+with what the CRISPR and Sanger designers actually execute,
 and with the panels in `vignettes/figures/crispr.svg` / `sanger.svg`. Labels:
 **executed** – the node is really computed; **declarative** – it is in the
 template but not in the code; **in the figure** – a `plot()` panel, not a gate.
@@ -240,14 +242,14 @@ knitr::include_graphics("figures/decision-sanger.svg")
   first with a suitable RPA pair; `off-target count` with `specificity_max = 0`
   is always 0 (the tier is degenerate), and the amplicon length is not maximised.
 - **Partially executed.** The RPA node is `design_flanking_pair()`
-  (length/GC/product), not `design_rpa_marker()`: in this CRISPR flow, structure,
+  (length/GC/product), not the RPA designer: in this CRISPR flow, structure,
   probe and preamplification uniqueness are not gated. The ideogram in `crispr.svg` may
   show a second product, but the design does not reject it; RPA as a method –
   [Piepenburg et al. (2006)](https://doi.org/10.1371/journal.pbio.0040204).
 - **In the figure.** The tumbler in `crispr.svg` is oligo QC, not gates: it
   computes `run`/`SSR`/`inv. repeat`/`hairpin`/`dimer`/`homodimer` for the guide
   and RPA primers; the ΔG rows are **model** output of the OligoArrayAux engine,
-  and the `run` bar is a **threshold**; `design_crispr_marker()` does not reject on
+  and the `run` bar is a **threshold**; the CRISPR designer does not reject on
   these fields. `Tm guide` is deliberately `neutral` (no window), `off-target` is
   the exact hits of each oligo (max <= 1, a **threshold**), not protospacers with
   a PAM.
@@ -259,7 +261,7 @@ knitr::include_graphics("figures/decision-sanger.svg")
   A refinement to "variant in PAM": by construction the variant always lies in
   the spacer, so the PAM of the returned guide does not contain it; the variant
   can only eliminate an alternative candidate.
-- **Executed, but conservatively.** `design_crispr_marker()` subtracts 1 from the
+- **Executed, but conservatively.** The CRISPR designer subtracts 1 from the
   sum of exact hits in both orientations: a palindromic spacer may give a false
   `off_target`, hits without a PAM are counted, and mismatches are not searched
   at all. This is a conservative count, not an off-target prediction; the `max <= 1`

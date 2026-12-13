@@ -379,7 +379,7 @@ lamp_bip <- function(seq, after, arm_lengths, tm_range, gc_range, target_tm, min
 #' primers), and the 3' end of each inner primer.  These are diagnostics, not new
 #' hard selection gates: FIP's 3' base is the ALT allele and is therefore not free
 #' to be chosen as an ideal G/C clamp.  A failed check is meant to be surfaced by
-#' the caller (see `design_lamp_marker()`), never silently accepted.
+#' the caller (see the `lamp` designer), never silently accepted.
 #' @param fip,bip inner-primer records (`primer`, `arm5`, `arm3`; plus-strand
 #'   template coordinates).
 #' @param max_product amplicon ceiling; the F2-B2 span cannot exceed it.
@@ -393,7 +393,7 @@ lamp_bip <- function(seq, after, arm_lengths, tm_range, gc_range, target_tm, min
 #  Geometry / physics checks for the inner (FIP/BIP) pair
 # =============================================================================
 #  The F2-B2 distance, the single-stranded loops and the inner primers' 3' ends
-#  are reported here; `design_lamp_marker()` warns when any of them fails.
+#  are reported here; the `lamp` designer warns when any of them fails.
 lamp_geometry <- function(fip, bip, max_product = 300L, engines = NULL) {
   # F2 and B2 are the inner primers' displacement (3') arms; their 3' termini
   # bound the amplifiable core.
@@ -631,27 +631,8 @@ lamp_variant_gate <- function(fip, alt, pos) {
 #' )$report$marker[[1]]
 #' lamp$primers
 #' @family LAMP
-#' @export
-design_lamp_marker <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
-                               outer_lengths = 21:24,
-                               outer_tm = c(55, 62), inner_tm = c(55, 65),
-                               gc_range = KASP_LIMITS$gc,
-                               min_product = 120L, max_product = 300L,
-                               loop_primers = TRUE, engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_lamp_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_lamp_marker"
-  )
-  design_lamp_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    arm_lengths = arm_lengths, outer_lengths = outer_lengths,
-    outer_tm = outer_tm, inner_tm = inner_tm, gc_range = gc_range,
-    min_product = min_product, max_product = max_product,
-    loop_primers = loop_primers, engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 20:24,
                                       outer_lengths = 21:24,

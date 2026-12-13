@@ -82,7 +82,7 @@ test_that("pick_target_snp fails its own precondition, not downstream", {
   f <- target_fixture()
   broken <- f$variants[, c("id", "chrom", "pos")]
   err <- expect_contract_error(
-    pick_target_snp(broken, f$genome, f$gene, specificity_candidates = 0L),
+    pick_target_snp(broken, f$genome, f$gene),
     "pick_target_snp"
   )
   expect_match(conditionMessage(err), "variants", fixed = TRUE)
@@ -92,7 +92,7 @@ test_that("pick_target_snp fails its own precondition, not downstream", {
   # but never with the contract class
   expect_true(no_contract_error(withr::with_options(
     list(tidymarkers.contracts = FALSE),
-    pick_target_snp(broken, f$genome, f$gene, specificity_candidates = 0L)
+    pick_target_snp(broken, f$genome, f$gene)
   )))
 })
 
@@ -130,7 +130,7 @@ test_that("the contracts do not fire on a scheme that legitimately designs nothi
   f <- target_fixture()
   expect_warning(
     tgt <- pick_target_snp(f$variants, f$genome, f$gene,
-      scheme = "primer", specificity_candidates = 0L
+      scheme = "primer"
     ),
     "designable for scheme primer"
   )
@@ -140,7 +140,7 @@ test_that("the contracts do not fire on a scheme that legitimately designs nothi
 test_that("a valid pick_target_snp keeps its return shape", {
   contracts_on()
   f <- target_fixture()
-  tgt <- pick_target_snp(f$variants, f$genome, f$gene, specificity_candidates = 0L)
+  tgt <- pick_target_snp(f$variants, f$genome, f$gene)
   expect_s3_class(tgt, "tbl_df")
   expect_equal(nrow(tgt), 1L)
   expect_identical(tgt$id, "v")

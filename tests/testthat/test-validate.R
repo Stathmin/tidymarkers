@@ -66,17 +66,17 @@ test_that("every designer judges its amplicon window before it filters", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(400L, 2L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "G")
   entries <- list(
-    sanger = list(design_sanger_marker, "min_product", "max_product"),
-    ssr = list(design_ssr_marker, "min_product", "max_product"),
-    hrm = list(design_hrm_marker, "min_product", "max_product"),
-    indel = list(design_indel_size_marker, "min_product", "max_product"),
-    lamp = list(design_lamp_marker, "min_product", "max_product"),
-    rpa = list(design_rpa_marker, "min_product", "max_product"),
-    crispr = list(design_crispr_marker, "min_product", "max_product"),
-    snapshot = list(design_snapshot_marker, "min_amplicon", "max_amplicon"),
-    castpcr = list(design_castpcr_marker, "min_product", "max_product"),
-    dpcr = list(design_dpcr_marker, "min_product", "max_product"),
-    taqman = list(design_taqman_marker, "min_product", "max_product")
+    sanger = list(design_sanger_marker_engine, "min_product", "max_product"),
+    ssr = list(design_ssr_marker_engine, "min_product", "max_product"),
+    hrm = list(design_hrm_marker_engine, "min_product", "max_product"),
+    indel = list(design_indel_size_marker_engine, "min_product", "max_product"),
+    lamp = list(design_lamp_marker_engine, "min_product", "max_product"),
+    rpa = list(design_rpa_marker_engine, "min_product", "max_product"),
+    crispr = list(design_crispr_marker_engine, "min_product", "max_product"),
+    snapshot = list(design_snapshot_marker_engine, "min_amplicon", "max_amplicon"),
+    castpcr = list(design_castpcr_marker_engine, "min_product", "max_product"),
+    dpcr = list(design_dpcr_marker_engine, "min_product", "max_product"),
+    taqman = list(design_taqman_marker_engine, "min_product", "max_product")
   )
   for (name in names(entries)) {
     f <- entries[[name]][[1L]]

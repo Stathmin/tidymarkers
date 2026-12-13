@@ -232,25 +232,13 @@ arms_budget_timeout <- function(projected, budget) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' arms <- design_arms_marker(genome, loci[1, ], flank = 300)
+#' plan <- marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "arms")
+#' arms <- marker_solve(plan, flank = 300, progress = FALSE)$report$marker[[1]]
 #' names(arms)
 #' }
 #' @family ARMS
-#' @export
-design_arms_marker <- function(genome, snp, flank = 300L, min_band_gap = 20L,
-                               max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_arms_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_arms_marker"
-  )
-  design_arms_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_band_gap = min_band_gap, max_seconds = max_seconds,
-    max_seconds_per_locus = max_seconds_per_locus, ...
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_arms_marker_engine <- function(genome, snp, flank = 300L, min_band_gap = 20L,
                                       max_seconds = Inf, max_seconds_per_locus = Inf, ...) {
@@ -449,12 +437,15 @@ marker_print_arms <- function(x, ...) {
 #' allele-specific diagnostic band - the AA / AB / BB readout.  The gel is
 #' monochrome (allele identity comes from the lane label); band width is an
 #' illustrative Poisson counting cue, not a gel simulator.
-#' @param marker a `marker_arms` object (see [design_arms_marker()]).
+#' @param marker a `marker_arms` object (see [marker_solve()]).
 #' @return a `ggplot`.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' plot_arms_gel(design_arms_marker(genome, marker_example("SNP")[1, ], flank = 300))
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "arms")
+#' arms <- marker_solve(plan, flank = 300, progress = FALSE)$report$marker[[1]]
+#' plot_arms_gel(arms)
 #' }
 #' @family ARMS
 #' @noRd
@@ -479,7 +470,7 @@ marker_map_arms <- function(marker, scheme = NULL, ...) {
 plot_arms_gel <- function(marker) {
   rlang::check_installed("ggplot2", reason = gettext("to draw the ARMS gel"))
   if (!inherits(marker, "marker_arms")) {
-    abort_msg("`marker` must be a marker_arms object (see design_arms_marker()).")
+    abort_msg("`marker` must be a marker_arms object (see marker_solve()).")
   }
   ctrl <- marker$bands$size[marker$bands$band == "control"]
   ref <- marker$bands$size[marker$bands$band == "REF"]

@@ -25,7 +25,7 @@ a one-row-per-locus tibble: \code{chrom}, \code{pos}, \code{ref}, \code{alt}, \c
 winner, or \code{NA}) and \code{ok}.
 }
 \description{
-The batch twin of \code{\link[=design_auto_marker]{design_auto_marker()}}: one row per locus, saying which chemistry
+The batch twin of \code{\link[=marker_solve]{marker_solve()}}: one row per locus, saying which chemistry
 took it and whether it designed.  With \code{scheme} given it is one chemistry for
 every locus; with \code{scheme = NULL} it walks \code{\link[=rescue_strategy]{rescue_strategy()}}, so a locus KASP
 dooms falls through to CAPS / ARMS / HRM / the discovered chemistries.
@@ -33,8 +33,7 @@ dooms falls through to CAPS / ARMS / HRM / the discovered chemistries.
 \details{
 This is a \emph{summary}, not a design: the returned tibble is the thin
 \code{chrom}/\code{pos}/\code{ref}/\code{alt}/\code{scheme}/\code{ok} shape.  The marker objects themselves
-come from \code{\link[=design_auto_marker]{design_auto_marker()}} (one locus) or \code{\link[=design_kasp_markers]{design_kasp_markers()}} (the
-KASP batch with per-locus verdicts).
+come from \code{\link[=marker_solve]{marker_solve()}} (one locus) or from a solved plan.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -56,17 +55,12 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

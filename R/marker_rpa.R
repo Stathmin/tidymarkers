@@ -467,7 +467,7 @@ rpa_probe <- function(seq, si, pair, probe_len, gc_range,
 #' `TRUE` for a probe that passed at the strict geometry rung, `FALSE` when it
 #' only appeared at the relaxed rung (so `relaxed` records `gate_rpa_probe`),
 #' and `NA` when no probe was designed.  Kept separate from
-#' [design_rpa_marker()] so the ladder's bookkeeping is directly testable.
+#' by the `rpa` designer so the ladder's bookkeeping is directly testable.
 #' @param probe the chosen probe list, or `NULL`.
 #' @param probe_relaxed did the successful rung relax the probe geometry?
 #' @return a single logical (or `NA`).
@@ -485,7 +485,7 @@ rpa_probe_gate <- function(probe, probe_relaxed) {
 #' Without a probe RPA discriminates through a primer's 3'-terminal base, so the
 #' variant must sit within `RPA_3P_WINDOW` nt of that 3' end.  With an exo probe
 #' the probe carries the allele: it must span the variant, and its THF must not
-#' replace the variant base.  `design_rpa_marker()` enforces this while it picks
+#' replace the variant base.  The `rpa` designer enforces this while it picks
 #' the pair/probe, so the gate re-checks the returned coordinates rather than
 #' returning an unconditional `TRUE`.
 #' @param under `"forward"`, `"reverse"`, `"probe"` (or anything else).
@@ -561,30 +561,8 @@ rpa_variant_gate <- function(under, pos, fwd_end = NA_real_, rev_start = NA_real
 #' )$report$marker[[1]]
 #' rpa$primers
 #' @family RPA
-#' @export
-design_rpa_marker <- function(genome, snp, flank = 200L,
-                              primer_len = RPA_PRIMER_LEN,
-                              min_product = RPA_AMPLICON[1L],
-                              max_product = RPA_AMPLICON[2L],
-                              design_probe = FALSE,
-                              probe_len = RPA_PROBE_LEN,
-                              gc_range = RPA_GC,
-                              tm_range = RPA_NO_TM,
-                              BPPARAM = NULL, engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_rpa_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_rpa_marker"
-  )
-  design_rpa_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    primer_len = primer_len, min_product = min_product,
-    max_product = max_product, design_probe = design_probe,
-    probe_len = probe_len, gc_range = gc_range, tm_range = tm_range,
-    BPPARAM = BPPARAM, engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_rpa_marker_engine <- function(genome, snp, flank = 200L,
                                      primer_len = RPA_PRIMER_LEN,

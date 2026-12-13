@@ -27,7 +27,7 @@ scope:
 scripts:
   - name: rht-haplotypes.R
     kind: example
-    usage: "Rscript dev/rht-haplotypes.R <Rht-B1b|Rht-B1e|Rht-B1p|Rht-D1b> [reject|penalise] [inspect|loose]"
+    usage: "Rscript dev/rht-haplotypes.R <Rht-B1b|Rht-B1e|Rht-B1p|Rht-D1b> [reject|penalise] [inspect]"
     internals:
       - symbol: index_build
         reason: >-

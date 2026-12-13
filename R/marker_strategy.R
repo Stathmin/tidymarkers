@@ -3,7 +3,7 @@
 # =============================================================================
 #  Which chemistry to try for a locus is a *policy*, not a hard-coded vector:
 #  `rescue_strategy()` is that policy as a tidy object (one row per step, in the
-#  order to try them), `design_auto_marker()` walks it, and `design_markers()` applies
+#  order to try them), `marker_solve()` walks it, and `design_markers()` applies
 #  one chemistry (or the whole ladder) over a table of loci.  The policy can be
 #  inspected, filtered, reordered or restricted like any other tibble.
 # =============================================================================
@@ -28,7 +28,7 @@ per_locus_schemes <- function() {
 #'
 #' A marker is not one chemistry.  When KASP fails a locus another may take it
 #' (see [marker_schemes()]), so the "try in turn" order is an object here rather
-#' than a vector buried in [design_auto_marker()].  The default ladder holds only the
+#' than a vector buried in a solve call.  The default ladder holds only the
 #' schemes that can be tried *one locus at a time* (see [marker_schemes()]'s `loci`;
 #' a duplex needs two).  Steps can be dropped or reordered:
 #' `rescue_strategy(c("hrm", "caps"))`, or filtered by family.
@@ -70,15 +70,14 @@ rescue_strategy <- function(schemes = NULL) {
 
 #' Design markers for a table of loci with one chemistry (or the rescue ladder)
 #'
-#' The batch twin of [design_auto_marker()]: one row per locus, saying which chemistry
+#' The batch twin of [marker_solve()]: one row per locus, saying which chemistry
 #' took it and whether it designed.  With `scheme` given it is one chemistry for
 #' every locus; with `scheme = NULL` it walks [rescue_strategy()], so a locus KASP
 #' dooms falls through to CAPS / ARMS / HRM / the discovered chemistries.
 #'
 #' This is a *summary*, not a design: the returned tibble is the thin
 #' `chrom`/`pos`/`ref`/`alt`/`scheme`/`ok` shape.  The marker objects themselves
-#' come from [design_auto_marker()] (one locus) or [design_kasp_markers()] (the
-#' KASP batch with per-locus verdicts).
+#' come from [marker_solve()] (one locus) or from a solved plan.
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param loci tibble with `chrom`, `pos`, `ref`, `alt` (an optional `alt2` is
 #'   honoured by the KASP scheme).
@@ -110,7 +109,7 @@ design_markers <- function(genome, loci, scheme = "kasp", ..., context = NULL) {
 #'
 #' One row of a locus table reduced to the shape a designer expects: `alt2` is
 #' `NA` and `strand` is `"+"` when the row does not name them.  The three entry
-#' points (`design_markers()`, `design_kasp_markers()`, `design_marker_batch()`)
+#' points (`design_markers()`, `design_marker_batch()` and the plan grammar)
 #' build this shape in one place so they cannot disagree on it.
 #' @param loc a one-row data frame/tibble with `chrom`, `pos`, `ref`, `alt`.
 #' @keywords internal

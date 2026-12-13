@@ -5,7 +5,7 @@ test_that("marker_readout returns a modelled readout for a hydrolysis-probe sche
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   r <- marker_readout(m)
   expect_true(r$simulated)
   expect_equal(r$scheme, "taqman")

@@ -1,11 +1,11 @@
 # LAMP as a marker scheme: F3/B3 outside, FIP/BIP inside, the variant at FIP's 3' end.
 
-test_that("design_lamp_marker returns a 4-primer LAMP set with the variant at FIP's 3' end", {
+test_that("design_lamp_marker_engine returns a 4-primer LAMP set with the variant at FIP's 3' end", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_lamp_marker(genome, snp, flank = 150L)
+  m <- design_lamp_marker_engine(genome, snp, flank = 150L)
   expect_s3_class(m, "marker_lamp")
   expect_true(all(c("F3", "B3", "FIP", "BIP") %in% names(m$primers)))
   # inner (two-arm fusion) primers are long, the outer F3/B3 short (LAMP rule)
@@ -40,11 +40,11 @@ test_that("a fractional LAMP arm or outer length is refused, not read as no set"
   # safe_candidates() swallows the grid's error, so 20.9 used to end at "No
   # LAMP primer set passed" (ADR 0057); the guard now names the caller's value
   expect_error(
-    design_lamp_marker(f$genome, f$snp, flank = 150L, arm_lengths = 20.9),
+    design_lamp_marker_engine(f$genome, f$snp, flank = 150L, arm_lengths = 20.9),
     "positive whole numbers of nucleotides"
   )
   expect_error(
-    design_lamp_marker(f$genome, f$snp, flank = 150L, outer_lengths = 21.9),
+    design_lamp_marker_engine(f$genome, f$snp, flank = 150L, outer_lengths = 21.9),
     "positive whole numbers of nucleotides"
   )
 })
@@ -52,7 +52,7 @@ test_that("a fractional LAMP arm or outer length is refused, not read as no set"
 test_that("LAMP cross-dimer dG is evaluated at the LAMP temperature, not 37 C (Z3)", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- design_lamp_marker(f$genome, f$snp, flank = 150L)
+  m <- design_lamp_marker_engine(f$genome, f$snp, flank = 150L)
   lamp <- scheme_conditions("lamp")
   set <- unlist(m$primers)
   # the reported joint screen is the scheme-temperature evaluation
@@ -88,11 +88,11 @@ test_that("a lower-case target allele designs the same LAMP set as its upper cas
   # reported unstable ("terminal base c is not G/C"), while "C" was fine.
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  up <- suppressWarnings(design_lamp_marker(f$genome, f$snp, flank = 150L))
+  up <- suppressWarnings(design_lamp_marker_engine(f$genome, f$snp, flank = 150L))
   lower <- f$snp
   lower$ref <- tolower(lower$ref)
   lower$alt <- tolower(lower$alt)
-  lo <- suppressWarnings(design_lamp_marker(f$genome, lower, flank = 150L))
+  lo <- suppressWarnings(design_lamp_marker_engine(f$genome, lower, flank = 150L))
   expect_s3_class(lo, "marker_lamp")
   expect_identical(lo$primers, up$primers)
   expect_identical(lo$geometry$checks, up$geometry$checks)
@@ -160,7 +160,7 @@ test_that("lamp_geometry flags an F2-B2 span above the amplicon ceiling", {
   expect_match(paste(g$messages, collapse = " "), "F2-B2 distance")
 })
 
-test_that("design_lamp_marker surfaces failed inner-primer geometry", {
+test_that("design_lamp_marker_engine surfaces failed inner-primer geometry", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   snp <- f$snp
@@ -208,7 +208,7 @@ test_that("B3 is a minus-strand oligo and FIP carries the ALT base at its 3' end
   genome <- f$genome
   ref <- f$ref
   snp <- f$snp
-  m <- design_lamp_marker(genome, snp, flank = 150L)
+  m <- design_lamp_marker_engine(genome, snp, flank = 150L)
 
   # (a) B3 anneals to the plus strand: it is the reverse complement of its
   # plus-strand window, whose end is the amplicon end.
@@ -249,7 +249,7 @@ test_that("print names the four primers and the loop", {
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_lamp_marker(genome, snp, flank = 150L)
+  m <- design_lamp_marker_engine(genome, snp, flank = 150L)
   expect_output(print(m), "variant at the FIP 3' end")
   expect_output(print(m), "B3:")
   expect_output(print(m), "BIP:")
@@ -275,7 +275,7 @@ test_that("a LAMP design carries a paired REF set, not only an ALT one (Z9.1)", 
   # same primer positions with FIP's 3' base reading REF.
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  m <- design_lamp_marker(f$genome, f$snp, flank = 150L)
+  m <- design_lamp_marker_engine(f$genome, f$snp, flank = 150L)
   p <- m$paired
   expect_type(p, "list")
   expect_identical(p$status, "complete")
@@ -328,7 +328,7 @@ test_that("the reported loop starts one base past FIP's 3' arm", {
   # FIP's 3' arm ends at the variant (300), so the F2-B2 loop opens at 301; the
   # end is one base short of BIP's 5' arm start.
   f <- snp_fixture()
-  m <- design_lamp_marker(f$genome, f$snp, flank = 150L)
+  m <- design_lamp_marker_engine(f$genome, f$snp, flank = 150L)
   expect_identical(m$loop$start, 301L)
   expect_identical(m$loop$end, 323L)
 })
@@ -350,15 +350,15 @@ test_that("a malformed LAMP window is refused by name, not reported as no set", 
   # the window is judged before the template is read, so the guard answers even
   # when the design would end at "no LAMP primer set passed" (ADR 0088)
   expect_error(
-    design_lamp_marker(NULL, NULL, inner_tm = c(55, NA)),
+    design_lamp_marker_engine(NULL, NULL, inner_tm = c(55, NA)),
     "`inner_tm`.*got \\[55, NA\\]"
   )
   expect_error(
-    design_lamp_marker(NULL, NULL, outer_tm = c(62, 55)),
+    design_lamp_marker_engine(NULL, NULL, outer_tm = c(62, 55)),
     "`outer_tm`.*increasing"
   )
   expect_error(
-    design_lamp_marker(NULL, NULL, gc_range = c(40, 60)),
+    design_lamp_marker_engine(NULL, NULL, gc_range = c(40, 60)),
     "`gc_range`.*fractions in \\[0, 1\\]"
   )
 })

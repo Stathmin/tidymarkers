@@ -59,7 +59,7 @@ entries:
     reason: >-
       Reads `clamps[[nm]]`, taken from the inner primers by `lamp_geometry()`
       itself; those primers are fused from a `DNAString` template with the ALT
-      base folded to upper at `design_lamp_marker()`'s entry, so the clamp is an
+      base folded to upper at `design_lamp_marker_engine()`'s entry, so the clamp is an
       upper-case base by value (ZV218, ADR 0162).
 
   - symbol: lamp_geometry/unstable_msg

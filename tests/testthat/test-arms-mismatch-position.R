@@ -116,7 +116,7 @@ test_that("the chosen position survives into the returned marker (Z7.1)", {
   skip_if_cold_demo_cache(c("genome", "variants", "gene"))
   g <- ath_genome()
   snp <- pick_target_snp(ensembl_variants("4", 1500000L, 1560000L), g, ensembl_gene("AT4G00650"))
-  m <- suppressWarnings(design_arms_marker(g, snp, flank = 200L))
+  m <- suppressWarnings(design_arms_marker_engine(g, snp, flank = 200L))
   testthat::skip_if(is.null(m), "no ARMS design at this locus")
   # the winner names the policy row that produced it, on both inner primers
   for (side in c("ref", "alt")) {

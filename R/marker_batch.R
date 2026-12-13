@@ -10,7 +10,7 @@
 #'
 #' `design_markers()` is the summary of a design table; this is the batch that
 #' keeps the result.  For a data frame of loci x traits it runs one design per
-#' locus - [design_auto_marker()] on the rescue ladder, or one scheme, or an
+#' locus - the ladder from [rescue_strategy()], or one scheme, or an
 #' arbitrary function of the locus row - and returns one row per locus with the
 #' status (`"ok"` / `"fail"`), the message, the elapsed time and the object
 #' itself.  A locus that errors is captured (`status = "fail"`, the error message
@@ -23,13 +23,13 @@
 #'
 #' The per-locus work runs with `cores = 1`: an outer pool that also forked inside
 #' each worker would oversubscribe the machine (`k^2` processes), the same rule
-#' [design_kasp_markers()] follows.
+#' the plan grammar ([marker_solve()]) follows.
 #'
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param loci data frame/tibble of loci; needs `chrom`, `pos`, `ref`, `alt` when
 #'   `design` is a scheme or `NULL`.
 #' @param design a scheme id (e.g. `"kasp"`), `NULL` for the rescue ladder
-#'   ([design_auto_marker()]), or a function of one locus row returning the object
+#'   (the rescue ladder), or a function of one locus row returning the object
 #'   to keep.
 #' @param BPPARAM optional `BiocParallel` backend; `NULL` (the default) runs
 #'   serially in this session.
@@ -52,7 +52,7 @@
 #' loci$pos <- as.integer(loci$pos)
 #' batch <- design_marker_batch(genome, loci)
 #' batch[, c("chrom", "pos", "status", "scheme")]
-#' @seealso [design_kasp_markers()], [design_markers()], [design_auto_marker()]
+#' @seealso [design_markers()], [marker_solve()]
 #' @family design
 #' @export
 design_marker_batch <- function(genome, loci, design = NULL, BPPARAM = NULL,
@@ -180,17 +180,14 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
   rlang::exec(marker_design_at, genome, snp, design, !!!dots)
 }
 
-#' Continue a batch report as a solved object
+#' Continue a design as a solved object
 #'
-#' J2 ends with a table of per-locus verdicts.  The scenarios continue that run
-#' through the typed pipeline, so the report becomes a `marker_solved`: the same
-#' rows as `report`, one attempt per locus in `attempts`, and the assays the
-#' batch built in `report$marker`.  `plan` is `NULL`, because a batch design was
-#' not driven by a plan; `marker_artefact()` therefore needs a plan and the bare
-#' tables are exported with `marker_export(artefact = FALSE)`.
+#' A solved plan is already the typed object; a panel carries its own solved
+#' plan.  The entry exists so a script can hand either to the pipeline without
+#' branching.
 #'
-#' @param x a `marker_batch` report from [design_kasp_markers()], a
-#'   `marker_solved` (returned unchanged), or a `marker_panel` (its `solved`).
+#' @param x a `marker_solved` (returned unchanged) or a `marker_panel` (its
+#'   `solved`).
 #' @return a `marker_solved`.
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -200,9 +197,11 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' # deprecated batch entry: the plan grammar returns the marker objects
-#' solved <- as_marker_solved(design_kasp_markers(genome, loci[1, ], flank = 150L))
-#' solved
+#' solved <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "kasp"),
+#'   progress = FALSE
+#' )
+#' identical(as_marker_solved(solved), solved)
 #' }
 #' @family design
 #' @export
@@ -219,41 +218,7 @@ as_marker_solved.marker_panel <- function(x) {
   attr(out, "panel") <- x$artefact$manifest$plan$panel
   out
 }
-
-#' @export
-as_marker_solved.marker_batch <- function(x) {
-  markers <- attr(x, "markers")
-  if (is.null(markers) || length(markers) != nrow(x)) {
-    abort_msg("This batch report carries no assays; rebuild it with design_kasp_markers().")
-  }
-  ok <- x$verdict %in% c("pass", "warn") & !vapply(markers, is.null, logical(1))
-  report <- tibble::tibble(
-    label = paste0(x$chrom, ":", x$pos, ":", x$ref, ">", x$alt),
-    chrom = x$chrom, pos = x$pos, ref = x$ref, alt = x$alt, type = x$type,
-    scheme = ifelse(ok, "kasp", NA_character_),
-    cost = ifelse(ok, unname(KASP_TECH_COSTS[["kasp"]]), NA_real_),
-    ok = ok,
-    tried = "kasp",
-    trap_scope = x$trap_scope,
-    trap_n = x$trap_n,
-    trap_hits_n = x$trap_hits_n,
-    marker = markers
-  )
-  attempts <- tibble::tibble(
-    label = report$label, scheme = report$scheme, cost = report$cost,
-    ok = report$ok,
-    cause = ifelse(report$ok, NA_character_, x$note)
-  )
-  structure(
-    list(
-      report = report, attempts = attempts, plan = NULL, schemes = "kasp",
-      cache = NULL, knobs = list(), signals = NULL
-    ),
-    class = "marker_solved"
-  )
-}
-
 #' @export
 as_marker_solved.default <- function(x) {
-  abort_msg("`x` must be a marker_batch report, a marker_solved or a marker_panel.")
+  abort_msg("`x` must be a marker_solved or a marker_panel.")
 }

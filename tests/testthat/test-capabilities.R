@@ -38,7 +38,7 @@ test_that("a context without duplex_dg makes the mismatch dG NA, not a silent pa
 
 test_that("the default context leaves every thermo verdict unchanged", {
   f <- snp_fixture()
-  on <- design_taqman_marker(f$genome, f$snp, flank = 150L)
+  on <- design_taqman_marker_engine(f$genome, f$snp, flank = 150L)
   skip_if(is.null(on), "no TaqMan marker designs at this fixture")
   via_ctx <- marker_design_at(
     f$genome, f$snp, "taqman",
@@ -139,7 +139,7 @@ test_that("the InDel size designer forwards a per-call engines override to the s
   # there; dropped from the forward it would fall through `...` into
   # in_silico_pcr() and be swallowed by its tryCatch instead
   expect_error(
-    suppressMessages(design_indel_size_marker(f$genome, indel, flank = 250L, engines = "not an adapter")),
+    suppressMessages(design_indel_size_marker_engine(f$genome, indel, flank = 250L, engines = "not an adapter")),
     "invalid for atomic vectors"
   )
   off <- marker_engines()
@@ -148,10 +148,10 @@ test_that("the InDel size designer forwards a per-call engines override to the s
   on$thermo$capabilities$duplex_dg <- TRUE
   # both on and off must reach the structure gate as the override says
   expect_no_error(
-    invisible(suppressMessages(design_indel_size_marker(f$genome, indel, flank = 250L, engines = on)))
+    invisible(suppressMessages(design_indel_size_marker_engine(f$genome, indel, flank = 250L, engines = on)))
   )
   expect_no_error(
-    invisible(suppressMessages(design_indel_size_marker(f$genome, indel, flank = 250L, engines = off)))
+    invisible(suppressMessages(design_indel_size_marker_engine(f$genome, indel, flank = 250L, engines = off)))
   )
 })
 

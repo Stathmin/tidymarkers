@@ -8,7 +8,7 @@ test_that("an insertion gives a REF/ALT product pair differing by the indel leng
   # a VCF-anchored 10 bp insertion: ref = anchor, alt = anchor + 10 bases
   ins <- paste0(ref, "TTTTTTTTTT")
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = ref, alt = ins)
-  m <- design_indel_size_marker(genome, snp, flank = 250L, min_gap = 5L)
+  m <- design_indel_size_marker_engine(genome, snp, flank = 250L, min_gap = 5L)
   expect_s3_class(m, "marker_indel_size")
   expect_equal(m$gap, 10L)
   # the pair straddles the indel, and the two alleles differ by the indel length
@@ -33,7 +33,7 @@ test_that("a deletion gives an ALT product shorter by the deleted length", {
   ref <- substr(W, 300L, 312L) # a 13 bp REF block
   alt <- substr(ref, 1L, 4L) # delete 9 bp (VCF-anchored)
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = ref, alt = alt)
-  m <- design_indel_size_marker(genome, snp, flank = 250L)
+  m <- design_indel_size_marker_engine(genome, snp, flank = 250L)
   expect_s3_class(m, "marker_indel_size")
   expect_equal(m$gap, 9L)
   expect_equal(m$amplicon$ref_size - m$amplicon$alt_size, 9L)
@@ -60,11 +60,11 @@ test_that("a fractional min_gap is refused before it is truncated", {
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "ATTTTTT")
   # as.integer(5.9) is 5: the resolvable floor would move without a word
   expect_error(
-    design_indel_size_marker(genome, snp, min_gap = 5.9),
+    design_indel_size_marker_engine(genome, snp, min_gap = 5.9),
     "positive whole number of base pairs"
   )
   expect_error(
-    design_indel_size_marker(genome, snp, flank = 250.5),
+    design_indel_size_marker_engine(genome, snp, flank = 250.5),
     "positive whole number of base pairs"
   )
 })
@@ -77,7 +77,7 @@ test_that("the resolvable-gap gate is evaluated and relaxes to the capillary flo
   # a 3 bp insertion: below the 5 bp agarose bar but at the capillary floor, so
   # the ladder must lower gate_indel_size_gap and record it, not reject
   snp <- tibble::tibble(chrom = "Chr1", pos = 150L, ref = ref, alt = paste0(ref, "TTT"))
-  m <- design_indel_size_marker(genome, snp, flank = 140L, min_gap = 5L)
+  m <- design_indel_size_marker_engine(genome, snp, flank = 140L, min_gap = 5L)
   expect_s3_class(m, "marker_indel_size")
   expect_equal(m$gap, 3L)
   expect_true("gate_indel_size_gap" %in% m$selection$relaxed)
@@ -128,6 +128,6 @@ test_that("indel_size DAG obeys the contract", {
 })
 
 test_that("a malformed InDel-size window is refused by name", {
-  expect_error(design_indel_size_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
-  expect_error(design_indel_size_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
+  expect_error(design_indel_size_marker_engine(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
+  expect_error(design_indel_size_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
 })

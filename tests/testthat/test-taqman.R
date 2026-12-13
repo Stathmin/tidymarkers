@@ -9,7 +9,7 @@ taqman_gates <- c(
 )
 taqman_soft <- c("gate_taqman_centrality", "gate_taqman_amplicon", "gate_taqman_probe_structure")
 
-test_that("design_taqman_marker returns a short pair with two allele-specific probes", {
+test_that("design_taqman_marker_engine returns a short pair with two allele-specific probes", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   genome <- f$genome
@@ -17,7 +17,7 @@ test_that("design_taqman_marker returns a short pair with two allele-specific pr
   alt <- f$alt
   snp <- f$snp
 
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   expect_s3_class(m, "marker_taqman")
   expect_true(all(c("a", "b", "kind", "run", "pass") %in% names(m$compatibility)))
   # a short amplicon straddling the variant
@@ -52,7 +52,7 @@ test_that("probes lie strictly between the primer 3' ends, not merely in the amp
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   expect_s3_class(m, "marker_taqman")
   # the probe may not overlap either primer: it must sit inside the region
   # bounded by the two primer 3' ends
@@ -67,7 +67,7 @@ test_that("an ALT probe with a second perfect genomic site fails the specificity
   W <- f$W
   genome <- f$genome
   snp <- f$snp
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   expect_s3_class(m, "marker_taqman")
   ref_probe <- m$probes$probe[1L]
   alt_probe <- m$probes$probe[2L]
@@ -81,14 +81,14 @@ test_that("an ALT probe with a second perfect genomic site fails the specificity
   # so the hard specificity gate must refuse the design
   genome2 <- Biostrings::DNAStringSet(c(Chr1 = paste0(W, alt_probe)))
   expect_equal(exact_oligo_hits(alt_probe, genome2), 1L)
-  expect_null(suppressMessages(design_taqman_marker(genome2, snp, flank = 150L)))
+  expect_null(suppressMessages(design_taqman_marker_engine(genome2, snp, flank = 150L)))
 })
 
 test_that("every declared TaqMan gate is evaluated by the designer (C7)", {
   skip_if_no_oligoarrayaux()
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(600L, 2L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   expect_setequal(names(m$selection$gates), scheme_def_taqman()$gates)
   expect_true(all(m$selection$gates))
   expect_length(m$selection$relaxed, 0L)
@@ -100,7 +100,7 @@ test_that("the mismatch dG gate is the real discrimination, not only centrality"
   skip_if_no_oligoarrayaux()
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(600L, 2L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   ddg <- taqman_mismatch_dg(
     m$probes$probe[1L], m$probes$variant_pos[1L], "C"
   )
@@ -115,13 +115,13 @@ test_that("the centrality soft gate relaxes to its interior floor, never past it
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "C")
   # demand a centrality the locus cannot quite reach: the winner sits inside the
   # floor and the ladder records the rung instead of failing silently
-  m <- design_taqman_marker(genome, snp, flank = 150L, min_centrality = 0.99)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L, min_centrality = 0.99)
   expect_s3_class(m, "marker_taqman")
   expect_lt(m$probes$centrality[1L], 0.99)
   expect_true("gate_taqman_centrality" %in% m$selection$relaxed)
   # past the floor the design is refused, so the rung is bounded
   expect_null(suppressMessages(
-    design_taqman_marker(genome, snp, flank = 150L, min_centrality = 1.5)
+    design_taqman_marker_engine(genome, snp, flank = 150L, min_centrality = 1.5)
   ))
 })
 
@@ -130,17 +130,17 @@ test_that("probes are centred over the variant (maximal destabilisation)", {
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  m <- design_taqman_marker(genome, snp, flank = 150L)
+  m <- design_taqman_marker_engine(genome, snp, flank = 150L)
   expect_gte(m$probes$centrality[1L], 0.5)
   # centrality 1 = exactly central; the variant must sit near, not at, a probe end
   center <- (nchar(m$probes$probe[1L]) + 1L) / 2
   expect_lte(abs(m$probes$variant_pos[1L] - center), 2)
 })
 
-test_that("design_taqman_marker refuses non-substitutions with a message", {
+test_that("design_taqman_marker_engine refuses non-substitutions with a message", {
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(400L, 3L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "AC", alt = "GT")
-  expect_null(suppressMessages(design_taqman_marker(genome, snp)))
+  expect_null(suppressMessages(design_taqman_marker_engine(genome, snp)))
 })
 
 test_that("the TaqMan DAG obeys the contract", {
@@ -228,8 +228,8 @@ test_that("an unmeasured probe Tm is unknown, not the measured probe's gap", {
   expect_identical(as.character(row$status), "unknown")
 })
 
-test_that("design_taqman_marker judges both Tm windows and GC before the template", {
-  expect_error(design_taqman_marker(NULL, NULL, primer_tm = c(65, 55)), "`primer_tm`.*increasing")
-  expect_error(design_taqman_marker(NULL, NULL, probe_tm = c(72, 56)), "`probe_tm`.*increasing")
-  expect_error(design_taqman_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+test_that("design_taqman_marker_engine judges both Tm windows and GC before the template", {
+  expect_error(design_taqman_marker_engine(NULL, NULL, primer_tm = c(65, 55)), "`primer_tm`.*increasing")
+  expect_error(design_taqman_marker_engine(NULL, NULL, probe_tm = c(72, 56)), "`probe_tm`.*increasing")
+  expect_error(design_taqman_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
 })

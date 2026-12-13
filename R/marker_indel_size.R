@@ -32,7 +32,7 @@
 #     43:227, <https://doi.org/10.5511/plantbiotechnology.26.0420a>).
 #  The primer scan also drops homopolymer runs / SSRs, which is the practical
 #  "unique flank" screen.  The primer structure and the genome-wide uniqueness
-#  gates are hard, evaluated by [design_indel_size_marker()] (C7): the structure
+#  gates are hard, evaluated by the `indel_size` designer (C7): the structure
 #  one on the shortlist (OligoArrayAux), the uniqueness one via the batched
 #  3'-seed pre-screen and a full in-silico PCR on the winner.
 # =============================================================================
@@ -136,30 +136,12 @@ KASP_GATE_HARD_INDEL_SIZE <- c(
 #' \dontrun{
 #' genome <- ath_genome()
 #' snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "ATTTTTT")
-#' design_indel_size_marker(genome, snp)
+#' plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "indel_size")
+#' marker_solve(plan, progress = FALSE)$report$marker[[1]]
 #' }
 #' @family indel size
-#' @export
-design_indel_size_marker <- function(genome, snp, flank = 250L,
-                                     min_gap = KASP_INDEL_SIZE_LIMITS$min_gap,
-                                     min_product = KASP_INDEL_SIZE_LIMITS$amplicon[1L],
-                                     max_product = KASP_INDEL_SIZE_LIMITS$amplicon[2L],
-                                     lengths = 18:25,
-                                     tm_range = KASP_INDEL_SIZE_LIMITS$tm,
-                                     gc_range = KASP_LIMITS$gc, ..., engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_indel_size_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_indel_size_marker"
-  )
-  design_indel_size_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_gap = min_gap, min_product = min_product, max_product = max_product,
-    lengths = lengths, tm_range = tm_range, gc_range = gc_range, ...,
-    engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_indel_size_marker_engine <- function(genome, snp, flank = 250L, # nolint: object_length_linter.
                                             min_gap = KASP_INDEL_SIZE_LIMITS$min_gap,
@@ -291,7 +273,7 @@ marker_print_indel_size <- function(x, ...) {
 #' schema: its family/label, how it reads the genotype, and its selection gates,
 #' refinement order and tiers.  Kept here, next to the designer, so the two
 #' cannot drift.  Gate ids are prefixed `gate_indel_size_`.  Every gate declared
-#' here is evaluated by [design_indel_size_marker()] (C7).
+#' here is evaluated by the `indel_size` designer (C7).
 #' @return a list describing the `indel_size` scheme.
 #' @keywords internal
 #' @noRd

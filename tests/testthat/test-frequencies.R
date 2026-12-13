@@ -135,14 +135,14 @@ test_that("a frequency outside [0, 1] is refused before the MAF tie-break", {
   }
   # pmin(pf, 1 - pf) is a MAF only in [0, 1]: a percent table ranked 5 above 50
   expect_error(
-    pick_target_snp(rows(c(5, 50)), genome, gene, specificity_candidates = 0L),
+    pick_target_snp(rows(c(5, 50)), genome, gene),
     "row 1 is 5"
   )
   expect_error(
-    pick_target_snp(rows(c(0.01, -0.2)), genome, gene, specificity_candidates = 0L),
+    pick_target_snp(rows(c(0.01, -0.2)), genome, gene),
     "row 2 is -0.2"
   )
   # proportions keep the documented higher-MAF tie-break
-  picked <- pick_target_snp(rows(c(0.01, 0.5)), genome, gene, specificity_candidates = 0L)
+  picked <- pick_target_snp(rows(c(0.01, 0.5)), genome, gene)
   expect_equal(picked$id, "v2")
 })

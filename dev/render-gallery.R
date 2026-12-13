@@ -186,7 +186,7 @@ if (nzchar(f_sat)) {
   lax_snp <- tibble::tibble(chrom = "SAT2", pos = 151L, ref = "A", alt = "G")
   build(
     "lax",
-    quote(design_lax_marker(
+    quote(design_lax_marker_engine(
       chunk_genome(ch), lax_snp,
       flank = 150L, cores = 1L,
       haplotypes = chunk_haplotypes(ch)
@@ -198,7 +198,7 @@ if (nzchar(f_sat)) {
 # ASQ: a real engine, with the variant on the penultimate 3' base (Kalendar 2022).
 # A different fixture from the SNP figure, so the two panels are not identical.
 fa <- snp_fixture(n = 900L, seed = 4L, pos = 300L)
-a_asq <- suppressWarnings(design_asq_marker(
+a_asq <- suppressWarnings(design_asq_marker_engine(
   fa$genome, fa$snp,
   variants = variants_of(fa), flank = 200L, cores = 1L
 ))
@@ -220,7 +220,7 @@ substr(Wc, 300L, 305L) <- "GAATTC"
 fc$genome <- Biostrings::DNAStringSet(c(Chr1 = Wc))
 fc$snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
 build(
-  "caps", quote(design_caps_marker(fc$genome, fc$snp, flank = 250L)),
+  "caps", quote(design_caps_marker_engine(fc$genome, fc$snp, flank = 250L)),
   variants_of(fc), fc$genome
 )
 
@@ -234,13 +234,13 @@ farms <- list(
   )
 )
 build(
-  "arms", quote(design_arms_marker(farms$genome, farms$snp, flank = 250L)),
+  "arms", quote(design_arms_marker_engine(farms$genome, farms$snp, flank = 250L)),
   variants_of(farms), farms$genome
 )
 
 fh <- snp_fixture()
 build(
-  "hrm", quote(design_hrm_marker(fh$genome, fh$snp, flank = 150L)),
+  "hrm", quote(design_hrm_marker_engine(fh$genome, fh$snp, flank = 150L)),
   variants_of(fh), fh$genome
 )
 
@@ -253,7 +253,7 @@ fs <- list(
   snp = tibble::tibble(chrom = "Chr1", pos = at + nchar(ssr) %/% 2L, ref = "A", alt = "G")
 )
 build(
-  "ssr", quote(design_ssr_marker(fs$genome, fs$snp, flank = 250L)),
+  "ssr", quote(design_ssr_marker_engine(fs$genome, fs$snp, flank = 250L)),
   NULL, fs$genome
 )
 
@@ -261,41 +261,41 @@ fis <- snp_fixture(seed = 2L)
 ref_is <- substr(fis$W, 300L, 300L)
 fis$snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = ref_is, alt = paste0(ref_is, "TTTTTTTTTT"))
 build(
-  "indel_size", quote(design_indel_size_marker(fis$genome, fis$snp, flank = 250L, min_gap = 5L)),
+  "indel_size", quote(design_indel_size_marker_engine(fis$genome, fis$snp, flank = 250L, min_gap = 5L)),
   variants_of(fis), fis$genome
 )
 
 # --- probe family ------------------------------------------------------------
 ft <- snp_fixture()
 build(
-  "taqman", quote(design_taqman_marker(ft$genome, ft$snp, flank = 150L)),
+  "taqman", quote(design_taqman_marker_engine(ft$genome, ft$snp, flank = 150L)),
   variants_of(ft), ft$genome
 )
 fd2 <- snp_fixture(seed = 1L)
 build(
-  "dpcr", quote(design_dpcr_marker(fd2$genome, fd2$snp, flank = 150L)),
+  "dpcr", quote(design_dpcr_marker_engine(fd2$genome, fd2$snp, flank = 150L)),
   variants_of(fd2), fd2$genome
 )
 fsn <- snp_fixture(n = 800L, seed = 1L, pos = 400L)
 build(
-  "snapshot", quote(design_snapshot_marker(fsn$genome, fsn$snp, flank = 250L)),
+  "snapshot", quote(design_snapshot_marker_engine(fsn$genome, fsn$snp, flank = 250L)),
   variants_of(fsn), fsn$genome, 12, 10
 )
 fca <- snp_fixture()
 build(
-  "castpcr", quote(design_castpcr_marker(fca$genome, fca$snp, flank = 150L)),
+  "castpcr", quote(design_castpcr_marker_engine(fca$genome, fca$snp, flank = 150L)),
   variants_of(fca), fca$genome
 )
 
 # --- isothermal --------------------------------------------------------------
 fl <- snp_fixture()
 build(
-  "lamp", quote(design_lamp_marker(fl$genome, fl$snp, flank = 150L)),
+  "lamp", quote(design_lamp_marker_engine(fl$genome, fl$snp, flank = 150L)),
   variants_of(fl), fl$genome
 )
 fr <- snp_fixture()
 build(
-  "rpa", quote(design_rpa_marker(fr$genome, fr$snp, flank = 200L, design_probe = TRUE)),
+  "rpa", quote(design_rpa_marker_engine(fr$genome, fr$snp, flank = 200L, design_probe = TRUE)),
   variants_of(fr), fr$genome
 )
 
@@ -308,7 +308,7 @@ fcr <- list(
   snp = tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
 )
 build(
-  "crispr", quote(design_crispr_marker(fcr$genome, fcr$snp, flank = 200L, cas = "cas12a")),
+  "crispr", quote(design_crispr_marker_engine(fcr$genome, fcr$snp, flank = 200L, cas = "cas12a")),
   variants_of(fcr), fcr$genome, 12, 10
 )
 
@@ -321,7 +321,7 @@ fsa <- list(
   )
 )
 build(
-  "sanger", quote(design_sanger_marker(fsa$genome, fsa$snp, flank = 500L)),
+  "sanger", quote(design_sanger_marker_engine(fsa$genome, fsa$snp, flank = 500L)),
   variants_of(fsa), fsa$genome, 12, 10
 )
 

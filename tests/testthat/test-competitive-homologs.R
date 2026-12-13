@@ -57,9 +57,10 @@ test_that("competitive_homologs honours min_identity and max_homologs", {
 test_that("homolog_trap_hits honours trap_max_mismatch", {
   skip_if_no_oligoarrayaux()
   fx <- snp_fixture(600L, 2L)
-  base <- suppressWarnings(design_kasp_markers(fx$genome, fx$snp, flank = 150L))
-  skip_if(base$verdict[[1L]] == "error", "the fixture did not design")
-  assay <- attr(base, "markers")[[1L]]
+  assay <- suppressWarnings(marker_solve(
+    marker_plan(fx$genome) + marker_targets(fx$snp) + marker_tech(schemes = "kasp"),
+    flank = 150L, progress = FALSE
+  ))$report$marker[[1L]]
   skip_if(is.null(assay), "the fixture did not design")
   primer <- assay$assay$com[[1L]]
   mutated <- swap_base(primer, 10L)
@@ -70,17 +71,6 @@ test_that("homolog_trap_hits honours trap_max_mismatch", {
   expect_equal(nrow(tidymarkers:::homolog_trap_hits(assay, trap, 0L)), 0L)
   expect_gt(nrow(tidymarkers:::homolog_trap_hits(assay, trap, 1L)), 0L)
   expect_error(tidymarkers:::homolog_trap_hits(assay, trap, -1L))
-})
-
-test_that("trap policies reject, penalise or only report", {
-  hits <- tibble::tibble(primer = "COM", homolog_id = "H1", mismatches = 0L)
-  judge <- tidymarkers:::apply_trap_verdict
-  expect_equal(judge("pass", 0L, hits, "reject"), list(verdict = "fail", n_fail = 1L))
-  expect_equal(judge("pass", 0L, hits, "penalise"), list(verdict = "warn", n_fail = 0L))
-  expect_equal(judge("pass", 0L, hits, "report"), list(verdict = "pass", n_fail = 0L))
-  expect_equal(judge("warn", 0L, hits, "penalise"), list(verdict = "warn", n_fail = 0L))
-  empty <- hits[0, ]
-  expect_equal(judge("pass", 0L, empty, "reject"), list(verdict = "pass", n_fail = 0L))
 })
 
 test_that("a primer that lands on a homolog trap fails the locus", {
@@ -96,17 +86,19 @@ test_that("a primer that lands on a homolog trap fails the locus", {
   )
   expect_equal(nrow(traps), 3L)
 
-  base <- suppressWarnings(design_kasp_markers(fx$genome, fx$snp, flank = 150L))
-  skip_if(base$verdict[[1L]] == "error", "the fixture did not design")
-  # every primer of this assay matches at least one >99% copy
-  rejected <- suppressWarnings(design_kasp_markers(
-    fx$genome, fx$snp,
-    flank = 150L,
-    traps = traps, trap_policy = "reject"
+  base <- suppressWarnings(marker_solve(
+    marker_plan(fx$genome) + marker_targets(fx$snp) + marker_tech(schemes = "kasp"),
+    flank = 150L, progress = FALSE
   ))
-  expect_equal(rejected$verdict[[1L]], "fail")
-  expect_match(rejected$note[[1L]], "homolog trap")
-  expect_gte(rejected$n_fail[[1L]], 1L)
+  skip_if(is.null(base$report$marker[[1L]]), "the fixture did not design")
+  # every primer of this assay matches at least one >99% copy
+  rejected <- suppressWarnings(marker_solve(
+    marker_plan(fx$genome) + marker_targets(fx$snp) + marker_tech(schemes = "kasp") +
+      marker_traps(traps) + marker_trap_policy("reject"),
+    flank = 150L, progress = FALSE
+  ))
+  expect_false(rejected$report$ok[[1L]])
+  expect_match(rejected$attempts$cause[[1L]], "homolog trap")
 })
 
 test_that("an empty declared trap set is unknown, not clean", {
@@ -120,23 +112,26 @@ test_that("an empty declared trap set is unknown, not clean", {
     indexed,
     method = "kmer"
   )
-  base <- suppressWarnings(design_kasp_markers(fx$genome, fx$snp, flank = 150L))
-  skip_if(base$verdict[[1L]] == "error", "the fixture did not design")
-  same <- suppressWarnings(design_kasp_markers(
-    fx$genome, fx$snp,
-    flank = 150L,
-    traps = traps[0, , drop = FALSE], trap_policy = "reject"
+  base <- suppressWarnings(marker_solve(
+    marker_plan(fx$genome) + marker_targets(fx$snp) + marker_tech(schemes = "kasp"),
+    flank = 150L, progress = FALSE
+  ))$report$marker[[1L]]
+  skip_if(is.null(base), "the fixture did not design")
+  same <- suppressWarnings(marker_solve(
+    marker_plan(fx$genome) + marker_targets(fx$snp) + marker_tech(schemes = "kasp") +
+      marker_traps(traps[0, , drop = FALSE]) + marker_trap_policy("reject"),
+    flank = 150L, progress = FALSE
   ))
   # the design itself ran, so its coordinates survive ...
-  expect_equal(same$strand, base$strand)
-  expect_equal(same$amplicon, base$amplicon)
+  self <- same$report$marker[[1L]]
+  expect_equal(self$strand, base$strand)
+  expect_equal(self$amplicon, base$amplicon)
   # ... but nothing was screened, so the verdict cannot stay a pass/warn
-  expect_equal(same$verdict, "unknown")
-  expect_equal(same$reason_kind, "trap_empty")
-  expect_match(same$reason, "declared set is empty", fixed = TRUE)
-  expect_equal(same$trap_scope, "empty")
-  expect_equal(same$trap_n, 0L)
-  expect_equal(same$trap_hits_n, 0L)
+  expect_equal(self$verdict, "unknown")
+  expect_match(self$trap_note, "declared set is empty", fixed = TRUE)
+  expect_equal(same$report$trap_scope, "empty")
+  expect_equal(same$report$trap_n, 0L)
+  expect_equal(same$report$trap_hits_n, 0L)
 })
 
 test_that("the external engines find the same synthetic homologs", {
@@ -193,13 +188,6 @@ test_that("plan trap layers and the batch wrapper agree", {
   expect_false(solved$report$ok[[1L]])
   expect_match(solved$attempts$cause[[1L]], "homolog trap")
 
-  batch <- suppressWarnings(design_kasp_markers(
-    fx$genome, fx$snp,
-    flank = 150L,
-    traps = traps, trap_policy = "reject"
-  ))
-  expect_equal(batch$verdict[[1L]], "fail")
-
   report_plan <- marker_plan(fx$genome) +
     marker_targets(fx$snp) +
     marker_tech(schemes = "kasp") +
@@ -210,8 +198,8 @@ test_that("plan trap layers and the batch wrapper agree", {
   marker <- reported$report$marker[[1L]]
   expect_gt(nrow(marker$trap_hits), 0L)
   expect_match(marker$trap_note, "homolog trap")
-  # the wrapper's trap clause is the same bytes as the one-target plan's note
-  expect_true(endsWith(batch$note[[1L]], marker$trap_note))
+  # a reporting policy leaves the verdict standing, with the hits recorded
+  expect_false(identical(marker$verdict, "fail"))
 })
 
 test_that("an empty trap layer leaves the plan-native verdict unchanged", {

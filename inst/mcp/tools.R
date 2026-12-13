@@ -157,6 +157,16 @@ mcp_scheme_ids <- function(design = FALSE) {
   if (design) rescue_strategy()$scheme else marker_schemes()$scheme
 }
 
+# One locus as a plan: the MCP design tools speak the grammar, not a builder.
+mcp_plan <- function(args, schemes = NULL) {
+  plan <- marker_plan(mcp_genome(args)) + marker_targets(mcp_snp(args))
+  if (!is.null(schemes)) plan <- plan + marker_tech(schemes = schemes)
+  plan
+}
+
+# The chemistry that took the target, `NA` when none did.
+mcp_winner <- function(solved) solved$report$scheme[[1L]]
+
 # Every entry: title, description, inputSchema (JSON Schema draft 2020-12), and
 # a handler taking the parsed `arguments` object.
 mcp_tool_specs <- function() {
@@ -469,13 +479,13 @@ mcp_tool_specs <- function() {
         required = list("genome_path", "chrom", "pos", "ref", "alt")
       ),
       handler = function(args) {
-        result <- design_auto_marker(
-          mcp_genome(args), mcp_snp(args),
-          schemes = mcp_chr(args, "schemes")
+        solved <- marker_solve(
+          mcp_plan(args, mcp_chr(args, "schemes")),
+          progress = FALSE
         )
         list(
-          scheme = result$scheme,
-          tried = result$tried[, c("scheme", "ok"), drop = FALSE]
+          scheme = mcp_winner(solved),
+          tried = solved$attempts[, c("scheme", "ok"), drop = FALSE]
         )
       }
     ),
@@ -1026,14 +1036,17 @@ mcp_tool_specs <- function() {
         if (is.null(params)) {
           params <- list()
         }
-        result <- do.call(design_auto_marker, c(
-          list(mcp_genome(args), mcp_snp(args), schemes = mcp_arg(args, "scheme") %||% "kasp"),
+        solved <- do.call(marker_solve, c(
+          list(
+            mcp_plan(args, mcp_arg(args, "scheme") %||% "kasp"),
+            progress = FALSE
+          ),
           params
         ))
         list(
-          scheme = result$scheme,
-          tried = result$tried[, c("scheme", "ok"), drop = FALSE],
-          marker = mcp_marker_summary(result$marker)
+          scheme = mcp_winner(solved),
+          tried = solved$attempts[, c("scheme", "ok"), drop = FALSE],
+          marker = mcp_marker_summary(solved$report$marker[[1L]])
         )
       }
     ),

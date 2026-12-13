@@ -188,7 +188,7 @@ lax_cross_priming_pairs <- function(haplotypes, snp, designs) {
     return(0L)
   }
   h <- normalise_haplotypes(haplotypes)
-  # every design sits on the base strand (design_lax_marker forces `strands`), so
+  # every design sits on the base strand (the lax preset forces `strands`), so
   # the AS primers share one 3'-proximal interval: one window signature per group
   a <- designs[[1L]]$design$assay[1L, ]
   win <- vapply(designs, function(d) {
@@ -365,22 +365,13 @@ lax_selection <- function(lax, designs = list()) {
 #' \dontrun{
 #' genome <- ath_genome()
 #' snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
-#' design_lax_marker(genome, snp)
+#' plan <- marker_plan(genome) + marker_targets(snp) +
+#'   marker_tech(schemes = "kasp", preset = "lax")
+#' marker_solve(plan, progress = FALSE)$report$marker[[1]]
 #' }
 #' @family design
-#' @export
-design_lax_marker <- function(genome, snp, haplotypes = NULL, ...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_lax_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_lax_marker"
-  )
-  design_lax_marker_engine(
-    genome = genome, snp = snp,
-    haplotypes = haplotypes, ...
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_lax_marker_engine <- function(genome, snp, haplotypes = NULL, ...) {
   if (is.null(haplotypes)) {

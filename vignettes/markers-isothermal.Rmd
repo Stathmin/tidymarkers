@@ -46,7 +46,8 @@ knitr::include_graphics("figures/lamp.svg")
 
 ```{r, eval = FALSE}
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
-design_lamp_marker(genome, snp, flank = 150)
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "lamp")
+marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
 ```
 
 ## RPA
@@ -67,7 +68,8 @@ knitr::include_graphics("figures/rpa.svg")
 ```
 
 ```{r, eval = FALSE}
-design_rpa_marker(genome, snp, flank = 200, design_probe = TRUE)
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "rpa")
+marker_solve(plan, flank = 200, design_probe = TRUE, progress = FALSE)$report$marker[[1]]
 ```
 
 ## What they have in common
@@ -205,7 +207,7 @@ THF ≥ 30 nt from 5' / ≥ 15 nt from 3' / FQ gap ≤ 4, amplicon 100–200 bp
 | Off-target / in-silico | not computed by the designer | not computed by the designer |
 | Threshold, kinetics, contamination | not modelled | not modelled |
 
-**Bottom line.** `design_lamp_marker()` and `design_rpa_marker()` return a
+**Bottom line.** The LAMP and RPA designers return a
 well-formed construct, not a proof of specificity. Before field validation you
 need a genome-wide off-target screen, NTC, a standard curve/threshold, and for
 LAMP an independent check of the set (for example PrimerExplorer or an

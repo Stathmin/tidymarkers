@@ -1,0 +1,77 @@
+# =============================================================================
+#  Deleted symbols (ADR 0233, phase E of docs/plans/2026-12-13-af-rebuild.md)
+# =============================================================================
+#  ADR 0233 deletes the flag-heavy surface outright: no wrapper, no alias, no
+#  deprecated shim.  dev/check-no-ghost.R reads this list and fails on any
+#  occurrence of a name in the live tree, so a green gate is the proof that no
+#  compatibility layer survived.
+#
+#  `records` are history, not the live surface: a dated decision record, a
+#  metric, an archive or a changelog that names the symbol it is talking about.
+#  They are skipped by name so the skip is auditable, not silent.
+#
+#  `allow` is per symbol, and only for a file whose subject IS the name: the MCP
+#  wire tool `design_marker` is not the R function of the same name, and a
+#  falsifiability test asserts the settings are gone by naming them.
+
+records:
+  - docs/adr/
+  - docs/plans/
+  - docs/decisions/
+  - docs/metrics/
+  - docs/news-archive-2026.md
+  - docs/roadmap-archive-2026.md
+  - docs/INDEX.md
+  - dev/dag-rebuild-plan.md
+  - dev/runlogs/
+  - dev/logs/
+  - dev/out/
+  - NEWS.md
+  - ROADMAP.md
+  - po/
+  - inst/po/
+  # the gate's own list and script: this file names what it forbids
+  - dev/deleted.yml
+  - dev/check-no-ghost.R
+
+symbols:
+  - symbol: design_arms_marker
+  - symbol: design_asq_marker
+  - symbol: design_auto_marker
+  - symbol: design_caps_marker
+  - symbol: design_castpcr_marker
+  - symbol: design_crispr_marker
+  - symbol: design_dpcr_marker
+  - symbol: design_hrm_marker
+  - symbol: design_indel_size_marker
+  - symbol: design_kasp_markers
+  - symbol: design_lamp_marker
+  - symbol: design_lax_marker
+  - symbol: design_marker
+    allow:
+      - inst/mcp/schema.json
+      - inst/mcp/tools.R
+      - docs/mcp-parity.csv
+      - tests/testthat/test-mcp.R
+  - symbol: design_rpa_marker
+  - symbol: design_sanger_marker
+  - symbol: design_snapshot_marker
+  - symbol: design_ssr_marker
+  - symbol: design_taqman_marker
+  - symbol: marker_design_summary
+  - symbol: as_marker_solved.marker_batch
+  - symbol: avoid_schemes
+  - symbol: scheme_uses_avoid
+  - symbol: avoid_unread_cause
+  - symbol: verdict_cause
+  - symbol: apply_trap_verdict
+  - symbol: check_search_cap
+  - symbol: specificity_candidates
+    allow:
+      - tests/testthat/test-exact-pruning.R
+  - symbol: pair_screen
+    allow:
+      - tests/testthat/test-exact-pruning.R
+  - symbol: as_beam
+    allow:
+      - tests/testthat/test-exact-pruning.R

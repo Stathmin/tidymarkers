@@ -42,8 +42,9 @@
 #'   `screen` (the one genome screen's counters: `genome_screens`,
 #'   `blast_calls`, `unique_primers`, `dropped` markers and `dropped_primers`),
 #'   `uncovered` (alleles no requested chemistry designed), `region_results`
-#'   (every other region candidate that was designed), `avoid_unread` (schemes
-#'   whose objective cannot read the avoid set), `avoid_skipped` (allele rows on
+#'   (every other region candidate that was designed), `avoid_unread` (kept in
+#'   the schema and always empty: every chemistry reads the layer, ADR 0234),
+#'   `avoid_skipped` (allele rows on
 #'   another chromosome, screened by traps and the allele matrix rather than by
 #'   the objective), `chain`, `provenance` and `plan`.
 #' @family plan
@@ -146,19 +147,18 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     if (!is.null(traps)) {
       p <- p + marker_traps(traps) + marker_trap_policy(policy)
     }
-    # an avoid set a requested chemistry cannot read is recorded, not aborted:
-    # the system reports the scheme in `avoid_unread` (ADR 0229 gap 2)
-    p$skip_avoid_unsupported <- TRUE
     # the final whole-primer screen is batched across the system's markers, so
     # each KASP design skips its own pass and the system runs one (item 3)
     p$defer_specificity <- TRUE
     p
   }
 
-  # one shared design cache: the region candidates are the same table for every
-  # allele and scheme, and the avoid set a target reads is deterministic from its
-  # own row, so a cache hit is the same design, not one built under another
-  # objective
+  # One plan per (allele, scheme), not one plan for the whole grid: a solve
+  # stops at the cheapest scheme that designs a target and reports one marker
+  # per target, so a single multi-scheme plan would return the first winner and
+  # lose the other requested chemistries.  The system needs a marker per
+  # (allele, chemistry), so the solver is asked once per pair; the shared cache
+  # makes a repeated (target, scheme) a cache hit, not a second design.
   cache <- new.env(parent = emptyenv())
   runs <- list()
   for (i in seq_len(nrow(alt_rows))) {
@@ -341,17 +341,10 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     )
   }
 
-  # the schemes that were reached but whose objective cannot read the avoid set
-  avoid_unread <- unique(unlist(lapply(runs, function(r) {
-    if (is.null(r$run)) {
-      return(character())
-    }
-    a <- r$run$attempts
-    if (!nrow(a)) {
-      return(character())
-    }
-    as.character(a$scheme[a$cause %in% avoid_unread_cause()])
-  }), use.names = FALSE))
+  # `avoid_unread` stays in the schema and is always empty: every chemistry
+  # reads the avoid set in its own readout (ADR 0234), so no scheme can be
+  # refused for failing to read it
+  avoid_unread <- character()
   avoid_skipped <- dplyr::bind_rows(lapply(seq_along(runs), function(i) {
     s <- runs[[i]]$avoid_skipped
     if (!nrow(s)) {

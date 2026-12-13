@@ -131,18 +131,18 @@ test_that("a supplied run is exported as-is, and a conflicting run is refused", 
   expect_error(write_marker_crate(plan, "not a run", withr::local_tempdir()), "marker_solved")
 })
 
-test_that("the Omsk-style direct KASP call and the plan-native crate agree", {
+test_that("a direct solve and the plan-native crate agree", {
   skip_if_no_oligoarrayaux()
   genome <- read_genome_fasta(scenario_file("j8_soy_genome.fa"))
   target <- tibble::tibble(chrom = "Gm01", pos = 100L, ref = "C", alt = "G")
-  direct <- design_kasp_markers(genome, target, variants = target)
 
   dir <- withr::local_tempdir()
   plan <- marker_plan(genome) + marker_targets(target) + marker_tech(schemes = "kasp")
+  direct <- marker_solve(plan, progress = FALSE)
   marker_crate(plan, dir = dir, created = "2026-01-01T00:00:00Z")
   solved <- readRDS(file.path(dir, "artefact", "solved.rds"))
 
-  expect_identical(direct$verdict[[1L]], if (solved$report$ok[[1L]]) "pass" else "fail")
+  expect_identical(direct$report$ok, solved$report$ok)
   expect_identical(solved$schemes, "kasp")
   expect_identical(nrow(utils::read.csv(file.path(dir, "selection.csv"))), 1L)
 })

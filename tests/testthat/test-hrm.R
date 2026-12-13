@@ -12,10 +12,10 @@
 # SNP at the centre
 hrm_fixture <- function() snp_fixture()
 
-test_that("design_hrm_marker returns a short flanking pair with the variant inside", {
+test_that("design_hrm_marker_engine returns a short flanking pair with the variant inside", {
   skip_if_no_oligoarrayaux()
   f <- hrm_fixture()
-  m <- design_hrm_marker(f$genome, f$snp, flank = 150L)
+  m <- design_hrm_marker_engine(f$genome, f$snp, flank = 150L)
   expect_s3_class(m, "marker_hrm")
   # the variant is inside the amplicon and under neither primer (structural):
   # the forward primer ends before it, the reverse primer starts after it
@@ -45,11 +45,11 @@ test_that("a fractional primer length is refused before the primer grid", {
   # 20.9 used to build a 20 nt primer while the pair reported product 86.9 and
   # end 200.9 (ADR 0056)
   expect_error(
-    design_hrm_marker(f$genome, f$snp, flank = 150L, lengths = 20.9),
+    design_hrm_marker_engine(f$genome, f$snp, flank = 150L, lengths = 20.9),
     "positive whole numbers of nucleotides"
   )
   expect_error(
-    design_hrm_marker(f$genome, f$snp, flank = 150L, lengths = c(20L, Inf)),
+    design_hrm_marker_engine(f$genome, f$snp, flank = 150L, lengths = c(20L, Inf)),
     "positive whole numbers of nucleotides"
   )
 })
@@ -123,7 +123,7 @@ test_that("only the leading HRM pair is screened against the genome", {
     calls <<- calls + 1L
     FALSE
   })
-  suppressMessages(suppressWarnings(design_hrm_marker(f$genome, f$snp, flank = 150L)))
+  suppressMessages(suppressWarnings(design_hrm_marker_engine(f$genome, f$snp, flank = 150L)))
   # five shortlist doublings (1, 2, 4, 8, 16) - one screen each, not
   # 1 + 2 + 4 + 8 + 16 - plus the final check of the winner
   expect_lte(calls, 6L)
@@ -132,7 +132,7 @@ test_that("only the leading HRM pair is screened against the genome", {
 test_that("an HRM marker is graded on its bimorphism's measured resolvability", {
   skip_if_no_oligoarrayaux()
   f <- hrm_fixture()
-  m <- design_hrm_marker(f$genome, f$snp, flank = 150L)
+  m <- design_hrm_marker_engine(f$genome, f$snp, flank = 150L)
   ev <- marker_design_checks(m, scheme = "hrm")
   row <- ev[ev$criterion == "family_hrm_resolvable", ]
   expect_equal(nrow(row), 1L)
@@ -146,12 +146,12 @@ test_that("an HRM marker is graded on its bimorphism's measured resolvability", 
 test_that("plot_hrm_amplicon draws the marker and rejects other objects", {
   skip_if_no_oligoarrayaux()
   f <- hrm_fixture()
-  m <- design_hrm_marker(f$genome, f$snp, flank = 150L)
+  m <- design_hrm_marker_engine(f$genome, f$snp, flank = 150L)
   expect_s3_class(plot_hrm_amplicon(m), "ggplot")
   expect_error(plot_hrm_amplicon(list()))
 })
 
-test_that("design_hrm_marker judges its Tm and GC windows before the template", {
-  expect_error(design_hrm_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
-  expect_error(design_hrm_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+test_that("design_hrm_marker_engine judges its Tm and GC windows before the template", {
+  expect_error(design_hrm_marker_engine(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_hrm_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
 })

@@ -23,7 +23,7 @@ a named list, the same shape as \code{KASP_LIMITS}.
 \description{
 The KASP thresholds with ASQ's own amplicon and AS-primer-Tm windows: 100-200
 bp and 62-64 C (Kalendar et al. 2022).  An assay assembled by
-\code{\link[=design_asq_marker]{design_asq_marker()}} carries this object as \verb{$limits}, and every acceptance
+The ASQ designer carries this object as \verb{$limits}, and every acceptance
 check and verdict reads it, so ASQ is never graded against KASP's 50-100 bp /
 55-65 C optimum.
 }
@@ -40,18 +40,13 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

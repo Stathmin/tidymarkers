@@ -750,20 +750,8 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
 #' )$report$marker[[1]]
 #' caps$enzyme
 #' @family CAPS
-#' @export
-design_caps_marker <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
-                               min_gap = 50L, haplotypes = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_caps_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_caps_marker"
-  )
-  design_caps_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    enzymes = enzymes, min_gap = min_gap, haplotypes = haplotypes
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_caps_marker_engine <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
                                       min_gap = 50L, haplotypes = NULL) {
@@ -827,12 +815,14 @@ marker_print_caps <- function(x, ...) {
 #' without running the digest.  The gel is monochrome: allele identity comes from
 #' the lane, not from a reserved status colour.  Band width is an illustrative
 #' Poisson counting cue (CV = 1/sqrt(lambda)); it is not a gel simulator.
-#' @param marker a `marker_caps` object (see [design_caps_marker()]).
+#' @param marker a `marker_caps` object (see [marker_solve()]).
 #' @return a `ggplot`.
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' m <- design_caps_marker(genome, marker_example("SNP")[1, ], flank = 250)
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "caps")
+#' m <- marker_solve(plan, flank = 250, progress = FALSE)$report$marker[[1]]
 #' plot_caps_gel(m)
 #' }
 #' @family CAPS
@@ -873,7 +863,7 @@ caps_site_label <- function(site) {
 plot_caps_gel <- function(marker) {
   rlang::check_installed("ggplot2", reason = gettext("to draw the CAPS gel"))
   if (!inherits(marker, "marker_caps")) {
-    abort_msg("`marker` must be a marker_caps object (see design_caps_marker()).")
+    abort_msg("`marker` must be a marker_caps object (see marker_solve()).")
   }
   shared <- intersect(marker$fragments_ref, marker$fragments_alt)
   bands <- gel_spec(

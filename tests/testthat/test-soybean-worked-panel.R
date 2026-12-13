@@ -237,10 +237,12 @@ test_that("soybean panel: the AGP10 indel doom is the indel motif filter", {
   indel <- tibble::tibble(
     chrom = "NC_038242.2", pos = 13283509L, ref = "GT", alt = "G"
   )
-  k <- design_kasp_markers(genome, indel, cores = 1L)
-  expect_equal(k$verdict, "fail")
-  expect_equal(k$reason_kind, "unevaluated")
-  expect_match(k$reason, "No indel AS primer passed the homopolymer/SSR filter")
+  k <- marker_solve(
+    marker_plan(genome) + marker_targets(indel) + marker_tech(schemes = "kasp"),
+    cores = 1L, progress = FALSE
+  )
+  expect_false(k$report$ok)
+  expect_match(k$attempts$cause[[1L]], "No indel AS primer passed the homopolymer/SSR filter")
   expect_message(
     expect_null(design_arms_marker_engine(genome, indel)),
     "single-base substitutions only"
@@ -249,8 +251,14 @@ test_that("soybean panel: the AGP10 indel doom is the indel motif filter", {
   proxy <- tibble::tibble(
     chrom = "NC_038242.2", pos = 13303311L, ref = "G", alt = "A"
   )
-  kp <- design_kasp_markers(genome, proxy, cores = 1L)
-  expect_equal(kp$verdict, "pass")
+  kp <- marker_solve(
+    marker_plan(genome) + marker_targets(proxy) + marker_tech(schemes = "kasp"),
+    cores = 1L, progress = FALSE
+  )
+  # the proxy locus designs on the same assembly (the batch read this as a pass;
+  # the plan keeps the population rows unmeasured, so the verdict is `unknown`)
+  expect_true(kp$report$ok)
+  expect_true(is_target_designable(kp$report$marker[[1L]]))
 })
 
 test_that("soybean panel: the GBS class counts keep their units", {

@@ -114,31 +114,8 @@ SNAPSHOT_STRUCT_RELAX <- 3
 #'   progress = FALSE
 #' )$report$marker[[1]]
 #' @family SNaPshot
-#' @export
-design_snapshot_marker <- function(genome, snp, flank = 250L,
-                                   amp_lengths = SNAPSHOT_AMP_LENGTHS,
-                                   min_amplicon = SNAPSHOT_AMPLICON[1L],
-                                   max_amplicon = SNAPSHOT_AMPLICON[2L],
-                                   amp_tm = KASP_LIMITS$com_tm,
-                                   amp_gc = KASP_LIMITS$gc,
-                                   ext_lengths = SNAPSHOT_EXT_LENGTHS,
-                                   ext_tm = SNAPSHOT_EXT_TM,
-                                   ext_gc = SNAPSHOT_EXT_GC,
-                                   limits = KASP_LIMITS, engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_snapshot_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_snapshot_marker"
-  )
-  design_snapshot_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    amp_lengths = amp_lengths, min_amplicon = min_amplicon,
-    max_amplicon = max_amplicon, amp_tm = amp_tm, amp_gc = amp_gc,
-    ext_lengths = ext_lengths, ext_tm = ext_tm, ext_gc = ext_gc,
-    limits = limits, engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_snapshot_marker_engine <- function(genome, snp, flank = 250L,
                                           amp_lengths = SNAPSHOT_AMP_LENGTHS,

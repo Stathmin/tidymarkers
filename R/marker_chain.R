@@ -19,7 +19,7 @@ CHAIN_ENTRIES <- c(
 
 # One key per design-time input the builder reads.
 DESIGN_CHAIN_ENTRIES <- c(
-  "flank", "strands", "specificity_candidates", "com_tm_range", "options", "limits"
+  "flank", "strands", "as_seed_screen", "com_tm_range", "options", "limits"
 )
 
 # Every chain key a terminal can be handed.
@@ -293,16 +293,13 @@ design_chain <- function(options, screens = NULL) {
   list(
     flank = list(bp = options$flank),
     strands = list(values = options$strands),
-    specificity_candidates = list(
-      n = options$specificity_candidates,
-      screened = screens$as_seed_screened %||% NA_integer_,
-      bounded = isTRUE(screens$as_bounded)
+    as_seed_screen = list(
+      screened = screens$as_seed_screened %||% NA_integer_
     ),
     com_tm_range = list(window = options$com_tm_range),
     options = list(
       scheme = options$scheme, min_disc = options$min_disc,
       min_gc = options$min_gc, max_gc = options$max_gc,
-      as_beam = options$as_beam, pair_screen = options$pair_screen,
       saturated = unique(screens$saturated %||% character())
     ),
     limits = list(names = names(limits))
@@ -437,16 +434,12 @@ chain_lines <- function(chain) {
       ),
       flank = paste0(v$bp, " bp"),
       strands = paste(v$values, collapse = ","),
-      specificity_candidates = paste0(
-        v$n,
-        if (!is.null(v$screened) && !is.na(v$screened)) paste0("; screened=", v$screened) else "",
-        if (isTRUE(v$bounded)) "; bounded" else ""
+      as_seed_screen = paste0(
+        if (!is.null(v$screened) && !is.na(v$screened)) paste0("screened=", v$screened) else "unscreened"
       ),
       com_tm_range = paste(v$window, collapse = "-"),
       options = paste0(
         "scheme=", v$scheme, "; min_disc=", v$min_disc,
-        "; as_beam=", v$as_beam %||% "unset",
-        "; pair_screen=", v$pair_screen %||% "unset",
         if (length(v$saturated)) paste0("; saturated=", paste(v$saturated, collapse = " | ")) else ""
       ),
       limits = paste(v$names, collapse = ","),

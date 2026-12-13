@@ -19,11 +19,11 @@ dpcr_design <- local({
     if (!is.null(cache[[key]])) {
       return(cache[[key]])
     }
-    cache[[key]] <- design_dpcr_marker(genome, snp, ...)
+    cache[[key]] <- design_dpcr_marker_engine(genome, snp, ...)
   }
 })
 
-test_that("design_dpcr_marker returns a short amplicon with a hydrolysis probe over the variant", {
+test_that("design_dpcr_marker_engine returns a short amplicon with a hydrolysis probe over the variant", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture(seed = 1L)
   genome <- f$genome
@@ -130,7 +130,7 @@ test_that("the amplicon soft gate relaxes to its floor instead of silently faili
   ))
 })
 
-test_that("design_dpcr_marker informs and returns NULL when the flank is too small", {
+test_that("design_dpcr_marker_engine informs and returns NULL when the flank is too small", {
   W <- bseq(400L, 5L)
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
   ref <- substr(W, 200L, 200L)
@@ -189,7 +189,7 @@ test_that("the dPCR DAG shows the gates in application order and the ladder leas
 test_that("Z0.2: the dPCR primer Tm window is pinned as a calibration debt", {
   # The window tracks primer_tm()'s level bias (ZW3.4), not the textbook 58-62 C;
   # moving it by eye would hide the -16.86 C offset behind a filter.
-  expect_identical(eval(formals(design_dpcr_marker)$tm_range), c(44, 50))
+  expect_identical(eval(formals(design_dpcr_marker_engine)$tm_range), c(44, 50))
   # and the debt is named where a reader of the source will meet it
   src_path <- test_path("..", "..", "R", "marker_dpcr.R")
   skip_if_not(file.exists(src_path), "the R source is not present (installed check)")
@@ -199,8 +199,8 @@ test_that("Z0.2: the dPCR primer Tm window is pinned as a calibration debt", {
   expect_true(any(grepl("16.86", src, fixed = TRUE)))
 })
 
-test_that("design_dpcr_marker judges its pair and probe windows before the template", {
-  expect_error(design_dpcr_marker(NULL, NULL, tm_range = c(50, 44)), "`tm_range`.*increasing")
-  expect_error(design_dpcr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
-  expect_error(design_dpcr_marker(NULL, NULL, probe_gc = c(0.6, 0.4)), "`probe_gc`.*increasing")
+test_that("design_dpcr_marker_engine judges its pair and probe windows before the template", {
+  expect_error(design_dpcr_marker_engine(NULL, NULL, tm_range = c(50, 44)), "`tm_range`.*increasing")
+  expect_error(design_dpcr_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+  expect_error(design_dpcr_marker_engine(NULL, NULL, probe_gc = c(0.6, 0.4)), "`probe_gc`.*increasing")
 })

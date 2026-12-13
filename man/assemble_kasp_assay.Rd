@@ -16,8 +16,6 @@ assemble_kasp_assay(
   clean_3p = 5L,
   max_footprint_variants = Inf,
   min_disc = 0.5,
-  specificity_candidates = Inf,
-  pair_screen = Inf,
   linked = NULL,
   haplotypes = NULL,
   avoid = NULL,
@@ -34,7 +32,6 @@ assemble_kasp_assay(
   com_tm_range = NULL,
   com_gaps = 18:120,
   com_lengths = 18:30,
-  as_beam = Inf,
   as_lengths = KASP_AS_LENGTHS,
   engines = NULL,
   allow_palindromic_as = FALSE,
@@ -66,20 +63,6 @@ only penalises them in the ranking.  Use \code{\link[=mask_positions]{mask_posit
 positions in your own template if you need the literal \code{N}s.}
 
 \item{min_disc}{minimum discrimination (on- minus off-target efficiency).}
-
-\item{specificity_candidates}{how many tied AS placements to screen for
-3'-seed genome-wide uniqueness when breaking ties (mirrors
-\code{\link[=pick_target_snp]{pick_target_snp()}}).  \code{Inf} (the default) screens the whole tied frontier,
-which is exact: a placement worse on any ranked margin is pruned before the
-screen.  A finite value is a caller's bound and is recorded in the chain;
-\code{0} disables the screen.}
-
-\item{pair_screen}{how many leading pairings (by the genome-free ranking) to
-genome-screen for a second tolerated in-silico PCR product and an inverted
-repeat; the first clean one wins.  \code{Inf} (the default) screens every
-gate-passing survivor in one pooled pass, which is exact; a finite value is
-a batching bound and is recorded in the chain (\code{0} disables; the ranked
-winner is then kept).}
 
 \item{linked}{optional two-column table (\code{target}, \code{linked} positions) of
 co-segregating substitutions; those riding with \code{snp$pos} are baked into the
@@ -129,11 +112,11 @@ primer's 3' base is checked against it and a miss warns and reports
 
 \item{limits}{acceptance thresholds, a named list like \code{KASP_LIMITS}.  The
 same object grades the candidates and is stored on the object (see
-\code{\link[=marker_design_checks]{marker_design_checks()}}); \code{\link[=design_asq_marker]{design_asq_marker()}} passes ASQ's own windows.}
+\code{\link[=marker_design_checks]{marker_design_checks()}}); the ASQ designer passes ASQ's own windows.}
 
 \item{variant_offset}{bases between the variant block and the primer's 3'
 terminus: \code{0} puts the variant at the terminal base (KASP), \code{1} one base
-inside it (ASQ's penultimate placement, see \code{\link[=design_asq_marker]{design_asq_marker()}}).}
+inside it (ASQ's penultimate placement, see \code{\link[=asq_limits]{asq_limits()}}).}
 
 \item{as_tm_target}{preferred AS-primer Tm (C) the lexicographic grader
 ranks towards; the accepted window is still \code{limits$as_tm} / \code{tm_range}.}
@@ -149,13 +132,6 @@ that the search tries; passed to \code{\link[=design_common_primers]{design_comm
 
 \item{com_lengths}{COM-primer lengths to try; passed to
 \code{\link[=design_common_primers]{design_common_primers()}}'s \code{lengths}.}
-
-\item{as_beam}{number of AS placements from the ranked shortlist that are
-paired and graded; the first clean pairing wins.  \code{Inf} (the default) walks
-every survivor until the first clean trio, which is exact; a finite value is
-a caller's bound and is recorded in the chain.  A placement whose trio fails
-the multiplex screen is kept only as a fallback, used when no further
-placement is clean.}
 
 \item{as_lengths}{AS-primer lengths to try (passed to
 \code{\link[=design_as_primers]{design_as_primers()}}'s \code{lengths}; ASQ needs longer primers than KASP's
@@ -248,18 +224,13 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

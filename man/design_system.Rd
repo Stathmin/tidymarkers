@@ -58,8 +58,9 @@ chemistry has no matrix), \code{compatibility} (the one-tube dimer table),
 \code{screen} (the one genome screen's counters: \code{genome_screens},
 \code{blast_calls}, \code{unique_primers}, \code{dropped} markers and \code{dropped_primers}),
 \code{uncovered} (alleles no requested chemistry designed), \code{region_results}
-(every other region candidate that was designed), \code{avoid_unread} (schemes
-whose objective cannot read the avoid set), \code{avoid_skipped} (allele rows on
+(every other region candidate that was designed), \code{avoid_unread} (kept in
+the schema and always empty: every chemistry reads the layer, ADR 0234),
+\code{avoid_skipped} (allele rows on
 another chromosome, screened by traps and the allele matrix rather than by
 the objective), \code{chain}, \code{provenance} and \code{plan}.
 }

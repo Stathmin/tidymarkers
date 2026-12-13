@@ -251,7 +251,7 @@ marker_as_footprint.marker_assay <- function(marker, ...) {
 #' Design one ALT primer per primer-window group, merging by footprint
 #'
 #' The shared two-pass engine for **per-haplotype** design (used by
-#' [design_lax_marker()], and available to any scheme whose ALT primer binds a
+#' the lax KASP preset, and available to any scheme whose ALT primer binds a
 #' footprint).  First it groups the ALT haplotypes by the alleles in the primer
 #' window ([haplotype_groups()]) and designs one marker per group with `design`;
 #' then it merges by *footprint* - a design covers every haplotype whose variants
@@ -268,6 +268,8 @@ marker_as_footprint.marker_assay <- function(marker, ...) {
 #'   ALT haplotype, `design` `NULL` when nothing covers it), `designs` (the kept
 #'   designs) and `uncovered` (haplotypes no design covers).
 #' @examples
+#' #  haplotype_cover.Rd  --  one ALT primer per primer-window group
+#' #  Run:  example("haplotype_cover")
 #' \dontrun{
 #' genome <- ath_genome()
 #' snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
@@ -285,7 +287,12 @@ marker_as_footprint.marker_assay <- function(marker, ...) {
 #'   )
 #' )
 #' haplotype_cover(haplotypes, snp, function(hp) {
-#'   lax <- design_lax_marker(genome, snp, dplyr::filter(haplotypes, haplotype == hp))
+#'   lax <- marker_solve(
+#'     marker_plan(genome) + marker_targets(snp) +
+#'       marker_context(haplotypes = dplyr::filter(haplotypes, haplotype == hp)) +
+#'       marker_tech(schemes = "kasp", preset = "lax"),
+#'     progress = FALSE
+#'   )$report$marker[[1]]
 #'   lax$base # the engine keys on the design's AS footprint
 #' })
 #' }
@@ -396,7 +403,7 @@ haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = characte
 #' the haplotypes and their frequencies even when its design engine does not use
 #' them (e.g. CAPS, TaqMan).  The attached table drives the generic haplotype
 #' track in `plot_marker_map()` and the population rows in the check column;
-#' haplotype-aware engines such as [design_lax_marker()] additionally use it for
+#' haplotype-aware engines such as the lax KASP preset additionally use it for
 #' primer selection.
 #' @param marker a designed marker object.
 #' @param haplotypes tidy table (`haplotype`, `freq`, `chrom`, `pos`, `ref`,

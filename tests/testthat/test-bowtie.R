@@ -197,7 +197,7 @@ test_that("an indexed genome keeps the AS 3'-seed tie-break (D1)", {
     wobble = FALSE, n_var = 0L, w_var = 0, n_3p = 0L
   )
   res <- marker_pick_as(as_cand, genome,
-    min_disc = 0.5, specificity_candidates = 1L, BPPARAM = NULL,
+    min_disc = 0.5, BPPARAM = NULL,
     snp = list(chrom = "chr1", pos = 301L), tmpl = NULL
   )
   # the indexed path used to refuse the seed question, leaving seed_hits NA

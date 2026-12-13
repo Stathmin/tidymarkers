@@ -14,7 +14,6 @@ design_common_primers(
   min_gc = 0.4,
   max_gc = 0.6,
   tm_range = c(57, 64),
-  n = 5L,
   conditions = NULL
 )
 }
@@ -36,8 +35,6 @@ positive whole numbers of nucleotides.}
 \item{min_gc, max_gc}{GC bounds.}
 
 \item{tm_range}{accepted Tm window (C).}
-
-\item{n}{number of candidates to return.}
 
 \item{conditions}{reaction conditions for \code{\link[=primer_tm]{primer_tm()}} (\code{NULL} = the
 historical 50 mM Na / 37 C buffer).  Only the buffer fields of \code{conditions}
@@ -67,7 +64,7 @@ is ours.
 \examples{
 set.seed(1)
 w <- Biostrings::DNAString(paste(sample(c("A", "C", "G", "T"), 160L, TRUE), collapse = ""))
-design_common_primers(w, 80L, n = 3L)
+design_common_primers(w, 80L)
 }
 \seealso{
 Other design:
@@ -80,17 +77,12 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_marker_batch]{design_marker_batch()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

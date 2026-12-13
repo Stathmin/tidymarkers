@@ -208,7 +208,7 @@ pcr_products_from_hits <- function(fh_all, rh_all, chroms, f_primer, r_primer, B
 #' The cost of a scan is the number of passes over the genome, not the number of
 #' primers in a pass (see `pattern_hits_batch()`), and a design asks for several
 #' pairs at the same radius - the two allele-specific pairings of an assay, the
-#' `pair_screen` candidates of an assembly.  So every pattern of the pool is
+#' pair-screen candidates of an assembly.  So every pattern of the pool is
 #' searched once (both plus-strand halves: the forward primers as themselves,
 #' the reverse primers as their reverse complements), and each pair is then
 #' paired from its own slice of the shared table.
@@ -824,7 +824,10 @@ as_pcr_pairs <- function(assay) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci[1, ])
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' assay_amplicons(assay, genome)
 #' }
 #' @family specificity

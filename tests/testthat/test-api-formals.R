@@ -8,7 +8,7 @@ test_that("an exported `...` with no reader is gone (ZV144)", {
     marker_patent_export = marker_patent_export,
     marker_defensive_publication = marker_defensive_publication,
     marker_plot = marker_plot,
-    design_taqman_marker = design_taqman_marker
+    design_taqman_marker_engine = design_taqman_marker_engine
   )
   for (nm in names(fns)) {
     expect_false("..." %in% names(formals(fns[[nm]])), info = nm)
@@ -17,5 +17,5 @@ test_that("an exported `...` with no reader is gone (ZV144)", {
   expect_error(marker_patent_export(NULL, bogus = 1), "unused argument")
   expect_error(marker_defensive_publication(NULL, bogus = 1), "unused argument")
   expect_error(marker_plot(NULL, bogus = 1), "unused argument")
-  expect_error(design_taqman_marker(NULL, NULL, bogus = 1), "unused argument")
+  expect_error(design_taqman_marker_engine(NULL, NULL, bogus = 1), "unused argument")
 })

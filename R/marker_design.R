@@ -29,7 +29,6 @@
 #' @param target_tm preferred common-primer Tm.
 #' @param min_gc,max_gc GC bounds.
 #' @param tm_range accepted Tm window (C).
-#' @param n number of candidates to return.
 #' @param conditions reaction conditions for [primer_tm()] (`NULL` = the
 #'   historical 50 mM Na / 37 C buffer).  Only the buffer fields of `conditions`
 #'   enter the nearest-neighbour Tm, so no scheme changes a number today.
@@ -38,13 +37,13 @@
 #' @examples
 #' set.seed(1)
 #' w <- Biostrings::DNAString(paste(sample(c("A", "C", "G", "T"), 160L, TRUE), collapse = ""))
-#' design_common_primers(w, 80L, n = 3L)
+#' design_common_primers(w, 80L)
 #' @family design
 #' @export
 design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
                                   gaps = 18:80, target_tm = COM_TM_TARGET,
                                   min_gc = 0.40, max_gc = 0.60,
-                                  tm_range = c(57, 64), n = 5L, conditions = NULL) {
+                                  tm_range = c(57, 64), conditions = NULL) {
   wlen <- length(window)
   # `substring()` and the reported `start`/`end`/`len` truncate a fraction, so
   # 20.9 named a 20 nt primer and a 123.9 end (ADR 0055).  Check the caller's
@@ -57,7 +56,6 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
   max_gc <- gc[[2L]]
   tm_range <- check_window(tm_range, "tm_range")
   target_tm <- check_target(target_tm, "target_tm")
-  n <- check_scan_radius(n, "n", min = 1L)
   strand <- check_strands(strand, "strand")
   plus <- identical(strand, "+")
   grid <- tidyr::crossing(L = lengths, gap = gaps)
@@ -106,7 +104,6 @@ design_common_primers <- function(window, snp_i, strand = "+", lengths = 18:25,
     )
   }
   cand |>
-    dplyr::slice_head(n = n) |>
     dplyr::mutate(rank = dplyr::row_number()) |>
     new_primer_candidates()
 }

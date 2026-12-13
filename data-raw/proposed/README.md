@@ -22,7 +22,7 @@ The 2026-12-08 sweep removed everything else; the frozen set is
 | `hrm_resolvability.decision.md` | `R/marker_hrm.R`, `test-hrm-curve.R` |
 | `kasp_z8_scope.decision.md` | `data-raw/mismatch-discrimination.R`, `test-z8-outcomes.R` |
 | `kasp_z8_scope.proposal.md` | `data-raw/wheat_platform2019.R` |
-| `lamp_status.decision.md` | `R/marker_lamp.R`, `man/design_lamp_marker.Rd`, `test-lamp-status.R` |
+| `lamp_status.decision.md` | `R/marker_lamp.R`, `test-lamp-status.R` |
 | `lamp_status.proposal.md` | `data-raw/mismatch_rtlamp2019.R`, `data-raw/snp_lamp_lfd2025.R` |
 | `rpa_anchor_rule.decision.md` | `R/marker_rpa.R`, `test-rpa-anchor.R` |
 | `snapshot2026_failure_claims.rows.csv` | `data-raw/snapshot2026_sensitivity.R`, `test-typing-snapshot.R` |

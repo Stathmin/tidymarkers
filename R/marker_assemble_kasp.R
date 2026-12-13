@@ -18,13 +18,13 @@
 #'
 #' - evidence: `variants`, `haplotypes`, `linked`, `avoid`, `flank`,
 #'   `diagnostic_positions`;
-#' - AS geometry: `strands`, `as_lengths`, `as_stab_ats`, `as_beam`,
+#' - AS geometry: `strands`, `as_lengths`, `as_stab_ats`,
 #'   `variant_offset`, `clean_3p`, `max_footprint_variants`, `min_gc`, `max_gc`,
-#'   `tm_range`, `as_tm_target`, `min_disc`, `specificity_candidates`;
+#'   `tm_range`, `as_tm_target`, `min_disc`;
 #' - COM geometry: `com_gaps`, `com_lengths`, `com_tm_range`, `com_tm_target`;
 #' - chemistry and engines: `scheme`, `on_offtarget`, `limits`, `engines`,
 #'   `cores`, `BPPARAM`;
-#' - screens and retries: `run_blast`, `pair_screen`, `allow_palindromic_as`.
+#' - screens and retries: `run_blast`, `allow_palindromic_as`.
 #'
 #' @param ... named settings to override.  An unknown name is refused, not
 #'   ignored, so a typo cannot leave a knob at its default.
@@ -37,14 +37,14 @@ kasp_options <- function(...) {
   opts <- list(
     variants = NULL, flank = 150L, strands = c("+", "-"),
     min_gc = 0.30, max_gc = 0.70, tm_range = NULL, clean_3p = 5L,
-    max_footprint_variants = Inf, min_disc = 0.5, specificity_candidates = Inf,
-    pair_screen = Inf, linked = NULL, haplotypes = NULL, avoid = NULL,
+    max_footprint_variants = Inf, min_disc = 0.5,
+    linked = NULL, haplotypes = NULL, avoid = NULL,
     run_blast = FALSE, scheme = "kasp", kind = NULL, on_offtarget = NULL,
     cores = getOption("tidymarkers.cores", 1L), BPPARAM = NULL,
     diagnostic_positions = NULL, limits = KASP_SNP_LIMITS, variant_offset = 0L,
     as_tm_target = AS_TM_TARGET, com_tm_target = COM_TM_TARGET,
     com_tm_range = NULL, com_gaps = 18:120, com_lengths = 18:30,
-    as_beam = Inf, as_lengths = KASP_AS_LENGTHS, engines = NULL,
+    as_lengths = KASP_AS_LENGTHS, engines = NULL,
     allow_palindromic_as = FALSE, as_stab_ats = c(NA, 2L, 3L),
     # a multi-allele system batches the final whole-primer screen across its
     # markers, so the per-design pass is skipped and filled once by the system
@@ -78,12 +78,6 @@ kasp_options <- function(...) {
     opts$max_footprint_variants, "max_footprint_variants"
   )
   opts$min_disc <- check_proportion(opts$min_disc, "min_disc")
-  opts$specificity_candidates <- check_search_cap(
-    opts$specificity_candidates, "specificity_candidates",
-    min = 0L
-  )
-  opts$pair_screen <- check_search_cap(opts$pair_screen, "pair_screen", min = 0L)
-  opts$as_beam <- check_search_cap(opts$as_beam, "as_beam", min = 1L)
   opts$variant_offset <- check_scan_radius(opts$variant_offset, "variant_offset", min = 0L)
   opts$com_gaps <- check_nucleotide_length(opts$com_gaps, "com_gaps", multi = TRUE)
   opts$com_lengths <- check_nucleotide_length(opts$com_lengths, "com_lengths", multi = TRUE)
@@ -208,18 +202,6 @@ kasp_assemble <- function(genome, snp, primers, options = kasp_options()) {
 #'   only penalises them in the ranking.  Use [mask_positions()] to blank such
 #'   positions in your own template if you need the literal `N`s.
 #' @param min_disc minimum discrimination (on- minus off-target efficiency).
-#' @param specificity_candidates how many tied AS placements to screen for
-#'   3'-seed genome-wide uniqueness when breaking ties (mirrors
-#'   [pick_target_snp()]).  `Inf` (the default) screens the whole tied frontier,
-#'   which is exact: a placement worse on any ranked margin is pruned before the
-#'   screen.  A finite value is a caller's bound and is recorded in the chain;
-#'   `0` disables the screen.
-#' @param pair_screen how many leading pairings (by the genome-free ranking) to
-#'   genome-screen for a second tolerated in-silico PCR product and an inverted
-#'   repeat; the first clean one wins.  `Inf` (the default) screens every
-#'   gate-passing survivor in one pooled pass, which is exact; a finite value is
-#'   a batching bound and is recorded in the chain (`0` disables; the ranked
-#'   winner is then kept).
 #' @param on_offtarget the specificity policy (roadmap Y3): `"doom"` - a pairing
 #'   that fails the genome-level screen is not returned, the target is doomed with
 #'   the reason; `"warn"` - keep the warned ranked leader.  `NULL` (default)
@@ -280,10 +262,10 @@ kasp_assemble <- function(genome, snp, primers, options = kasp_options()) {
 #' @param min_gc,max_gc accepted AS GC window.
 #' @param limits acceptance thresholds, a named list like `KASP_LIMITS`.  The
 #'   same object grades the candidates and is stored on the object (see
-#'   [marker_design_checks()]); [design_asq_marker()] passes ASQ's own windows.
+#'   [marker_design_checks()]); the ASQ designer passes ASQ's own windows.
 #' @param variant_offset bases between the variant block and the primer's 3'
 #'   terminus: `0` puts the variant at the terminal base (KASP), `1` one base
-#'   inside it (ASQ's penultimate placement, see [design_asq_marker()]).
+#'   inside it (ASQ's penultimate placement, see [asq_limits()]).
 #' @param as_tm_target preferred AS-primer Tm (C) the lexicographic grader
 #'   ranks towards; the accepted window is still `limits$as_tm` / `tm_range`.
 #' @param com_tm_target preferred common-primer Tm (C) the pair grader ranks
@@ -294,12 +276,6 @@ kasp_assemble <- function(genome, snp, primers, options = kasp_options()) {
 #'   that the search tries; passed to [design_common_primers()]'s `gaps`.
 #' @param com_lengths COM-primer lengths to try; passed to
 #'   [design_common_primers()]'s `lengths`.
-#' @param as_beam number of AS placements from the ranked shortlist that are
-#'   paired and graded; the first clean pairing wins.  `Inf` (the default) walks
-#'   every survivor until the first clean trio, which is exact; a finite value is
-#'   a caller's bound and is recorded in the chain.  A placement whose trio fails
-#'   the multiplex screen is kept only as a fallback, used when no further
-#'   placement is clean.
 #' @param as_lengths AS-primer lengths to try (passed to
 #'   [design_as_primers()]'s `lengths`; ASQ needs longer primers than KASP's
 #'   18-30 nt to reach its Tm window).
@@ -326,8 +302,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 min_gc = 0.30, max_gc = 0.70,
                                 tm_range = NULL, clean_3p = 5L,
                                 max_footprint_variants = Inf,
-                                min_disc = 0.5, specificity_candidates = Inf,
-                                pair_screen = Inf,
+                                min_disc = 0.5,
                                 linked = NULL, haplotypes = NULL, avoid = NULL,
                                 run_blast = FALSE,
                                 scheme = "kasp", on_offtarget = NULL,
@@ -337,7 +312,7 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 as_tm_target = AS_TM_TARGET,
                                 com_tm_target = COM_TM_TARGET,
                                 com_tm_range = NULL, com_gaps = 18:120,
-                                com_lengths = 18:30, as_beam = Inf,
+                                com_lengths = 18:30,
                                 as_lengths = KASP_AS_LENGTHS, engines = NULL,
                                 allow_palindromic_as = FALSE,
                                 as_stab_ats = c(NA, 2L, 3L),
@@ -346,13 +321,12 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     variants = variants, flank = flank, strands = strands,
     min_gc = min_gc, max_gc = max_gc, tm_range = tm_range, clean_3p = clean_3p,
     max_footprint_variants = max_footprint_variants, min_disc = min_disc,
-    specificity_candidates = specificity_candidates, pair_screen = pair_screen,
     linked = linked, haplotypes = haplotypes, avoid = avoid,
     run_blast = run_blast, scheme = scheme, on_offtarget = on_offtarget,
     cores = cores, BPPARAM = BPPARAM, diagnostic_positions = diagnostic_positions,
     limits = limits, variant_offset = variant_offset, as_tm_target = as_tm_target,
     com_tm_target = com_tm_target, com_tm_range = com_tm_range,
-    com_gaps = com_gaps, com_lengths = com_lengths, as_beam = as_beam,
+    com_gaps = com_gaps, com_lengths = com_lengths,
     as_lengths = as_lengths, engines = engines,
     allow_palindromic_as = allow_palindromic_as,
     defer_specificity = defer_specificity
@@ -379,8 +353,6 @@ kasp_design_impl <- function(genome, snp, options) {
   clean_3p <- options$clean_3p
   max_footprint_variants <- options$max_footprint_variants
   min_disc <- options$min_disc
-  specificity_candidates <- options$specificity_candidates
-  pair_screen <- options$pair_screen
   linked <- options$linked
   haplotypes <- options$haplotypes
   avoid <- options$avoid
@@ -397,7 +369,6 @@ kasp_design_impl <- function(genome, snp, options) {
   com_tm_range <- options$com_tm_range
   com_gaps <- options$com_gaps
   com_lengths <- options$com_lengths
-  as_beam <- options$as_beam
   as_lengths <- options$as_lengths
   engines <- options$engines
   allow_palindromic_as <- options$allow_palindromic_as
@@ -405,7 +376,7 @@ kasp_design_impl <- function(genome, snp, options) {
   # screen bookkeeping: what was considered, what was actually run, and whether
   # a searched limit forced a truncated answer (wave 2026-12-12 #4)
   screens <- list(
-    as_considered = 0L, as_seed_screened = 0L, as_bounded = FALSE,
+    as_considered = 0L, as_seed_screened = 0L,
     pair_placements = 0L, pairs_graded = 0L, pair_genome_screened = 0L,
     saturated = character()
   )
@@ -547,7 +518,7 @@ kasp_design_impl <- function(genome, snp, options) {
   # prioritise with the shared grader: gate the grave sins, then rank
   # lexicographically on the margins (the genome 3'-seed screen is a tie-break)
   as_pick <- marker_pick_as(
-    as_cand, genome, min_disc, specificity_candidates, BPPARAM, snp, tmpl,
+    as_cand, genome, min_disc, BPPARAM, snp, tmpl,
     limits = limits, tm_target = as_tm_target,
     prefer_clean = !allow_palindromic_as
   )
@@ -558,7 +529,6 @@ kasp_design_impl <- function(genome, snp, options) {
   pick_as <- as_pick$pick_as
   screens$as_considered <- nrow(as_cand)
   screens$as_seed_screened <- as_pick$n_seed_screened %||% 0L
-  screens$as_bounded <- isTRUE(as_pick$seed_bounded)
   screens$saturated <- c(screens$saturated, as_pick$saturated %||% character())
   # TRUE when the AS pick came from the palindrome-free subset: the pair stage
   # below can then retry once against the palindromic placements if every clean
@@ -583,7 +553,7 @@ kasp_design_impl <- function(genome, snp, options) {
     common <- design_common_primers(tmpl$seq, as_anchor(tmpl$snp_i, ref_len, as_row$strand),
       strand = as_row$strand, gaps = com_gaps,
       lengths = com_lengths,
-      tm_range = com_tm_range %||% limits$com_tm, n = 60L,
+      tm_range = com_tm_range %||% limits$com_tm,
       min_gc = com_gc[[1L]], max_gc = com_gc[[2L]],
       conditions = conditions
     ) |>
@@ -687,17 +657,10 @@ kasp_design_impl <- function(genome, snp, options) {
   # 3'-mismatch class Kwok does not publish to loci where the out-of-window
   # winner is a warn, so batch fixture 218 reads `unknown`, not `built`.
   surv <- pick_as$survivors
-  # No beam cap by default: the loop stops at the first trio-clean pairing, which
-  # is the rule the beam always documented ("the first clean pairing wins"), and
-  # a finite `as_beam` is a caller's bound, recorded in the chain.  A placement
-  # that cannot reach the COM Tm window is skipped before any engine call.
-  n_beam <- if (is.null(surv)) {
-    1L
-  } else if (is.finite(as_beam)) {
-    min(as.integer(as_beam), nrow(surv))
-  } else {
-    nrow(surv)
-  }
+  # No beam cap: the loop stops at the first trio-clean pairing, which is the
+  # rule the beam documents ("the first clean pairing wins").  A placement that
+  # cannot reach the COM Tm window is skipped before any engine call.
+  n_beam <- if (is.null(surv)) 1L else nrow(surv)
   com_window <- com_tm_range %||% limits$com_tm
   sel <- NULL
   pair_err <- NULL
@@ -815,23 +778,19 @@ kasp_design_impl <- function(genome, snp, options) {
 
   # The ladder ranks on genome-free margins, so a second tolerated in-silico PCR
   # product or an inverted repeat can still sit on the winner.  Those cost a
-  # genome/PCR pass, so only the leading `pair_screen` pairings are screened; the
+  # genome/PCR pass, so the gate-passing pairings are screened in rank order; the
   # first clean one wins.  A PCR-only failure is kept for the checks to warn on.
   # Only gate-passing survivors are screenable: the ladder's winner cleared the
   # gate bars, so swapping it for a lower-ranked row that did not would trade a
   # genome-clean pairing for a failed gate.
-  if (!is.null(genome) && pair_screen > 1L && nrow(assays) > 1L) {
+  if (!is.null(genome) && nrow(assays) > 1L) {
     screen_rows <- if (is.null(pick$survivors)) {
       seq_len(nrow(assays))
     } else {
       pick$survivors$.row
     }
     screen_table <- if (is.null(pick$survivors)) assays else pick$survivors
-    n_screen <- if (is.finite(pair_screen)) {
-      min(as.integer(pair_screen), length(screen_rows))
-    } else {
-      length(screen_rows)
-    }
+    n_screen <- length(screen_rows)
     # Specificity is decided by the mismatch-tolerant virtual PCR of the *pair*
     # ([pcr_gate()]'s rule), not by exact single-primer hits: in a hexaploid a
     # COM primer that also matches a homoeolog is harmless when the AS primer

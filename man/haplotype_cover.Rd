@@ -24,7 +24,7 @@ designs) and \code{uncovered} (haplotypes no design covers).
 }
 \description{
 The shared two-pass engine for \strong{per-haplotype} design (used by
-\code{\link[=design_lax_marker]{design_lax_marker()}}, and available to any scheme whose ALT primer binds a
+the lax KASP preset, and available to any scheme whose ALT primer binds a
 footprint).  First it groups the ALT haplotypes by the alleles in the primer
 window (\code{\link[=haplotype_groups]{haplotype_groups()}}) and designs one marker per group with \code{design};
 then it merges by \emph{footprint} - a design covers every haplotype whose variants
@@ -33,6 +33,8 @@ designs that cover every ALT haplotype.  So haplotypes that differ only
 \emph{outside} a primer share it.
 }
 \examples{
+#  haplotype_cover.Rd  --  one ALT primer per primer-window group
+#  Run:  example("haplotype_cover")
 \dontrun{
 genome <- ath_genome()
 snp <- marker_example("SNP")[1, c("chrom", "pos", "ref", "alt")]
@@ -50,7 +52,12 @@ haplotypes <- dplyr::bind_rows(
   )
 )
 haplotype_cover(haplotypes, snp, function(hp) {
-  lax <- design_lax_marker(genome, snp, dplyr::filter(haplotypes, haplotype == hp))
+  lax <- marker_solve(
+    marker_plan(genome) + marker_targets(snp) +
+      marker_context(haplotypes = dplyr::filter(haplotypes, haplotype == hp)) +
+      marker_tech(schemes = "kasp", preset = "lax"),
+    progress = FALSE
+  )$report$marker[[1]]
   lax$base # the engine keys on the design's AS footprint
 })
 }

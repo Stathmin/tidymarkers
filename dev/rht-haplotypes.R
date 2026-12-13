@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-#  Run:  Rscript dev/rht-haplotypes.R <allele> [reject|penalise] [inspect|loose]
+#  Run:  Rscript dev/rht-haplotypes.R <allele> [reject|penalise] [inspect]
 #  rht-haplotypes.R  --  Rht-B1 / Rht-D1 haplotypes and KASP design on the wheat genome
 # =============================================================================
 #  Alleles, primers, enzymes: Porotnikov, Mitrofanova & Antonova 2022,
@@ -55,11 +55,6 @@ if (length(want) && nzchar(want[[1L]])) {
 policy <- if (length(want) >= 2L && nzchar(want[[2L]])) want[[2L]] else "reject"
 # `inspect` prints the candidate ladder the designer ranked, not only the winner
 INSPECT <- length(want) >= 3L && want[[3L]] == "inspect"
-# `loose` restores the old behaviour (screen the leading 3 AS candidates, COM at
-# any Tm in its absolute window).  The default is strict, because the ladder
-# showed what the loose default costs: the winner carried `gate_tm` as its only
-# violated row, and the COM it picked also paired on chr4A/chr4D.
-LOOSE <- length(want) >= 3L && want[[3L]] == "loose"
 # the figure this script produces, always, when a marker exists
 OUT_DIR <- file.path("dev", "out")
 OUT_PNG <- file.path(OUT_DIR, paste0(tolower(want[[1L]]), "-traps.png"))
@@ -136,10 +131,9 @@ plan <- marker_plan(genome) +
   marker_trap_policy(policy) +
   marker_tech(schemes = "snp")
 
-# A genome-wide BLAST query costs ~9 s per primer, so candidates are screened in
-# a shortlist.  The default is strict: screen every AS candidate, not the leading
-# three, because the ladder's 21-mer carries 1 seed hit against 8 for the winner;
-# `loose` restores the old shortlist.
+# A genome-wide BLAST query costs ~9 s per primer, so the design screens its
+# candidates once: every tied AS placement, not a leading shortlist - the
+# ladder's 21-mer carries 1 seed hit against 8 for the winner.
 solve_at <- function(com_tm_range = NULL) {
   marker_solve(
     plan,
@@ -158,7 +152,7 @@ design <- run$report$marker[[1]]
 # back with a COM two degrees below the AS primer.  The AS Tm is known only after
 # the first pass, so when that is the violated row the run asks for COMs at or
 # above it and solves once more.
-if (!LOOSE && !is.null(design) && "gate_tm" %in% unlist(design$selection$violated)) {
+if (!is.null(design) && "gate_tm" %in% unlist(design$selection$violated)) {
   cand <- design$as_candidates
   hit <- which(
     cand$ref_primer == design$assay$as_ref[[1L]] &
@@ -183,7 +177,7 @@ print(as.data.frame(run$attempts)[, c("label", "scheme", "ok", "cause")])
 
 # ---- why this primer and not the neighbour: the ranked ladder -------------
 # The design is chosen on 3'-discrimination; genome specificity is a post-hoc
-# screen over `specificity_candidates` rows.  So "why not the shifted AS_ref?"
+# screen over the tied frontier.  So "why not the shifted AS_ref?"
 # and "why is the COM Tm below the AS Tm?" are answered by the ladder, not by
 # the winner.  `inspect` prints it.
 if (INSPECT && !is.null(design)) {

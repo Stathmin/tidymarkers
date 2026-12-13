@@ -18,7 +18,7 @@ test_that("asq_limits() judges each window before returning it", {
 
 test_that("asq is a real scheme: a designer, a ladder slot, a registered row", {
   expect_dag_invariants("asq")
-  expect_true(exists("design_asq_marker", inherits = TRUE))
+  expect_true(exists("design_asq_marker_engine", inherits = TRUE))
   expect_true("asq" %in% per_locus_schemes())
   expect_true("asq" %in% marker_schemes()$scheme)
 })
@@ -56,10 +56,10 @@ test_that("asq keeps the KASP family's checks, because its core is KASP's (C2)",
   expect_true(all(KASP_CHECK_SITE %in% chk))
 })
 
-test_that("design_asq_marker places the variant at the penultimate 3' base", {
+test_that("design_asq_marker_engine places the variant at the penultimate 3' base", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  a <- suppressWarnings(design_asq_marker(f$genome, f$snp, cores = 1L))
+  a <- suppressWarnings(design_asq_marker_engine(f$genome, f$snp, cores = 1L))
   expect_s3_class(a, "marker_assay")
   expect_identical(a$as_variant_offset, 1L)
 
@@ -113,6 +113,6 @@ test_that("marker_criteria shows ASQ's own windows, not KASP's", {
 test_that("an indel is doomed rather than silently designed as KASP geometry", {
   f <- snp_fixture()
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = f$ref, alt = paste0(f$ref, "AAAA"))
-  d <- suppressWarnings(design_asq_marker(f$genome, snp))
+  d <- suppressWarnings(design_asq_marker_engine(f$genome, snp))
   expect_s3_class(d, "marker_doomed")
 })

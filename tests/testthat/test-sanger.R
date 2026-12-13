@@ -1,7 +1,7 @@
 # Sanger as a marker scheme: one flanking pair around a well-placed variant,
 # plus the sequencing primers that read into it.
 
-test_that("design_sanger_marker returns a unique amplicon with the variant inside", {
+test_that("design_sanger_marker_engine returns a unique amplicon with the variant inside", {
   withr::local_envvar(LANGUAGE = "en")
   W <- bseq(1200L, 2L)
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
@@ -59,11 +59,11 @@ test_that("a fractional base-pair threshold is refused before it is truncated", 
   snp <- tibble::tibble(chrom = "Chr1", pos = 200L, ref = "A", alt = "G")
   # as.integer(50.9) is 50: the read-start bar would move without a word
   expect_error(
-    design_sanger_marker(genome, snp, min_dist = 50.9),
+    design_sanger_marker_engine(genome, snp, min_dist = 50.9),
     "positive whole number of base pairs"
   )
   expect_error(
-    design_sanger_marker(genome, snp, flank = 100.5),
+    design_sanger_marker_engine(genome, snp, flank = 100.5),
     "positive whole number of base pairs"
   )
 })
@@ -84,7 +84,7 @@ test_that("print summarises the marker and its sequencing primers", {
   expect_output(print(m), "sequencing primers")
 })
 
-test_that("design_sanger_marker declines when no pair keeps the variant off the read start", {
+test_that("design_sanger_marker_engine declines when no pair keeps the variant off the read start", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(300L, 3L)))
   ref <- substr(as.character(genome$Chr1), 25L, 25L)
@@ -106,7 +106,7 @@ test_that("the amplicon gate is really evaluated and relaxes to its floor (C7)",
   )
   # a 300 bp template cannot hold the ideal 400-800 bp amplicon, so the ladder
   # must lower gate_sanger_amplicon to its floor and say so
-  m <- suppressWarnings(design_sanger_marker(genome, snp, flank = 140L))
+  m <- suppressWarnings(design_sanger_marker_engine(genome, snp, flank = 140L))
   expect_s3_class(m, "marker_sanger")
   expect_true("gate_sanger_amplicon" %in% m$selection$relaxed)
   expect_gte(m$primers$product, 200L) # the relaxed floor: 400 - 200
@@ -259,7 +259,7 @@ test_that("the Sanger read-out limit is declared, uncalibrated and tool-named", 
   snp <- tibble::tibble(
     chrom = "Chr1", pos = 600L, ref = ref, alt = setdiff(c("A", "C", "G", "T"), ref)[1L]
   )
-  m <- suppressWarnings(design_sanger_marker(genome, snp, flank = 500L))
+  m <- suppressWarnings(design_sanger_marker_engine(genome, snp, flank = 500L))
   # the result states what it does not model, so a missing trace model is never
   # mistaken for a passing read-out check
   expect_identical(m$readout$status, "not_modelled")
@@ -267,7 +267,7 @@ test_that("the Sanger read-out limit is declared, uncalibrated and tool-named", 
   expect_output(print(m), "read-out: not modelled")
 })
 
-test_that("design_sanger_marker flags a population variant under a primer, not a silent pass", {
+test_that("design_sanger_marker_engine flags a population variant under a primer, not a silent pass", {
   withr::local_envvar(LANGUAGE = "en")
   W <- bseq(1200L, 2L)
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
@@ -303,11 +303,11 @@ test_that("design_sanger_marker flags a population variant under a primer, not a
 
 test_that("a malformed Sanger window is refused by name", {
   expect_error(
-    design_sanger_marker(NULL, NULL, tm_range = c(65, 55)),
+    design_sanger_marker_engine(NULL, NULL, tm_range = c(65, 55)),
     "`tm_range`.*increasing"
   )
   expect_error(
-    design_sanger_marker(NULL, NULL, gc_range = c(40, 60)),
+    design_sanger_marker_engine(NULL, NULL, gc_range = c(40, 60)),
     "`gc_range`.*fractions in \\[0, 1\\]"
   )
 })

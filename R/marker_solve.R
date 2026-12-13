@@ -101,7 +101,7 @@ trap_layer_state <- function(sets, target_id = NULL) {
 #' Apply a plan's trap layers to one designed marker
 #'
 #' The plan-native counterpart of the `traps=` wrapper on
-#' `design_kasp_markers()`: every amplification oligo the marker carries is
+#' A plan's `marker_traps()` layer: every amplification oligo the marker carries is
 #' screened with `homolog_trap_hits()` and the policy moves the marker's own
 #' `verdict`, which `marker_ok()` and `attempt_cause()` then read.  A plan
 #' without traps returns the marker untouched.  A declared but empty set is
@@ -323,9 +323,6 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       ))
     }
   }
-  # a scheme the caller named explicitly is a promise the plan must keep; a
-  # scheme the default ladder picks is narrowed to the ones that can honour it
-  explicit_schemes <- !is.null(plan$schemes)
   for (sc in schemes) {
     sc <- resolve_scheme(sc)$scheme
     # `lax` is a preset of `kasp`, so the knob split and the dispatch must both

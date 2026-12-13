@@ -32,7 +32,10 @@ loci <- utils::read.csv(
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
 \dontrun{
-assay <- design_asq_marker(genome, loci)
+assay <- marker_solve(
+  marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+  progress = FALSE
+)$report$marker[[1]]
 gene <- list(symbol = "AT4G05320")
 head(export_primers(assay, gene, dir = tempdir()))
 }

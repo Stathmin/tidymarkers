@@ -19,9 +19,9 @@
 #                R/marker_outcomes.R::marker_outcomes       test-z8-outcomes.R
 #                R/marker_artefact.R::artefact_id           test-trace-schema.R
 #                R/marker_contracts.R::marker_contract      test-contracts.R
-#    chemistry   R/marker_lamp.R::design_lamp_marker        test-lamp.R
+#    chemistry   R/marker_lamp.R::design_lamp_marker_engine        test-lamp.R
 #                R/marker_mix.R::kasp_mix_recipe            test-mix-recipe.R
-#                R/marker_arms.R::design_arms_marker        test-arms.R
+#                R/marker_arms.R::design_arms_marker_engine        test-arms.R
 #
 #  A mutant is killed when any expectation in its target's test file fails or
 #  errors.  An all-skip run is a survivor with a note, never a kill.  Exit
@@ -67,7 +67,7 @@ targets <- list(
     label = "chemistry (fallback cascade: LAMP / mix / ARMS)",
     functions = list(
       list(
-        file = "R/marker_lamp.R", name = "design_lamp_marker",
+        file = "R/marker_lamp.R", name = "design_lamp_marker_engine",
         tests = "tests/testthat/test-lamp.R"
       ),
       list(
@@ -75,7 +75,7 @@ targets <- list(
         tests = "tests/testthat/test-mix-recipe.R"
       ),
       list(
-        file = "R/marker_arms.R", name = "design_arms_marker",
+        file = "R/marker_arms.R", name = "design_arms_marker_engine",
         tests = "tests/testthat/test-arms.R"
       )
     )

@@ -20,7 +20,7 @@ design_marker_batch(
 \code{design} is a scheme or \code{NULL}.}
 
 \item{design}{a scheme id (e.g. \code{"kasp"}), \code{NULL} for the rescue ladder
-(\code{\link[=design_auto_marker]{design_auto_marker()}}), or a function of one locus row returning the object
+(the rescue ladder), or a function of one locus row returning the object
 to keep.}
 
 \item{BPPARAM}{optional \code{BiocParallel} backend; \code{NULL} (the default) runs
@@ -43,7 +43,7 @@ with \code{keep = "result"}, a tibble, one row per input locus: the
 \description{
 \code{design_markers()} is the summary of a design table; this is the batch that
 keeps the result.  For a data frame of loci x traits it runs one design per
-locus - \code{\link[=design_auto_marker]{design_auto_marker()}} on the rescue ladder, or one scheme, or an
+locus - the ladder from \code{\link[=rescue_strategy]{rescue_strategy()}}, or one scheme, or an
 arbitrary function of the locus row - and returns one row per locus with the
 status (\code{"ok"} / \code{"fail"}), the message, the elapsed time and the object
 itself.  A locus that errors is captured (\code{status = "fail"}, the error message
@@ -57,7 +57,7 @@ inner call is forced to one core so the machine is not oversubscribed.
 
 The per-locus work runs with \code{cores = 1}: an outer pool that also forked inside
 each worker would oversubscribe the machine (\code{k^2} processes), the same rule
-\code{\link[=design_kasp_markers]{design_kasp_markers()}} follows.
+the plan grammar (\code{\link[=marker_solve]{marker_solve()}}) follows.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -70,7 +70,7 @@ batch <- design_marker_batch(genome, loci)
 batch[, c("chrom", "pos", "status", "scheme")]
 }
 \seealso{
-\code{\link[=design_kasp_markers]{design_kasp_markers()}}, \code{\link[=design_markers]{design_markers()}}, \code{\link[=design_auto_marker]{design_auto_marker()}}
+\code{\link[=design_markers]{design_markers()}}, \code{\link[=marker_solve]{marker_solve()}}
 
 Other design:
 \code{\link[=allele_templates]{allele_templates()}},
@@ -82,17 +82,12 @@ Other design:
 \code{\link[=assemble_primer_assay]{assemble_primer_assay()}},
 \code{\link[=design_as_primers]{design_as_primers()}},
 \code{\link[=design_as_primers_indel]{design_as_primers_indel()}},
-\code{\link[=design_asq_marker]{design_asq_marker()}},
-\code{\link[=design_auto_marker]{design_auto_marker()}},
 \code{\link[=design_common_primers]{design_common_primers()}},
 \code{\link[=design_duplex]{design_duplex()}},
-\code{\link[=design_kasp_markers]{design_kasp_markers()}},
-\code{\link[=design_lax_marker]{design_lax_marker()}},
 \code{\link[=design_markers]{design_markers()}},
 \code{\link[=kasp_assemble]{kasp_assemble()}},
 \code{\link[=kasp_design]{kasp_design()}},
 \code{\link[=kasp_options]{kasp_options()}},
-\code{\link[=marker_design_summary]{marker_design_summary()}},
 \code{\link[=marker_readout]{marker_readout()}},
 \code{\link[=marker_site_class]{marker_site_class()}},
 \code{\link[=pick_target_snp]{pick_target_snp()}},

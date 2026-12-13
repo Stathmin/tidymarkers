@@ -264,7 +264,7 @@ pair_to_list <- function(b) {
 
 #' A flanking primer pair with both primers outside a region
 #'
-#' The generic outer pair (used by [design_arms_marker()]): a forward primer
+#' The generic outer pair (used by the `arms` designer): a forward primer
 #' ending before `lo` and a reverse primer starting after `hi`.
 #' @keywords internal
 #' @noRd

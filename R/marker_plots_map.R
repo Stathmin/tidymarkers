@@ -384,7 +384,10 @@ product_width <- function(seq, fwd, rev, slack = 60L) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' variants <- tibble::tibble(
 #'   chrom = loci$chrom, pos = loci$pos, ref = loci$ref, alt = loci$alt,
 #'   consequence = "synonymous_variant"
@@ -819,7 +822,10 @@ bump_points <- function(a, b, y0 = 0.7, h = 1, n = 40L) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' plot_oligo_structure(assay)
 #' }
 #' @family plots
@@ -953,7 +959,10 @@ plot_self_complementarity <- function(seq) {
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci)
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' # a gene record over this slice; ensembl_gene("AT4G05320") fetches the real one
 #' # over the network
 #' gene <- list(symbol = "AT4G05320", chrom = "Chr4", start = 2400L, end = 3200L, strand = "+")

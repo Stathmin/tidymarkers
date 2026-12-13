@@ -139,9 +139,9 @@ add_lamp_inner <- function(marker, genome, window) {
 # windows, read from the same defaults the designers apply
 kasp_as <- KASP_LIMITS$as_tm
 kasp_com <- KASP_LIMITS$com_tm
-dpcr_tm <- eval(formals(design_dpcr_marker)$tm_range)
-lamp_inner <- eval(formals(design_lamp_marker)$inner_tm)
-lamp_outer <- eval(formals(design_lamp_marker)$outer_tm)
+dpcr_tm <- eval(formals(design_dpcr_marker_engine)$tm_range)
+lamp_inner <- eval(formals(design_lamp_marker_engine)$inner_tm)
+lamp_outer <- eval(formals(design_lamp_marker_engine)$outer_tm)
 snap_ext <- SNAPSHOT_EXT_TM
 snap_amp <- KASP_LIMITS$com_tm
 
@@ -166,7 +166,7 @@ for (seed in seq_len(n_seeds)) {
     }
 
     d <- suppressMessages(tryCatch(
-      design_dpcr_marker(fx$genome, fx$snp, flank = 150L),
+      design_dpcr_marker_engine(fx$genome, fx$snp, flank = 150L),
       error = function(e) NULL
     ))
     if (!is.null(d) && !is.null(d$primers)) {
@@ -176,7 +176,7 @@ for (seed in seq_len(n_seeds)) {
     }
 
     l <- suppressMessages(tryCatch(
-      design_lamp_marker(fx$genome, fx$snp, flank = 150L),
+      design_lamp_marker_engine(fx$genome, fx$snp, flank = 150L),
       error = function(e) NULL
     ))
     if (!is.null(l) && !is.null(l$lamp_arms)) {
@@ -198,7 +198,7 @@ for (seed in seq_len(n_seeds)) {
     }
 
     s <- suppressMessages(tryCatch(
-      design_snapshot_marker(fx$genome, fx$snp, flank = 250L),
+      design_snapshot_marker_engine(fx$genome, fx$snp, flank = 250L),
       error = function(e) NULL
     ))
     if (!is.null(s) && !inherits(s, "marker_doomed") && !is.null(s$extension)) {

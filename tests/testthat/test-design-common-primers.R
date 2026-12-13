@@ -49,8 +49,6 @@ test_that("a ranking target is one finite number before it ranks", {
   expect_error(call(target_tm = NA_real_), "`target_tm` must be one finite number")
   expect_error(call(target_tm = c(50, 70)), "`target_tm` must be one finite number")
   expect_error(call(target_tm = Inf), "`target_tm` must be one finite number")
-  expect_error(call(n = 2.5), "`n` must be one positive whole number")
-  expect_error(call(n = NA_integer_), "`n` must be one positive whole number")
 })
 
 test_that("a strand is one of the two names before it places a primer", {

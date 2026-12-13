@@ -4,7 +4,7 @@ entries:
   - symbol: case_design
     reason: "`row$start/end` and `alleles$pos` are judged by case_archive()/case_rows() before the plan is built."
   - symbol: kasp_design_impl
-    reason: "`avoid$pos` is judged by check_avoid() before this window offset, and `pair_screen` is validated by kasp_options()."
+    reason: "`avoid$pos` is judged by check_avoid() before this window offset."
   - symbol: add_avoid_margin
     reason: "`avoid` is the plan's table, judged by check_avoid() before marker_design() reaches this margin."
   - symbol: check_avoid

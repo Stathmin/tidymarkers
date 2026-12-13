@@ -25,7 +25,7 @@
 #     quencher lower (53-55 C), the signal being read at a second 55 C step;
 #   * "amplicons ranged in size from 100 to 200 bases" and encompassed the SNP.
 #
-#  The engine is the KASP one, re-parameterised: [design_asq_marker()] calls
+#  The engine is the KASP one, re-parameterised: the `asq` scheme calls
 #  [assemble_kasp_assay()] with `variant_offset = 1` (the geometric difference),
 #  ASQ's own acceptance windows ([asq_limits()]) and the 63 C AS-Tm target.  The
 #  shared AS/pair selection stages therefore grade ASQ with ASQ's thresholds, and
@@ -53,7 +53,7 @@ ASQ_COM_TM_LIMITS <- c(62, 68) # C
 #'
 #' The KASP thresholds with ASQ's own amplicon and AS-primer-Tm windows: 100-200
 #' bp and 62-64 C (Kalendar et al. 2022).  An assay assembled by
-#' [design_asq_marker()] carries this object as `$limits`, and every acceptance
+#' The ASQ designer carries this object as `$limits`, and every acceptance
 #' check and verdict reads it, so ASQ is never graded against KASP's 50-100 bp /
 #' 55-65 C optimum.
 #' @param amplicon the amplicon window (bp): two increasing positive numbers.
@@ -106,24 +106,15 @@ asq_limits <- function(amplicon = ASQ_AMPLICON, as_tm = ASQ_AS_TM_LIMITS,
 #' )[, c("chrom", "pos", "ref", "alt")]
 #' loci$pos <- as.integer(loci$pos)
 #' \dontrun{
-#' assay <- design_asq_marker(genome, loci[1, ])
+#' assay <- marker_solve(
+#'   marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+#'   progress = FALSE
+#' )$report$marker[[1]]
 #' assay$as_variant_offset
 #' }
 #' @family design
-#' @export
-design_asq_marker <- function(genome, snp, variants = NULL, haplotypes = NULL,
-                              flank = 200L, BPPARAM = NULL, ...) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_asq_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_asq_marker"
-  )
-  design_asq_marker_engine(
-    genome = genome, snp = snp, variants = variants,
-    haplotypes = haplotypes, flank = flank, BPPARAM = BPPARAM, ...
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_asq_marker_engine <- function(genome, snp, variants = NULL, haplotypes = NULL,
                                      flank = 200L, BPPARAM = NULL, ...) {

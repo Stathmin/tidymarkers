@@ -94,7 +94,7 @@ test_that("the caps band-gap threshold is judged before it is compared", {
   expect_equal(zero$resolvable, zero$site_change & is.finite(zero$gap))
 })
 
-test_that("design_caps_marker returns a classed marker whose pair spans the site", {
+test_that("design_caps_marker_engine returns a classed marker whose pair spans the site", {
   withr::with_seed(2L, w <- paste(sample(c("A", "C", "G", "T"), 600L, TRUE), collapse = ""))
   substr(w, 300L, 305L) <- "GAATTC"
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -157,13 +157,13 @@ test_that("dCAPS scanning declines non-substitution alleles", {
   expect_true("family_single_base" %in% marker_criteria(scheme = "caps")$id)
 })
 
-test_that("design_caps_marker falls back to dCAPS when no natural site exists", {
+test_that("design_caps_marker_engine falls back to dCAPS when no natural site exists", {
   withr::with_seed(3L, w <- paste(sample(c("A", "C", "G", "T"), 600L, TRUE), collapse = ""))
   substr(w, 300L, 305L) <- "GAGTTC"
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
   snp <- tibble::tibble(chrom = "Chr1", pos = 305L, ref = "C", alt = "A")
   # the fixture only admits a relaxed dCAPS call; the relaxation is the point
-  m <- suppressWarnings(design_caps_marker(genome, snp, flank = 200L))
+  m <- suppressWarnings(design_caps_marker_engine(genome, snp, flank = 200L))
   expect_s3_class(m, "marker_caps")
   expect_true(isTRUE(m$dcaps))
   expect_true(m$enzyme %in% restriction_enzymes()$enzyme)
@@ -239,7 +239,7 @@ test_that("caps declares its gate set, hardness, both orders and real floors", {
   expect_true(any(grepl("120, 1200", gates$limit)))
 })
 
-test_that("design_caps_marker evaluates the caps gates and reports the product gel", {
+test_that("design_caps_marker_engine evaluates the caps gates and reports the product gel", {
   withr::with_seed(2L, w <- paste(sample(c("A", "C", "G", "T"), 600L, TRUE), collapse = ""))
   substr(w, 300L, 305L) <- "GAATTC"
   genome <- Biostrings::DNAStringSet(c(Chr1 = w))
@@ -275,7 +275,7 @@ test_that("find_caps_enzymes reads a target near a window end without raising", 
     expect_s3_class(hits, "tbl_df")
     expect_gte(nrow(hits), 1L)
     # and the designer either designs or says so - it does not raise
-    m <- suppressWarnings(expect_no_error(design_caps_marker(genome, snp, flank = 150L)))
+    m <- suppressWarnings(expect_no_error(design_caps_marker_engine(genome, snp, flank = 150L)))
     expect_true(is.null(m) || inherits(m, "marker_caps"))
   }
 })

@@ -141,7 +141,7 @@ test_that("a plan that names a chemistry now solves its avoid set, not refuses i
     ))
   res <- marker_solve(plan, progress = FALSE)
   expect_s3_class(res, "marker_solved")
-  expect_false(any(res$attempts$cause %in% tidymarkers:::avoid_unread_cause()))
+  expect_false(any(grepl("avoid", res$attempts$cause, ignore.case = TRUE)))
 })
 
 test_that("the default ladder attempts an avoid-carrying chemistry and screens it", {
@@ -164,7 +164,7 @@ test_that("the default ladder attempts an avoid-carrying chemistry and screens i
   expect_true(res$ok)
   expect_identical(res$marker$avoid, plan$avoid)
   expect_true(isTRUE(res$marker$avoid_used))
-  expect_false(any(res$attempts$cause %in% tidymarkers:::avoid_unread_cause()))
+  expect_false(any(grepl("avoid", res$attempts$cause, ignore.case = TRUE)))
   caps <- res$attempts[res$attempts$scheme == "caps", , drop = FALSE]
   expect_equal(nrow(caps), 1L)
 })

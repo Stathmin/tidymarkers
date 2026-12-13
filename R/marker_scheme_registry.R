@@ -180,7 +180,7 @@ extra_scheme_designer <- function(scheme) {
       )
     }
   } else {
-    # the base's designer may be a built-in (`design_caps_marker()`), which takes
+    # the base's designer may be a built-in engine (`design_caps_marker_engine()`), which takes
     # no `engines` at all: forwarding it blind is an "unused argument" error, so
     # pass it only when the resolved designer declares it
     inner <- extra_scheme_designer(d$base)

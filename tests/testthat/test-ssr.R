@@ -1,7 +1,7 @@
 # SSR / microsatellite as a marker scheme: one flanking pair over the repeat,
 # in unique flanks, long enough to be a length-polymorphic size marker.
 
-test_that("design_ssr_marker returns a clean flanking pair outside the repeat", {
+test_that("design_ssr_marker_engine returns a clean flanking pair outside the repeat", {
   # a random 600 bp template with an explicit (AC)5 repeat inserted at 296, so
   # the designer has a guaranteed clean, located SSR
   W <- bseq(600L, 7L)
@@ -11,7 +11,7 @@ test_that("design_ssr_marker returns a clean flanking pair outside the repeat", 
   pos <- at + nchar(ssr) %/% 2L
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
   snp <- tibble::tibble(chrom = "Chr1", pos = pos, ref = "A", alt = "G")
-  m <- design_ssr_marker(genome, snp, flank = 250L)
+  m <- design_ssr_marker_engine(genome, snp, flank = 250L)
   rep_span <- m[["repeat"]]
   expect_s3_class(m, "marker_ssr")
   # the repeat span includes the anchor, and both primers flank the repeat
@@ -37,7 +37,7 @@ test_that("design_ssr_marker returns a clean flanking pair outside the repeat", 
   expect_output(print(m), "marker_ssr")
 })
 
-test_that("design_ssr_marker declines when no repeat is in the window", {
+test_that("design_ssr_marker_engine declines when no repeat is in the window", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(600L, 11L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G")
@@ -58,7 +58,7 @@ test_that("the polymorphism gate is really evaluated and relaxes to the detectio
   W <- paste0(substr(W, 1L, at - 1L), motif, substr(W, at + nchar(motif), 300L))
   genome <- Biostrings::DNAStringSet(c(Chr1 = W))
   snp <- tibble::tibble(chrom = "Chr1", pos = at + 3L, ref = "A", alt = "G")
-  m <- design_ssr_marker(genome, snp, flank = 140L)
+  m <- design_ssr_marker_engine(genome, snp, flank = 140L)
   expect_s3_class(m, "marker_ssr")
   expect_equal(m[["repeat"]]$copies, 3L)
   expect_true("gate_ssr_polymorphic" %in% m$selection$relaxed)
@@ -141,8 +141,8 @@ test_that("a repeat scan names whole units and copies", {
   expect_false(has_repeat("ACAC", min_copies = 3L))
   genome <- Biostrings::DNAStringSet(c(Chr1 = bseq(300L, 7L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 150L, ref = "A", alt = "G")
-  expect_error(design_ssr_marker(genome, snp, units = 2.9), "positive whole numbers of nucleotides")
-  expect_error(design_ssr_marker(genome, snp, min_copies = 2.9), "positive whole number")
+  expect_error(design_ssr_marker_engine(genome, snp, units = 2.9), "positive whole numbers of nucleotides")
+  expect_error(design_ssr_marker_engine(genome, snp, min_copies = 2.9), "positive whole number")
 })
 
 test_that("a lower-case sequence is the same sequence", {
@@ -160,6 +160,6 @@ test_that("ssr DAG obeys the contract", {
 })
 
 test_that("a malformed SSR window is refused by name", {
-  expect_error(design_ssr_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
-  expect_error(design_ssr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
+  expect_error(design_ssr_marker_engine(NULL, NULL, tm_range = c(65, 55)), "`tm_range`")
+  expect_error(design_ssr_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`")
 })

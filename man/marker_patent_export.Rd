@@ -70,7 +70,10 @@ loci <- utils::read.csv(
 )[, c("chrom", "pos", "ref", "alt")]
 loci$pos <- as.integer(loci$pos)
 \dontrun{
-assay <- design_asq_marker(genome, loci[1, ])
+assay <- marker_solve(
+  marker_plan(genome) + marker_targets(loci[1, ]) + marker_tech(schemes = "asq"),
+  progress = FALSE
+)$report$marker[[1]]
 marker_patent_export(assay, format = "st26", output = tempfile(fileext = ".xml"))
 marker_patent_export(assay, format = "docx", output = tempfile(fileext = ".docx"))
 }

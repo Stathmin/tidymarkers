@@ -10,10 +10,10 @@ on_strand <- function(base, role) {
   if (identical(role, "forward")) base else as.character(Biostrings::complement(Biostrings::DNAString(base)))
 }
 
-test_that("design_castpcr_marker detects the MUTANT allele, with a WT blocker and a locus probe", {
+test_that("design_castpcr_marker_engine detects the MUTANT allele, with a WT blocker and a locus probe", {
   skip_if_no_oligoarrayaux()
   f <- castpcr_fixture()
-  m <- design_castpcr_marker(f$genome, f$snp, flank = 150L)
+  m <- design_castpcr_marker_engine(f$genome, f$snp, flank = 150L)
   expect_s3_class(m, "marker_castpcr")
   expect_equal(m$scheme, "castpcr")
   expect_true(all(c("a", "b", "kind", "run", "pass") %in% names(m$compatibility)))
@@ -65,7 +65,7 @@ test_that("design_castpcr_marker detects the MUTANT allele, with a WT blocker an
 test_that("castPCR thermo is evaluated at its own reaction conditions (Z3)", {
   skip_if_no_oligoarrayaux()
   f <- castpcr_fixture()
-  m <- design_castpcr_marker(f$genome, f$snp, flank = 150L)
+  m <- design_castpcr_marker_engine(f$genome, f$snp, flank = 150L)
   scheme <- scheme_conditions("castpcr")
   # the ASP Tm is primer_tm() under the scheme's conditions, not the bare default
   expect_equal(m$primers$as_tm, primer_tm(m$primers$as_primer, conditions = scheme))
@@ -89,7 +89,7 @@ test_that("castPCR thermo is evaluated at its own reaction conditions (Z3)", {
   expect_equal(m$compatibility$pass, cold$pass)
 })
 
-test_that("design_castpcr_marker declines non-substitution alleles", {
+test_that("design_castpcr_marker_engine declines non-substitution alleles", {
   withr::local_envvar(LANGUAGE = "en")
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
   snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "AA")
@@ -152,8 +152,8 @@ test_that("the castpcr DAG obeys the contract", {
   expect_dag_invariants("castpcr")
 })
 
-test_that("design_castpcr_marker judges its Tm and GC windows before the template", {
-  expect_error(design_castpcr_marker(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
-  expect_error(design_castpcr_marker(NULL, NULL, tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
-  expect_error(design_castpcr_marker(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
+test_that("design_castpcr_marker_engine judges its Tm and GC windows before the template", {
+  expect_error(design_castpcr_marker_engine(NULL, NULL, tm_range = c(65, 55)), "`tm_range`.*increasing")
+  expect_error(design_castpcr_marker_engine(NULL, NULL, tm_range = c(55, NA)), "`tm_range`.*got \\[55, NA\\]")
+  expect_error(design_castpcr_marker_engine(NULL, NULL, gc_range = c(40, 60)), "`gc_range`.*fractions in \\[0, 1\\]")
 })

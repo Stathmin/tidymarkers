@@ -112,7 +112,7 @@ test_that("a 384-candidate grid screens each outer pair once, not once per candi
     },
     .package = "tidymarkers"
   )
-  expect_null(suppressMessages(design_arms_marker(genome, snp, flank = 300L)))
+  expect_null(suppressMessages(design_arms_marker_engine(genome, snp, flank = 300L)))
   expect_identical(grid_rows, 384L)
   # one screen per rejected outer pair, never one per candidate: fail-fast may
   # stop before all six groups are walked, it may not repeat a group
@@ -178,7 +178,7 @@ test_that("the arms screen budget does not cut a locus that can design", {
     .package = "tidymarkers"
   )
   marker <- suppressMessages(
-    design_arms_marker(genome, snp, flank = 300L, max_seconds = 1)
+    design_arms_marker_engine(genome, snp, flank = 300L, max_seconds = 1)
   )
   expect_s3_class(marker, "marker_arms")
 })

@@ -104,7 +104,7 @@ test_that("pick_target_snp is invariant to the seed-scan backend", {
   )
   gene <- list(chrom = "Chr1", symbol = "X", start = 1L, end = 200L, strand = 1L)
   a <- pick_target_snp(variants, genome, gene)
-  b <- pick_target_snp(variants, genome, gene, specificity_candidates = 0L)
+  b <- pick_target_snp(variants, genome, gene)
   expect_equal(a$id, b$id) # skip vs scan agree on the winner here
   skip_if_not_installed("BiocParallel")
   d <- pick_target_snp(variants, genome, gene, BPPARAM = BiocParallel::SerialParam())

@@ -41,7 +41,8 @@ knitr::include_graphics("figures/taqman.svg")
 
 ```{r, eval = FALSE}
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
-design_taqman_marker(genome, snp, flank = 150)
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "taqman")
+marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
 ```
 
 ## dPCR

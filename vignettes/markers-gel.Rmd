@@ -45,7 +45,8 @@ knitr::include_graphics("figures/caps.svg")
 
 ```{r, eval = FALSE}
 snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
-design_caps_marker(genome, snp, flank = 250)
+plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "caps")
+marker_solve(plan, flank = 250, progress = FALSE)$report$marker[[1]]
 ```
 
 ### Haplotypes as a shared population layer
@@ -70,9 +71,10 @@ hap <- tibble::tibble(
   chrom = "Chr1", pos = c(300L, 310L, 300L, 320L),
   ref = c("A", "C", "A", "G"), alt = c("G", "T", "G", "A")
 )
-m <- marker_attach_haplotypes(
-  design_caps_marker(genome, snp, flank = 250), hap, snp
-)
+plan <- marker_plan(genome) + marker_targets(snp) +
+  marker_context(haplotypes = hap) +
+  marker_tech(schemes = "caps")
+m <- marker_solve(plan, flank = 250, progress = FALSE)$report$marker[[1]]
 m$population
 plot(m, genome = genome)
 ```
@@ -135,7 +137,8 @@ knitr::include_graphics("figures/indel_size.svg")
 
 ```{r, eval = FALSE}
 ins <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "GTTTTTTTTT")
-design_indel_size_marker(genome, ins, flank = 250, min_gap = 5)
+plan <- marker_plan(genome) + marker_targets(ins) + marker_tech(schemes = "indel_size")
+marker_solve(plan, flank = 250, min_gap = 5, progress = FALSE)$report$marker[[1]]
 ```
 
 ## Shared across the family
@@ -362,8 +365,8 @@ population, and the product difference no longer equals the indel length.
 
 **The graph is stronger than the implementation.** In the assay block of
 CAPS/ARMS/HRM, `off-target exact primer hits (n)` is listed – this is the shared
-`KASP_CHECK_PRIMER`, and no check row computes it: `design_caps_marker()`,
-`design_arms_marker()` and `design_hrm_marker()` do each run an `in_silico_pcr()`
+`KASP_CHECK_PRIMER`, and no check row computes it: the CAPS, ARMS and HRM
+designers each run an `in_silico_pcr()`
 product screen on the pair they picked, but only as a pass/fail confirmation
 (`confirm` in `R/marker_caps.R` and `R/marker_arms.R`, `screen` in
 `R/marker_hrm.R` via `pair_screen_ok()`) – never as a reported hit count – and no

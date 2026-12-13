@@ -6,6 +6,40 @@
 
 ## 0.4.1 (в работе)
 
+### Удалено: старый вход и его шимы (2026-12-13, ADR 0233)
+
+Обёртки, алиасы и «совместимые» флаги удалены, а не помечены deprecated: шима
+нет. Всё, что делал старый вход, делает грамматика плана; удалённый символ
+правится в том же коммите, а `Rscript dev/check-no-ghost.R` (шаг 2b3n в
+`dev/check.R`) падает на любом его упоминании в живом дереве.
+
+| Удалено | Замена |
+|---|---|
+| `design_arms_marker()`, `design_asq_marker()`, `design_caps_marker()`, `design_castpcr_marker()`, `design_crispr_marker()`, `design_dpcr_marker()`, `design_hrm_marker()`, `design_indel_size_marker()`, `design_lamp_marker()`, `design_lax_marker()`, `design_rpa_marker()`, `design_sanger_marker()`, `design_snapshot_marker()`, `design_ssr_marker()`, `design_taqman_marker()` | `marker_plan() + marker_targets() + marker_tech(schemes = "<химия>") + marker_solve()` |
+| `design_auto_marker()`, `design_marker()` | `marker_plan() + marker_tech(schemes = c(...)) + marker_solve()`; победитель — `$report$scheme`, попытки — `$attempts` |
+| `design_kasp_markers()` | один план на таблицу локусов: `marker_targets(loci)` + `marker_solve()`; вердикт — `evaluation_verdict(marker)` |
+| `marker_design_summary()`, `as_marker_solved.marker_batch` | `marker_solve()$report` и `marker_design_checks()`: строка отчёта несёт `ok`/`cause`, проверки — свой вердикт |
+| `avoid_schemes()`, `scheme_uses_avoid()`, отказ «Scheme X cannot use the plan's avoid set» | `scheme_avoid_mode()`: каждая химия читает слой в своём ридауте (ADR 0234); `design_system()$avoid_unread` остаётся в схеме и всегда пуст |
+| `specificity_candidates=`, `pair_screen=`, `as_beam=` (в `kasp_options()` и `assemble_kasp_assay()`) | капов нет: точное отсечение — экран всего фронта, равного лидеру по тирам, и всех прошедших гейт пар; `chain$as_seed_screen` пишет, сколько посмотрено |
+| `pick_target_snp(specificity_candidates =)` | seed-скан идёт по всем ранжированным кандидатам; `NA` в `seed_hits` значит «seed не построен», а не «не проверено» |
+| `design_common_primers(n =)` | возвращает всех прошедших фильтры, отсортированных по `abs(com_tm - target_tm)` |
+| `verdict_cause()`, `apply_trap_verdict()`, `check_search_cap()`, `avoid_unread_cause()` | внутренние части удалённого отчёта; политика ловушек живёт в `marker_apply_traps()` |
+
+Полная миграция KASP-батча:
+
+```r
+# было
+design_kasp_markers(genome, loci, traps = traps, trap_policy = "reject")
+
+# стало
+marker_plan(genome) +
+  marker_targets(loci) +
+  marker_tech(schemes = "kasp") +
+  marker_traps(traps) +
+  marker_trap_policy("reject") |>
+  marker_solve()
+```
+
 - **Один геномный экран на систему (ADR 0232):** `screen_system()` сначала
   прогоняет дешёвые гейты по кандидатам, затем дедуплицирует праймеры по всей
   системе (все аллели и химии), делает один `pattern_hits_batch()` проход и

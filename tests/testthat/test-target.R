@@ -40,39 +40,33 @@ test_that("the target pick names its whole tuning counts before the scan", {
     ref_genome = list(c("T", "A")), consequence = "missense_variant"
   )
   # IRanges cast `clean_3p` and `as.integer()` cast `max_tries`, so 2.9 built
-  # the 2-base guard and 0.5 still ran one attempt; a fractional
-  # `specificity_candidates` reached dplyr's own "`n` must be a round number"
-  # (ADR 0061)
+  # the 2-base guard and 0.5 still ran one attempt (ADR 0061)
   expect_error(
-    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, clean_3p = 2.9),
+    pick_target_snp(variants, genome, gene, clean_3p = 2.9),
     "`clean_3p` must be one positive whole number of nucleotides"
   )
   expect_error(
-    pick_target_snp(variants, genome, gene, specificity_candidates = 1.9),
-    "`specificity_candidates` must be one non-negative whole number"
-  )
-  expect_error(
-    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, max_tries = 0.5),
+    pick_target_snp(variants, genome, gene, max_tries = 0.5),
     "`max_tries` must be one positive whole number"
   )
   expect_error(
-    pick_target_snp(variants, genome, gene, specificity_candidates = 0L, max_tries = Inf),
+    pick_target_snp(variants, genome, gene, max_tries = Inf),
     "`max_tries` must be one positive whole number"
   )
   expect_equal(pick_target_snp(variants, genome, gene)$id, "v")
 })
 
-test_that("design_auto_marker walks the chemistries and returns the first that works", {
+test_that("the ladder walks the chemistries and returns the first that works", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
   genome <- f$genome
   snp <- f$snp
-  d <- suppressWarnings(design_auto_marker(genome, snp, flank = 150L))
+  d <- suppressWarnings(design_auto_marker_engine(genome, snp, flank = 150L))
   expect_setequal(d$tried$scheme, c("kasp", "caps", "arms", "hrm"))
   expect_true(d$scheme %in% c("kasp", "caps", "arms", "hrm"))
   expect_true(is_target_designable(d$marker))
   # restricted to HRM, it reports HRM (or nothing) and says so
-  h <- suppressWarnings(design_auto_marker(genome, snp, schemes = "hrm", flank = 150L))
+  h <- suppressWarnings(design_auto_marker_engine(genome, snp, schemes = "hrm", flank = 150L))
   expect_equal(h$tried$scheme, "hrm")
 })
 
@@ -94,17 +88,10 @@ test_that("a context does not change dispatch or the no-context result", {
   # "primer" has no designer: both calls report the same null verdict
   expect_null(marker_design_at(NULL, NULL, "primer"))
   expect_null(marker_design_at(NULL, NULL, "primer", context = ctx))
-  a <- suppressWarnings(design_auto_marker(genome, snp, schemes = "primer"))
-  b <- suppressWarnings(design_auto_marker(genome, snp, schemes = "primer", context = ctx))
+  a <- suppressWarnings(design_auto_marker_engine(genome, snp, schemes = "primer"))
+  b <- suppressWarnings(design_auto_marker_engine(genome, snp, schemes = "primer", context = ctx))
   expect_identical(a, b)
   expect_false(a$tried$ok)
-})
-
-test_that("design_marker is a deprecated alias of design_auto_marker", {
-  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 20L)))
-  snp <- tibble::tibble(chrom = "Chr1", pos = 20L, ref = "T", alt = "A")
-  expect_warning(d <- design_marker(genome, snp, schemes = "primer"), "deprecated")
-  expect_identical(d, suppressWarnings(design_auto_marker(genome, snp, schemes = "primer")))
 })
 
 test_that("design_markers accepts a context and keeps its result", {

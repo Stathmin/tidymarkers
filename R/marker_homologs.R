@@ -4,7 +4,7 @@
 #  A polyploid genome carries near-identical copies of a locus (homeologs A/B/D,
 #  paralogs).  A primer designed on one copy can anneal to another, so the target
 #  copy stops being the only template and the assay is no longer allele-specific.
-#  `competitive_homologs()` finds the copies; `design_kasp_markers(traps = ...)`
+#  `competitive_homologs()` finds the copies; a plan's `marker_traps()` layer
 #  then refuses, penalises or merely reports a primer that lands on one.  The
 #  scan is opt-in: `traps = NULL` leaves every earlier verdict intact.
 
@@ -519,19 +519,6 @@ homolog_hit_table <- function() {
 }
 
 # The verdict side of a trap hit, split out so each policy is unit-testable.
-apply_trap_verdict <- function(verdict, n_fail, hits, policy) {
-  if (!nrow(hits)) {
-    return(list(verdict = verdict, n_fail = n_fail))
-  }
-  if (policy == "reject") {
-    verdict <- "fail"
-    n_fail <- n_fail + 1L
-  } else if (policy == "penalise" && verdict == "pass") {
-    verdict <- "warn"
-  }
-  list(verdict = verdict, n_fail = n_fail)
-}
-
 # One short English reason for the verdict note.
 homolog_trap_note <- function(hits) {
   hits <- hits[order(hits$primer, hits$homolog_id, hits$mismatches), , drop = FALSE]

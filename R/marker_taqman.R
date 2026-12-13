@@ -157,33 +157,13 @@ taqman_mismatch_dg <- function(probe, variant_pos, alt, engines = NULL) {
 #' @examples
 #' \dontrun{
 #' genome <- ath_genome()
-#' design_taqman_marker(genome, marker_example("SNP")[1, ])
+#' plan <- marker_plan(genome) + marker_targets(marker_example("SNP")[1, ]) +
+#'   marker_tech(schemes = "taqman")
+#' marker_solve(plan, progress = FALSE)$report$marker[[1]]
 #' }
 #' @family TaqMan
-#' @export
-design_taqman_marker <- function(genome, snp, flank = 150L,
-                                 min_product = 60L, max_product = 150L,
-                                 primer_lengths = 18:25, probe_lengths = 18:25,
-                                 primer_tm = KASP_LIMITS$com_tm,
-                                 probe_tm = c(56, 72),
-                                 probe_modification = c("none", "mgb", "lna"),
-                                 gc_range = KASP_LIMITS$gc, min_centrality = 0.5,
-                                 engines = NULL) {
-  lifecycle::deprecate_warn(
-    "0.4.1",
-    "tidymarkers::design_taqman_marker()",
-    details = "Use marker_plan() + marker_tech() + marker_solve() instead.",
-    id = "tidymarkers-0.4.1-design_taqman_marker"
-  )
-  design_taqman_marker_engine(
-    genome = genome, snp = snp, flank = flank,
-    min_product = min_product, max_product = max_product,
-    primer_lengths = primer_lengths, probe_lengths = probe_lengths,
-    primer_tm = primer_tm, probe_tm = probe_tm,
-    probe_modification = probe_modification, gc_range = gc_range,
-    min_centrality = min_centrality, engines = engines
-  )
-}
+#' @keywords internal
+#' @noRd
 
 design_taqman_marker_engine <- function(genome, snp, flank = 150L,
                                         min_product = 60L, max_product = 150L,

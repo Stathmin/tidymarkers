@@ -274,8 +274,8 @@ test_that("Z7.5: the full ARMS pipeline gates a mismatched design the same way",
   ref <- substr(gen$seq, pos, pos)
   alt <- if (ref %in% c("A", "G")) "C" else "T"
   snp <- tibble::tibble(chrom = "Chr1", pos = as.integer(pos), ref = ref, alt = alt)
-  plain <- suppressWarnings(design_arms_marker(g, snp, flank = 300L, stab_ats = NA))
-  mism <- suppressWarnings(design_arms_marker(
+  plain <- suppressWarnings(design_arms_marker_engine(g, snp, flank = 300L, stab_ats = NA))
+  mism <- suppressWarnings(design_arms_marker_engine(
     g, snp,
     flank = 300L, stab_ats = abs(ARMS_EXTRA_MISMATCH_POSITION)
   ))

@@ -10,7 +10,7 @@
 #     machine, not of the package.
 #   * A parser self-check on `ntthal`: dG must equal dH - T dS, so the numbers
 #     compared above cannot be a column read from the wrong field.
-#   * Under TIDYMARKERS_FULL_TESTS=1 only: Primer3 and `design_kasp_markers()`
+#   * Under TIDYMARKERS_FULL_TESTS=1 only: Primer3 and the plan solve
 #     on three real Arabidopsis SNPs, with Primer3 constrained to the package's
 #     own amplicon window (50-100 bp) so a length disagreement cannot pose as a
 #     quality disagreement.
@@ -202,7 +202,7 @@ pc_panel <- function(n = 3L) {
   list(genome = genome, panel = panel)
 }
 
-test_that("design_kasp_markers and Primer3 both solve the same three loci", {
+test_that("the plan solve and Primer3 both solve the same three loci", {
   pc_skip_if_missing(c("primer3_core", "oligotm", "ntthal"))
   skip_if_not_full()
   skip_if_no_oligoarrayaux()
@@ -214,19 +214,29 @@ test_that("design_kasp_markers and Primer3 both solve the same three loci", {
   # Primer3 must actually find pairs on this windows, or the comparison is empty
   expect_true(all(vapply(p3, function(x) x$n_pairs > 0L, logical(1L))))
 
-  design <- suppressWarnings(design_kasp_markers(dat$genome, dat$panel[c("chrom", "pos", "ref", "alt")]))
-  expect_equal(nrow(design), nrow(dat$panel))
-  ok <- design$verdict != "fail"
+  solved <- suppressWarnings(marker_solve(
+    marker_plan(dat$genome) +
+      marker_targets(dat$panel[c("chrom", "pos", "ref", "alt")]) +
+      marker_tech(schemes = "kasp"),
+    progress = FALSE
+  ))
+  expect_equal(nrow(solved$report), nrow(dat$panel))
+  ok <- solved$report$ok
   expect_gte(sum(ok), 1L)
+  amplicon <- vapply(
+    solved$report$marker,
+    function(m) if (is.null(m) || is.null(m$amplicon)) NA_integer_ else as.integer(m$amplicon),
+    integer(1)
+  )
   # every assay the package returns sits inside the window it declares
   expect_true(all(dplyr::between(
-    design$amplicon[ok], KASP_LIMITS$amplicon[1L], KASP_LIMITS$amplicon[2L]
+    amplicon[ok], KASP_LIMITS$amplicon[1L], KASP_LIMITS$amplicon[2L]
   )))
 
   # on the loci both solved, the products are comparable (not identical: the
   # two optimise different objectives)
   both <- ok & !is.na(vapply(p3, function(x) x$product, integer(1L)))
   if (any(both)) {
-    expect_true(all(abs(design$amplicon[both] - vapply(p3, function(x) x$product, integer(1L))[both]) < 60L))
+    expect_true(all(abs(amplicon[both] - vapply(p3, function(x) x$product, integer(1L))[both]) < 60L))
   }
 })
