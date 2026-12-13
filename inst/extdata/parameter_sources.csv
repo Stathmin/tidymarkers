@@ -1,0 +1,24 @@
+parameter,value,value_hi,source_key,extract,statement,calibrated
+KWOK_SEVERITY_AG,severe,,kwok1990,mismatch_discrimination.csv,Kwok 1990 classifies the 3'-terminal A:G mismatch as severe (Taq does not extend it),FALSE
+KWOK_SEVERITY_CC,severe,,kwok1990,mismatch_discrimination.csv,Kwok 1990 classifies the 3'-terminal C:C mismatch as severe,FALSE
+KWOK_SEVERITY_TT,minimal,,kwok1990,mismatch_discrimination.csv,Kwok 1990 classifies the 3'-terminal T:T mismatch as minimal (Taq extends it nearly as well as a match),FALSE
+KWOK_SEVERITY_GG,context_dependent,,kwok1990,mismatch_discrimination.csv,Kwok 1990 classifies the 3'-terminal G:G mismatch as context dependent,FALSE
+MISMATCH_SEVERITY_ENUMERATED,3,,newton1989,mismatch_discrimination.csv,"The package enumerates the three published *mismatch* classes (severe, minimal, context_dependent); the table's fourth, A:A moderate, is a match and answers NA rather than a class",FALSE
+ARMS_EXTRA_MISMATCH_POSITION,-3,,liu2012_arms,liu2012_outcomes.csv,"The stabilising mismatch sits at the third base from the 3' end (-3 in the package's signed offset); Liu 2012 measured the 3rd site as the best of the 2nd/3rd/4th",FALSE
+ARMS_EXTRA_MISMATCH_FALLBACK,-2,,ye2001,mismatch_discrimination.csv,"Ye 2001 puts the extra mismatch at -2; the package keeps -2 as the fallback for a weak terminal class, not as the default",FALSE
+TAQMAN_MISMATCH_DG,1.5,,citrus2020,taqman_citrus2020_probes.csv,"The duplex destabilisation the package requires of a TaqMan allele mismatch (kcal/mol); a package rule, not a published threshold",FALSE
+TM_SALT_METHOD,Schildkraut2010,,dnamate,dnamate_operating_domain.csv,"dnaMATE states the Schildkraut-Lifson salt term (16.6 log10[Na+]); the package's Tm coordinate uses that salt correction by default",FALSE
+HRM_DTM_RESOLVABLE,0.5,,jsbbs2018,hrm_jsbbs2018_dtm_by_bimorphism.csv,"JSBBS 2018: a dTm above 0.5 C guaranteed accurate genotyping on its platform; the package adopts it as a conservative default",FALSE
+HRM_BIMORPHISM_CG_MIN,0.1976,,jsbbs2018,hrm_jsbbs2018_dtm_by_bimorphism.csv,"The smallest measured dTm for a C/G bimorphism (Supplemental Table 2/5); recorded per class, never pooled",FALSE
+LAMP_3P_BASES,5,,mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_position_rules.csv,"The LAMP allele-sensing window is the five 3'-terminal bases; the position study is stated over that window",FALSE
+RPA_ANCHOR_NT,4,,rpa_mismatch_class,rpa_mismatch_terminal.csv,"The RPA anchor is the four 3'-terminal nucleotides; the published logistic penalties are per that anchor",FALSE
+RPA_3P_WINDOW,0,,rpa_mismatch_class,rpa_mismatch_position.csv,"Without a probe the RPA variant must sit exactly at the 3' terminus (window 0), which is the position the extract scans",FALSE
+BASES,4,,soybean_est_caps,soybean_est_caps_markers.csv,"The EST-CAPS primer table is pure ACGT (26 ids); an ambiguity code has no single Tm and is outside the primer alphabet",FALSE
+PCR_COND_MG,1.5,,mm2020,tm_mm2020_s1_measured.csv,"The duplex Tm oracle is stated at 1.5 mM Mg2+; the package's reaction default is the same 1.5 mM",FALSE
+TAQMAN_MGB_TM_OFFSET,18,,kutyavin2000,taqman_kutyavin2000_mgb_tm.csv,"Kutyavin 2000 measures a 18 C Tm gain from a 3'-MGB on the same 15mer; the package shifts the probe window by that measured gain",FALSE
+SNAPSHOT_EXT_TM_MIN,50,60,zhao2026_snapshot,criterion_offsets.csv,"Zhao 2026's SBE extension window is 53-60 C, three degrees narrower at the bottom than the package's 50-60 C",FALSE
+KASP_LIMITS_HOMODIMER_DG,-9,,vavilov2024,criterion_offsets.csv,"Vavilov 2024 rejects dimers below -10 kcal/mol; the package bar at -9 is stricter by 1 kcal/mol",FALSE
+KASP_LIMITS_DISCRIMINATION,0.5,,corpus_shared,mismatch_anchor.csv,"The package requires a 0.5 Taq on-minus-off-target efficiency margin; the anchor table records the measured margins it is applied to",FALSE
+dpcr:gate:gate_dpcr_primer_tm,"both primers Tm within [44, 50] C",,ppr_ddpcr2026,criterion_offsets.csv,"PPR dPCR's primer window is 58-62 C; the package window is 44-50 C, a regime difference the criterion records",FALSE
+ssr:gate:gate_ssr_amplicon,"amplicon within [100, 300] bp",,ssr_gel2026,criterion_offsets.csv,"The package SSR amplicon window is 100-300 bp; the source's 50-150 bp partially overlaps it",FALSE
+duplex:gate:gate_duplex_selfcomp,"<= 5 self-complementary bases, no >= 4 bp 3' fold-back",,wang2025_multikasp,criterion_offsets.csv,"Wang 2025 allows at most 5 self-complementary bases; the package bar matches exactly",FALSE

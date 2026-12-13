@@ -27,7 +27,7 @@ check is enforced, and what has not been validated at all.
   computable, so `dev/specificity-oracle.R` enumerates it and the fast screens
   are checked against the enumeration, with BLAST+ as a speed/recall baseline.
 - **What does exist** is a literature-anchored evidence layer: 134 registered
-  sources, 163 extracted tables in `inst/extdata/`, and a ledger that binds 226
+  sources, 164 extracted tables in `inst/extdata/`, and a ledger that binds 226
   `test` rows to the 56 test files that consume them. Each link from a source,
   to the exact table read from it, to the test that asserts a property of it is
   machine-checked.
@@ -54,7 +54,7 @@ Ledger rows by use: 226 `test`, 130 `report` (a claim the paper makes, kept for
 comparison), 15 `blocked` (read, extracted, consumed by nothing yet — each says
 why), 3 `rule`, 4 `artefact`, 2 `config`. Across the ledger 161 extract tables are named — `example_region_targets.csv`
 is the shipped slice's target table, `steele2025_rice_kasp_calls.csv` the
-per-marker matrix above, and the 163th CSV in `inst/extdata/` is the ledger
+per-marker matrix above, and the 164th CSV in `inst/extdata/` is the ledger
 itself — and `test` rows account for 147 of them.
 Of the 15 `blocked` rows, 5 name no extract (`extract = none`) and say which
 paper could not be landed, and 10 name a real extract that carries no verdict of

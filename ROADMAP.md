@@ -3919,7 +3919,7 @@ graph, criterion registry, evidence rungs, artefact export, MCP server, обра
   артефакта.
 - Policy as data: `marker_decision_schema()` читает те же константы, что
   исполнитель; graph не может дрейфовать от кода.
-- 134 registered sources и 163 extract tables в `inst/extdata/`; 226 `test` rows
+- 134 registered sources и 164 extract tables в `inst/extdata/`; 226 `test` rows
   из 380 строк ledger (130 `report`, 15 `blocked`, 3 `rule`, 4 `artefact`,
   2 `config`) — join проверяется машиной, test не может claim extract, который
   не читает; 56 test files.

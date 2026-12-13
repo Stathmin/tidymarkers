@@ -64,6 +64,9 @@ Other vignettes:
   the unified `design_system()` plan: the current-surface audit, the
   `alleles` table, the system result, the zygosity-filter phase and the MCP
   tool (ADR 0229).
+- [docs/metrics/claims-audit-2026-12-13](metrics/claims-audit-2026-12-13.md)
+  — every ledger test row deleted by the evidence conversion, with the extract
+  it names and why no package function consumes the number.
 - [docs/metrics/claims-provenance-2026-11-30](metrics/claims-provenance-2026-11-30.md)
   — the T2 provenance check: which SNP a claim actually reads, the six linkage
   fields in `claims.tsv`/`patent-markers.csv`, and the forced linked fallback.
