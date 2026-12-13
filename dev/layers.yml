@@ -18,14 +18,11 @@ layers:
     - layers
     - variants
     writes:
-    - allow_linked_targets
     - avoid
     - costs
     - depth
     - exclude
     - kind
-    - ld_min
-    - maf_min
     - preset
     - priors
     - task
@@ -42,6 +39,7 @@ layers:
     - exclude
     - kind
     - preset
+    - priors
     - schemes
     - task
     writes: []
@@ -215,7 +213,6 @@ layers:
     - R/tidymarkers-package.R
     - R/zzz.R
     reads:
-    - allow_linked_targets
     - avoid
     - costs
     - crate
@@ -227,8 +224,6 @@ layers:
     - kind
     - layers
     - ld
-    - ld_min
-    - maf_min
     - panel
     - preset
     - priors
@@ -256,14 +251,6 @@ layers:
     reads: []
     writes: []
 fields:
-- field: allow_linked_targets
-  writer_layer: targets
-  readers:
-  - marker_chain.R
-  - marker_crate_plan.R
-  layers: product
-  report_only: no
-  reason: .na.character
 - field: avoid
   writer_layer: targets
   readers:
@@ -432,22 +419,6 @@ fields:
   report_only: yes
   reason: the panel layer's linkage result is recorded for the artefact; the design's
     linkage policy is allow_linked_targets/ld_min/maf_min, not this field
-- field: ld_min
-  writer_layer: targets
-  readers:
-  - marker_chain.R
-  - marker_crate_plan.R
-  layers: product
-  report_only: no
-  reason: .na.character
-- field: maf_min
-  writer_layer: targets
-  readers:
-  - marker_chain.R
-  - marker_crate_plan.R
-  layers: product
-  report_only: no
-  reason: .na.character
 - field: panel
   writer_layer: product
   readers:
@@ -476,7 +447,9 @@ fields:
   readers:
   - marker_chain.R
   - marker_specificity_policy.R
-  layers: product
+  layers:
+  - product
+  - tech
   report_only: no
   reason: .na.character
 - field: provenance

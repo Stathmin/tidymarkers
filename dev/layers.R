@@ -67,7 +67,15 @@ LAYER_FILES$product <- sort(unique(c(
 # marker_plan.R holds three layers (targets, tech, and the seed); a field the
 # tech layer reads *in that file* is declared here so the file-level reader
 # scan does not hide it
-TECH_FIELDS <- c("schemes", "costs", "exclude", "task", "preset", "kind")
+TECH_FIELDS <- c(
+  "schemes", "costs", "exclude", "task", "preset", "kind", "priors"
+)
+
+# crate policy, not a design layer: marker_crate_policy() bounds the crate's
+# linkage claims, and marker_chain()/marker_crate_plan() record them.  They are
+# inputs to the crate product, so they stay out of the design map's claim (ADR
+# 0236 section 6: removed from the architecture claim, API unchanged).
+CRATE_FIELDS <- c("allow_linked_targets", "ld_min", "maf_min")
 
 DECISION_LAYERS <- c(
   "targets", "tech", "candidates", "gates", "screens", "adverse", "selection",
@@ -106,8 +114,20 @@ target_fields <- function() {
 }
 
 field_roster <- function() {
-  sort(unique(c(plan_seed_fields(), plan_written_fields(), target_fields())))
+  fields <- unique(c(plan_seed_fields(), plan_written_fields(), target_fields()))
+  # `informativeness` is the panel report's PIC axis (marker_informativeness(),
+  # marker_pareto()), not a plan field: it is not in the roster, so it cannot
+  # claim a design-layer read it does not have.
+  sort(setdiff(fields, CRATE_FIELDS))
 }
+
+# self-test: the decisions of ADR 0236 section 6 are visible in the map
+stopifnot(
+  # priors is a tech input: it reorders the ladder (plan_schemes())
+  "priors" %in% TECH_FIELDS,
+  # the crate policy fields are not part of the design map
+  !any(CRATE_FIELDS %in% field_roster())
+)
 
 writer_files <- function(field) {
   files <- list.files("R", pattern = "[.]R$", full.names = TRUE)
