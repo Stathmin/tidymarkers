@@ -302,6 +302,30 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
   scope <- state$scope
   trap_n <- state$n
   trap_hits_n <- 0L
+  # plan-level gates are asked cheapest first, before any designer runs; a
+  # failure or an unknown answer ends this target's walk (unknown is not pass)
+  if (length(plan$gates)) {
+    gated <- marker_gates_run(plan$gates, row)
+    if (gated$status != "pass") {
+      attempts[[1L]] <- tibble::tibble(
+        scheme = NA_character_, cost = Inf, ok = FALSE,
+        cause = gettextf(
+          "gate `%s` answered `%s`",
+          gated$gates$name[[nrow(gated$gates)]], gated$status
+        ),
+        unsupported = NA_character_
+      )
+      at <- purrr::list_rbind(attempts)
+      return(list(
+        scheme = chosen, cost = Inf, ok = FALSE, marker = NULL,
+        trap_scope = scope, trap_n = as.integer(trap_n),
+        trap_hits_n = 0L, tried = NA_character_, attempts = at
+      ))
+    }
+  }
+  # a scheme the caller named explicitly is a promise the plan must keep; a
+  # scheme the default ladder picks is narrowed to the ones that can honour it
+  explicit_schemes <- !is.null(plan$schemes)
   for (sc in schemes) {
     sc <- resolve_scheme(sc)$scheme
     # `lax` is a preset of `kasp`, so the knob split and the dispatch must both
