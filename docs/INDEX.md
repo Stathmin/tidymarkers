@@ -1843,5 +1843,6 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   reads the avoid set, the traps and the haplotypes through its own readout
   (`scheme_avoid_mode()`), so a single-scheme plan is screened, never refused.
 - [ADR 0235](adr/0235-a-range-read-answers-the-whole-genome.md) — a range read
+- [ADR 0236](adr/0236-eleven-layers-one-direction.md) — eleven layers with one-way flow; traps/avoid are adverse-set builders, linkage and informativeness are selection inputs, and an input with no reader is a gate failure.
   answers the whole genome the same way at 1, 5 and 50 Mb: the off-target hits
   and in-silico PCR products are compared byte for byte.

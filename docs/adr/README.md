@@ -299,3 +299,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0233](0233-delete-instead-of-deprecate.md) | Delete instead of deprecate | accepted |
 | [0234](0234-every-chemistry-reads-the-layer.md) | Every chemistry reads the avoid set, the traps and the haplotypes | accepted |
 | [0235](0235-a-range-read-answers-the-whole-genome.md) | A range read answers the whole genome the same way at any chunk size | accepted |
+| [0236](0236-eleven-layers-one-direction.md) | Eleven layers, one direction, and every input provably consumed | proposed |

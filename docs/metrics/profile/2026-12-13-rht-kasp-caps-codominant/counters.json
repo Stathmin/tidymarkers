@@ -1,48 +1,48 @@
 {
   "label": "rht-kasp-caps-codominant",
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
-  "elapsed_s": 1941.668,
+  "elapsed_s": 2730.323,
   "stages": [
     {
       "stage": "genome",
-      "seconds": 0.464,
-      "share": 0.00023898185489063
+      "seconds": 0.472,
+      "share": 0.000172880411074456
     },
     {
       "stage": "blast_index",
-      "seconds": 0.699999999999999,
-      "share": 0.000360532970740174
+      "seconds": 0.923999999999999,
+      "share": 0.000338435381001688
     },
     {
       "stage": "traps",
-      "seconds": 16.95,
-      "share": 0.00873004836292279
+      "seconds": 18.483,
+      "share": 0.00676980643620585
     },
     {
       "stage": "plan",
-      "seconds": 0.0360000000000014,
-      "share": 1.85416956380668e-05
+      "seconds": 0.036999999999999,
+      "share": 1.35520661223616e-05
     },
     {
       "stage": "design_system",
-      "seconds": 1922.95,
-      "share": 0.990409822978311
+      "seconds": 2709.784,
+      "share": 0.992518160684284
     },
     {
       "stage": "write",
-      "seconds": 0.470000000000027,
-      "share": 0.000242072137496988
+      "seconds": 0.510999999999967,
+      "share": 0.000187165021311528
     }
   ],
   "counters": {
     "genome_screens": 1,
     "blast_calls": 1,
-    "unique_primers": 5,
-    "dropped": 4,
-    "dropped_primers": 10,
-    "duplicates": 0,
+    "unique_primers": 131,
+    "dropped": 0,
+    "dropped_primers": 0,
+    "duplicates": 38,
     "cache_hits": 0
   },
   "object_bytes": {
