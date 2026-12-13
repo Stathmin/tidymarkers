@@ -193,7 +193,11 @@ decision_svg <- function(solved, style) {
   # -- boxes: fill by kind, border by status -------------------------------
   for (i in seq_len(nrow(nodes))) {
     n <- nodes[i, ]
-    hard <- isTRUE(n$hard[[1L]])
+    hard <- if ("class" %in% names(n) && !is.na(n$class[[1L]])) {
+      identical(as.character(n$class[[1L]]), "H")
+    } else {
+      isTRUE(n$hard[[1L]])
+    }
     body <- c(body, svg_rect(
       n$x[[1L]], n$y[[1L]] + dy, n$w[[1L]], n$h[[1L]],
       fill = pal_colour(pal$kind, n$kind[[1L]], pal$band),

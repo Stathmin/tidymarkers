@@ -18,23 +18,14 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. amplicon length
   3. primer 3' end
 edges:
+  motif present with >= n repeats -flow  -> all gates pass?
   unique flanks            -flow  -> all gates pass?
-  repeat variability       -flow  -> all gates pass?
-  amplicon length (SSR)    -flow  -> all gates pass?
-  primer Tm (SSR)          -flow  -> all gates pass?
-  off-target products      -flow  -> all gates pass?
-  1. amplicon length (SSR) -fail  -> 2. primer Tm (SSR)
-  2. primer Tm (SSR)       -fail  -> 3. repeat variability
-  all gates pass?          -fail  -> 1. amplicon length (SSR)
-  1. amplicon length (SSR) -relax -> survivors (floors kept)
-  2. primer Tm (SSR)       -relax -> survivors (floors kept)
-  3. repeat variability    -relax -> survivors (floors kept)
+  product within detection -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> Tm balance
   Tm balance               -rank  -> amplicon length
   amplicon length          -rank  -> primer 3' end
   primer 3' end            -rank  -> provisional best
-  3. repeat variability    -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

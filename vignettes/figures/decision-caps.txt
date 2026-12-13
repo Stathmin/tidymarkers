@@ -17,22 +17,15 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. Tm balance
   3. amplicon length
 edges:
-  restriction site         -flow  -> all gates pass?
-  band gap                 -flow  -> all gates pass?
-  amplicon length (CAPS)   -flow  -> all gates pass?
-  primer Tm (CAPS)         -flow  -> all gates pass?
-  1. amplicon length (CAPS) -fail  -> 2. primer Tm (CAPS)
-  2. primer Tm (CAPS)      -fail  -> 3. band gap
-  all gates pass?          -fail  -> 1. amplicon length (CAPS)
-  1. amplicon length (CAPS) -relax -> survivors (floors kept)
-  2. primer Tm (CAPS)      -relax -> survivors (floors kept)
-  3. band gap              -relax -> survivors (floors kept)
+  restriction site present (or introduced by dCAPS) -flow  -> all gates pass?
+  one expected restriction site in the amplicon -flow  -> all gates pass?
+  fragment-size difference >= gel resolution -flow  -> all gates pass?
+  no restriction site inside a primer footprint -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> band gap (gel resolvability)
   band gap (gel resolvability) -rank  -> Tm balance
   Tm balance               -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  3. band gap              -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

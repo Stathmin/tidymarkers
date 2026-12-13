@@ -26,22 +26,14 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. probe self-structure (hairpin / homodimer)
   3. amplicon length (near the ideal)
 edges:
-  probe composition        -flow  -> all gates pass?
-  probe specificity        -flow  -> all gates pass?
-  probe self-structure     -flow  -> all gates pass?
-  probe Tm ordering        -flow  -> all gates pass?
-  primer Tm (dPCR)         -flow  -> all gates pass?
-  amplicon length (dPCR)   -flow  -> all gates pass?
-  1. amplicon length (dPCR) -fail  -> 2. probe self-structure
-  all gates pass?          -fail  -> 1. amplicon length (dPCR)
-  1. amplicon length (dPCR) -relax -> survivors (floors kept)
-  2. probe self-structure  -relax -> survivors (floors kept)
+  allelic probe overlaps the variant -flow  -> all gates pass?
+  probe 5' base is not G   -flow  -> all gates pass?
+  no >4 G run in the probe -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> probe Tm margin (out-competes the primers)
   probe Tm margin (out-competes the primers) -rank  -> probe self-structure (hairpin / homodimer)
   probe self-structure (hairpin / homodimer) -rank  -> amplicon length (near the ideal)
   amplicon length (near the ideal) -rank  -> provisional best
-  2. probe self-structure  -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

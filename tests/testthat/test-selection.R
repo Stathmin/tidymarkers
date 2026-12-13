@@ -356,14 +356,17 @@ test_that("a soft gate's acceptance check relaxes to the gate's floor (C5)", {
 })
 
 test_that("only a soft gate maps to an acceptance check (C5)", {
-  # a hard gate can never be relaxed, so it has no relaxed bar to read
-  hard <- unname(unlist(lapply(marker_decision_stages("kasp"), function(st) setdiff(st$gates, st$relax))))
+  # a hard gate can never be relaxed, so it has no relaxed bar to read.  These
+  # are the selection ladder's constants (the plan registry is a separate list).
+  sel_gates <- c(KASP_GATES_AS, KASP_GATES_PAIR)
+  sel_relax <- c(KASP_RELAX_AS, KASP_RELAX_PAIR)
+  hard <- setdiff(sel_gates, sel_relax)
   expect_length(intersect(hard, names(KASP_GATE_CHECK)), 0L)
   # ... and every soft gate the ladder lists has its check mapped
   # (the AS self-complement bar is a selection-only gate: no acceptance row
   # measures it, so a relaxed winner cannot contradict one; the wobble is
   # reported through the "AS 3' mismatch base pair" row)
-  soft <- unname(unlist(lapply(marker_decision_stages("kasp"), function(st) st$relax)))
+  soft <- sel_relax
   expect_setequal(
     setdiff(soft, c("gate_wobble", "gate_as_selfcomp")),
     intersect(soft, names(KASP_GATE_CHECK))
@@ -569,44 +572,18 @@ test_that("the shared KASP bar relaxes for the default scheme (C5)", {
 })
 
 # ---- C5 across every scheme: which floors a scheme may read ----------------
-test_that("every scheme reads only its own floors, strictly negative (C5)", {
-  # a floor is the margin a soft gate may relax to.  Each scheme must read only
-  # floors keyed to its own gates (a shared constant that names another scheme's
-  # gate is a cross-scheme copy), each key must have one value, a hard gate keeps
-  # the 0 convention, and a soft gate's floor is finite and strictly negative.
+test_that("registry gates carry no relaxation floor, strictly (C5)", {
+  # The H registry is physics: every gate is hard, so no gate may name a floor
+  # from the old selection ladder.  A floor keyed to a registry id would relax a
+  # gate the executed code never relaxes.
   for (sc in marker_schemes()$scheme) {
-    gn <- marker_decision_schema(sc)$nodes
-    gn <- gn[gn$kind == "gate", ]
-    ids <- sub("^[^:]+:gate:", "", gn$name)
+    recs <- marker_scheme_gates(sc)
+    ids <- vapply(recs, `[[`, character(1), "name")
+    expect_true(all(vapply(recs, `[[`, character(1), "class") == "H"), info = sc)
     fl <- dag_scheme_floors(sc, ids)
-    # silence here would read as coverage: name the gap instead (ZV211)
-    out_of_scope <- DAG_FLOORS_OUT_OF_SCOPE[[sc]]
-    if (is.null(out_of_scope)) out_of_scope <- character(0)
-    expect_setequal(
-      unname(setdiff(ids[!gn$hard], names(fl$values))),
-      out_of_scope
-    )
-    if (!length(fl$values) && !length(fl$stray)) next
-    expect_true(!length(fl$stray), info = paste0(
-      sc, ": floors for gates it does not own: ", paste(fl$stray, collapse = "; ")
+    expect_true(!length(fl$values), info = paste0(
+      sc, ": a floor names a registry gate: ", paste(names(fl$values), collapse = "; ")
     ))
-    expect_true(!length(fl$conflict), info = paste0(
-      sc, ": conflicting floors: ", paste(fl$conflict, collapse = "; ")
-    ))
-    hard <- ids[gn$hard]
-    for (gid in names(fl$values)) {
-      margin <- unname(fl$values[[gid]])
-      if (gid %in% hard) {
-        expect_equal(margin, 0, info = paste0(sc, ": hard gate '", gid, "' not 0"))
-      } else {
-        expect_true(
-          is.finite(margin) && (margin < 0 || gid %in% DAG_FLOOR_ZERO_OK),
-          info = paste0(
-            sc, ": soft gate '", gid, "' floor must be finite and strictly negative"
-          )
-        )
-      }
-    }
   }
 })
 
@@ -626,10 +603,12 @@ test_that("the marker-agnostic primer scheme is stage-less by design (C13)", {
   expect_length(marker_decision_stages("primer"), 0L)
   expect_null(marker_design_at(NULL, NULL, "primer"))
   s <- marker_decision_schema("primer")
-  expect_false(any(s$nodes$kind %in% c("gate", "relax")))
-  # the one DOOMED is the shared assay-verdict terminal: any assembled pair can
-  # fail an acceptance check, so it does not mean a selection stage came back
-  expect_equal(s$nodes$name[s$nodes$kind == "doomed"], "assay:doomed")
+  # no selection ladder; the only gates are the shared preconditions every
+  # scheme runs, and they are hard
+  expect_false(any(s$nodes$kind == "relax"))
+  expect_true(all(s$nodes$stage[s$nodes$kind == "gate"] == "shared"))
+  # DOOMED: the shared preconditions' sink and the assay-verdict terminal
+  expect_setequal(s$nodes$name[s$nodes$kind == "doomed"], c("shared:doomed", "assay:doomed"))
   expect_setequal(s$nodes$label[s$nodes$kind == "check"], KASP_CHECK_PRIMER)
   expect_dag_invariants("primer")
 })

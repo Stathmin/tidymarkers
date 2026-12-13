@@ -26,13 +26,11 @@
 #' compatibility stage, ASQ a documentation-only geometry stage, and the
 #' marker-agnostic `"primer"` scheme has none (there is no allele to discriminate).
 #'
-#' Each stage declares *two* orders (C6), which presentation needs and the engine
-#' does not: `gates` is the order the gates are *listed* (grave / cheap first), and
-#' `relax` is the ladder's order (least grave first - the mildest trade-off is
-#' tried before a worse one).  The selector ANDs every gate on the same candidate
-#' set (`select_with_ladder()`), so `gates` is not a short-circuit order - only
-#' `relax` drives behaviour.  Both are labelled per stage in
-#' [marker_decision_text()].
+#' Each stage declares the order of its relaxation ladder and its ranking tiers.
+#' The gate set is not declared here: it is the registry `marker_scheme_gates()`
+#' returns, so the graph and the runner cannot drift.  `relax` is the ladder's
+#' order (least grave first - the mildest trade-off is tried before a worse one)
+#' and `tiers` is the lexicographic ranking.
 #' @param scheme a scheme id (see [marker_schemes()]).
 #' @keywords internal
 #' @noRd
@@ -46,7 +44,6 @@ marker_decision_stages <- function(scheme = "kasp") {
   stages <- lapply(builtins[runs], function(st) {
     list(
       id = st$scope, label = st$label,
-      gates = marker_stage_constants(st, "gates"),
       relax = marker_stage_constants(st, "relax"),
       tiers = marker_stage_constants(st, "tiers")
     )
@@ -78,7 +75,7 @@ marker_decision_stages <- function(scheme = "kasp") {
 #' / decision / DOOMED node - only its declared ranking tail (C7/C13).
 #' @param scheme a scheme id (see [marker_schemes()]).
 #' @return a list with `nodes` (name, stage, kind, label, x, y, order, hard,
-#'   detail) and `edges` (from, to, kind) tibbles.
+#'   class, cost, detail) and `edges` (from, to, kind) tibbles.
 #' @keywords internal
 #' @noRd
 marker_decision_schema <- function(scheme = "kasp") {
@@ -89,7 +86,10 @@ marker_decision_schema <- function(scheme = "kasp") {
   # both are in the key (the same shape `marker_criteria()` uses) - so composing
   # or removing a scheme changes the key rather than only clearing the cache.
   session_memo(
-    paste0("decision_schema|", scheme_registry_token(), "|", scheme),
+    paste0(
+      "decision_schema|", scheme_registry_token(), "|", gate_registry_token(),
+      "|", scheme
+    ),
     marker_decision_schema_build(scheme)
   )
 }
@@ -102,6 +102,24 @@ marker_decision_schema_build <- function(scheme = "kasp") {
   info <- marker_scheme(scheme)
   crit <- marker_criteria(scheme = scheme)
   stages <- marker_decision_stages(scheme)
+  # the gate nodes are the records the runner asks (`marker_scheme_gates()`),
+  # grouped by the record's own stage.  A stage the pipeline does not otherwise
+  # carry (the shared preconditions) gets one synthetic block, so every
+  # registered gate is drawn exactly once.
+  records <- marker_scheme_gates(scheme)
+  gate_stage <- vapply(records, `[[`, character(1), "stage")
+  stage_ids <- vapply(stages, `[[`, character(1), "id")
+  extra_ids <- setdiff(unique(gate_stage), stage_ids)
+  if ("shared" %in% extra_ids) {
+    stages <- c(
+      list(list(id = "shared", label = "shared preconditions", relax = character(0), tiers = numeric(0))),
+      stages
+    )
+    extra_ids <- setdiff(extra_ids, "shared")
+  }
+  for (id in extra_ids) {
+    stages <- c(stages, list(list(id = id, label = id, relax = character(0), tiers = numeric(0))))
+  }
   buf <- new.env(parent = emptyenv())
   buf$rows <- list()
   buf$edges <- list()
@@ -114,10 +132,12 @@ marker_decision_schema_build <- function(scheme = "kasp") {
   stage_sink_ids <- character(0)
   stage_sink_stage <- character(0)
   stage_sink_order <- numeric(0)
-  node <- function(name, stage, kind, label, order, x = 0, hard = FALSE, detail = NA_character_) {
+  node <- function(name, stage, kind, label, order, x = 0, hard = FALSE, detail = NA_character_,
+                   class = NA_character_, cost = NA_real_) {
     tibble::tibble(
       name = name, stage = stage, kind = kind, label = label,
-      order = order, x = x, y = -order, hard = hard, detail = detail
+      order = order, x = x, y = -order, hard = hard, detail = detail,
+      class = class, cost = cost
     )
   }
   chain <- function(from, to, kind) tibble::tibble(from = from, to = to, kind = kind)
@@ -136,10 +156,24 @@ marker_decision_schema_build <- function(scheme = "kasp") {
 
   # --- the scheme's selection stages -----------------------------------------
   for (st in stages) {
-    gates <- st$gates
-    tiers <- st$tiers
-    relax <- st$relax
-    hard <- !(gates %in% relax)
+    mine <- records[gate_stage == st$id]
+    if (length(mine)) {
+      ord <- order(
+        vapply(mine, `[[`, numeric(1), "cost"),
+        vapply(mine, `[[`, character(1), "name")
+      )
+      mine <- mine[ord]
+    }
+    gates <- vapply(mine, `[[`, character(1), "name")
+    gate_class <- vapply(mine, `[[`, character(1), "class")
+    gate_cost <- vapply(mine, `[[`, numeric(1), "cost")
+    gate_title <- vapply(mine, `[[`, character(1), "title")
+    tiers <- st$tiers %||% numeric(0)
+    relax <- st$relax %||% character(0)
+    # only a declared rung that names a registered gate is a relaxation: the
+    # gate set is the code's, so an old floor id cannot invent a soft gate
+    relax <- intersect(relax, gates)
+    hard <- gate_class == "H"
     ids <- list(
       gate = paste0(st$id, ":gate:", gates),
       decision = paste0(st$id, ":decision"),
@@ -149,8 +183,8 @@ marker_decision_schema_build <- function(scheme = "kasp") {
       refine = paste0(st$id, ":refine")
     )
     if (length(gates)) {
-      push(node(ids$gate, st$id, "gate", scheme_label("short", gates), o + seq_along(gates),
-        hard = hard, detail = scheme_label("limit", gates)
+      push(node(ids$gate, st$id, "gate", gate_title, o + seq_along(gates),
+        hard = hard, detail = gate_title, class = gate_class, cost = gate_cost
       ))
       # every gate of a stage is evaluated on the same candidate set (`passes()`
       # ANDs the margins; nothing short-circuits), so the gates are siblings: the
@@ -293,7 +327,7 @@ marker_decision_schema_build <- function(scheme = "kasp") {
 #' @param scheme a scheme id (see [marker_schemes()]); `NULL` (the default) uses
 #'   `assay$scheme`, falling back to `"kasp"`.
 #' @return a `tidygraph::tbl_graph`; nodes carry `name`, `stage`, `kind`,
-#'   `label`, `x`, `y`, `hard`, `status`.
+#'   `label`, `x`, `y`, `hard`, `class`, `cost`, `status`.
 #' @examples
 #' graph <- marker_decision_graph(scheme = "hrm")
 #' head(tidygraph::as_tibble(graph))

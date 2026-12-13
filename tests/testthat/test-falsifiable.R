@@ -437,35 +437,23 @@ test_that("each family check really fails when its defining field is wrong", {
 })
 
 test_that("each gate reaches ok, relaxed and violated through its own DAG", {
-  gates <- criterion_spec(KASP_LIMITS)
-  gates <- gates$id[gates$role == "gate"]
-  schemes <- marker_schemes()$scheme
-  names_of <- lapply(schemes, function(s) {
-    tibble::as_tibble(marker_decision_graph(list(scheme = s)))$name
-  })
-  names(names_of) <- schemes
-  for (node in gates) {
-    # the KASP core gates are shared by every KASP-family scheme; a scheme's own
-    # gate belongs to that scheme alone.  Either way it is drawn on a real DAG.
-    owners <- names(names_of)[vapply(names_of, function(n) node %in% n, logical(1))]
-    expect_gt(length(owners), 0L)
-    scheme <- owners[[1L]]
-    seg <- sub(":gate:.*$", "", node)
-    bare <- sub("^.*:gate:", "", node)
-    # no record -> ok, a relaxed record -> relaxed, a violated record -> violated
-    status <- function(sel) {
-      g <- tibble::as_tibble(marker_decision_graph(list(scheme = scheme, selection = sel)))
-      as.character(g$status[g$name == node])[1L]
+  for (scheme in marker_schemes()$scheme) {
+    reg <- marker_scheme_gates(scheme)
+    for (g in reg) {
+      node <- paste0(g$stage, ":gate:", g$name)
+      status <- function(sel) {
+        graph <- tibble::as_tibble(marker_decision_graph(list(scheme = scheme, selection = sel)))
+        as.character(graph$status[graph$name == node])[1L]
+      }
+      expect_equal(status(list()), "ok", info = node)
+      expect_equal(status(list(relaxed = g$name)), "relaxed", info = node)
+      expect_equal(status(list(violated = g$name)), "violated", info = node)
+      # a violated gate is not decorative: its stage routes failure to DOOMED
+      edges <- decision_edges(marker_decision_graph(list(scheme = scheme)))
+      from_hit <- edges$from %in% c(node, paste0(g$stage, ":decision"))
+      to_hit <- edges$to == paste0(g$stage, ":doomed")
+      expect_true(any(from_hit & to_hit), info = node)
     }
-    expect_equal(status(list()), "ok", info = node)
-    expect_equal(status(list(relaxed = bare)), "relaxed", info = node)
-    expect_equal(status(list(violated = bare)), "violated", info = node)
-    # a violated gate is not decorative: the DAG routes its stage somewhere,
-    # either to the shared DOOMED terminal or to the ladder's refinement branch
-    edges <- decision_edges(marker_decision_graph(list(scheme = scheme)))
-    doomed <- any(edges$from == node & edges$to == "doomed")
-    refine <- any(edges$from == paste0(seg, ":decision") & edges$kind == "fail")
-    expect_true(doomed || refine, info = node)
   }
 })
 

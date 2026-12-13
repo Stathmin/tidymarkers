@@ -99,7 +99,8 @@ decision_solve <- function(graph, style = decision_style()) {
       list(
         id = n$name[i], label = n$label[i],
         group = n$group[i], kind = n$kind[i],
-        status = n$status[i], bold = isTRUE(n$hard[i])
+        status = n$status[i],
+        bold = if (!is.na(n$class[i])) identical(n$class[i], "H") else isTRUE(n$hard[i])
       )
     }),
     edges = lapply(seq_len(nrow(e)), function(i) {
@@ -168,6 +169,7 @@ decision_graph_nodes <- function(graph) {
     group = as.character(n$stage),
     kind = as.character(n$kind),
     hard = if ("hard" %in% names(n)) true_or_false(n$hard) else FALSE,
+    class = if ("class" %in% names(n)) as.character(n$class) else NA_character_,
     status = if ("status" %in% names(n)) as.character(n$status) else "neutral"
   )
 }

@@ -27,17 +27,10 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   4. 3' end weakness
   5. footprint load
 edges:
-  discrimination (gate)    -flow  -> all gates pass?
-  wobble mismatch          -flow  -> all gates pass?
-  AS self-complement       -flow  -> all gates pass?
-  AS footprint             -flow  -> all gates pass?
-  AS 3' window             -flow  -> all gates pass?
-  1. AS footprint          -fail  -> 2. AS self-complement
-  2. AS self-complement    -fail  -> 3. wobble mismatch
-  all gates pass?          -fail  -> 1. AS footprint
-  1. AS footprint          -relax -> survivors (floors kept)
-  2. AS self-complement    -relax -> survivors (floors kept)
-  3. wobble mismatch       -relax -> survivors (floors kept)
+  AS 3' base equals the allele -flow  -> all gates pass?
+  SNP at AS 3' offset 0    -flow  -> all gates pass?
+  no other variant within 3 nt of the 3' end -flow  -> all gates pass?
+  |Tm(REF arm) - Tm(ALT arm)| <= the competition window -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> self-complementarity (AS pair)
   self-complementarity (AS pair) -rank  -> discrimination
@@ -45,11 +38,7 @@ edges:
   Tm                       -rank  -> 3' end weakness
   3' end weakness          -rank  -> footprint load
   footprint load           -rank  -> provisional best
-  provisional best         -flow  -> structure
-  provisional best         -flow  -> COM Tm >= AS Tm (gate)
-  provisional best         -flow  -> amplicon length
-  provisional best         -flow  -> COM footprint
-  3. wobble mismatch       -doomed-> DOOMED
+  provisional best         -flow  -> survivors (floors kept)
   all gates pass?          -doomed-> DOOMED
 
 == stage pair (AS x COM pair) ==
@@ -71,19 +60,6 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   5. footprint load
   6. COM 3' end weakness
 edges:
-  structure                -flow  -> all gates pass?
-  COM Tm >= AS Tm (gate)   -flow  -> all gates pass?
-  amplicon length          -flow  -> all gates pass?
-  COM footprint            -flow  -> all gates pass?
-  1. amplicon length       -fail  -> 2. structure
-  2. structure             -fail  -> 3. COM Tm >= AS Tm (gate)
-  3. COM Tm >= AS Tm (gate) -fail  -> 4. COM footprint
-  all gates pass?          -fail  -> 1. amplicon length
-  1. amplicon length       -relax -> survivors (floors kept)
-  2. structure             -relax -> survivors (floors kept)
-  3. COM Tm >= AS Tm (gate) -relax -> survivors (floors kept)
-  4. COM footprint         -relax -> survivors (floors kept)
-  all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> multiplex screen (AS + COM self/cross run)
   multiplex screen (AS + COM self/cross run) -rank  -> structure (hairpin / homodimer)
   structure (hairpin / homodimer) -rank  -> Tm (COM vs AS / target)
@@ -91,7 +67,6 @@ edges:
   amplicon length          -rank  -> footprint load
   footprint load           -rank  -> COM 3' end weakness
   COM 3' end weakness      -rank  -> provisional best
-  4. COM footprint         -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 
 == assay acceptance checks ==

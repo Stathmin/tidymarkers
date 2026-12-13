@@ -21,33 +21,29 @@ test_that("each scheme's schema mirrors its declared stages and is a DAG", {
   for (sc in marker_schemes()$scheme) {
     s <- marker_decision_schema(sc)
     stages <- stages_of(sc)
+    reg <- marker_scheme_gates(sc)
+    reg_name <- vapply(reg, `[[`, character(1), "name")
+    reg_stage <- vapply(reg, `[[`, character(1), "stage")
     gate <- s$nodes$name[s$nodes$kind == "gate"]
     tier <- s$nodes$name[s$nodes$kind == "tier"]
-    want_gate <- stage_names(stages, function(st) st$gates, "gate")
+    want_gate <- paste0(reg_stage, ":gate:", reg_name)
     want_tier <- stage_names(stages, function(st) names(st$tiers), "tier")
-    expect_equal(sort(gate), sort(want_gate %||% character(0)), info = sc)
+    expect_setequal(gate, want_gate)
     expect_equal(sort(tier), sort(want_tier %||% character(0)), info = sc)
-    # each stage shows one rung per ladder step (in ladder order) iff it has a
-    # ladder, and a survivors node always
+    # each stage shows one rung per ladder step that names a registered gate
     for (st in stages) {
       rungs <- s$nodes$name[s$nodes$kind == "relax" & s$nodes$stage == st$id]
-      want_rung <- stage_names(list(st), function(x) x$relax, "relax")
+      declared <- intersect(st$relax %||% character(0), reg_name[reg_stage == st$id])
+      want_rung <- if (length(declared)) paste0(st$id, ":relax:", declared) else character(0)
       expect_identical(rungs, want_rung, info = sc)
       expect_true(paste0(st$id, ":survivors") %in% s$nodes$name, info = sc)
     }
-    # hard gates are exactly the ones absent from the ladder, and are flagged
-    hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-    soft_ids <- stage_names(stages, function(st) st$relax, "gate")
-    expect_equal(sort(hard), sort(setdiff(gate, soft_ids)), info = sc)
-    # one DOOMED sink per killing stage - a hard gate, or a spent ladder - so the
-    # structure names the stage that killed the candidate, plus the assay's own
-    # failed-check exit (`evaluation_verdict()` dooms a marker whose check fails)
-    can_kill <- vapply(stages, function(st) length(st$gates) > 0L, logical(1))
-    want_doomed <- if (any(can_kill)) {
-      paste0(vapply(stages[can_kill], `[[`, character(1), "id"), ":doomed")
-    } else {
-      character(0)
-    }
+    # every H gate is hard; the registry is the only hardness table
+    gate_nodes <- s$nodes[s$nodes$kind == "gate", ]
+    expect_true(all(gate_nodes$hard), info = sc)
+    # one DOOMED sink per stage that registers a gate, plus the assay's own exit
+    reg_stages <- unique(reg_stage)
+    want_doomed <- paste0(reg_stages, ":doomed")
     if (any(marker_criteria(scheme = sc)$stage == "assay")) {
       want_doomed <- c(want_doomed, "assay:doomed")
     }
@@ -58,7 +54,8 @@ test_that("each scheme's schema mirrors its declared stages and is a DAG", {
       for (k in seq_len(length(stages) - 1L)) {
         nxt <- stages[[k + 1L]]
         from <- paste0(stages[[k]]$id, ":best")
-        to <- if (length(nxt$gates)) paste0(nxt$id, ":gate:", nxt$gates[1L]) else paste0(nxt$id, ":survivors")
+        nxt_gate <- reg_name[reg_stage == nxt$id]
+        to <- if (length(nxt_gate)) paste0(nxt$id, ":gate:", nxt_gate[1L]) else paste0(nxt$id, ":survivors")
         expect_true(paste(from, to, sep = " -> ") %in% paste(s$edges$from, s$edges$to, sep = " -> "), info = sc)
       }
     }
@@ -102,13 +99,16 @@ test_that("the marker-agnostic primer DAG obeys the full DAG contract", {
 
 test_that("a scheme with its own stage carries it, not the KASP core", {
   dup <- marker_decision_schema("duplex")
-  expect_true(all(paste0("duplex:gate:", stages_of("duplex")$duplex$gates) %in% dup$nodes$name))
+  dup_reg <- marker_scheme_gates("duplex")
+  dup_gates <- vapply(dup_reg, `[[`, character(1), "name")
+  dup_gates <- dup_gates[vapply(dup_reg, `[[`, character(1), "stage") == "duplex"]
+  expect_true(all(paste0("duplex:gate:", dup_gates) %in% dup$nodes$name))
   expect_true("pair:best" %in% dup$nodes$name)
-  # the ASQ stage is gate-less (documentation-only, no engine): it declares no
-  # gate, emits no gate / decision node and never dooms - only its ranking tail
-  # hangs off the previous stage (C7/C13)
+  # the ASQ stage declares no gate of its own: the registry puts ASQ's physics on
+  # the shared `as` stage, and the documentation-only `asq` stage has no gate
   asq <- marker_decision_schema("asq")
-  expect_length(stages_of("asq")$asq$gates, 0L)
+  asq_reg <- marker_scheme_gates("asq")
+  expect_false(any(vapply(asq_reg, `[[`, character(1), "stage") == "asq"))
   expect_false(any(grepl("^asq:gate:", asq$nodes$name)))
   expect_false("asq:decision" %in% asq$nodes$name)
   expect_false(any(grepl("^asq:", asq$edges$from[asq$edges$kind == "doomed"])))
@@ -147,25 +147,35 @@ test_that("the graph is a tidygraph and can be drawn", {
 })
 
 test_that("an assay's outcome is stamped on the gates", {
-  fake <- list(selection = list(relaxed = "gate_tm", violated = c("gate_tm", "gate_com_footprint"), as = "gate_wobble"))
+  fake <- list(
+    scheme = "kasp",
+    selection = list(
+      relaxed = "kasp_3p_window",
+      violated = c("kasp_3p_window", "kasp_tm_competition"),
+      as = "kasp_3p_allele"
+    )
+  )
   g <- marker_decision_graph(fake)
   st <- function(n) tibble::as_tibble(g)[["status"]][tibble::as_tibble(g)[["name"]] == n]
-  expect_equal(st("pair:gate:gate_tm"), "violated")
-  expect_equal(st("pair:gate:gate_com_footprint"), "violated")
-  expect_equal(st("pair:gate:gate_amplicon"), "ok")
-  expect_equal(st("as:gate:gate_wobble"), "violated")
-  expect_equal(st("as:gate:gate_discrimination"), "ok")
+  expect_equal(st("as:gate:kasp_3p_window"), "violated")
+  expect_equal(st("as:gate:kasp_tm_competition"), "violated")
+  expect_equal(st("as:gate:kasp_snp_offset"), "ok")
+  expect_equal(st("as:gate:kasp_3p_allele"), "violated")
+  expect_equal(st("shared:gate:dna_alphabet"), "ok")
 })
 
 test_that("a discovered scheme's own gate nodes are stamped too (C13)", {
-  # CAPS records its relaxation / violation by its *own* gate ids; the node name
-  # is stage-prefixed, so the stamping must be per stage, not only as / pair
-  fake <- list(scheme = "caps", selection = list(relaxed = "gate_caps_amplicon", violated = "gate_caps_resolvable"))
+  # a scheme records its relaxation / violation by its own gate ids; the node
+  # name is stage-prefixed, so the stamping must be per stage
+  fake <- list(
+    scheme = "caps",
+    selection = list(relaxed = "caps_fragment_delta", violated = "caps_site_count")
+  )
   g <- tibble::as_tibble(marker_decision_graph(fake))
   st <- function(n) g[["status"]][g[["name"]] == n]
-  expect_equal(st("caps:gate:gate_caps_amplicon"), "relaxed")
-  expect_equal(st("caps:gate:gate_caps_resolvable"), "violated")
-  expect_equal(st("caps:gate:gate_caps_site"), "ok")
+  expect_equal(st("caps:gate:caps_fragment_delta"), "relaxed")
+  expect_equal(st("caps:gate:caps_site_count"), "violated")
+  expect_equal(st("caps:gate:caps_site"), "ok")
 })
 
 test_that("an unknown check is stamped unknown, never ok", {
@@ -341,14 +351,14 @@ test_that("a render never errors when the layout engine is missing", {
 })
 
 test_that("a hard gate dooms even in a mixed stage, beside the soft ladder (C4)", {
-  # the AS stage mixes a hard gate (discrimination / AS 3' window) with soft ones
-  # (wobble / footprint), so with only `decision --fail--> refine` drawn a hard
-  # failure looked relaxable.  Every hard gate now routes straight to DOOMED.
+  # every H gate is hard, and a hard failure routes straight to DOOMED
   for (sc in marker_schemes()$scheme) {
     s <- marker_decision_schema(sc)
     sources <- s$edges$from[s$edges$kind == "doomed"]
+    reg <- marker_scheme_gates(sc)
     for (st in stages_of(sc)) {
-      hard <- setdiff(st$gates, st$relax)
+      mine <- reg[vapply(reg, `[[`, character(1), "stage") == st$id]
+      hard <- vapply(mine, `[[`, character(1), "name")[vapply(mine, `[[`, character(1), "class") == "H"]
       if (!length(hard)) next
       from <- paste0(st$id, ":gate:", hard)
       expect_true(
@@ -364,13 +374,17 @@ test_that("both declared orders are labelled per stage (C6)", {
     s <- marker_decision_schema(sc)
     ord <- stats::setNames(s$nodes$order, s$nodes$name)
     txt <- marker_decision_text(sc)
+    reg <- marker_scheme_gates(sc)
     for (st in stages_of(sc)) {
-      # the gate nodes are listed in the declared order (presentation only: the
-      # selector ANDs them, it does not apply them one after another)
-      idx <- match(paste0(st$id, ":gate:", st$gates), s$nodes$name)
-      expect_true(all(diff(ord[idx]) > 0L), info = sc)
-      # the ladder is a declared subset, tried least grave first
-      expect_true(all(st$relax %in% st$gates), info = sc)
+      mine <- reg[vapply(reg, `[[`, character(1), "stage") == st$id]
+      mine <- mine[order(
+        vapply(mine, `[[`, numeric(1), "cost"),
+        vapply(mine, `[[`, character(1), "name")
+      )]
+      ids <- paste0(st$id, ":gate:", vapply(mine, `[[`, character(1), "name"))
+      if (length(ids)) expect_true(all(diff(ord[match(ids, s$nodes$name)]) > 0L), info = sc)
+      # the selection ladder's old constants never leak into the registry graph
+      expect_length(intersect(st$relax %||% character(0), vapply(mine, `[[`, character(1), "name")), 0L)
       expect_true(
         any(grepl("all applied to the same candidates (AND)", txt, fixed = TRUE)),
         info = sc
@@ -385,21 +399,12 @@ test_that("both declared orders are labelled per stage (C6)", {
   }
 })
 
-test_that("every gate keeps its short/limit label and its floor or hard label", {
-  # the label lookups are assembled from each scheme's own file (see
-  # marker_select.R), so this guards that extraction: no gate is left unnamed in
-  # the tree, a soft gate names its floor, and a hard gate says why it is hard.
-  # (The long `label` used by the relaxation warning is optional - it falls back
-  # to the gate id - so it is not asserted here.)
+test_that("every gate keeps a name, a class and a human title", {
   for (sc in marker_schemes()$scheme) {
-    for (st in stages_of(sc)) {
-      ids <- st$gates
-      expect_false(any(is.na(scheme_label("short", ids))), info = sc)
-      expect_false(any(is.na(scheme_label("limit", ids))), info = sc)
-      soft <- st$relax
-      hard <- setdiff(ids, soft)
-      if (length(soft)) expect_false(any(is.na(scheme_label("floor", soft))), info = sc)
-      if (length(hard)) expect_false(any(is.na(scheme_label("hard", hard))), info = sc)
+    for (g in marker_scheme_gates(sc)) {
+      expect_true(nzchar(g$name), info = sc)
+      expect_true(g$class %in% c("H", "P", "S"), info = sc)
+      expect_true(nzchar(g$title), info = sc)
     }
   }
 })

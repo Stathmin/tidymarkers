@@ -21,26 +21,14 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. Tm ordering (probe above primers)
   3. amplicon length (near the ideal)
 edges:
-  probe composition        -flow  -> all gates pass?
-  probe specificity        -flow  -> all gates pass?
-  probe self-structure     -flow  -> all gates pass?
-  probe Tm window          -flow  -> all gates pass?
-  primer Tm (TaqMan)       -flow  -> all gates pass?
-  probe mismatch dG        -flow  -> all gates pass?
-  probe centrality         -flow  -> all gates pass?
-  amplicon length (TaqMan) -flow  -> all gates pass?
-  1. probe centrality      -fail  -> 2. amplicon length (TaqMan)
-  2. amplicon length (TaqMan) -fail  -> 3. probe self-structure
-  all gates pass?          -fail  -> 1. probe centrality
-  1. probe centrality      -relax -> survivors (floors kept)
-  2. amplicon length (TaqMan) -relax -> survivors (floors kept)
-  3. probe self-structure  -relax -> survivors (floors kept)
+  allelic probe overlaps the variant -flow  -> all gates pass?
+  probe 5' base is not G   -flow  -> all gates pass?
+  no >4 G run in the probe -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> probe discrimination (mismatch dG margin)
   probe discrimination (mismatch dG margin) -rank  -> Tm ordering (probe above primers)
   Tm ordering (probe above primers) -rank  -> amplicon length (near the ideal)
   amplicon length (near the ideal) -rank  -> provisional best
-  3. probe self-structure  -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

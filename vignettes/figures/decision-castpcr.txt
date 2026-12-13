@@ -18,22 +18,13 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. Tm balance (ASP x common mate)
   3. amplicon length
 edges:
-  ASP 3' base on variant   -flow  -> all gates pass?
-  3' mismatch (ASP)        -flow  -> all gates pass?
-  WT blocker               -flow  -> all gates pass?
-  ASP Tm                   -flow  -> all gates pass?
-  probe Tm > ASP Tm        -flow  -> all gates pass?
-  amplicon length (castPCR) -flow  -> all gates pass?
-  1. amplicon length (castPCR) -fail  -> 2. ASP Tm
-  all gates pass?          -fail  -> 1. amplicon length (castPCR)
-  1. amplicon length (castPCR) -relax -> survivors (floors kept)
-  2. ASP Tm                -relax -> survivors (floors kept)
+  mutant-specific 3' base equals the ALT allele -flow  -> all gates pass?
+  blocker covers the wild-type allele -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> 3'-terminal specificity (ASP mutant/WT margin)
   3'-terminal specificity (ASP mutant/WT margin) -rank  -> Tm balance (ASP x common mate)
   Tm balance (ASP x common mate) -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  2. ASP Tm                -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

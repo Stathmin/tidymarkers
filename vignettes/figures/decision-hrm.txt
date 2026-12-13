@@ -12,15 +12,12 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   1. variant centrality (melt domain)
   2. Tm balance
 edges:
-  amplicon length (HRM)    -flow  -> all gates pass?
-  primer Tm (HRM)          -flow  -> all gates pass?
-  all gates pass?          -fail  -> 1. primer Tm (HRM)
-  1. primer Tm (HRM)       -relax -> survivors (floors kept)
+  amplicon length within melt resolution -flow  -> all gates pass?
+  homozygote amplicon dTm above the instrument floor -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> variant centrality (melt domain)
   variant centrality (melt domain) -rank  -> Tm balance
   Tm balance               -rank  -> provisional best
-  1. primer Tm (HRM)       -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

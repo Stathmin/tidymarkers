@@ -20,25 +20,15 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   3. guide off-target count
   4. amplicon length
 edges:
-  PAM (Cas12a) / PFS (Cas13) -flow  -> all gates pass?
-  seed coverage            -flow  -> all gates pass?
-  spacer length            -flow  -> all gates pass?
-  guide specificity        -flow  -> all gates pass?
-  guide GC                 -flow  -> all gates pass?
-  amplicon length          -flow  -> all gates pass?
-  1. amplicon length       -fail  -> 2. guide GC
-  2. guide GC              -fail  -> 3. spacer length
-  all gates pass?          -fail  -> 1. amplicon length
-  1. amplicon length       -relax -> survivors (floors kept)
-  2. guide GC              -relax -> survivors (floors kept)
-  3. spacer length         -relax -> survivors (floors kept)
+  PAM adjacent to the spacer -flow  -> all gates pass?
+  no polyT >= 4 in the guide (U6) -flow  -> all gates pass?
+  no seed off-target at 0-1 mismatch -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> guide / PAM/PFS quality
   guide / PAM/PFS quality  -rank  -> variant position in spacer
   variant position in spacer -rank  -> guide off-target count
   guide off-target count   -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  3. spacer length         -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

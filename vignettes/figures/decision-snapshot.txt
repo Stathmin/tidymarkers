@@ -19,24 +19,12 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. extension self-structure (hairpin / homodimer)
   3. amplicon length (near the ideal)
 edges:
-  extension 3' placement   -flow  -> all gates pass?
-  extension composition    -flow  -> all gates pass?
-  extension primer uniqueness -flow  -> all gates pass?
-  extension structure      -flow  -> all gates pass?
-  extension primer Tm      -flow  -> all gates pass?
-  amplicon length          -flow  -> all gates pass?
-  1. amplicon length       -fail  -> 2. extension primer Tm
-  2. extension primer Tm   -fail  -> 3. extension structure
-  all gates pass?          -fail  -> 1. amplicon length
-  1. amplicon length       -relax -> survivors (floors kept)
-  2. extension primer Tm   -relax -> survivors (floors kept)
-  3. extension structure   -relax -> survivors (floors kept)
+  probe 3' base directly adjacent to the SNP -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> extension-primer Tm centrality
   extension-primer Tm centrality -rank  -> extension self-structure (hairpin / homodimer)
   extension self-structure (hairpin / homodimer) -rank  -> amplicon length (near the ideal)
   amplicon length (near the ideal) -rank  -> provisional best
-  3. extension structure   -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

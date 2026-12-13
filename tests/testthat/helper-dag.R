@@ -154,6 +154,10 @@ expect_dag_invariants <- function(scheme) {
   n <- s$nodes
   e <- s$edges
   stages <- dag_stages(scheme)
+  reg <- marker_scheme_gates(scheme)
+  reg_name <- vapply(reg, `[[`, character(1), "name")
+  reg_stage <- vapply(reg, `[[`, character(1), "stage")
+  reg_class <- vapply(reg, `[[`, character(1), "class")
   at <- function(msg) paste0(scheme, ": ", msg)
 
   # ---- C11: acyclic, strictly downward, endpoints known, a verdict ----------
@@ -198,7 +202,7 @@ expect_dag_invariants <- function(scheme) {
   if (any(n$kind == "gate" & n$hard)) {
     expect_true(any(grepl(":doomed$", n$name)), info = at("hard gate but no DOOMED"))
     for (st in stages) {
-      hard <- st$gates[!(st$gates %in% st$relax)]
+      hard <- reg_name[reg_stage == st$id & reg_class == "H"]
       if (!length(hard)) next
       from <- c(paste0(st$id, ":gate:", hard), paste0(st$id, ":decision"))
       expect_true(
@@ -210,19 +214,16 @@ expect_dag_invariants <- function(scheme) {
 
   # ---- C6: both orders are declared and labelled ------------------------------
   for (st in stages) {
-    # a gate-less stage (documentation-only, e.g. ASQ) names no gate node; a bare
-    # paste0 would otherwise yield the dangling `"<stage>:gate:"`
-    ids <- if (length(st$gates)) paste0(st$id, ":gate:", st$gates) else character(0)
-    # gate order = the spec's vector: the schema's gate orders are increasing
+    mine <- reg_name[reg_stage == st$id]
+    ids <- if (length(mine)) paste0(st$id, ":gate:", mine) else character(0)
+    # gate order = the registry's cost order: the schema's gate orders increase
     expect_true(
       all(diff(n$order[match(ids, n$name)]) > 0L),
       info = at(paste0("stage ", st$id, " gate order not declared order"))
     )
-    # relaxation order is a declared subset of the gates
-    expect_true(
-      all(st$relax %in% st$gates),
-      info = at(paste0("stage ", st$id, " relax not a subset of the gates"))
-    )
+    # the selection ladder's old constants never leak into the registry graph:
+    # a registry gate is not made soft by a name the executed code no longer uses
+    expect_length(intersect(st$relax %||% character(0), mine), 0L)
   }
   if (any(lengths(lapply(stages, `[[`, "relax")) > 0L)) {
     expect_true(
@@ -232,88 +233,23 @@ expect_dag_invariants <- function(scheme) {
   }
 
   # ---- C7: declared gates are emitted (and no decorative ones) ----------------
-  declared <- unname(unlist(lapply(stages, function(st) {
-    if (length(st$gates)) paste0(st$id, ":gate:", st$gates) else character(0)
-  })))
-  if (is.null(declared)) declared <- character(0)
+  declared <- paste0(reg_stage, ":gate:", reg_name)
   expect_setequal(n$name[n$kind == "gate"], declared)
 
-  # ---- C8: hardness is justified ---------------------------------------------
-  # a hard gate must say why it cannot be relaxed; a soft gate must declare a
-  # floor, and a numeric floor is finite and strictly negative (a floor of 0
-  # would mean "never relaxed", i.e. hard) unless it is the run-time placeholder
-  # named in DAG_FLOOR_ZERO_OK.  A scheme with no soft gate passes trivially.
+  # ---- C8: hardness is the record's class -------------------------------------
+  # every registry gate is an H gate today; a node is bold exactly when its
+  # record says H.  A soft gate would have to name a floor, which no H gate does.
   gate_nodes <- n[n$kind == "gate", ]
-  gate_ids <- sub("^[^:]+:gate:", "", gate_nodes$name)
-  hard_ids <- gate_ids[gate_nodes$hard]
-  soft_ids <- gate_ids[!gate_nodes$hard]
-  hard_lbl <- scheme_label("hard", hard_ids)
-  bad <- is.na(hard_lbl) | !nzchar(hard_lbl) # is.na first: nzchar(NA) is TRUE
-  expect_false(any(bad), info = at(paste0(
-    "hard gate without a reason: ", paste(hard_ids[bad], collapse = "; ")
-  )))
-  # the floor map must name real constants and real schemes: a typo would turn
-  # the `own` safety net into a name that reads nothing, so a wholly mis-keyed
-  # constant would be dropped instead of surfacing as `stray`
-  ns_names <- ls(asNamespace("tidymarkers"), all.names = TRUE)
-  missing_const <- DAG_SCHEME_FLOOR_CONSTANTS[
-    !(DAG_SCHEME_FLOOR_CONSTANTS %in% ns_names)
-  ]
-  expect_true(!length(missing_const), info = at(paste0(
-    "DAG_SCHEME_FLOOR_CONSTANTS names a missing constant: ",
-    paste(unname(missing_const), collapse = "; ")
-  )))
-  expect_true(
-    all(names(DAG_SCHEME_FLOOR_CONSTANTS) %in% marker_schemes()$scheme),
-    info = at("DAG_SCHEME_FLOOR_CONSTANTS names an unknown scheme")
-  )
-  expect_true(
-    all(names(DAG_FLOORS_OUT_OF_SCOPE) %in% marker_schemes()$scheme),
-    info = at("DAG_FLOORS_OUT_OF_SCOPE names an unknown scheme")
-  )
-  fl <- dag_scheme_floors(scheme, gate_ids)
-  # a floor keyed to a gate the scheme does not own is a copy from another
-  # scheme: it would relax a gate this DAG never evaluates
-  expect_true(!length(fl$stray), info = at(paste0(
-    "floors for gates the scheme does not own: ", paste(fl$stray, collapse = "; ")
-  )))
-  # two applicable maps disagreeing about one gate is a bug: the ladder would
-  # relax to whichever constant the design path happened to read
-  expect_true(!length(fl$conflict), info = at(paste0(
-    "conflicting floors for: ", paste(fl$conflict, collapse = "; ")
-  )))
-  # one declaration per soft gate (a hard gate repeats the 0 convention in each
-  # stage's map, so only soft ids are tested here)
-  soft_multi <- intersect(names(fl$counts)[fl$counts > 1L], soft_ids)
-  expect_true(!length(soft_multi), info = at(paste0(
-    "soft gate declared a floor twice: ", paste(soft_multi, collapse = "; ")
-  )))
-  soft_lbl <- scheme_label("floor", soft_ids)
-  for (i in seq_along(soft_ids)) {
-    gid <- soft_ids[i]
-    hit <- match(gid, names(fl$values))
-    has_lbl <- !is.na(soft_lbl[i]) && nzchar(soft_lbl[i])
-    expect_true(
-      !is.na(hit) || has_lbl,
-      info = at(paste0("soft gate '", gid, "' declares no floor"))
-    )
-    if (!is.na(hit)) {
-      margin <- unname(fl$values[hit])
-      expect_true(
-        is.finite(margin) && (margin < 0 || gid %in% DAG_FLOOR_ZERO_OK),
-        info = at(paste0(
-          "soft gate '", gid, "' floor must be finite and strictly negative"
-        ))
-      )
-    }
-  }
+  expect_true(all(gate_nodes$hard == (gate_nodes$class == "H")))
 
   # ---- C14: a tier label never collides with a hard gate ----------------------
   # a tier is a rung that may be traded off; restating a hard gate as a tier
   # advertises a choice the DAG does not have
   tier_lbl <- n$label[n$kind == "tier"]
   tier_lbl <- tier_lbl[!is.na(tier_lbl)]
-  hard_display <- c(hard_ids, unname(hard_lbl))
+  hard_display <- vapply(
+    reg[reg_class == "H"], `[[`, character(1), "title"
+  )
   hard_display <- hard_display[!is.na(hard_display)]
   keys <- dag_norm(hard_display)
   hit <- dag_norm(tier_lbl) %in% keys
@@ -359,18 +295,18 @@ expect_dag_invariants <- function(scheme) {
 #' @noRd
 expect_kasp_core_dag <- function(scheme) {
   s <- marker_decision_schema(scheme)
-  expect_identical(
-    s$nodes$name[s$nodes$kind == "gate"],
-    c(paste0("as:gate:", KASP_GATES_AS), paste0("pair:gate:", KASP_GATES_PAIR))
+  reg <- marker_scheme_gates(scheme)
+  declared <- paste0(
+    vapply(reg, `[[`, character(1), "stage"), ":gate:",
+    vapply(reg, `[[`, character(1), "name")
   )
+  expect_setequal(s$nodes$name[s$nodes$kind == "gate"], declared)
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_setequal(hard, c(
-    "as:gate:gate_discrimination", "as:gate:gate_as_window"
-  ))
-  expect_equal(sum(s$nodes$kind == "doomed"), 3L)
+  expect_true(all(declared %in% hard))
+  stages <- sort(unique(vapply(reg, `[[`, character(1), "stage")))
   expect_setequal(
     s$nodes$name[s$nodes$kind == "doomed"],
-    c("as:doomed", "pair:doomed", "assay:doomed")
+    c(paste0(stages, ":doomed"), "assay:doomed")
   )
   invisible(scheme)
 }

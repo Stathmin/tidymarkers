@@ -15,19 +15,15 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. band separation
   3. tube Tm balance
 edges:
-  inner specificity        -flow  -> all gates pass?
-  band gap                 -flow  -> all gates pass?
-  outer control            -flow  -> all gates pass?
-  1. outer control         -fail  -> 2. band gap
-  all gates pass?          -fail  -> 1. outer control
-  1. outer control         -relax -> survivors (floors kept)
-  2. band gap              -relax -> survivors (floors kept)
+  inner primers on opposite strands -flow  -> all gates pass?
+  each inner 3' base equals its allele -flow  -> all gates pass?
+  band-size difference >= gel resolution -flow  -> all gates pass?
+  outer pair flanks both inner primers -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> inner discrimination
   inner discrimination     -rank  -> band separation
   band separation          -rank  -> tube Tm balance
   tube Tm balance          -rank  -> provisional best
-  2. band gap              -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

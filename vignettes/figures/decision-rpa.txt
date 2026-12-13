@@ -19,24 +19,14 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   3. probe geometry
   4. amplicon length
 edges:
-  variant placement        -flow  -> all gates pass?
-  primer length            -flow  -> all gates pass?
-  primer structure/dimers  -flow  -> all gates pass?
-  probe geometry           -flow  -> all gates pass?
-  amplicon length (RPA)    -flow  -> all gates pass?
-  1. amplicon length (RPA) -fail  -> 2. probe geometry
-  2. probe geometry        -fail  -> 3. primer length
-  all gates pass?          -fail  -> 1. amplicon length (RPA)
-  1. amplicon length (RPA) -relax -> survivors (floors kept)
-  2. probe geometry        -relax -> survivors (floors kept)
-  3. primer length         -relax -> survivors (floors kept)
+  primer length 30-35 nt   -flow  -> all gates pass?
+  no long homopolymer      -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> discrimination placement
   discrimination placement -rank  -> primer length
   primer length            -rank  -> probe geometry
   probe geometry           -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  3. primer length         -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

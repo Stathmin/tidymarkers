@@ -19,7 +19,7 @@ ones (C13).}
 }
 \value{
 a \code{tidygraph::tbl_graph}; nodes carry \code{name}, \code{stage}, \code{kind},
-\code{label}, \code{x}, \code{y}, \code{hard}, \code{status}.
+\code{label}, \code{x}, \code{y}, \code{hard}, \code{class}, \code{cost}, \code{status}.
 }
 \description{
 The decision tree as a \code{tidygraph}, annotated with an assay's outcome

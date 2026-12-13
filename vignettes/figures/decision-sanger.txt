@@ -21,23 +21,13 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. Tm balance
   3. amplicon length
 edges:
-  variant from read start  -flow  -> all gates pass?
-  amplicon length (Sanger) -flow  -> all gates pass?
-  primer Tm (Sanger)       -flow  -> all gates pass?
-  primer 3' end / structure -flow  -> all gates pass?
-  unique amplicon          -flow  -> all gates pass?
-  1. amplicon length (Sanger) -fail  -> 2. primer Tm (Sanger)
-  2. primer Tm (Sanger)    -fail  -> 3. primer 3' end / structure
-  all gates pass?          -fail  -> 1. amplicon length (Sanger)
-  1. amplicon length (Sanger) -relax -> survivors (floors kept)
-  2. primer Tm (Sanger)    -relax -> survivors (floors kept)
-  3. primer 3' end / structure -relax -> survivors (floors kept)
+  primer-to-target distance <= read length -flow  -> all gates pass?
+  unique priming site      -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> variant centrality
   variant centrality       -rank  -> Tm balance
   Tm balance               -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  3. primer 3' end / structure -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

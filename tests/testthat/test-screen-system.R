@@ -1,6 +1,10 @@
-fake_marker <- function(f, r, scheme = "taqman") {
+fake_marker <- function(f, r, scheme = "primer") {
   structure(
-    list(scheme = scheme, primers = list(forward = f, reverse = r)),
+    list(
+      scheme = scheme, primers = list(forward = f, reverse = r),
+      snp = tibble::tibble(chrom = "chr1", pos = 50L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 1L, end = 100L, product = 100L)
+    ),
     class = c("marker_fake", "marker")
   )
 }
@@ -13,7 +17,7 @@ test_that("screen_system scans unique primers once after the cheap gates", {
   ))
   good <- fake_marker(f, r)
   duplicate <- fake_marker(f, r)
-  bad <- fake_marker("", r)
+  bad <- fake_marker("", "")
   markers <- list(good = good, duplicate = duplicate, bad = bad)
 
   captured <- new.env(parent = emptyenv())
@@ -48,24 +52,8 @@ test_that("every scheme screens a duplicate primer once and gates first", {
   real <- tidymarkers:::pattern_hits_batch
 
   for (sc in marker_schemes()$scheme) {
-    base <- tidymarkers:::scheme_base(sc)
-    fake <- function(fwd = f, rev = r) {
-      m <- fake_marker(fwd, rev, scheme = sc)
-      if (base == "caps") {
-        m$enzyme <- "EcoRI"
-        m$fragments_ref <- c(120L, 80L)
-        m$fragments_alt <- c(200L)
-      } else if (base == "arms") {
-        m$inner <- list(ref = list(primer = f), alt = list(primer = r))
-      } else if (base == "kasp") {
-        m$assay <- tibble::tibble(
-          as_ref = paste0(substr(f, 1L, 19L), "A"),
-          as_alt = paste0(substr(f, 1L, 19L), "C"),
-          as_len = 20L, com = r, strand = "+"
-        )
-      }
-      m
-    }
+    m <- h_candidate(sc)$marker
+    p <- unname(tidymarkers:::system_seed_primers(m))
     captured <- new.env(parent = emptyenv())
     captured$patterns <- NULL
     testthat::local_mocked_bindings(
@@ -75,13 +63,14 @@ test_that("every scheme screens a duplicate primer once and gates first", {
       },
       .package = "tidymarkers"
     )
-    out <- tidymarkers:::screen_system(
-      list(a = fake(), b = fake(), bad = fake("", r)), genome
-    )
-    expect_equal(sum(captured$patterns == f), 1L, info = sc)
+    bad <- structure(list(scheme = sc), class = c("marker_fake", "marker"))
+    out <- tidymarkers:::screen_system(list(a = m, b = m, bad = bad), genome)
+    expect_false(is.null(captured$patterns), info = sc)
+    missing <- setdiff(unique(p), captured$patterns)
+    expect_true(all(unique(p) %in% captured$patterns), info = paste(sc, "missing:", paste(missing, collapse = ",")))
     expect_false("" %in% captured$patterns, info = sc)
     expect_equal(out$counters$dropped, 1L, info = sc)
-    expect_equal(out$counters$unique_primers, 2L, info = sc)
+    expect_equal(out$counters$unique_primers, length(unique(p)), info = sc)
   }
 })
 

@@ -18,23 +18,14 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   2. amplicon length
   3. primer 3' end
 edges:
-  resolvable gap           -flow  -> all gates pass?
-  amplicon length (InDel)  -flow  -> all gates pass?
-  primer Tm (InDel)        -flow  -> all gates pass?
-  primer structure         -flow  -> all gates pass?
-  primer uniqueness        -flow  -> all gates pass?
-  1. amplicon length (InDel) -fail  -> 2. primer Tm (InDel)
-  2. primer Tm (InDel)     -fail  -> 3. resolvable gap
-  all gates pass?          -fail  -> 1. amplicon length (InDel)
-  1. amplicon length (InDel) -relax -> survivors (floors kept)
-  2. primer Tm (InDel)     -relax -> survivors (floors kept)
-  3. resolvable gap        -relax -> survivors (floors kept)
+  length difference >= resolution -flow  -> all gates pass?
+  unique flanks            -flow  -> all gates pass?
+  product inside the stated size ceiling -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> Tm balance
   Tm balance               -rank  -> amplicon length
   amplicon length          -rank  -> primer 3' end
   primer 3' end            -rank  -> provisional best
-  3. resolvable gap        -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 

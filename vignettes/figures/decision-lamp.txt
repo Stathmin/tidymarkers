@@ -20,25 +20,15 @@ tiers (lexicographic; a later tier only breaks the earlier one's ties):
   3. primer structure
   4. amplicon length
 edges:
-  variant at a primer 3' end -flow  -> all gates pass?
-  FIP/BIP Tm               -flow  -> all gates pass?
-  F3/B3 Tm                 -flow  -> all gates pass?
-  primer structure         -flow  -> all gates pass?
-  cross-dimers             -flow  -> all gates pass?
-  amplicon length (LAMP)   -flow  -> all gates pass?
-  1. amplicon length (LAMP) -fail  -> 2. F3/B3 Tm
-  2. F3/B3 Tm              -fail  -> 3. cross-dimers
-  all gates pass?          -fail  -> 1. amplicon length (LAMP)
-  1. amplicon length (LAMP) -relax -> survivors (floors kept)
-  2. F3/B3 Tm              -relax -> survivors (floors kept)
-  3. cross-dimers          -relax -> survivors (floors kept)
+  six regions in order and orientation -flow  -> all gates pass?
+  inter-region distances inside empirical windows -flow  -> all gates pass?
+  no cross-dimer among the set's primers -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> variant discrimination
   variant discrimination   -rank  -> inner Tm set
   inner Tm set             -rank  -> primer structure
   primer structure         -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
-  3. cross-dimers          -doomed-> DOOMED
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
 
