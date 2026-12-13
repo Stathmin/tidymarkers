@@ -39,7 +39,10 @@ test_that("the TAIR10 oracle case keeps its frozen primer trio", {
   # the one screen, its de-duplication and the gate drop are the cohort's
   expect_identical(system$screen$genome_screens, 1L)
   expect_identical(system$screen$blast_calls, 1L)
-  expect_identical(system$screen$unique_primers, 3L)
-  expect_identical(system$screen$duplicates, 0L)
+  # the batch covers every candidate's primers since the suite wave (one BLAST,
+  # more patterns): 3/0 measured before it, 56/1 after; the trio above did not
+  # move
+  expect_identical(system$screen$unique_primers, 56L)
+  expect_identical(system$screen$duplicates, 1L)
   expect_identical(system$screen$dropped, 0L)
 })

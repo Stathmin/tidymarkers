@@ -60,7 +60,8 @@ genome$blast_db <- profile_stage(prof, "blast_index", tidymarkers:::index_build(
   genome_index(genome, strategy = "blast", dir = "/root/genomes", threads = 4L)
 ))
 traps <- profile_stage(prof, "traps", competitive_homologs(
-  REGION, genome, method = "blast", min_identity = 0.90
+  REGION, genome,
+  method = "blast", min_identity = 0.90
 ))
 
 # ---- the plan: the same `+` chain as the single-assay script ----------------
@@ -73,7 +74,8 @@ plan <- profile_stage(prof, "plan", marker_plan(genome, region = REGION) +
 # ---- the system -------------------------------------------------------------
 started <- proc.time()[["elapsed"]]
 sys <- profile_stage(prof, "design_system", design_system(
-  alleles, context = plan, flank = 150L, cores = 8L, progress = TRUE
+  alleles,
+  context = plan, flank = 150L, cores = 8L, progress = TRUE
 ))
 wall <- proc.time()[["elapsed"]] - started
 
@@ -91,6 +93,8 @@ cat("avoid unread by:", if (length(sys$avoid_unread)) paste(sys$avoid_unread, co
 cat("\n== allele x arm (one matrix per chemistry)\n")
 print(sys$allele_matrix)
 cat("matrix notes:", paste(names(sys$matrix_notes), sys$matrix_notes, sep = "="), "\n")
+cat("\n== suite\n")
+print(sys$suite$table[, c("allele", "scheme", "candidate", "rank", "com", "gate_status", "reason")])
 
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 profile_stage(prof, "write", {
