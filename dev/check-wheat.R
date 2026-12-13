@@ -158,6 +158,28 @@ for (sc in names(sys$allele_matrix)) {
   }
 }
 
+# the suite chooses one candidate per ALT allele and the signal vectors must
+# tell every allele apart (D)
+if (is.null(sys$suite) || !nrow(sys$suite$table)) {
+  stop("the system carries no suite", call. = FALSE)
+}
+suite <- sys$suite$table
+if (!setequal(suite$allele, alts)) {
+  stop(
+    "the suite does not cover every ALT allele: ",
+    paste(setdiff(alts, suite$allele), collapse = ", "),
+    call. = FALSE
+  )
+}
+sig <- vapply(suite$signal, function(x) paste(x, collapse = ","), character(1))
+if (anyDuplicated(sig)) {
+  stop(
+    "the suite cannot tell the alleles apart: ",
+    paste(sig[duplicated(sig)], collapse = " / "),
+    call. = FALSE
+  )
+}
+
 # no row may be unusable without a recorded cause
 if (any(!sys$system$ok & (is.na(sys$system$cause) | !nzchar(sys$system$cause)))) {
   bad <- sys$system$allele[!sys$system$ok &
@@ -186,6 +208,10 @@ cat("VERIFIED wheat REF arm products on ", ref, ": ", ref_width, " bp\n", sep = 
 cat("VERIFIED wheat REF arm products on no other allele\n")
 cat("VERIFIED wheat ALT arms product only on their own allele: ",
   paste(alt_cols, collapse = ", "), "\n",
+  sep = ""
+)
+cat("VERIFIED wheat suite distinguishes ", nrow(suite), " alleles: ",
+  paste(suite$allele, suite$scheme, sep = "=", collapse = ", "), "\n",
   sep = ""
 )
 cat("VERIFIED wheat every designed allele keeps a matrix column in: ",
