@@ -247,7 +247,28 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   # screen_system drops a rejected marker from its list, so assign by key:
   # positional assignment recycles one survivor onto every row (a KASP marker
   # then answers as another chemistry's).
+  designs_info$design <- designs_info$marker
+  designs <- designs_info$design
+  names(designs) <- designs_info$key
+  designs <- designs[!vapply(designs, is.null, logical(1))]
   designs_info$marker <- unname(markers[designs_info$key])
+  designs_info$designed <- designs_info$ok
+  # a screened-out design keeps its row, its arms and (below) its matrix
+  # column; it loses only `ok`, and its cause names the gate and the hit
+  for (i in seq_len(nrow(designs_info))) {
+    if (!designs_info$designed[[i]] || !is.null(designs_info$marker[[i]])) next
+    r <- screened$rejected[[designs_info$key[[i]]]]
+    hit <- if (is.null(r) || is.na(r$answer)) "" else gettextf(" (%s)", r$answer)
+    designs_info$ok[[i]] <- FALSE
+    designs_info$cause[[i]] <- if (is.null(r)) {
+      gettext("marker_screened_out: the whole-primer screen dropped it")
+    } else {
+      gettextf(
+        "marker_screened_out: %s answered %s%s", r$gate, r$status, hit
+      )
+    }
+    designs_info$verdict[[i]] <- "fail"
+  }
 
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix
@@ -374,7 +395,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
-      system = system, markers = markers,
+      system = system, markers = markers, designs = designs,
       screen = screened$counters,
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
@@ -390,7 +411,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       region = context$region,
       chain = chain,
       provenance = list(
-        schemes = unique(designs_info$scheme[designs_info$ok]),
+        schemes = unique(designs_info$scheme[designs_info$designed]),
         limits = if (is.null(anchor)) NULL else anchor$limits,
         avoid_source = if (is.null(context_avoid)) "alleles" else "alleles + context",
         trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",

@@ -163,3 +163,47 @@ test_that("the MCP design_system tool publishes the entry", {
   expect_true(all(c("alleles", "schemes", "task", "flank") %in% names(spec$inputSchema$properties)))
   expect_equal(spec$inputSchema$properties$task$enum, list("any", "codominant", "dominant"))
 })
+
+test_that("every designed allele keeps its matrix column", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = c("kasp", "caps"), task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  expect_setequal(
+    colnames(sys$allele_matrix$kasp), c("REF", "ALT_alt")
+  )
+  expect_setequal(colnames(sys$allele_matrix$caps), "ALT_alt")
+  expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
+})
+
+test_that("a marker the whole-primer screen rejects keeps its recorded cause", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- tidymarkers:::read_genome_fasta(fa, build = "TEST1")
+  alleles <- tibble::tibble(
+    allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C")
+  )
+  sys <- design_system(
+    alleles,
+    context = marker_plan(genome),
+    chemistries = "kasp", task = "codominant",
+    flank = 150L, cores = 1L, progress = FALSE
+  )
+  m <- sys$designs[[1L]]
+  # a 5 nt AS primer cannot pass the primer_length gate
+  m$assay$as_len[] <- 5L
+  screened <- tidymarkers:::screen_system(list(a = m), genome)
+  expect_null(screened$markers$a)
+  expect_identical(screened$rejected$a$cause, "marker_screened_out")
+  expect_true(nzchar(screened$rejected$a$gate))
+})
