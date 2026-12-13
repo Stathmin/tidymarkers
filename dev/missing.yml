@@ -1,4 +1,6 @@
 entries:
+  - symbol: suite_score
+    reason: "the rank is a tie-break: a caps candidate has no discrimination (NA), so it contributes nothing to the rank sum instead of poisoning every comparison; the candidate still competes on separation and cost."
   - symbol: system_matrix_flank
     reason: "`v` is one flank per designed marker; a marker carries a template with a counted `snp_i`, so `NA` is defensive and the fallback is 150 bp."
   - symbol: check_stab_grid
