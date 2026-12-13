@@ -244,7 +244,10 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   bp <- dots$BPPARAM %||% marker_bpparam(dots$cores %||% getOption("tidymarkers.cores", 1L))
   screened <- screen_system(markers, genome, BPPARAM = bp)
   markers <- screened$markers
-  designs_info$marker <- markers
+  # screen_system drops a rejected marker from its list, so assign by key:
+  # positional assignment recycles one survivor onto every row (a KASP marker
+  # then answers as another chemistry's).
+  designs_info$marker <- unname(markers[designs_info$key])
 
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix

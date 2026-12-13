@@ -87,6 +87,8 @@ system_primer_pair <- function(marker) {
 #' @noRd
 system_scheme_info <- function(genome, al, scheme, designs_info) {
   dr <- designs_info[designs_info$scheme == scheme & designs_info$ok, , drop = FALSE]
+  # the screen drops a rejected marker to NULL; it has no arms to report
+  dr <- dr[!vapply(dr$marker, is.null, logical(1)), , drop = FALSE]
   dr <- dr[match(intersect(al$allele, dr$allele), dr$allele), , drop = FALSE]
   by_allele <- stats::setNames(dr$marker, dr$allele)
   empty <- matrix(
