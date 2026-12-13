@@ -37,6 +37,26 @@ system_seed_primers <- function(m) {
   unname(marker_primers(m))
 }
 
+#' Every primer in a marker's persisted candidate tables
+#'
+#' The suite search reads one genome pass for all of them; a marker without
+#' candidate tables contributes none.
+#' @keywords internal
+#' @noRd
+system_candidate_primers <- function(m) {
+  d <- m$pair_candidates
+  if (is.null(d) || !nrow(d)) {
+    return(character())
+  }
+  cols <- intersect(c("as_ref", "as_alt", "com"), names(d))
+  if (!length(cols)) {
+    return(character())
+  }
+  p <- unlist(d[, cols, drop = FALSE], use.names = FALSE)
+  p <- as.character(p)
+  unique(p[!is.na(p) & nzchar(p)])
+}
+
 #' The primer pairs a marker's products are built from
 #' @keywords internal
 #' @noRd
@@ -247,7 +267,14 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     )
   }
 
-  primer_pool <- unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE)
+  # every candidate's primers join the same batch, not just the chosen trio:
+  # the suite search reads their hit counts from this one pass (B)
+  primer_pool <- c(
+    unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE),
+    unlist(lapply(candidates, function(c) system_candidate_primers(c$marker)),
+      use.names = FALSE
+    )
+  )
   used <- unique(primer_pool)
   used <- used[!is.na(used) & nzchar(used)]
   counters <- list(
@@ -360,6 +387,19 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       # then the scan question and class
       sel <- marker_with_engine(sel, scanning$engine)
       m$specificity <- mark_scan(sel, scanning$scan)
+    }
+    cp <- unique(system_candidate_primers(m))
+    if (length(cp)) {
+      m$candidate_hits <- tibble::tibble(
+        primer = cp,
+        hits = as.integer(vapply(cp, function(one) {
+          if (identical(scanning$scan, "whole-primer")) {
+            hits_n(one) + hits_n(screen_rc(one))
+          } else {
+            seed_counts(unname(substr(one, nchar(one) - SEED_K + 1L, nchar(one))))
+          }
+        }, integer(1)))
+      )
     }
     markers[[nm]] <- m
   }
