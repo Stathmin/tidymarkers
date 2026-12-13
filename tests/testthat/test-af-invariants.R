@@ -124,9 +124,13 @@ test_that("(a) every scheme stops before the genome engine at a cheaper gate", {
 })
 
 test_that("(b) every scheme screens a duplicate primer once", {
-  fx <- af_fixture()
-  genome <- af_genome(fx$seq)
+  genome <- af_genome(af_fixture()$seq)
   for (sc in marker_schemes()$scheme) {
+    # the screen receives only a candidate that passed this scheme's gates, so
+    # the witness must be a designed candidate (`h_candidate()`), not the bare
+    # layer fixture: a dropped marker never reaches the de-duplication at all.
+    marker <- h_candidate(sc)$marker
+    seed <- unname(tidymarkers:::system_seed_primers(marker))
     captured <- new.env(parent = emptyenv())
     captured$patterns <- NULL
     real <- tidymarkers:::pattern_hits_batch
@@ -134,7 +138,7 @@ test_that("(b) every scheme screens a duplicate primer once", {
     testthat::with_mocked_bindings(
       {
         out <- tidymarkers:::screen_system(
-          list(a = af_marker(sc, fx), b = af_marker(sc, fx)), genome
+          list(a = marker, b = marker), genome
         )
       },
       pattern_hits_batch = function(patterns, ...) {
@@ -143,11 +147,15 @@ test_that("(b) every scheme screens a duplicate primer once", {
       },
       .package = "tidymarkers"
     )
-    expect_equal(sum(captured$patterns == fx$f), 1L, info = sc)
-    expect_equal(sum(captured$patterns == fx$r), 1L, info = sc)
-    # two markers x two primers, two unique sequences
-    expect_equal(out$counters$unique_primers, 2L, info = sc)
-    expect_equal(out$counters$duplicates, 2L, info = sc)
+    for (one in unique(seed)) {
+      expect_equal(sum(captured$patterns == one), 1L, info = sc)
+    }
+    # two markers x their seed primers, each sequence once
+    expect_equal(out$counters$unique_primers, length(unique(seed)), info = sc)
+    expect_equal(
+      out$counters$duplicates, 2L * length(seed) - length(unique(seed)),
+      info = sc
+    )
   }
 })
 

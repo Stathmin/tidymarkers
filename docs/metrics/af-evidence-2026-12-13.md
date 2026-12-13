@@ -123,8 +123,11 @@ and proves:
 - **(a) fail-fast.** A 4 nt primer fails the shared `size` gate at cost 1; no
   scheme calls `screen_blast_hits()` or `pattern_hits_batch()`, and the
   counters stay 0/0 with one marker dropped.
-- **(b) duplicate once.** Two markers with the same pair put each primer in
-  the screened pattern set once; `unique_primers = 2`, `duplicates = 2`.
+- **(b) duplicate once.** Two copies of a gate-passing candidate of each scheme
+  put every seed primer in the screened pattern set once; `unique_primers` and
+  `duplicates` equal the pool arithmetic for that scheme's seed set (2/2 for the
+  shared pair, 3/3 for KASP's triple). The witness is `h_candidate()`, not the
+  bare layer fixture: the screen only sees candidates that passed the gates.
 - **(c) unknown ≠ pass.** A plan gate that answers `NA` yields `ok = FALSE`
   and the cause ``gate `unknown_gate` answered `unknown` `` for every scheme;
   a gate that errors is `unknown` too.
