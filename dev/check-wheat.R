@@ -1,0 +1,139 @@
+# =============================================================================
+#  dev/check-wheat.R  --  the Rht-B1 system's matrix invariants, not a picture
+# =============================================================================
+#  The KASP allele x arm matrix says which primer pair products on which
+#  allele.  Its contract is five statements:
+#
+#    * the REF arm products on the reference allele (Rht-B1a);
+#    * each ALT arm products on its own allele and on no other (no
+#      cross-products in the matrix);
+#    * no allele is uncovered;
+#    * the chemistry shares one COM (`shared_com` is TRUE);
+#    * the whole system uses one BLAST call.
+#
+#  A picture cannot fail.  This gate re-runs dev/rht-system.R on the real
+#  wheat genome and asserts those five statements, so a matrix that silently
+#  lost its REF column turns the design-path gate red.
+#
+#  The genome is an input, not an assumption: without
+#  TIDYMARKERS_WHEAT_GENOME the gate prints a named SKIP and checks nothing.
+#  It never reads green in silence.
+#
+#  Run:  TIDYMARKERS_WHEAT_GENOME=/root/genomes/iwgsc_v1.0.fna \
+#          Rscript dev/check-wheat.R
+#  Exit 1 on any violated invariant.
+# =============================================================================
+
+script <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+root <- if (length(script)) {
+  dirname(dirname(normalizePath(sub("^--file=", "", script[[1L]]))))
+} else {
+  getwd()
+}
+setwd(root)
+
+env <- "TIDYMARKERS_WHEAT_GENOME"
+genome <- Sys.getenv(env, "")
+if (!nzchar(genome) || !file.exists(genome)) {
+  cat(
+    "SKIP wheat system: ", env, " is not set to an existing FASTA; ",
+    "the matrix invariants were not checked.\n",
+    sep = ""
+  )
+  quit(save = "no", status = 78L)
+}
+
+status <- system2(
+  file.path(R.home("bin"), "Rscript"),
+  args = c("dev/rht-system.R", "kasp,caps"),
+  env = paste0(env, "=", genome)
+)
+if (!identical(as.integer(status), 0L)) {
+  stop("dev/rht-system.R failed (status ", status, ")", call. = FALSE)
+}
+
+sys <- readRDS(file.path("dev", "out", "rht-system.rds"))
+m <- sys$allele_matrix[["kasp"]]
+if (!is.matrix(m) || !nrow(m) || !"REF" %in% colnames(m)) {
+  stop("the KASP allele x arm matrix has no REF column", call. = FALSE)
+}
+
+rows <- sys$system[sys$system$scheme == "kasp", , drop = FALSE]
+ref <- unique(rows$allele[rows$role == "ref"])
+if (length(ref) != 1L) {
+  stop("the system does not name exactly one KASP reference allele", call. = FALSE)
+}
+if (!ref %in% rownames(m)) {
+  stop("the KASP reference allele ", ref, " has no matrix row", call. = FALSE)
+}
+ref_width <- m[ref, "REF"]
+if (is.na(ref_width) || ref_width <= 0) {
+  stop(
+    "the REF arm does not product on the reference allele ", ref,
+    " (matrix cell is ", ref_width, ")",
+    call. = FALSE
+  )
+}
+
+alt_cols <- grep("^ALT_", colnames(m), value = TRUE)
+if (!length(alt_cols)) {
+  stop("the KASP matrix has no ALT arm column", call. = FALSE)
+}
+for (col in alt_cols) {
+  allele <- sub("^ALT_", "", col)
+  if (!allele %in% rownames(m)) {
+    stop("ALT arm ", col, " names no allele row", call. = FALSE)
+  }
+  own <- m[allele, col]
+  if (is.na(own) || own <= 0) {
+    stop("ALT arm ", col, " does not product on its own allele", call. = FALSE)
+  }
+  others <- setdiff(rownames(m), allele)
+  cross <- others[!is.na(m[others, col])]
+  if (length(cross)) {
+    stop(
+      "ALT arm ", col, " products on another allele: ",
+      paste(cross, collapse = ", "),
+      call. = FALSE
+    )
+  }
+}
+
+if (length(sys$uncovered)) {
+  stop(
+    "the system leaves alleles uncovered: ",
+    paste(sys$uncovered, collapse = ", "),
+    call. = FALSE
+  )
+}
+if (!isTRUE(sys$shared_com[["kasp"]])) {
+  stop("the KASP chemistry does not share one COM", call. = FALSE)
+}
+if (!identical(as.integer(sys$screen$blast_calls), 1L)) {
+  stop(
+    "the system made ", sys$screen$blast_calls, " BLAST call(s), not 1",
+    call. = FALSE
+  )
+}
+
+profile_dir <- file.path(
+  "docs", "metrics", "profile",
+  paste0(format(Sys.Date(), "%Y-%m-%d"), "-rht-kasp-caps-codominant")
+)
+counters <- file.path(profile_dir, "counters.json")
+stages <- file.path(profile_dir, "stages.csv")
+if (!file.exists(counters) || !file.exists(stages)) {
+  stop("the run wrote no stage counters under ", profile_dir, call. = FALSE)
+}
+recorded <- jsonlite::read_json(counters, simplifyVector = TRUE)
+if (!identical(as.integer(recorded$counters$blast_calls), 1L)) {
+  stop("the stage counters do not record one BLAST call", call. = FALSE)
+}
+
+cat("VERIFIED wheat REF arm products on ", ref, ": ", ref_width, " bp\n", sep = "")
+cat("VERIFIED wheat ALT arms product only on their own allele: ",
+  paste(alt_cols, collapse = ", "), "\n",
+  sep = ""
+)
+cat("VERIFIED wheat uncovered: none; shared_com: TRUE; blast_calls: 1\n")
+cat("VERIFIED wheat stage counters: ", counters, "\n", sep = "")

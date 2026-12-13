@@ -509,7 +509,23 @@ step("panel yield contract", function() {
   ok("panel yield claims are 53 loci or a scoped pilot")
 })
 
-# 2b3n. no deleted symbol survives ------------------------------------------
+# 2b3n. the wheat system's matrix invariants --------------------------------
+step("wheat system invariants", function() {
+  # the design path's own regression: run the real wheat system and assert the
+  # KASP allele x arm matrix (REF arm products, ALT arms are allele-specific,
+  # no uncovered allele, one shared COM, one BLAST call).  Without
+  # TIDYMARKERS_WHEAT_GENOME the script names the skip; no genome is invented.
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-wheat.R")
+  if (identical(as.integer(status), 78L)) {
+    return(message("  skip (TIDYMARKERS_WHEAT_GENOME is not set)"))
+  }
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-wheat.R failed (status ", status, ")")
+  }
+  ok("the wheat REF arm products and each ALT arm is allele-specific")
+})
+
+# 2b3o. no deleted symbol survives ------------------------------------------
 step("no ghost of a deleted symbol", function() {
   # ADR 0233 deletes a symbol instead of wrapping it; the list is
   # dev/deleted.yml, and an occurrence anywhere in the live tree is a shim
@@ -520,7 +536,7 @@ step("no ghost of a deleted symbol", function() {
   ok("no occurrence of a deleted symbol in the live tree")
 })
 
-# 2b3o. a speed wave cites its profile ---------------------------------------
+# 2b3p. a speed wave cites its profile ---------------------------------------
 step("speed wave profile", function() {
   # phase F: a wave labelled **Speed.** must have its dated stage table,
   # counters and Rprof under docs/metrics/profile/<date>-<label>/
