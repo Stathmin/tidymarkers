@@ -24,10 +24,14 @@
 OUT_DIR <- file.path("dev", "out")
 
 profile_begin <- function(label, root = file.path("docs", "metrics", "profile")) {
-  dir <- file.path(root, paste0(format(Sys.Date(), "%Y-%m-%d"), "-", label))
+  # the run's date is fixed at the start: a run that crosses midnight must not
+  # write its directory and its `date` field under two different days
+  date <- format(Sys.Date())
+  dir <- file.path(root, paste0(date, "-", label))
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   state <- new.env(parent = emptyenv())
   state$dir <- dir
+  state$date <- date
   state$label <- label
   state$stages <- list()
   state$counters <- list()
@@ -40,7 +44,13 @@ profile_begin <- function(label, root = file.path("docs", "metrics", "profile"))
 
 profile_stage <- function(state, name, expr) {
   t0 <- proc.time()[["elapsed"]]
-  value <- force(expr)
+  value <- tryCatch(force(expr), error = function(e) {
+    state$stages[[name]] <- proc.time()[["elapsed"]] - t0
+    # a stage that fails still leaves the counters on disk, with the error, so
+    # the gate reports the failure instead of a missing directory
+    profile_write(state, error = conditionMessage(e))
+    stop(e)
+  })
   state$stages[[name]] <- proc.time()[["elapsed"]] - t0
   value
 }
@@ -70,8 +80,10 @@ profile_top <- function(path) {
   }
   lines <- lines[nzchar(trimws(lines))]
   if (!length(lines)) {
-    return(data.frame(function_name = character(), samples = integer(),
-      seconds = numeric(), share = numeric()))
+    return(data.frame(
+      function_name = character(), samples = integer(),
+      seconds = numeric(), share = numeric()
+    ))
   }
   inner <- vapply(strsplit(trimws(lines), "[[:space:]]+"), function(s) {
     gsub('^"|"$', "", s[[1L]])
@@ -87,7 +99,8 @@ profile_top <- function(path) {
   ), 40L)
 }
 
-profile_end <- function(state) {
+# write what the run has measured so far; `error` names the stage failure
+profile_write <- function(state, error = NULL) {
   Rprof(NULL)
   elapsed <- proc.time()[["elapsed"]] - state$started
   stages <- data.frame(
@@ -95,7 +108,11 @@ profile_end <- function(state) {
     seconds = unlist(state$stages, use.names = FALSE),
     stringsAsFactors = FALSE
   )
-  stages$share <- stages$seconds / sum(stages$seconds)
+  stages$share <- if (sum(stages$seconds) > 0) {
+    stages$seconds / sum(stages$seconds)
+  } else {
+    rep(NA_real_, nrow(stages))
+  }
   utils::write.csv(stages, file.path(state$dir, "stages.csv"), row.names = FALSE)
 
   top <- profile_top(state$rprof)
@@ -103,7 +120,7 @@ profile_end <- function(state) {
 
   record <- list(
     label = state$label,
-    date = format(Sys.Date()),
+    date = state$date,
     r_version = R.version.string,
     command = paste(commandArgs(), collapse = " "),
     elapsed_s = elapsed,
@@ -111,6 +128,7 @@ profile_end <- function(state) {
     counters = state$counters,
     object_bytes = state$sizes
   )
+  if (!is.null(error)) record$error <- error
   jsonlite::write_json(
     record, file.path(state$dir, "counters.json"),
     auto_unbox = TRUE, pretty = TRUE, digits = NA
@@ -119,4 +137,8 @@ profile_end <- function(state) {
   writeLines(normalizePath(state$dir), file.path(OUT_DIR, "profile-latest.txt"))
   message("profile: ", state$dir)
   invisible(state$dir)
+}
+
+profile_end <- function(state) {
+  profile_write(state)
 }

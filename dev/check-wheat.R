@@ -190,16 +190,30 @@ if (any(!sys$system$ok & (is.na(sys$system$cause) | !nzchar(sys$system$cause))))
   )
 }
 
-profile_dir <- file.path(
-  "docs", "metrics", "profile",
-  paste0(format(Sys.Date(), "%Y-%m-%d"), "-rht-kasp-caps-codominant")
-)
+# the run names its own directory: a run that starts before midnight writes
+# yesterday's date, so recomputing `Sys.Date()` here would look in the wrong day
+latest <- file.path("dev", "out", "profile-latest.txt")
+profile_dir <- if (file.exists(latest)) {
+  trimws(readLines(latest, warn = FALSE)[[1L]])
+} else {
+  file.path(
+    "docs", "metrics", "profile",
+    paste0(format(Sys.Date(), "%Y-%m-%d"), "-rht-kasp-caps-codominant")
+  )
+}
 counters <- file.path(profile_dir, "counters.json")
 stages <- file.path(profile_dir, "stages.csv")
 if (!file.exists(counters) || !file.exists(stages)) {
   stop("the run wrote no stage counters under ", profile_dir, call. = FALSE)
 }
 recorded <- jsonlite::read_json(counters, simplifyVector = TRUE)
+if (!is.null(recorded$error)) {
+  stop(
+    "the profiled run failed (", recorded$error, "); counters are under ",
+    profile_dir,
+    call. = FALSE
+  )
+}
 if (!identical(as.integer(recorded$counters$blast_calls), 1L)) {
   stop("the stage counters do not record one BLAST call", call. = FALSE)
 }
