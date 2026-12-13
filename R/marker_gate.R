@@ -423,11 +423,24 @@ gate_kasp <- function() {
       identical(as.integer(off), 0L)
     }, stage = "as", title = "SNP at AS 3' offset 0"),
     marker_gate("kasp_3p_window", 6, function(candidate) {
-      n <- gate_marker(candidate)$assay$as_n_3p
-      if (is.null(n) || !length(n) || all(is.na(n))) {
+      a <- gate_marker(candidate)$assay
+      if (is.null(a) || !nrow(a)) {
+        return(marker_gate_unknown("marker$assay"))
+      }
+      # the chosen pairing is row 1 (the table is ranked best-first); judge that
+      # row, not the whole candidate table
+      a <- a[1L, , drop = FALSE]
+      # an observed dropout is the evidence grade_assay_pairs() gated on; the raw
+      # variant count is NA when the design had no variant table to count
+      if ("as_dropout" %in% names(a) && !is.na(a$as_dropout)) {
+        tol <- KASP_LIMITS$footprint_dropout %||% 0.05
+        return(a$as_dropout <= tol)
+      }
+      n <- a$as_n_3p
+      if (is.null(n) || !length(n) || is.na(n[[1L]])) {
         return(marker_gate_unknown("marker$assay$as_n_3p"))
       }
-      all(n == 0L)
+      n[[1L]] == 0L
     }, stage = "as", title = "no other variant within 3 nt of the 3' end"),
     marker_gate("kasp_tm_competition", 7, function(candidate) {
       th <- gate_marker(candidate)$thermo
