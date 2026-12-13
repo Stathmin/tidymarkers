@@ -200,3 +200,29 @@ only so a reader does not reopen them. `ZV185` is not open work either: it is
 deferred to the operator (decision of 2026-12-01) on where the RPA anchor
 score is reported. The 2026-11-27 integration programme and the DAG rebuild
 (`dev/dag-rebuild-plan.md`, §8 closed 2026-11-19) are finished.
+
+## Operating rules for an agent in this repo (2026-12-13)
+
+These are binding, the same way the environment block is.
+
+- **Report only what a command showed.** Every status line is either
+  `VERIFIED <command> -> <output>` or `ASSUMED <why>`. "Pre-existing" is
+  forbidden without a per-test table: name each fail/error and run only that
+  test at the base commit (never a full suite on the baseline); the single full
+  suite runs on the merged head.
+- **No budgets.** Session context, wall-clock and token cost are properties of
+  the agent, not of the task. Never shorten scope, skip a gate or write "given
+  constraints" because of them. If context runs out: write the state into
+  `TASKS.md` plus a commit and continue in a new session.
+- **No shims.** A symbol replaced by the plan grammar is deleted, with every
+  reference fixed in the same commit (ADR 0233). `dev/check-no-ghost.R` proves
+  it. Never add `deprecated()` wrappers or aliases.
+- **Measure before and after, always.** Stage timers, counters and `Rprof` by
+  default; artifacts under `docs/metrics/profile/<date>-<label>/`. A change is
+  claimed as speed only when the dominant stage falls materially; otherwise it
+  is claimed as architecture, or reverted.
+- **Read first.** README, AGENTS, ROADMAP + archive, every ADR the task
+  touches, and the process skills. A report without `read:` and
+  `adr_summary:` is not accepted.
+- **Steer a running agent through the API**, not `opencode run -s`:
+  `opencode api post /api/session/<id>/prompt --data '{"text":"..."}'`.
