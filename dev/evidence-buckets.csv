@@ -1,227 +1,227 @@
 source_key,extract,test_file,bucket,action,target,status,evidence
-kwok1990,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:3'-terminal severity class,todo,
-kwok1990,z7_priors.csv,test-z7-priors.R,3,convert,planned:parameter:kwok_severity_order,todo,
-lefever2019,lefever_single_mismatch.csv,test-z7-priors.R,3,convert,planned:parameter:offset of the artificial mismatch,todo,
-lefever2019,z7_priors.csv,test-z7-priors.R,3,convert,planned:parameter:lefever_position,todo,
-liu2012_arms,liu2012_outcomes.csv,test-z7-priors.R,3,convert,planned:parameter:mismatch site (2nd/3rd/4th),todo,
-ye2001,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:ye_second_mismatch_position,todo,
-makhoul2020,makhoul_design_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:makhoul2020,todo,
-grewal2020,grewal_kasp_axes.csv,test-y32-homeolog.R,1,delete,,todo,
-grewal2020,kasp_homeolog_axes.csv,test-y32-homeolog.R,4,convert,planned:case:grewal2020,todo,
-grewal2020,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2020,todo,
-ramirezgonzalez2015,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2015,todo,
-ramirezgonzalez2014,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2014,todo,
-grewal2022_amblyopyrum,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2022_amblyopyrum,todo,
-newton1989,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:mechanism prior only: a mismatched 3' base is not a primer,todo,
-ye2001_primer_set,ye2001_arms_primer_set.csv,test-ye2001-arms-primers.R,2,convert,planned:golden_assay:ye2001_arms_primer_set.csv,todo,
-desilva2009,desilva2009_outcomes.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,
-ace1r_aslamp2015,ace1r_aslamp2015_counts.csv,test-z8-outcomes.R,1,delete,,todo,
-liu2016_caps,liu2016_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:liu2016_caps,todo,
-soybean_est_caps,soybean_est_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:soybean_est_caps,todo,
-snap2caps,snap2caps_markers.csv,test-z8-outcomes.R,1,delete,,todo,
-jak2v617f_ddpcr,jak2v617f_ddpcr_limits.csv,test-z8-outcomes.R,1,delete,,todo,
-gao2022,"polyploid_gao2022_sugarcane_chain.csv,gao2022_kasp_marker_pvalues.csv",test-polyploid-gao2022.R,4,convert,planned:case:gao2022,todo,
-jaimes2024,polyploid_jaimes2024_sugarcane_dosage.csv,test-polyploid-jaimes2024.R,4,convert,planned:case:jaimes2024,todo,
-durum2019,polyploid_durum2019_hexaploid_vs_tetraploid.csv,test-polyploid-durum2019.R,1,delete,,todo,
-cotton2023,polyploid_cotton2023_kasp_screen.csv,test-polyploid-cotton2023.R,1,delete,,todo,
-citrus2020,"taqman_citrus2020_amplicons.csv,taqman_citrus2020_calls.csv,taqman_citrus2020_probes.csv",test-taqman-sources-citrus.R,3,convert,planned:parameter:probe/SNP composition and the call matrix move together: a call cannot be counted without its probe context,todo,
-apol1_2019,taqman_apol1_2019_failure.csv,test-taqman-sources.R,1,delete,,todo,
-wheat2019,"taqman_wheat2019_anova.csv,taqman_wheat2019_composition.csv,taqman_wheat2019_concordance.csv,taqman_wheat2019_platform.csv",test-taqman-sources.R,4,convert,planned:case:wheat2019,todo,
-dnamate,dnamate_operating_domain.csv,test-dnamate-domain.R,3,convert,"planned:parameter:the operating domain dnaMATE's own model is valid over (16-30 nt, 50-600 mM Na+, 89% of predictions within 5 C) and the Schildkraut-Lifson salt term 16.6 log[Na+] that primer_tm already applies",todo,
-huguet2017,huguet2017_nn_mg.csv,test-scientific-data.R,1,delete,,todo,
-aml_idh_ddpcr,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,,todo,
-asrpa_mdr,rpa_asrpa_mdr_calls.csv,test-rpa-sources.R,1,delete,,todo,
-asrpa_sickle,rpa_asrpa_sickle_calls.csv,test-rpa-sources.R,1,delete,,todo,
-badolo_kdr2012,lamp_badolo_kdr2012_contradictions.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-badolo_kdr2012,lamp_badolo_kdr2012_counts.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-badolo_kdr2012,lamp_badolo_kdr2012_metrics.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-badolo_kdr2012,lamp_badolo_kdr2012_primers.csv,test-lamp-badolo_kdr2012.R,2,convert,planned:golden_assay:lamp_badolo_kdr2012_primers.csv,todo,
-badolo_kdr2012,lamp_badolo_kdr2012_time_to_positive.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-barley_arms2004,arms_barley_arms2004_blocked.csv,test-arms2-negative.R,1,delete,,todo,
-belv2024,belv2024_assay_concordance.csv,test-belv2024-concordance.R,1,delete,,todo,
-cheng2021,sanger_bda_braf_calls.csv,test-sanger-bda-braf.R,1,delete,,todo,
-cheng2021,sanger_bda_braf_floor.csv,test-sanger-bda-braf.R,1,delete,,todo,
-communbiol2024_crrna,communbiol2024_crrna_activators.csv,test-crispr-communbiol.R,1,delete,,todo,
-communbiol2024_crrna,communbiol2024_crrna_ratio.csv,test-crispr-communbiol.R,1,delete,,todo,
-cpn_ddpcr_lob,dpcr_cpn_lob_variability.csv,test-readout-physics.R,1,delete,,todo,
-csnp14p2026,snapshot2026_sensitivity.csv,test-typing-snapshot.R,1,delete,,todo,
-csnp14p2026,snapshot2026_specificity.csv,test-typing-snapshot.R,1,delete,,todo,
-dong2015,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,,todo,
-dong2015,dpcr_dong_poisson_summary.csv,test-dpcr-dong.R,1,delete,,todo,
-fret_asqpcr2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-gundry2008,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_gundry2008_amplicon_tm.csv measures, asserted by test-hrmplant-hrm.R",todo,
-gundry2008,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:gundry2008,todo,
-gundry2008,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,,todo,
-hiv_ddpcr_review,hiv_ddpcr_review_detection_floor.csv,test-hiv-ddpcr-review.R,1,delete,,todo,
-ijms2022,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,,todo,
-ijms2022,hrm_ijms2022_partition_2snp.csv,test-readout-physics.R,1,delete,,todo,
-ijms2022,hrm_ijms2022_unresolvable_3snp.csv,test-readout-physics.R,1,delete,,todo,
-jsbbs2018,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,,todo,
-jsbbs2018,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_by_bimorphism.csv measures, asserted by test-hrmplant-hrm.R",todo,
-jsbbs2018,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp1.csv measures, asserted by test-readout-physics.R",todo,
-jsbbs2018,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp3.csv measures, asserted by test-readout-physics.R",todo,
-jsbbs2018,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:jsbbs2018,todo,
-jsbbs2018,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,,todo,
-jsbbs2018,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,,todo,
-jsbbs2018,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,,todo,
-kit_d816v_ddpcr,dpcr_kit_d816v_limits.csv,test-readout-physics.R,1,delete,,todo,
-lamp_comp2018,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,,todo,
-lamp_comp2018,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,,todo,
-lamp_comp2018,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,,todo,
-lamp_comp2018b,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,,todo,
-lamp_comp2018b,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,,todo,
-lamp_comp2018b,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,,todo,
-maize_kasp2020,maize_kasp2020_assays.csv,test-kasp-platforms.R,1,delete,,todo,
-maize_kasp2020,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:maize_kasp2020,todo,
-mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_contradictions.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_contradictions.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_position_rules.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_position_rules.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_tt.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_tt.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-mps2024,dpcr_mps_ecoli_dilution.csv,test-dpcr-mps-ecoli.R,1,delete,,todo,
-mps2024,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,,todo,
-quantas2013,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-rice2018,rice2018_kasp_validation.csv,test-probes-rice2018.R,1,delete,,todo,
-rice2018,rice2018_marker_cross.csv,test-probes-rice2018.R,1,delete,,todo,
-rice2024,rice2024_kasp_error_rates.csv,test-probes-rice2024.R,4,convert,planned:case:rice2024,todo,
-rpa_mismatch_class,rpa_mismatch_claims.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_claims.csv measures, asserted by test-rpa-sources.R",todo,
-rpa_mismatch_class,rpa_mismatch_position.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_position.csv measures, asserted by test-rpa-sources.R",todo,
-rpa_mismatch_class,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_terminal.csv measures, asserted by test-rpa-sources.R",todo,
-sars2022,sars2022_dmas_ct.csv,test-probes-sars2022.R,1,delete,,todo,
-sars2022,sars2022_dmas_primers.csv,test-probes-sars2022.R,2,convert,planned:golden_assay:sars2022_dmas_primers.csv,todo,
-sharplab2021,sharplab2021_assays.csv,test-kasp-platforms.R,1,delete,,todo,
-sharplab2021,sharplab2021_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:sharplab2021,todo,
-sharplab2021,sharplab2021_primers.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:sharplab2021_primers.csv,todo,
-snapshot_str2026,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:snapshot_str2026,todo,
-snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_contradictions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_primers.csv,test-lamp-snp_lamp_lfd2025.R,2,convert,planned:golden_assay:lamp_snp_lamp_lfd2025_primers.csv,todo,
-sorghum_arms2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-sorghum_arms2021,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,"planned:parameter:what arms_mismatch_position.csv measures, asserted by test-arms2-mismatch-position.R",todo,
-sorghum_arms2021,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:sorghum_arms2021,todo,
-tparms2026,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-vcf2caps2021,vcf2caps2021_verification.csv,test-typing-vcf2caps2021.R,1,delete,,todo,
-wheat_as2023,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-wheat_as2023,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,
-wheat_as2023,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,
-wheat_platform2019,taqman_wheat2019_anova.csv,test-taqman-sources.R,1,delete,,todo,
-wheat_platform2019,taqman_wheat2019_composition.csv,test-taqman-sources.R,3,convert,"planned:parameter:what taqman_wheat2019_composition.csv measures, asserted by test-taqman-sources.R",todo,
-wheat_platform2019,taqman_wheat2019_concordance.csv,test-taqman-sources.R,5,convert,planned:tolerance:wheat_platform2019,todo,
-wheat_platform2019,taqman_wheat2019_platform.csv,test-taqman-sources.R,1,delete,,todo,
-wheat_platform2019,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,,todo,
-wheat_platform2019,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,1,delete,,todo,
-wheat_platform2019,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:wheat_platform2019,todo,
-woerner_stutter2017,stutter_woerner2017.csv,test-typing-stutter.R,1,delete,,todo,
-corpus_shared,ace1r_aslamp2015_contradictions.csv,test-lamp-window.R,1,delete,,todo,
-corpus_shared,ace1r_aslamp2015_design_rules.csv,test-lamp-window.R,3,convert,planned:parameter:the positional statements are verbatim and each positional claim appears once; every rule is marked uncalibrated,todo,
-corpus_shared,ace1r_aslamp2015_metrics.csv,test-lamp-window.R,1,delete,,todo,
-corpus_shared,ace1r_aslamp2015_time_to_positive.csv,test-z8-outcomes.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,arms_barley_arms2004_blocked.csv,test-arms2-negative.R,1,delete,,todo,
-corpus_shared,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,,todo,
-corpus_shared,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,"planned:parameter:what arms_mismatch_position.csv measures, asserted by test-arms2-mismatch-position.R",todo,
-corpus_shared,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,
-celegans2018,celegans2018_arms_primers.csv,test-probes-celegans2018.R,2,convert,planned:golden_assay:celegans2018_arms_primers.csv,todo,
-corpus_shared,communbiol2024_crrna_activators.csv,test-crispr-communbiol.R,1,delete,,todo,
-corpus_shared,communbiol2024_crrna_ratio.csv,test-crispr-communbiol.R,1,delete,,todo,
-desilva2009,desilva2009_amplicons.csv,test-z8-outcomes.R,1,delete,,todo,
-desilva2009,desilva2009_snps.csv,test-z8-outcomes.R,1,delete,,todo,
-desilva2009,desilva2009_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,
-corpus_shared,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,dpcr_cpn_lob_variability.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,,todo,
-corpus_shared,dpcr_dong_poisson_summary.csv,test-dpcr-dong.R,1,delete,,todo,
-corpus_shared,dpcr_kit_d816v_limits.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,dpcr_mps_ecoli_dilution.csv,test-dpcr-mps-ecoli.R,1,delete,,todo,
-corpus_shared,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,,todo,
-corpus_shared,example_targets.csv,test-io.R,1,delete,,todo,
-corpus_shared,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_gundry2008_amplicon_tm.csv measures, asserted by test-hrmplant-hrm.R",todo,
-corpus_shared,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:corpus_shared,todo,
-corpus_shared,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,hrm_ijms2022_dtm_single_snp_controls.csv,test-hrm-curve.R,3,convert,planned:parameter:the allele-free reference melts at dTm 0 and every single-allele construct shifts it by at least 0.4 C,todo,
-corpus_shared,hrm_ijms2022_min_input.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,hrm_ijms2022_partition_2snp.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,hrm_ijms2022_unresolvable_3snp.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,,todo,
-corpus_shared,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_by_bimorphism.csv measures, asserted by test-hrmplant-hrm.R",todo,
-corpus_shared,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp1.csv measures, asserted by test-readout-physics.R",todo,
-corpus_shared,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp3.csv measures, asserted by test-readout-physics.R",todo,
-corpus_shared,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,,todo,
-corpus_shared,hrm_jsbbs2018_selection_rule.csv,test-hrm-jsbbs2018.R,3,convert,planned:parameter:the 1.43 kcal/mol rule is a free-energy threshold and its own text says it is NOT a dTm cut,todo,
-corpus_shared,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,,todo,
-corpus_shared,hrm_jsbbs2018_summary.csv,test-hrm-curve.R,1,delete,,todo,
-corpus_shared,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,,todo,
-corpus_shared,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,,todo,
-corpus_shared,jak2v617f_ddpcr_precision.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,lamp_badolo_kdr2012_contradictions.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-corpus_shared,lamp_badolo_kdr2012_counts.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-corpus_shared,lamp_badolo_kdr2012_metrics.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-corpus_shared,lamp_badolo_kdr2012_primers.csv,test-lamp-badolo_kdr2012.R,2,convert,planned:golden_assay:lamp_badolo_kdr2012_primers.csv,todo,
-corpus_shared,lamp_badolo_kdr2012_time_to_positive.csv,test-lamp-badolo_kdr2012.R,1,delete,,todo,
-corpus_shared,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,,todo,
-corpus_shared,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,,todo,
-corpus_shared,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,,todo,
-corpus_shared,lamp_mismatch_rtlamp2019_contradictions.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_contradictions.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-corpus_shared,lamp_mismatch_rtlamp2019_position_rules.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_position_rules.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-corpus_shared,lamp_mismatch_rtlamp2019_tt.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_tt.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,
-corpus_shared,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-corpus_shared,lamp_snp_lamp_lfd2025_contradictions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-corpus_shared,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,,todo,
-corpus_shared,lamp_snp_lamp_lfd2025_primers.csv,test-lamp-snp_lamp_lfd2025.R,2,convert,planned:golden_assay:lamp_snp_lamp_lfd2025_primers.csv,todo,
-corpus_shared,lefever_design_rules.csv,test-kasp-mismatch-type.R,3,convert,"planned:parameter:three distinct design rules, each verified against the full text; a single 3' mismatch is recorded as insufficient",todo,
-corpus_shared,liu2012_primers.csv,test-arms-mismatch-position.R,2,convert,planned:golden_assay:liu2012_primers.csv,todo,
-corpus_shared,liu2016_caps_snp_types.csv,test-caps.R,1,delete,,todo,
-corpus_shared,maize_kasp2020_assays.csv,test-kasp-platforms.R,1,delete,,todo,
-corpus_shared,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,mismatch_anchor.csv,test-scientific-data.R,3,convert,"planned:parameter:what mismatch_anchor.csv measures, asserted by test-scientific-data.R",todo,
-corpus_shared,mismatch_panel.csv,test-kasp-mismatch-type.R,1,delete,,todo,
-corpus_shared,restriction_enzymes.csv,test-caps.R,2,convert,planned:golden_assay:restriction_enzymes.csv,todo,
-corpus_shared,rpa_asrpa_mdr_calls.csv,test-rpa-sources.R,1,delete,,todo,
-corpus_shared,rpa_asrpa_sickle_calls.csv,test-rpa-sources.R,1,delete,,todo,
-corpus_shared,rpa_mismatch_claims.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_claims.csv measures, asserted by test-rpa-sources.R",todo,
-corpus_shared,rpa_mismatch_position.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_position.csv measures, asserted by test-rpa-sources.R",todo,
-corpus_shared,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_terminal.csv measures, asserted by test-rpa-sources.R",todo,
-corpus_shared,sanger_bda_braf_calls.csv,test-sanger-bda-braf.R,1,delete,,todo,
-corpus_shared,sanger_bda_braf_floor.csv,test-sanger-bda-braf.R,1,delete,,todo,
-corpus_shared,sanger_detection_floor.csv,test-readout-physics.R,1,delete,,todo,
-corpus_shared,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:corpus_shared,todo,
-snap2caps,snap2caps_accession_groups.csv,test-caps.R,1,delete,,todo,
-corpus_shared,snapshot2026_sensitivity.csv,test-typing-snapshot.R,1,delete,,todo,
-corpus_shared,snapshot2026_specificity.csv,test-typing-snapshot.R,1,delete,,todo,
-corpus_shared,soybean_est_caps_markers.csv,test-caps.R,3,convert,"planned:parameter:26 distinct primer ids, forward and reverse pure ACGT (an ambiguity code would have no Tm)",todo,
-corpus_shared,stutter_woerner2017.csv,test-typing-stutter.R,1,delete,,todo,
-corpus_shared,tm_hm2025_amplicon_psaa2.csv,test-tm-hm2025.R,3,convert,"planned:parameter:what tm_hm2025_amplicon_psaa2.csv measures, asserted by test-tm-hm2025.R",todo,
-corpus_shared,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,"planned:parameter:what tm_mm2020_s1_measured.csv measures, asserted by test-tm-mm2020.R",todo,
-vcf2caps2021,vcf2caps2021_headline.csv,test-typing-vcf2caps2021.R,1,delete,,todo,
-corpus_shared,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,,todo,
-corpus_shared,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,1,delete,,todo,
-corpus_shared,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,z7_engine_probe.csv,test-z7-priors.R,1,delete,,todo,
-corpus_shared,scientific_sources.csv,test-scientific-data.R,1,delete,,todo,
-corpus_shared,scientific_backlog.csv,test-lamp-status.R,1,delete,,todo,
-corpus_shared,soybean_worked_panel_assays.csv,test-soybean-worked-panel.R,4,convert,planned:case:corpus_shared,todo,
-corpus_shared,soybean_worked_panel_primers.csv,test-soybean-worked-panel.R,2,convert,planned:golden_assay:soybean_worked_panel_primers.csv,todo,
-corpus_shared,soybean_worked_panel_kasp_gates.csv,test-soybean-worked-panel.R,1,delete,,todo,
-lamp_melting_allele_spectrum2025,"mismatch_family_lamp.csv,lamp_tp0705_melting_calls.csv,lamp_tp0705_reaction_conditions.csv",test-lamp-melting-spectrum.R,1,delete,,todo,
-jrc2025_h5nx,dpcr_tm_jrc2025.csv,test-dpcr-jrc2025.R,3,convert,planned:parameter:the only dPCR assay found that prints a primer/probe Tm at all: two H5Nx hydrolysis-probe assays with 6 oligo Tm in Table 1,todo,
-kutyavin2000,taqman_kutyavin2000_mgb_tm.csv,test-taqman-sources.R,3,convert,"planned:parameter:measured UV Tm with and without a 3'-MGB, and match-minus-mismatch dTm",todo,
-hm2025,tm_hm2025_amplicon_psaa2.csv,test-tm-hm2025.R,3,convert,planned:parameter:Amplicon Tm table is held to its own paper-predicted values so the difference column reproduces rather than being typed,todo,
-mm2020,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,"planned:parameter:The landed duplex Tm table must still match the paper's own totals at the stated 1.5 mM Mg2+, which is what anchors the Tm oracle",todo,
-bai2025_aegilops,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:bai2025_aegilops,todo,
-shen2026_jujube,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:shen2026_jujube,todo,
-thakur2026_bittergourd,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:thakur2026_bittergourd,todo,
-steele2025_rice_kasp,"conversion_rates.csv,steele2025_rice_kasp_calls.csv,steele2025_design_sweep.csv",test-steele-s2.R,4,convert,planned:case:steele2025_rice_kasp,todo,
-corpus_shared,criterion_provenance.csv,test-criteria.R,1,delete,,todo,
-yang2020_brassica_kasp,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:yang2020_brassica_kasp,todo,
-vavilov2024,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:four bars match the package exactly; five are narrower than the package bar and probe GC is wider; the table now names every direction,todo,
-ppr_ddpcr2026,criterion_offsets.csv,test-criterion-offsets.R,1,delete,,todo,
-ssr_gel2026,criterion_offsets.csv,test-criterion-offsets.R,1,delete,,todo,
-wang2025_multikasp,criterion_offsets.csv,test-criterion-offsets.R,1,delete,,todo,
-zhao2026_snapshot,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:the SBE Tm window 53-60 C is 3 C narrower at the bottom than the package 50-60 C,todo,
-shimizu2025_kasp,criterion_offsets.csv,test-criterion-offsets.R,1,delete,,todo,
-stadhouders2010,taqman_mismatch_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,,todo,
-stadhouders2010,taqman_mismatch_guidelines_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,,todo,
-corpus_shared,case_archive.csv,test-case-archive.R,1,delete,,todo,
-corpus_shared,case_alleles.csv,test-case-archive.R,1,delete,,todo,
-corpus_shared,case_published_primers.csv,test-case-archive.R,2,convert,planned:golden_assay:case_published_primers.csv,todo,
+kwok1990,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:3'-terminal severity class,todo,""
+kwok1990,z7_priors.csv,test-z7-priors.R,3,convert,planned:parameter:kwok_severity_order,todo,""
+lefever2019,lefever_single_mismatch.csv,test-z7-priors.R,3,convert,planned:parameter:offset of the artificial mismatch,todo,""
+lefever2019,z7_priors.csv,test-z7-priors.R,3,convert,planned:parameter:lefever_position,todo,""
+liu2012_arms,liu2012_outcomes.csv,test-z7-priors.R,3,convert,planned:parameter:mismatch site (2nd/3rd/4th),todo,""
+ye2001,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:ye_second_mismatch_position,todo,""
+makhoul2020,makhoul_design_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:makhoul2020,todo,""
+grewal2020,grewal_kasp_axes.csv,test-y32-homeolog.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#1
+grewal2020,kasp_homeolog_axes.csv,test-y32-homeolog.R,4,convert,planned:case:grewal2020,todo,""
+grewal2020,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2020,todo,""
+ramirezgonzalez2015,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2015,todo,""
+ramirezgonzalez2014,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:ramirezgonzalez2014,todo,""
+grewal2022_amblyopyrum,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:grewal2022_amblyopyrum,todo,""
+newton1989,mismatch_discrimination.csv,test-z7-priors.R,3,convert,planned:parameter:mechanism prior only: a mismatched 3' base is not a primer,todo,""
+ye2001_primer_set,ye2001_arms_primer_set.csv,test-ye2001-arms-primers.R,2,convert,planned:golden_assay:ye2001_arms_primer_set.csv,todo,""
+desilva2009,desilva2009_outcomes.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,""
+ace1r_aslamp2015,ace1r_aslamp2015_counts.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#2
+liu2016_caps,liu2016_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:liu2016_caps,todo,""
+soybean_est_caps,soybean_est_caps_funnel.csv,test-z8-outcomes.R,4,convert,planned:case:soybean_est_caps,todo,""
+snap2caps,snap2caps_markers.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#3
+jak2v617f_ddpcr,jak2v617f_ddpcr_limits.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#4
+gao2022,"polyploid_gao2022_sugarcane_chain.csv,gao2022_kasp_marker_pvalues.csv",test-polyploid-gao2022.R,4,convert,planned:case:gao2022,todo,""
+jaimes2024,polyploid_jaimes2024_sugarcane_dosage.csv,test-polyploid-jaimes2024.R,4,convert,planned:case:jaimes2024,todo,""
+durum2019,polyploid_durum2019_hexaploid_vs_tetraploid.csv,test-polyploid-durum2019.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#5
+cotton2023,polyploid_cotton2023_kasp_screen.csv,test-polyploid-cotton2023.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#6
+citrus2020,"taqman_citrus2020_amplicons.csv,taqman_citrus2020_calls.csv,taqman_citrus2020_probes.csv",test-taqman-sources-citrus.R,3,convert,planned:parameter:probe/SNP composition and the call matrix move together: a call cannot be counted without its probe context,todo,""
+apol1_2019,taqman_apol1_2019_failure.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#7
+wheat2019,"taqman_wheat2019_anova.csv,taqman_wheat2019_composition.csv,taqman_wheat2019_concordance.csv,taqman_wheat2019_platform.csv",test-taqman-sources.R,4,convert,planned:case:wheat2019,todo,""
+dnamate,dnamate_operating_domain.csv,test-dnamate-domain.R,3,convert,"planned:parameter:the operating domain dnaMATE's own model is valid over (16-30 nt, 50-600 mM Na+, 89% of predictions within 5 C) and the Schildkraut-Lifson salt term 16.6 log[Na+] that primer_tm already applies",todo,""
+huguet2017,huguet2017_nn_mg.csv,test-scientific-data.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#8
+aml_idh_ddpcr,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#9
+asrpa_mdr,rpa_asrpa_mdr_calls.csv,test-rpa-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#10
+asrpa_sickle,rpa_asrpa_sickle_calls.csv,test-rpa-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#11
+badolo_kdr2012,lamp_badolo_kdr2012_contradictions.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#12
+badolo_kdr2012,lamp_badolo_kdr2012_counts.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#13
+badolo_kdr2012,lamp_badolo_kdr2012_metrics.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#14
+badolo_kdr2012,lamp_badolo_kdr2012_primers.csv,test-lamp-badolo_kdr2012.R,2,convert,planned:golden_assay:lamp_badolo_kdr2012_primers.csv,todo,""
+badolo_kdr2012,lamp_badolo_kdr2012_time_to_positive.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#15
+barley_arms2004,arms_barley_arms2004_blocked.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#16
+belv2024,belv2024_assay_concordance.csv,test-belv2024-concordance.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#17
+cheng2021,sanger_bda_braf_calls.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#18
+cheng2021,sanger_bda_braf_floor.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#19
+communbiol2024_crrna,communbiol2024_crrna_activators.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#20
+communbiol2024_crrna,communbiol2024_crrna_ratio.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#21
+cpn_ddpcr_lob,dpcr_cpn_lob_variability.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#22
+csnp14p2026,snapshot2026_sensitivity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#23
+csnp14p2026,snapshot2026_specificity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#24
+dong2015,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#25
+dong2015,dpcr_dong_poisson_summary.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#26
+fret_asqpcr2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#27
+gundry2008,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_gundry2008_amplicon_tm.csv measures, asserted by test-hrmplant-hrm.R",todo,""
+gundry2008,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:gundry2008,todo,""
+gundry2008,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#28
+hiv_ddpcr_review,hiv_ddpcr_review_detection_floor.csv,test-hiv-ddpcr-review.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#29
+ijms2022,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#30
+ijms2022,hrm_ijms2022_partition_2snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#31
+ijms2022,hrm_ijms2022_unresolvable_3snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#32
+jsbbs2018,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#33
+jsbbs2018,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_by_bimorphism.csv measures, asserted by test-hrmplant-hrm.R",todo,""
+jsbbs2018,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp1.csv measures, asserted by test-readout-physics.R",todo,""
+jsbbs2018,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp3.csv measures, asserted by test-readout-physics.R",todo,""
+jsbbs2018,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:jsbbs2018,todo,""
+jsbbs2018,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#34
+jsbbs2018,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#35
+jsbbs2018,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#36
+kit_d816v_ddpcr,dpcr_kit_d816v_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#37
+lamp_comp2018,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#38
+lamp_comp2018,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#39
+lamp_comp2018,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#40
+lamp_comp2018b,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#41
+lamp_comp2018b,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#42
+lamp_comp2018b,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#43
+maize_kasp2020,maize_kasp2020_assays.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:maize_kasp2020_assays,todo,""
+maize_kasp2020,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:maize_kasp2020,todo,""
+mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_contradictions.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_contradictions.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_position_rules.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_position_rules.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+mismatch_rtlamp2019,lamp_mismatch_rtlamp2019_tt.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_tt.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+mps2024,dpcr_mps_ecoli_dilution.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#44
+mps2024,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#45
+quantas2013,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#46
+rice2018,rice2018_kasp_validation.csv,test-probes-rice2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#47
+rice2018,rice2018_marker_cross.csv,test-probes-rice2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#48
+rice2024,rice2024_kasp_error_rates.csv,test-probes-rice2024.R,4,convert,planned:case:rice2024,todo,""
+rpa_mismatch_class,rpa_mismatch_claims.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_claims.csv measures, asserted by test-rpa-sources.R",todo,""
+rpa_mismatch_class,rpa_mismatch_position.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_position.csv measures, asserted by test-rpa-sources.R",todo,""
+rpa_mismatch_class,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_terminal.csv measures, asserted by test-rpa-sources.R",todo,""
+sars2022,sars2022_dmas_ct.csv,test-probes-sars2022.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#49
+sars2022,sars2022_dmas_primers.csv,test-probes-sars2022.R,2,convert,planned:golden_assay:sars2022_dmas_primers.csv,todo,""
+sharplab2021,sharplab2021_assays.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:sharplab2021_assays,todo,""
+sharplab2021,sharplab2021_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:sharplab2021,todo,""
+sharplab2021,sharplab2021_primers.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:sharplab2021_primers.csv,todo,""
+snapshot_str2026,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:snapshot_str2026,todo,""
+snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#50
+snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_contradictions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#51
+snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#52
+snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_primers.csv,test-lamp-snp_lamp_lfd2025.R,2,convert,planned:golden_assay:lamp_snp_lamp_lfd2025_primers.csv,todo,""
+sorghum_arms2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#53
+sorghum_arms2021,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,"planned:parameter:what arms_mismatch_position.csv measures, asserted by test-arms2-mismatch-position.R",todo,""
+sorghum_arms2021,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:sorghum_arms2021,todo,""
+tparms2026,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#54
+vcf2caps2021,vcf2caps2021_verification.csv,test-typing-vcf2caps2021.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#55
+wheat_as2023,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#56
+wheat_as2023,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,""
+wheat_as2023,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:wheat_as2023,todo,""
+wheat_platform2019,taqman_wheat2019_anova.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#57
+wheat_platform2019,taqman_wheat2019_composition.csv,test-taqman-sources.R,3,convert,"planned:parameter:what taqman_wheat2019_composition.csv measures, asserted by test-taqman-sources.R",todo,""
+wheat_platform2019,taqman_wheat2019_concordance.csv,test-taqman-sources.R,1,delete,planned:tolerance:wheat_platform2019,done,docs/metrics/claims-audit-2026-12-13.md#58
+wheat_platform2019,taqman_wheat2019_platform.csv,test-taqman-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#59
+wheat_platform2019,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#60
+wheat_platform2019,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:wheat_platform2019_kasp_assays,todo,""
+wheat_platform2019,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:wheat_platform2019,todo,""
+woerner_stutter2017,stutter_woerner2017.csv,test-typing-stutter.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#61
+corpus_shared,ace1r_aslamp2015_contradictions.csv,test-lamp-window.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#62
+corpus_shared,ace1r_aslamp2015_design_rules.csv,test-lamp-window.R,3,convert,planned:parameter:the positional statements are verbatim and each positional claim appears once; every rule is marked uncalibrated,todo,""
+corpus_shared,ace1r_aslamp2015_metrics.csv,test-lamp-window.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#63
+corpus_shared,ace1r_aslamp2015_time_to_positive.csv,test-z8-outcomes.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,arms_barley_arms2004_blocked.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#64
+corpus_shared,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#65
+corpus_shared,arms_mismatch_position.csv,test-arms2-mismatch-position.R,3,convert,"planned:parameter:what arms_mismatch_position.csv measures, asserted by test-arms2-mismatch-position.R",todo,""
+corpus_shared,arms_sorghum2021_outcomes.csv,test-arms2-sorghum.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,arms_wheat_as2023_funnel.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,arms_wheat_as2023_outcomes.csv,test-arms2-wheat.R,4,convert,planned:case:corpus_shared,todo,""
+celegans2018,celegans2018_arms_primers.csv,test-probes-celegans2018.R,2,convert,planned:golden_assay:celegans2018_arms_primers.csv,todo,""
+corpus_shared,communbiol2024_crrna_activators.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#66
+corpus_shared,communbiol2024_crrna_ratio.csv,test-crispr-communbiol.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#67
+desilva2009,desilva2009_amplicons.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#68
+desilva2009,desilva2009_snps.csv,test-z8-outcomes.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#69
+desilva2009,desilva2009_strategies.csv,test-z8-outcomes.R,4,convert,planned:case:desilva2009,todo,""
+corpus_shared,dpcr_aml_idh_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#70
+corpus_shared,dpcr_cpn_lob_variability.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#71
+corpus_shared,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#72
+corpus_shared,dpcr_dong_poisson_summary.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#73
+corpus_shared,dpcr_kit_d816v_limits.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#74
+corpus_shared,dpcr_mps_ecoli_dilution.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#75
+corpus_shared,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#76
+corpus_shared,example_targets.csv,test-io.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#77
+corpus_shared,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_gundry2008_amplicon_tm.csv measures, asserted by test-hrmplant-hrm.R",todo,""
+corpus_shared,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:corpus_shared,todo,""
+corpus_shared,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#78
+corpus_shared,hrm_ijms2022_dtm_single_snp_controls.csv,test-hrm-curve.R,3,convert,planned:parameter:the allele-free reference melts at dTm 0 and every single-allele construct shifts it by at least 0.4 C,todo,""
+corpus_shared,hrm_ijms2022_min_input.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,hrm_ijms2022_partition_2snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#79
+corpus_shared,hrm_ijms2022_unresolvable_3snp.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#80
+corpus_shared,hrm_jsbbs2018_context_grid.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#81
+corpus_shared,hrm_jsbbs2018_dtm_by_bimorphism.csv,test-hrmplant-hrm.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_by_bimorphism.csv measures, asserted by test-hrmplant-hrm.R",todo,""
+corpus_shared,hrm_jsbbs2018_dtm_exp1.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp1.csv measures, asserted by test-readout-physics.R",todo,""
+corpus_shared,hrm_jsbbs2018_dtm_exp3.csv,test-readout-physics.R,3,convert,"planned:parameter:what hrm_jsbbs2018_dtm_exp3.csv measures, asserted by test-readout-physics.R",todo,""
+corpus_shared,hrm_jsbbs2018_funnel.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,hrm_jsbbs2018_nnn_effect.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#82
+corpus_shared,hrm_jsbbs2018_selection_rule.csv,test-hrm-jsbbs2018.R,3,convert,planned:parameter:the 1.43 kcal/mol rule is a free-energy threshold and its own text says it is NOT a dTm cut,todo,""
+corpus_shared,hrm_jsbbs2018_snp_class_frequencies.csv,test-hrm-jsbbs2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#83
+corpus_shared,hrm_jsbbs2018_summary.csv,test-hrm-curve.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#84
+corpus_shared,hrm_jsbbs2018_table1_frame.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#85
+corpus_shared,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#86
+corpus_shared,jak2v617f_ddpcr_precision.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,lamp_badolo_kdr2012_contradictions.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#87
+corpus_shared,lamp_badolo_kdr2012_counts.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#88
+corpus_shared,lamp_badolo_kdr2012_metrics.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#89
+corpus_shared,lamp_badolo_kdr2012_primers.csv,test-lamp-badolo_kdr2012.R,2,convert,planned:golden_assay:lamp_badolo_kdr2012_primers.csv,todo,""
+corpus_shared,lamp_badolo_kdr2012_time_to_positive.csv,test-lamp-badolo_kdr2012.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#90
+corpus_shared,lamp_comp2018_design_space.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#91
+corpus_shared,lamp_comp2018_durations.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#92
+corpus_shared,lamp_comp2018_separation.csv,test-lamp-comp2018.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#93
+corpus_shared,lamp_mismatch_rtlamp2019_contradictions.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_contradictions.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+corpus_shared,lamp_mismatch_rtlamp2019_position_rules.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_position_rules.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+corpus_shared,lamp_mismatch_rtlamp2019_tt.csv,test-lamp-mismatch_rtlamp2019.R,3,convert,"planned:parameter:what lamp_mismatch_rtlamp2019_tt.csv measures, asserted by test-lamp-mismatch_rtlamp2019.R",todo,""
+corpus_shared,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#94
+corpus_shared,lamp_snp_lamp_lfd2025_contradictions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#95
+corpus_shared,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#96
+corpus_shared,lamp_snp_lamp_lfd2025_primers.csv,test-lamp-snp_lamp_lfd2025.R,2,convert,planned:golden_assay:lamp_snp_lamp_lfd2025_primers.csv,todo,""
+corpus_shared,lefever_design_rules.csv,test-kasp-mismatch-type.R,3,convert,"planned:parameter:three distinct design rules, each verified against the full text; a single 3' mismatch is recorded as insufficient",todo,""
+corpus_shared,liu2012_primers.csv,test-arms-mismatch-position.R,2,convert,planned:golden_assay:liu2012_primers.csv,todo,""
+corpus_shared,liu2016_caps_snp_types.csv,test-caps.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#97
+corpus_shared,maize_kasp2020_assays.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:maize_kasp2020_assays,todo,""
+corpus_shared,maize_kasp2020_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,mismatch_anchor.csv,test-scientific-data.R,3,convert,"planned:parameter:what mismatch_anchor.csv measures, asserted by test-scientific-data.R",todo,""
+corpus_shared,mismatch_panel.csv,test-kasp-mismatch-type.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#98
+corpus_shared,restriction_enzymes.csv,test-caps.R,2,convert,planned:golden_assay:restriction_enzymes.csv,todo,""
+corpus_shared,rpa_asrpa_mdr_calls.csv,test-rpa-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#99
+corpus_shared,rpa_asrpa_sickle_calls.csv,test-rpa-sources.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#100
+corpus_shared,rpa_mismatch_claims.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_claims.csv measures, asserted by test-rpa-sources.R",todo,""
+corpus_shared,rpa_mismatch_position.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_position.csv measures, asserted by test-rpa-sources.R",todo,""
+corpus_shared,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,"planned:parameter:what rpa_mismatch_terminal.csv measures, asserted by test-rpa-sources.R",todo,""
+corpus_shared,sanger_bda_braf_calls.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#101
+corpus_shared,sanger_bda_braf_floor.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#102
+corpus_shared,sanger_detection_floor.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#103
+corpus_shared,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:corpus_shared,todo,""
+snap2caps,snap2caps_accession_groups.csv,test-caps.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#104
+corpus_shared,snapshot2026_sensitivity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#105
+corpus_shared,snapshot2026_specificity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#106
+corpus_shared,soybean_est_caps_markers.csv,test-caps.R,3,convert,"planned:parameter:26 distinct primer ids, forward and reverse pure ACGT (an ambiguity code would have no Tm)",todo,""
+corpus_shared,stutter_woerner2017.csv,test-typing-stutter.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#107
+corpus_shared,tm_hm2025_amplicon_psaa2.csv,test-tm-hm2025.R,3,convert,"planned:parameter:what tm_hm2025_amplicon_psaa2.csv measures, asserted by test-tm-hm2025.R",todo,""
+corpus_shared,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,"planned:parameter:what tm_mm2020_s1_measured.csv measures, asserted by test-tm-mm2020.R",todo,""
+vcf2caps2021,vcf2caps2021_headline.csv,test-typing-vcf2caps2021.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#108
+corpus_shared,wheat_platform2019_cluster_metrics.csv,test-kasp-platforms.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#109
+corpus_shared,wheat_platform2019_kasp_assays.csv,test-kasp-platforms.R,2,convert,planned:golden_assay:wheat_platform2019_kasp_assays,todo,""
+corpus_shared,wheat_platform2019_platform_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,z7_engine_probe.csv,test-z7-priors.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#110
+corpus_shared,scientific_sources.csv,test-scientific-data.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#111
+corpus_shared,scientific_backlog.csv,test-lamp-status.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#112
+corpus_shared,soybean_worked_panel_assays.csv,test-soybean-worked-panel.R,4,convert,planned:case:corpus_shared,todo,""
+corpus_shared,soybean_worked_panel_primers.csv,test-soybean-worked-panel.R,2,convert,planned:golden_assay:soybean_worked_panel_primers.csv,todo,""
+corpus_shared,soybean_worked_panel_kasp_gates.csv,test-soybean-worked-panel.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#113
+lamp_melting_allele_spectrum2025,"mismatch_family_lamp.csv,lamp_tp0705_melting_calls.csv,lamp_tp0705_reaction_conditions.csv",test-lamp-melting-spectrum.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#114
+jrc2025_h5nx,dpcr_tm_jrc2025.csv,test-dpcr-jrc2025.R,3,convert,planned:parameter:the only dPCR assay found that prints a primer/probe Tm at all: two H5Nx hydrolysis-probe assays with 6 oligo Tm in Table 1,todo,""
+kutyavin2000,taqman_kutyavin2000_mgb_tm.csv,test-taqman-sources.R,3,convert,"planned:parameter:measured UV Tm with and without a 3'-MGB, and match-minus-mismatch dTm",todo,""
+hm2025,tm_hm2025_amplicon_psaa2.csv,test-tm-hm2025.R,3,convert,planned:parameter:Amplicon Tm table is held to its own paper-predicted values so the difference column reproduces rather than being typed,todo,""
+mm2020,tm_mm2020_s1_measured.csv,test-tm-mm2020.R,3,convert,"planned:parameter:The landed duplex Tm table must still match the paper's own totals at the stated 1.5 mM Mg2+, which is what anchors the Tm oracle",todo,""
+bai2025_aegilops,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:bai2025_aegilops,todo,""
+shen2026_jujube,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:shen2026_jujube,todo,""
+thakur2026_bittergourd,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:thakur2026_bittergourd,todo,""
+steele2025_rice_kasp,"conversion_rates.csv,steele2025_rice_kasp_calls.csv,steele2025_design_sweep.csv",test-steele-s2.R,4,convert,planned:case:steele2025_rice_kasp,todo,""
+corpus_shared,criterion_provenance.csv,test-criteria.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#115
+yang2020_brassica_kasp,conversion_rates.csv,test-z8-outcomes.R,4,convert,planned:case:yang2020_brassica_kasp,todo,""
+vavilov2024,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:four bars match the package exactly; five are narrower than the package bar and probe GC is wider; the table now names every direction,todo,""
+ppr_ddpcr2026,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:ppr_ddpcr2026:criterion_offsets,todo,""
+ssr_gel2026,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:ssr_gel2026:criterion_offsets,todo,""
+wang2025_multikasp,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:wang2025_multikasp:criterion_offsets,todo,""
+zhao2026_snapshot,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:the SBE Tm window 53-60 C is 3 C narrower at the bottom than the package 50-60 C,todo,""
+shimizu2025_kasp,criterion_offsets.csv,test-criterion-offsets.R,3,convert,planned:parameter:shimizu2025_kasp:criterion_offsets,todo,""
+stadhouders2010,taqman_mismatch_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#116
+stadhouders2010,taqman_mismatch_guidelines_stadhouders2010.csv,test-taqman-mismatch-stadhouders2010.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#117
+corpus_shared,case_archive.csv,test-case-archive.R,4,convert,planned:case:bhoite2023_yd52,todo,""
+corpus_shared,case_alleles.csv,test-case-archive.R,4,convert,planned:case:bhoite2023_yd52,todo,""
+corpus_shared,case_published_primers.csv,test-case-archive.R,2,convert,planned:golden_assay:case_published_primers.csv,todo,""

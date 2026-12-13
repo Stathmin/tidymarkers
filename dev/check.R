@@ -337,6 +337,18 @@ step("case ledger", function() {
   ok("every base predicate folds case, or is registered with a reason")
 })
 
+# 2b3g. evidence conversion ---------------------------------------------------
+step("evidence conversion", function() {
+  # every ledger `test` row is classified in dev/evidence-buckets.csv, and a
+  # `done` row carries the artefact its bucket demands (ADR 0231; the evidence
+  # conversion plan).  A deletion must be named in the claims audit.
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-evidence.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-evidence.R failed (status ", status, ")")
+  }
+  ok("every evidence row is classified and its done rows carry an artefact")
+})
+
 # 2b3g. measured R idioms ----------------------------------------------------
 step("R idiom ledger", function() {
   # a base-R claim in AGENTS.md is re-measured on every run, and the doc may
