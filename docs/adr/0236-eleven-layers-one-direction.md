@@ -164,3 +164,31 @@ peak), and its cost. It never orders gates, never runs screens, never selects.
 5. `max_seconds_per_locus` → `bounded` flag in the chain.
 6. Regenerate the wheat system and re-check the four invariants
    (`check-wheat.R`).
+
+## What this ADR explicitly does NOT do
+
+Non-goals, so the work stays a wiring pass and not a rewrite:
+
+- **No new engines.** BLAST, DECIPHER, the thermodynamic engines and the layout
+  engine stay as they are. The layer contracts decide who calls them, not what
+  they compute.
+- **No caps.** No candidate budget, no "top-N" cut, no silent truncation. A real
+  tool limit sets `bounded`/`saturated` in the chain and stays visible.
+- **No rewriting the designers.** A chemistry keeps its code; it gains a
+  `signal()` view and its `H` predicates, nothing more.
+- **No real recombination map.** `linkage risk` stays a declared rate and is
+  `unknown` without a map; the ADR does not ask for a map to be sourced.
+- **No wet-lab validation.** The case archive and the unit invariants are the
+  scope; a bench protocol is out of scope.
+- **No panel redesign.** `panel_design()`, tubes and multiplexing are not
+  re-planned here; they only consume the same objects.
+- **No stochastic search.** Selection stays deterministic (beam/ILP/dominance),
+  no Monte Carlo in the product path.
+- **No threshold auto-tuning.** Limits stay as declared policy; the ADR does not
+  fit them to data.
+- **No per-combination screening.** One screen per wave; a combination never
+  triggers a new genome pass.
+- **No silent fallbacks anywhere.** Missing engine, missing map, missing field:
+  error or an explicit `unknown`, never a degraded default.
+- **No new public API.** The layers are internal contracts; the public surface
+  stays the plan grammar (ADR 0225).
