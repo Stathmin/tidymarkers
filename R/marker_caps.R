@@ -607,18 +607,27 @@ caps_grade <- function(cands, snp, tmpl, enzymes, limits, floors) {
     # the enzyme binds (`EcoRI GAATTC`) and where it cuts (`G^AATTC`).  A dCAPS
     # site span is already the candidate's window; a natural site is located by
     # matching its own IUPAC motif and taking the copy closest to the variant.
-    site_span <- if (isTRUE(cand$dcaps)) {
-      c(cand$reg_lo, cand$reg_hi)
-    } else {
+    # a natural site may be gained by the ALT allele, so look in both amplicons;
+    # searching only the REF one left `site` NULL on every gained-site CAPS
+    locate <- function(s) {
       st <- IRanges::start(Biostrings::matchPattern(
-        one$site, Biostrings::DNAString(seq),
+        one$site, Biostrings::DNAString(s),
         fixed = FALSE
       ))
       if (!length(st)) {
+        return(NA_integer_)
+      }
+      mid <- st + (nchar(one$site) - 1) / 2
+      st[which.min(abs(mid - variant_i))]
+    }
+    site_span <- if (isTRUE(cand$dcaps)) {
+      c(cand$reg_lo, cand$reg_hi)
+    } else {
+      hit <- locate(seq)
+      if (is.na(hit)) hit <- locate(alt_seq)
+      if (is.na(hit)) {
         c(NA_integer_, NA_integer_)
       } else {
-        mid <- st + (nchar(one$site) - 1) / 2
-        hit <- st[which.min(abs(mid - variant_i))]
         c(hit, hit + nchar(one$site) - 1L)
       }
     }
