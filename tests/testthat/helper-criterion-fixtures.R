@@ -381,11 +381,11 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "castpcr:gate:gate_castpcr_mismatch", cast,
-      "::the castpcr DAG gates the mutant anchor, the WT blocker and the probe ordering"
+      "::the castpcr DAG gates the mutant anchor and the WT blocker"
     ),
     zw1_fixture(
       "castpcr:gate:gate_castpcr_blocker", cast,
-      "::the castpcr DAG gates the mutant anchor, the WT blocker and the probe ordering"
+      "::the castpcr DAG gates the mutant anchor and the WT blocker"
     ),
     zw1_fixture(
       "castpcr:gate:gate_castpcr_as_tm", cast,
@@ -437,7 +437,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "dpcr:gate:gate_dpcr_probe_tm", dpcr,
-      "::the dPCR DAG shows the gates in application order and the ladder least grave first"
+      "::the dPCR DAG shows the registry's gates in application order"
     ),
     zw1_fixture(
       "dpcr:gate:gate_dpcr_primer_tm", dpcr,
