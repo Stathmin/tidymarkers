@@ -1,0 +1,320 @@
+# =============================================================================
+#  marker_screen_system.R  --  one genome screen for a whole system
+# =============================================================================
+#  The cheap gates run first, over the marker candidates.  Surviving primers are
+#  de-duplicated across every allele and chemistry, and one genome pass answers
+#  every one of them: one rBLAST query for a BLAST database, one
+#  `pattern_hits_batch()` call otherwise.  Products and off-targets are read
+#  from that one hit set; the seed counts that fill a deferred KASP marker's
+#  specificity table come from the same pass (ADR 0232).
+# =============================================================================
+
+#' The seed primers a marker's final screen reads
+#'
+#' KASP stores the shipped, deliberately mismatched primers; the screen asks
+#' whether the target site is unique, so it rebuilds the template-matched AS
+#' primers.  Every other scheme screens the primers it would ship.
+#' @keywords internal
+#' @noRd
+system_seed_primers <- function(m) {
+  if (!is.null(m$assay) && !is.null(m$snp) && !is.null(m$template)) {
+    best <- m$assay[1L, ]
+    voff <- as.integer(m$as_variant_offset %||% 0L)
+    ref_len <- nchar(as.character(m$snp$ref[[1L]]))
+    anchor <- as_anchor(m$template$snp_i, ref_len, best$strand, voff)
+    return(c(
+      AS_ref = make_as_primer(
+        m$template$seq, anchor, best$as_len, m$snp$ref,
+        strand = best$strand, variant_offset = voff
+      ),
+      AS_alt = make_as_primer(
+        m$template$seq, anchor, best$as_len, m$snp$alt,
+        strand = best$strand, variant_offset = voff
+      ),
+      COM = as.character(best$com)
+    ))
+  }
+  unname(marker_primers(m))
+}
+
+#' The primer pairs a marker's products are built from
+#' @keywords internal
+#' @noRd
+system_marker_pairs <- function(m) {
+  if (!is.null(m$assay) && !is.null(m$snp) && !is.null(m$template)) {
+    return(as_pcr_pairs(m))
+  }
+  p <- marker_primers(m)
+  if (all(c("forward", "reverse") %in% names(p))) {
+    return(list(pair = c(F = unname(p[["forward"]]), R = unname(p[["reverse"]]))))
+  }
+  list()
+}
+
+#' The reverse complement of one oligo
+#' @keywords internal
+#' @noRd
+screen_rc <- function(x) {
+  as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))
+}
+
+#' One rBLAST query over every pattern
+#'
+#' `blast_primers()` refuses a database prefix that is not itself a file, and a
+#' `marker_genome` may name the built prefix, so the query asks rBLAST directly.
+#' @keywords internal
+#' @noRd
+screen_blast_query <- function(patterns, ids, db) {
+  rlang::check_installed("rBLAST", reason = gettext("for the indexed genome scan"))
+  open <- with_blast(rBLAST::blast(db, type = "blastn"))
+  with_blast(stats::predict(
+    open,
+    newdata = Biostrings::DNAStringSet(stats::setNames(patterns, ids)),
+    BLAST_args = c("-task", "blastn-short", "-word_size", "7", "-dust", "no")
+  ))
+}
+
+#' One rBLAST pass over every pattern, as per-pattern per-chromosome ranges
+#'
+#' `blastn` reports plus-strand coordinates for an alignment on either strand,
+#' so a full-primer pattern keeps only its plus-strand alignments (the minus
+#' occurrences are carried by the pattern's reverse complement).  A seed is
+#' counted on both strands, because the specificity count is both-strand.
+#' @keywords internal
+#' @noRd
+screen_blast_hits <- function(patterns, seeds, genome) {
+  chroms <- genome_chroms(genome)
+  out <- stats::setNames(
+    lapply(patterns, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
+    patterns
+  )
+  db <- genome$blast_db
+  if (length(db) != 1L || !is.character(db) || !nzchar(db)) {
+    return(NULL)
+  }
+  ids <- paste0("p", seq_along(patterns))
+  bl <- tryCatch(screen_blast_query(patterns, ids, db), error = function(e) NULL)
+  if (is.null(bl) || !nrow(bl)) {
+    return(out)
+  }
+  for (i in seq_len(nrow(bl))) {
+    id <- as.character(bl$qseqid[[i]])
+    k <- match(id, ids)
+    if (is.na(k)) next
+    pattern <- patterns[[k]]
+    len <- suppressWarnings(as.integer(bl$length[[i]]))
+    mism <- suppressWarnings(as.integer(bl$mismatch[[i]]))
+    gaps <- suppressWarnings(as.integer(bl$gapopen[[i]]))
+    qs <- suppressWarnings(as.integer(bl$qstart[[i]]))
+    qe <- suppressWarnings(as.integer(bl$qend[[i]]))
+    a <- suppressWarnings(as.integer(bl$sstart[[i]]))
+    b <- suppressWarnings(as.integer(bl$send[[i]]))
+    if (anyNA(c(len, mism, gaps, qs, qe, a, b))) next
+    if (mism != 0L || gaps != 0L || len != nchar(pattern) || qs != 1L || qe != nchar(pattern)) next
+    # a full primer is a plus-strand pattern; its minus occurrences belong to
+    # the reverse complement.  A seed counts on both strands.
+    if (!pattern %in% seeds && a > b) next
+    chrom <- as.character(bl$sseqid[[i]])
+    if (!chrom %in% chroms) next
+    out[[pattern]][[chrom]] <- c(
+      out[[pattern]][[chrom]], IRanges::IRanges(min(a, b), max(a, b))
+    )
+  }
+  for (p in patterns) {
+    for (chrom in chroms) {
+      r <- out[[p]][[chrom]]
+      out[[p]][[chrom]] <- if (length(r)) IRanges::reduce(do.call(c, r)) else IRanges::IRanges()
+    }
+  }
+  out
+}
+
+#' The engine label and scan question of the genome a screen ran on
+#' @keywords internal
+#' @noRd
+screen_engine <- function(genome) {
+  if (inherits(genome, "marker_genome")) {
+    if (!is.null(genome$bowtie_index)) {
+      return(list(
+        engine = "Rbowtie", scan = "whole-primer",
+        both_strands = FALSE
+      ))
+    }
+    if (!is.null(genome$blast_db)) {
+      return(list(
+        engine = "BLAST+", scan = "3'-seed",
+        both_strands = TRUE
+      ))
+    }
+  }
+  list(
+    engine = "Biostrings", scan = "3'-seed",
+    both_strands = FALSE
+  )
+}
+
+#' Apply the scheme's cheap gates to one marker candidate
+#' @keywords internal
+#' @noRd
+screen_gate_candidate <- function(m, primers) {
+  gates <- marker_scheme_gates(marker_gate_scheme(m))
+  list(
+    gates = gates,
+    candidate = list(marker = m, primers = unname(primers))
+  )
+}
+
+#' One genome screen for every surviving marker in a system
+#'
+#' The survivors are the markers whose cheapest gates passed.  Their primers are
+#' de-duplicated by sequence across every allele and chemistry, and one genome
+#' pass searches all of them (plus reverse complements and the 3'-seeds the
+#' specificity table reads): an rBLAST query for a BLAST database, one
+#' `pattern_hits_batch()` call otherwise.  Products are paired from the
+#' exact hits of that one table; off-targets are its exact hits; a deferred KASP
+#' marker's seed counts are read from it.  No marker gets its own genome pass.
+#' @param designs named list of marker objects (a `NULL` entry is a chemistry
+#'   that designed nothing).
+#' @param genome a `marker_genome` or `DNAStringSet`.
+#' @param BPPARAM optional `BiocParallel` backend.
+#' @return `list(markers, counters)` with counters `genome_screens`,
+#'   `blast_calls`, `unique_primers`, `dropped` (markers) and
+#'   `dropped_primers`.
+#' @keywords internal
+#' @noRd
+screen_system <- function(designs, genome, BPPARAM = NULL) {
+  if (is.null(names(designs))) names(designs) <- as.character(seq_along(designs))
+  present <- !vapply(designs, is.null, logical(1))
+  markers <- designs
+  markers[!present] <- list(NULL)
+
+  candidates <- list()
+  dropped <- 0L
+  dropped_primers <- 0L
+  for (nm in names(markers)) {
+    m <- markers[[nm]]
+    if (is.null(m)) next
+    p <- system_seed_primers(m)
+    gated <- screen_gate_candidate(m, p)
+    verdict <- marker_gates_run(gated$gates, gated$candidate)
+    if (verdict$status != "pass") {
+      dropped <- dropped + 1L
+      dropped_primers <- dropped_primers + length(p)
+      markers[[nm]] <- NULL
+      next
+    }
+    candidates[[nm]] <- list(marker = m, primers = p)
+  }
+
+  used <- unique(unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE))
+  used <- used[!is.na(used) & nzchar(used)]
+  counters <- list(
+    genome_screens = 0L, blast_calls = 0L, unique_primers = length(used),
+    dropped = dropped, dropped_primers = dropped_primers
+  )
+  if (!length(used)) {
+    return(list(markers = markers, counters = counters))
+  }
+
+  scanning <- screen_engine(genome)
+  rc <- vapply(used, screen_rc, character(1))
+  seeds <- unname(substr(used, nchar(used) - SEED_K + 1L, nchar(used)))
+  # a plus-only engine needs the reverse complement as its own pattern; BLAST
+  # already searches both strands, so adding it there would count every seed
+  # twice
+  seed_rc <- if (isTRUE(scanning$both_strands)) character(0) else vapply(seeds, screen_rc, character(1))
+  patterns <- unique(c(used, rc, seeds, seed_rc))
+  # BLAST and bowtie answer the shipped screen exactly; the in-memory seed tier
+  # counts one-mismatch hits, so only that engine takes the wider radius (its
+  # exact products are filtered back out below)
+  radius <- if (isTRUE(scanning$both_strands) || identical(scanning$scan, "whole-primer")) {
+    0L
+  } else {
+    max(1L, as.integer(SEED_MISMATCH))
+  }
+  hits <- if (identical(scanning$engine, "BLAST+")) {
+    screen_blast_hits(patterns, seeds, genome)
+  } else {
+    NULL
+  }
+  if (is.null(hits)) {
+    hits <- pattern_hits_batch(patterns, genome, radius, BPPARAM = BPPARAM)
+  }
+  counters$genome_screens <- 1L
+  # the one batch is the one genome screen, whichever engine answered it
+  counters$blast_calls <- 1L
+
+  tables <- new.env(parent = emptyenv())
+  hit_table <- function(pattern, side) {
+    key <- paste(side, pattern, sep = "\r")
+    if (!exists(key, envir = tables, inherits = FALSE)) {
+      policy <- specificity_policy("pcr")
+      assign(
+        key,
+        primer_hit_table_from_hits(
+          pattern, hits[[pattern]], genome, radius, policy$mode,
+          side = side
+        ),
+        envir = tables
+      )
+    }
+    get(key, envir = tables, inherits = FALSE)
+  }
+  exact <- function(tbl) tbl[tbl$n_mismatch == 0L, , drop = FALSE]
+
+  # A count is a count of occurrences, so it reads the ranges the search
+  # returned.  Profiling them against the plus footprint would score a
+  # minus-strand hit as a mismatch and answer zero on BLAST.
+  hits_n <- function(pattern) {
+    sum(vapply(hits[[pattern]], length, integer(1)))
+  }
+  seed_counts <- function(seed) {
+    n <- hits_n(seed)
+    if (!isTRUE(scanning$both_strands)) n <- n + hits_n(screen_rc(seed))
+    as.integer(n)
+  }
+
+  for (nm in names(candidates)) {
+    m <- candidates[[nm]]$marker
+    p <- candidates[[nm]]$primers
+    pairs <- system_marker_pairs(m)
+    products <- lapply(pairs, function(pr) {
+      f <- pr[["F"]]
+      r <- pr[["R"]]
+      fh <- exact(hit_table(f, "f"))
+      rh <- exact(hit_table(screen_rc(r), "r"))
+      out <- pcr_products_from_hits(
+        fh, rh, genome_chroms(genome), f, r, BPPARAM
+      )
+      finish_pcr_products(out, specificity_policy("pcr"))
+    })
+    off <- stats::setNames(
+      lapply(p, function(one) exact(hit_table(one, "f"))),
+      names(p)
+    )
+    m$products <- products
+    m$off_targets <- off
+    if (is.null(m$specificity) && !is.null(m$assay) && !is.null(m$snp) && !is.null(m$template)) {
+      if (identical(scanning$scan, "whole-primer")) {
+        counts <- vapply(
+          p,
+          function(one) hits_n(one) + hits_n(screen_rc(one)),
+          integer(1)
+        )
+      } else {
+        counts <- vapply(unname(substr(p, nchar(p) - SEED_K + 1L, nchar(p))), seed_counts, integer(1))
+      }
+      sel <- tibble::tibble(
+        primer = names(p),
+        seed = unname(substr(p, nchar(p) - SEED_K + 1L, nchar(p))),
+        hits = as.integer(counts)
+      )
+      # the same shape specificity_of() answers: the engine column and stamp,
+      # then the scan question and class
+      sel <- marker_with_engine(sel, scanning$engine)
+      m$specificity <- mark_scan(sel, scanning$scan)
+    }
+    markers[[nm]] <- m
+  }
+  list(markers = markers, counters = counters)
+}

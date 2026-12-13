@@ -39,6 +39,8 @@
 #'   REF/COM), `shared_com` (named logical), `allele_matrix` (a named list of
 #'   allele x arm product matrices, one per chemistry), `matrix_notes` (why a
 #'   chemistry has no matrix), `compatibility` (the one-tube dimer table),
+#'   `screen` (the one genome screen's counters: `genome_screens`,
+#'   `blast_calls`, `unique_primers`, `dropped` markers and `dropped_primers`),
 #'   `uncovered` (alleles no requested chemistry designed), `region_results`
 #'   (every other region candidate that was designed), `avoid_unread` (schemes
 #'   whose objective cannot read the avoid set), `avoid_skipped` (allele rows on
@@ -239,7 +241,8 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   # backend is the one the designs used: `cores` is what a single design turned
   # into a BPPARAM, and the batch must not fall back to a serial query.
   bp <- dots$BPPARAM %||% marker_bpparam(dots$cores %||% getOption("tidymarkers.cores", 1L))
-  markers <- system_specificity(markers, genome, BPPARAM = bp)
+  screened <- screen_system(markers, genome, BPPARAM = bp)
+  markers <- screened$markers
   designs_info$marker <- markers
 
   # one matrix and one arm set per chemistry: a REF arm or COM from one
@@ -375,6 +378,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   structure(
     list(
       system = system, markers = markers,
+      screen = screened$counters,
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = allele_matrix, matrix_notes = matrix_notes,
@@ -405,78 +409,6 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   )
 }
 
-#' One whole-primer genome screen for every deferred marker (internal)
-#'
-#' A KASP design normally runs `specificity_of()` on its own three seed
-#' primers.  In a multi-allele system that is one genome pass per allele for a
-#' post-hoc evidence table; the system defers the pass and runs it once over
-#' every marker's primers.  A marker whose design was not deferred (a
-#' non-KASP chemistry, or a caller who set the knob) keeps its own table.
-#' @keywords internal
-#' @noRd
-system_specificity <- function(designs, genome, BPPARAM = NULL) {
-  deferred <- which(vapply(designs, function(m) {
-    !is.null(m) && is.null(m$specificity) && !is.null(m$assay) &&
-      !is.null(m$snp) && !is.null(m$template)
-  }, logical(1)))
-  if (!length(deferred)) {
-    return(designs)
-  }
-  seed_for <- function(m) {
-    best <- m$assay[1L, ]
-    voff <- as.integer(m$as_variant_offset %||% 0L)
-    ref_len <- nchar(as.character(m$snp$ref[[1L]]))
-    anchor <- as_anchor(m$template$snp_i, ref_len, best$strand, voff)
-    c(
-      AS_ref = make_as_primer(
-        m$template$seq, anchor, best$as_len, m$snp$ref,
-        strand = best$strand, variant_offset = voff
-      ),
-      AS_alt = make_as_primer(
-        m$template$seq, anchor, best$as_len, m$snp$alt,
-        strand = best$strand, variant_offset = voff
-      ),
-      COM = as.character(best$com)
-    )
-  }
-  primers <- unlist(lapply(deferred, function(i) {
-    p <- seed_for(designs[[i]])
-    stats::setNames(
-      as.character(p),
-      paste0(names(designs)[[i]], "|", names(p))
-    )
-  }), use.names = TRUE)
-  batch <- tryCatch(
-    specificity_of(primers, genome, BPPARAM = BPPARAM),
-    error = function(e) NULL
-  )
-  # BLAST keeps the FASTA header up to its first `|`, so the returned `primer`
-  # names can be the marker name alone.  The table is one row per input primer
-  # in input order; slice it positionally (three arm rows per marker) rather
-  # than trusting a name BLAST may have shortened.
-  rows_per <- 3L
-  if (is.null(batch) || nrow(batch) != length(deferred) * rows_per) {
-    # the batch is a saving, not a new requirement: an engine that cannot run it
-    # leaves each marker with the per-design screen the design would have run
-    for (i in deferred) {
-      designs[[i]]$specificity <- specificity_of(
-        seed_for(designs[[i]]), genome,
-        BPPARAM = BPPARAM
-      )
-    }
-    return(designs)
-  }
-  for (k in seq_along(deferred)) {
-    i <- deferred[[k]]
-    sel <- batch[((k - 1L) * rows_per + 1L):(k * rows_per), , drop = FALSE]
-    sel$primer <- names(seed_for(designs[[i]]))
-    attr(sel, "scan") <- attr(batch, "scan")
-    designs[[i]]$specificity <- sel
-  }
-  designs
-}
-
-
 #' Print a marker system
 #'
 #' The compact table of one row per allele plus the uncovered set.
@@ -499,6 +431,13 @@ print.marker_system <- function(x, ...) {
     if (length(x$uncovered)) paste(x$uncovered, collapse = ", ") else "none", "\n"
   )
   cat("chain:", if (length(x$chain)) paste(names(x$chain), collapse = ", ") else "none", "\n")
+  if (!is.null(x$screen)) {
+    cat(
+      "screen:", x$screen$genome_screens, "genome pass(es),",
+      x$screen$unique_primers, "unique primer(s),", x$screen$dropped,
+      "candidate(s) dropped by cheap gates\n"
+    )
+  }
   invisible(x)
 }
 

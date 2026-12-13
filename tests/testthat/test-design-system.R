@@ -150,6 +150,9 @@ test_that("the batched specificity screen fills every marker", {
   expect_equal(nrow(spec), 3L)
   expect_setequal(spec$primer, c("AS_ref", "AS_alt", "COM"))
   expect_true(all(nzchar(spec$seed)))
+  expect_equal(sys$screen$genome_screens, 1L)
+  expect_equal(sys$screen$blast_calls, 1L)
+  expect_gt(sys$screen$unique_primers, 0L)
 })
 
 test_that("the MCP design_system tool publishes the entry", {
