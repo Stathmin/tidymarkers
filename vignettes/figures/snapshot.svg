@@ -504,9 +504,9 @@
 <line x1='81.22' y1='623.15' x2='650.33' y2='623.15' style='stroke-width: 5.98; stroke: #B8B8B8;' />
 <line x1='365.42' y1='657.67' x2='365.42' y2='588.64' style='stroke-width: 0.85; stroke: #B22222; stroke-opacity: 0.80; stroke-linecap: butt;' />
 <polygon points='440.23,623.15 442.70,620.69 445.16,623.15 442.70,625.62 ' style='stroke-width: 0.45; stroke: none; fill: #7F7F7F;' />
-<text x='347.61' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='520.69' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='366.13' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #FFD92F; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='366.13' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='347.61' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='520.69' y='609.27' text-anchor='middle' style='font-size: 8.00px;fill: #FFD92F; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
 </g>
 <g clip-path='url(#cpMC4wMHw4NjQuMDB8MC4wMHw3MjAuMDA=)'>
 </g>
@@ -524,9 +524,9 @@
 <text x='365.42' y='688.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>400 bp</text>
 <text x='507.87' y='688.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>600 bp</text>
 <text x='650.33' y='688.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>800 bp</text>
-<text x='316.79' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #FFD92F; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='356.86' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='391.23' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='316.79' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='356.86' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='391.23' y='705.91' text-anchor='middle' style='font-size: 8.00px;fill: #FFD92F; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
 <text x='323.97' y='705.92' style='font-size: 6.00px; font-family: "Liberation Sans";' textLength='25.72px' lengthAdjust='spacingAndGlyphs'>extension</text>
 <text x='364.03' y='705.92' style='font-size: 6.00px; font-family: "Liberation Sans";' textLength='20.03px' lengthAdjust='spacingAndGlyphs'>forward</text>
 <text x='398.40' y='705.92' style='font-size: 6.00px; font-family: "Liberation Sans";' textLength='20.03px' lengthAdjust='spacingAndGlyphs'>reverse</text>
