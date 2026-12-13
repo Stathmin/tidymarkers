@@ -152,6 +152,9 @@ test_that("ledger: no shipped CSV is left without a consumer", {
   named <- trimws(named)
   allow <- c(
     "science_ledger.csv", "scientific_sources.csv",
+    # the evidence conversion's own provenance table: a mirror of the ledger,
+    # not a literature extract (test-parameter-provenance.R reads it)
+    "parameter_sources.csv",
     "example_region_targets.csv"
   )
   shipped <- list.files(
