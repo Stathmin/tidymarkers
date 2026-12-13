@@ -379,8 +379,8 @@
 <g clip-path='url(#cpNTAuODJ8Njc4LjQ2fDUwNS43M3w2MDkuNTc=)'>
 <line x1='79.35' y1='557.65' x2='649.93' y2='557.65' style='stroke-width: 5.98; stroke: #B8B8B8;' />
 <line x1='364.17' y1='588.33' x2='364.17' y2='526.97' style='stroke-width: 0.85; stroke: #B22222; stroke-opacity: 0.80; stroke-linecap: butt;' />
-<text x='421.32' y='545.53' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='381.31' y='545.53' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='381.31' y='545.53' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='421.32' y='545.53' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
 </g>
 <g clip-path='url(#cpMC4wMHw4NjQuMDB8MC4wMHw2NDguMDA=)'>
 </g>
@@ -397,8 +397,8 @@
 <text x='268.91' y='616.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>200 bp</text>
 <text x='459.42' y='616.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>400 bp</text>
 <text x='649.93' y='616.56' text-anchor='middle' style='font-size: 5.60px; font-family: "Liberation Sans";' textLength='17.09px' lengthAdjust='spacingAndGlyphs'>600 bp</text>
-<text x='338.02' y='633.91' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
-<text x='367.74' y='633.91' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='338.02' y='633.91' text-anchor='middle' style='font-size: 8.00px;fill: #E78AC3; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
+<text x='367.74' y='633.91' text-anchor='middle' style='font-size: 8.00px;fill: #A6D854; font-family: "Liberation Sans";' textLength='2.08px' lengthAdjust='spacingAndGlyphs'>|</text>
 <text x='345.20' y='633.92' style='font-size: 6.00px; font-family: "Liberation Sans";' textLength='15.38px' lengthAdjust='spacingAndGlyphs'>probe</text>
 <text x='374.91' y='633.92' style='font-size: 6.00px; font-family: "Liberation Sans";' textLength='20.03px' lengthAdjust='spacingAndGlyphs'>reverse</text>
 </g>
