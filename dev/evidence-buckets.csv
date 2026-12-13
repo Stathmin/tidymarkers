@@ -50,7 +50,7 @@ dong2015,dpcr_dong_poisson_residual.csv,test-dpcr-dong.R,1,delete,"",done,docs/m
 dong2015,dpcr_dong_poisson_summary.csv,test-dpcr-dong.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#26
 fret_asqpcr2021,arms_cycle_decay_negative.csv,test-arms2-negative.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#27
 gundry2008,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
-gundry2008,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:gundry2008,todo,""
+gundry2008,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable,done,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable; pass 10 / fail 0
 gundry2008,hrm_liew2004_restated_bands.csv,test-hrmplant-hrm.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#28
 hiv_ddpcr_review,hiv_ddpcr_review_detection_floor.csv,test-hiv-ddpcr-review.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#29
 ijms2022,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#30
@@ -90,7 +90,7 @@ sars2022,sars2022_dmas_primers.csv,test-probes-sars2022.R,2,convert,tests/testth
 sharplab2021,sharplab2021_assays.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles,done,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles; pass 85 / fail 0
 sharplab2021,sharplab2021_outcomes.csv,test-kasp-platforms.R,4,convert,planned:case:sharplab2021,todo,""
 sharplab2021,sharplab2021_primers.csv,test-kasp-platforms.R,2,convert,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles,done,tests/testthat/test-golden-assays.R#golden: the SharpLab KASP arms carry the published tails and alleles; pass 85 / fail 0
-snapshot_str2026,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:snapshot_str2026,todo,""
+snapshot_str2026,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts,done,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts; pass 10 / fail 0
 snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_conditions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#50
 snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_contradictions.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#51
 snp_lamp_lfd2025,lamp_snp_lamp_lfd2025_detection.csv,test-lamp-snp_lamp_lfd2025.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#52
@@ -136,7 +136,7 @@ corpus_shared,dpcr_mps_ecoli_dilution.csv,test-dpcr-mps-ecoli.R,1,delete,"",done
 corpus_shared,dpcr_mps_ecoli_limits.csv,test-dpcr-mps-ecoli.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#76
 corpus_shared,example_targets.csv,test-io.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#77
 corpus_shared,hrm_gundry2008_amplicon_tm.csv,test-hrmplant-hrm.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
-corpus_shared,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,planned:tolerance:corpus_shared,todo,""
+corpus_shared,hrm_gundry2008_homozygote_accuracy.csv,test-hrmplant-hrm.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable,done,tests/testthat/test-tolerances.R#tolerance: the HRM model does not call the paper's resolved loci resolvable; pass 10 / fail 0
 corpus_shared,hrm_ijms2022_discrimination.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#78
 corpus_shared,hrm_ijms2022_dtm_single_snp_controls.csv,test-hrm-curve.R,3,convert,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE,done,inst/extdata/parameter_sources.csv#HRM_DTM_RESOLVABLE; tests/testthat/test-parameter-provenance.R
 corpus_shared,hrm_ijms2022_min_input.csv,test-readout-physics.R,4,convert,planned:case:corpus_shared,todo,""
@@ -185,7 +185,7 @@ corpus_shared,rpa_mismatch_terminal.csv,test-rpa-sources.R,3,convert,inst/extdat
 corpus_shared,sanger_bda_braf_calls.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#101
 corpus_shared,sanger_bda_braf_floor.csv,test-sanger-bda-braf.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#102
 corpus_shared,sanger_detection_floor.csv,test-readout-physics.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#103
-corpus_shared,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,planned:tolerance:corpus_shared,todo,""
+corpus_shared,snap_sanger2026_concordance.csv,test-typing-snap-sanger.R,5,convert,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts,done,tests/testthat/test-tolerances.R#tolerance: the package validation report reproduces the SNaPshot counts; pass 10 / fail 0
 snap2caps,snap2caps_accession_groups.csv,test-caps.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#104
 corpus_shared,snapshot2026_sensitivity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#105
 corpus_shared,snapshot2026_specificity.csv,test-typing-snapshot.R,1,delete,"",done,docs/metrics/claims-audit-2026-12-13.md#106
