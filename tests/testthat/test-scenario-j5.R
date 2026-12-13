@@ -39,9 +39,9 @@ test_that("J5: a recorded outcome reorders the next solve and keeps its verdict"
   expect_equal(priors$fails, 0L)
   expect_false(any(priors$calibrated))
 
-  # hrm is cheaper than snp under these costs, so an uninformed solve tries it
-  # first; the laboratory success of snp moves it ahead, without dropping hrm.
-  costs <- marker_costs(snp = 3, hrm = 2)
+  # hrm is cheaper than kasp under these costs, so an uninformed solve tries it
+  # first; the laboratory success of kasp moves it ahead, without dropping hrm.
+  costs <- marker_costs(kasp = 3, hrm = 2)
   base <- marker_plan(genome) + marker_targets(target) +
     marker_tech(schemes = c("hrm", "kasp"), costs = costs)
   informed <- marker_plan(genome) + marker_targets(target) +
