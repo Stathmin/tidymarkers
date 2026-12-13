@@ -617,7 +617,7 @@ warn_relaxed <- function(violated) {
   invisible(NULL)
 }
 
-#' One candidate's gate status and the gates that said no
+#' One candidate's gate status and the gates that refused it
 #'
 #' Runs the scheme's registry gates on a probe marker whose `assay` is that one
 #' candidate row: the status the final screen would give it, recorded once at
@@ -665,7 +665,7 @@ candidate_gate_status <- function(d, marker, scheme) {
 #' The pair-candidate table a KASP marker carries
 #'
 #' The grader's rows (one per COM placement) plus the registry status, the gates
-#' that said no, and the suite-cost fields.  A rejected pairing stays in the
+#' that refused it, and the suite-cost fields.  A rejected pairing stays in the
 #' table; a pairing that lost only on a gate the ladder relaxed is `relaxed`.
 #' @keywords internal
 #' @noRd
