@@ -616,3 +616,108 @@ warn_relaxed <- function(violated) {
   ))
   invisible(NULL)
 }
+
+#' One candidate's gate status and the gates that said no
+#'
+#' Runs the scheme's registry gates on a probe marker whose `assay` is that one
+#' candidate row: the status the final screen would give it, recorded once at
+#' design time so the suite search never re-runs a gate per combination.
+#' @keywords internal
+#' @noRd
+candidate_gate_status <- function(d, marker, scheme) {
+  gates <- marker_scheme_gates(scheme)
+  one <- function(i) {
+    row <- d[i, , drop = FALSE]
+    tm <- c(
+      AS_ref = primer_tm(row$as_ref[[1L]]),
+      AS_alt = primer_tm(row$as_alt[[1L]]),
+      COM = as.numeric(row$com_tm[[1L]])
+    )
+    probe <- list(
+      scheme = marker$scheme, kind = marker$kind, snp = marker$snp,
+      template = marker$template, strand = row$strand[[1L]], assay = row,
+      limits = marker$limits, as_variant_offset = marker$as_variant_offset,
+      thermo = tibble::tibble(name = names(tm), tm = unname(tm))
+    )
+    cand <- list(
+      marker = probe,
+      primers = unname(c(row$as_ref[[1L]], row$as_alt[[1L]], row$com[[1L]])),
+      scheme = marker$scheme
+    )
+    v <- tryCatch(marker_gates_run(gates, cand), error = function(e) NULL)
+    if (is.null(v)) {
+      return(list(status = "unknown", reason = "gate evaluation failed"))
+    }
+    bad <- v$gates[v$gates$status != "pass", , drop = FALSE]
+    if (!nrow(bad)) {
+      return(list(status = "pass", reason = "pass"))
+    }
+    status <- if (any(bad$status == "fail")) "fail" else "unknown"
+    list(status = status, reason = paste(bad$name, collapse = ", "))
+  }
+  rows <- lapply(seq_len(nrow(d)), one)
+  tibble::tibble(
+    gate_status = vapply(rows, `[[`, character(1), "status"),
+    reason = vapply(rows, `[[`, character(1), "reason")
+  )
+}
+
+#' The pair-candidate table a KASP marker carries
+#'
+#' The grader's rows (one per COM placement) plus the registry status, the gates
+#' that said no, and the suite-cost fields.  A rejected pairing stays in the
+#' table; a pairing that lost only on a gate the ladder relaxed is `relaxed`.
+#' @keywords internal
+#' @noRd
+marker_pair_candidates <- function(d, marker, relaxed = character()) {
+  if (is.null(d) || !nrow(d)) {
+    return(NULL)
+  }
+  st <- candidate_gate_status(d, marker, marker$scheme)
+  d$gate_status <- st$gate_status
+  d$reason <- st$reason
+  if (length(relaxed)) {
+    only_relaxed <- vapply(
+      d$reason, function(r) {
+        bad <- trimws(strsplit(r, ",", fixed = TRUE)[[1L]])
+        length(bad) && all(bad %in% relaxed)
+      }, logical(1)
+    )
+    d$gate_status[d$gate_status == "fail" & only_relaxed] <- "relaxed"
+  }
+  # one tube, two dye channels, three oligos: the same for every KASP pairing
+  d$cost <- 1L
+  d$oligos <- 3L
+  d$tubes <- 1L
+  d$channels <- 2L
+  d$shared_com <- NA
+  d
+}
+
+#' The COM-candidate table a KASP marker carries
+#'
+#' The COM pool the chosen AS placement was paired with, each row carrying the
+#' best registry status any pairing with that COM reached.
+#' @keywords internal
+#' @noRd
+marker_com_candidates <- function(pool, pairs) {
+  if (is.null(pool) || !nrow(pool)) {
+    return(NULL)
+  }
+  out <- pool
+  if (!is.null(pairs) && nrow(pairs) && all(c("com", "gate_status", "reason") %in% names(pairs))) {
+    rank <- c(pass = 1L, relaxed = 2L, unknown = 3L, fail = 4L)
+    by_com <- pairs |>
+      dplyr::mutate(.rank = rank[.data$gate_status]) |>
+      dplyr::arrange(.data$.rank) |>
+      dplyr::distinct(.data$com, .keep_all = TRUE) |>
+      dplyr::select("com", "gate_status", "reason")
+    out <- dplyr::left_join(out, by_com, by = "com")
+  }
+  if (!"gate_status" %in% names(out)) {
+    out$gate_status <- "unknown"
+    out$reason <- NA_character_
+  }
+  out$cost <- 1L
+  out
+}
