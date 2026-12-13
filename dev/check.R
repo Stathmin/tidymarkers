@@ -755,13 +755,19 @@ step("figures (auto-render)", function() {
     return(message("  skip (--no-render)"))
   }
   # the layout engine is vendored under .tools/elk (ELK + libavoid), so graphviz
-  # `dot` is no longer involved; a missing engine is a skip, not a silent pass
+  # `dot` is no longer involved.  Its JS dependencies are installed per
+  # checkout and git-ignored, so a missing engine is a hard failure with the
+  # command that installs it: the figures could not be regenerated
   solver <- system2(
     file.path(R.home("bin"), "Rscript"),
     c("-e", shQuote("pkgload::load_all(quiet = TRUE); quit(status = as.integer(!decision_solver_available()))"))
   )
   if (!identical(as.integer(solver), 0L)) {
-    return(message("  skip (layout engine not runnable - see .tools/elk/README.md)"))
+    stop(
+      "the layout engine is not runnable: install it with `cd .tools/elk && ",
+      "npm ci --no-audit --no-fund` (see .tools/elk/README.md)",
+      call. = FALSE
+    )
   }
   # the figures are code: regenerate every one from the engine, then fail only if a
   # *committed* figure changed - so the update is deliberate and committed, never
