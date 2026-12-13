@@ -86,11 +86,11 @@ system_primer_pair <- function(marker) {
 #' @keywords internal
 #' @noRd
 system_scheme_info <- function(genome, al, scheme, designs_info) {
-  dr <- designs_info[designs_info$scheme == scheme & designs_info$ok, , drop = FALSE]
-  # the screen drops a rejected marker to NULL; it has no arms to report
-  dr <- dr[!vapply(dr$marker, is.null, logical(1)), , drop = FALSE]
+  # a screened-out design still has arms to report and a matrix column to fill
+  dr <- designs_info[designs_info$scheme == scheme & designs_info$designed, , drop = FALSE]
+  dr <- dr[!vapply(dr$design, is.null, logical(1)), , drop = FALSE]
   dr <- dr[match(intersect(al$allele, dr$allele), dr$allele), , drop = FALSE]
-  by_allele <- stats::setNames(dr$marker, dr$allele)
+  by_allele <- stats::setNames(dr$design, dr$allele)
   empty <- matrix(
     NA_integer_,
     nrow = nrow(al), ncol = 0L,
@@ -217,7 +217,7 @@ system_matrix_flank <- function(designs) {
 #' @noRd
 system_kasp_matrix <- function(genome, al, designs, com, flank) {
   anchor <- designs[[1L]]
-  spec <- function(d, base) {
+  spec <- function(d, base, row) {
     list(
       chrom = as.character(d$snp$chrom[[1L]]),
       pos = as.integer(d$snp$pos[[1L]]),
@@ -225,14 +225,19 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
       strand = as.character(d$assay$strand[[1L]]),
       voff = as.integer(d$as_variant_offset %||% 0L),
       ref_len = as.integer(nchar(as.character(d$snp$ref[[1L]]))),
-      base = base,
+      base = base, row = row,
       com = as.character(d$assay$com[[1L]])
     )
   }
-  specs <- list(REF = spec(anchor, as.character(anchor$snp$ref[[1L]])))
+  # the REF arm is the reference allele's own primer: build it on that row once
+  ref_row <- which(as.character(al$role) == "ref")
+  ref_row <- if (length(ref_row)) ref_row[[1L]] else 1L
+  specs <- list(REF = spec(anchor, as.character(anchor$snp$ref[[1L]]), ref_row))
   for (nm in names(designs)) {
+    row <- match(nm, as.character(al$allele))
     specs[[paste0("ALT_", nm)]] <- spec(
-      designs[[nm]], as.character(designs[[nm]]$snp$alt[[1L]])
+      designs[[nm]], as.character(designs[[nm]]$snp$alt[[1L]]),
+      if (is.na(row)) 1L else row
     )
   }
   positions <- unique(tibble::tibble(
@@ -249,12 +254,15 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
     sp <- specs[[a]]
     if (is.na(sp$com) || !nzchar(sp$com)) next
     win <- windows[[paste(sp$chrom, sp$pos, sep = ":")]]
+    # the arm is one oligo, built once on its own allele's haplotype.  Building
+    # it again on every row (the old body did) turned each haplotype's other
+    # bases into the arm, so the REF column matched every allele it touched.
+    anchor_i <- as_anchor(win$snp_i[[sp$row]], sp$ref_len, sp$strand, sp$voff)
+    primer <- make_as_primer(
+      win$seq[[sp$row]], anchor_i, sp$len, sp$base,
+      strand = sp$strand, variant_offset = sp$voff
+    )
     for (i in seq_along(win$seq)) {
-      anchor_i <- as_anchor(win$snp_i[[i]], sp$ref_len, sp$strand, sp$voff)
-      primer <- make_as_primer(
-        win$seq[[i]], anchor_i, sp$len, sp$base,
-        strand = sp$strand, variant_offset = sp$voff
-      )
       pair <- if (identical(sp$strand, "-")) {
         c(F = sp$com, R = primer)
       } else {
@@ -287,7 +295,7 @@ system_pair_matrix <- function(genome, al, designs, flank) {
   out <- matrix(
     NA_integer_,
     nrow = nrow(al), ncol = length(designs),
-    dimnames = list(al$allele, names(designs))
+    dimnames = list(al$allele, paste0("ALT_", names(designs)))
   )
   for (nm in names(designs)) {
     p <- pairs[[nm]]
@@ -296,15 +304,21 @@ system_pair_matrix <- function(genome, al, designs, flank) {
       as.character(d$snp$chrom[[1L]]), as.integer(d$snp$pos[[1L]]),
       sep = ":"
     )]]
+    # a dCAPS primer carries one deliberate mismatch that creates the enzyme
+    # site; exact mode alone would report an empty matrix for it
+    radius <- if (isTRUE(d$dcaps)) 1L else 0L
     for (i in seq_along(win$seq)) {
       res <- tryCatch(
         suppressWarnings(
-          in_silico_pcr(p[["F"]], p[["R"]], Biostrings::DNAStringSet(win$seq[i]))
+          in_silico_pcr(
+            p[["F"]], p[["R"]], Biostrings::DNAStringSet(win$seq[i]),
+            max_mismatch = radius
+          )
         ),
         error = function(e) NULL
       )
       if (!is.null(res) && nrow(res)) {
-        out[i, nm] <- as.integer(res$width[[1L]])
+        out[i, paste0("ALT_", nm)] <- as.integer(res$width[[1L]])
       }
     }
   }

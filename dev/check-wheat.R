@@ -8,7 +8,8 @@
 #    * each ALT arm products on its own allele and on no other (no
 #      cross-products in the matrix);
 #    * no allele is uncovered;
-#    * the chemistry shares one COM (`shared_com` is TRUE);
+#    * every allele reports the COM its pair ships (a single shared COM is a
+#      suite outcome, not a design guarantee; `shared_com` reports it);
 #    * the whole system uses one BLAST call.
 #
 #  A picture cannot fail.  This gate re-runs dev/rht-system.R on the real
@@ -106,12 +107,63 @@ if (length(sys$uncovered)) {
     call. = FALSE
   )
 }
-if (!isTRUE(sys$shared_com[["kasp"]])) {
-  stop("the KASP chemistry does not share one COM", call. = FALSE)
+coms <- sys$com[["kasp"]]
+if (!length(coms) || !all(nzchar(coms))) {
+  stop("the KASP chemistry reports no COM per allele", call. = FALSE)
 }
+
 if (!identical(as.integer(sys$screen$blast_calls), 1L)) {
   stop(
     "the system made ", sys$screen$blast_calls, " BLAST call(s), not 1",
+    call. = FALSE
+  )
+}
+
+# the REF arm is one oligo: it may product on the reference haplotype only
+others <- setdiff(rownames(m), ref)
+cross_ref <- others[!is.na(m[others, "REF"])]
+if (length(cross_ref)) {
+  stop(
+    "the REF arm products on non-reference alleles: ",
+    paste(cross_ref, collapse = ", "),
+    call. = FALSE
+  )
+}
+
+# every designed allele keeps its column, in every chemistry, and a column with
+# no product must be explained by that allele's row cause
+alts <- unique(sys$system$allele[sys$system$role == "alt"])
+for (sc in names(sys$allele_matrix)) {
+  mm <- sys$allele_matrix[[sc]]
+  missing_cols <- setdiff(paste0("ALT_", alts), colnames(mm))
+  if (length(missing_cols)) {
+    stop(
+      "the ", sc, " matrix dropped designed allele columns: ",
+      paste(missing_cols, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  rows_sc <- sys$system[sys$system$scheme == sc, , drop = FALSE]
+  for (a in alts) {
+    own <- mm[a, paste0("ALT_", a)]
+    if (!is.na(own) && own > 0) next
+    cause <- rows_sc$cause[rows_sc$allele == a]
+    if (!length(cause) || all(is.na(cause) | !nzchar(cause))) {
+      stop(
+        "the ", sc, " matrix has no product for ", a,
+        " and its system row records no cause",
+        call. = FALSE
+      )
+    }
+  }
+}
+
+# no row may be unusable without a recorded cause
+if (any(!sys$system$ok & (is.na(sys$system$cause) | !nzchar(sys$system$cause)))) {
+  bad <- sys$system$allele[!sys$system$ok &
+    (is.na(sys$system$cause) | !nzchar(sys$system$cause))]
+  stop(
+    "markers were dropped without a cause: ", paste(unique(bad), collapse = ", "),
     call. = FALSE
   )
 }
@@ -131,9 +183,19 @@ if (!identical(as.integer(recorded$counters$blast_calls), 1L)) {
 }
 
 cat("VERIFIED wheat REF arm products on ", ref, ": ", ref_width, " bp\n", sep = "")
+cat("VERIFIED wheat REF arm products on no other allele\n")
 cat("VERIFIED wheat ALT arms product only on their own allele: ",
   paste(alt_cols, collapse = ", "), "\n",
   sep = ""
 )
-cat("VERIFIED wheat uncovered: none; shared_com: TRUE; blast_calls: 1\n")
+cat("VERIFIED wheat every designed allele keeps a matrix column in: ",
+  paste(names(sys$allele_matrix), collapse = ", "), "\n",
+  sep = ""
+)
+cat("VERIFIED wheat no marker row was dropped without a cause\n")
+cat(
+  "VERIFIED wheat uncovered: none; blast_calls: 1; shared_com: ",
+  paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",
+  sep = ""
+)
 cat("VERIFIED wheat stage counters: ", counters, "\n", sep = "")
