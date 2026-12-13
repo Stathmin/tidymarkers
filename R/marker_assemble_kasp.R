@@ -642,7 +642,7 @@ kasp_design_impl <- function(genome, snp, options) {
     if (is.null(sel$pick$best) && !is.null(clean_pool)) {
       sel <- grade_and_pick(assays)
     }
-    list(assays = assays, graded = sel$graded, pick = sel$pick)
+    list(assays = assays, graded = sel$graded, pick = sel$pick, com_pool = common)
   }
 
   # The AS ladder ranks one placement by its own margins; when that placement's
@@ -1030,6 +1030,13 @@ kasp_design_impl <- function(genome, snp, options) {
       COM = best$com
     )
   )
+  # (A) the candidate tables travel with the marker: the registry status is
+  # written once here, and a rejected row keeps its reason
+  out$pair_candidates <- marker_pair_candidates(
+    graded$data, out,
+    relaxed = pick$violated
+  )
+  out$com_candidates <- marker_com_candidates(sel$com_pool, out$pair_candidates)
   # precompute the whole-genome ideogram inputs once, so plotting only reads the
   # object instead of rescanning the genome.  `primer_hits()` would scan each
   # primer and its reverse complement on its own genome pass; batching them into
