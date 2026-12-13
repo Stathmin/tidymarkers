@@ -270,6 +270,15 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     designs_info$verdict[[i]] <- "fail"
   }
 
+  # (C) one candidate per allele, chosen from the persisted tables: the signal
+  # vectors must tell the alleles apart, then worst-case separation, then cost
+  suite <- tryCatch(
+    system_suite_choose(
+      genome, al, markers, context$costs,
+      as.integer(dots$flank %||% 250L)
+    ),
+    error = function(e) NULL
+  )
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix
   scheme_info <- lapply(chem, function(sc) system_scheme_info(genome, al, sc, designs_info))
@@ -395,7 +404,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
-      system = system, markers = markers, designs = designs,
+      system = system, markers = markers, designs = designs, suite = suite,
       screen = screened$counters,
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
