@@ -189,9 +189,16 @@ test_that("the SNaPshot DAG shows no tier restating a hard gate, and its orders 
   s <- marker_decision_schema("snapshot")
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
   d <- scheme_def_snapshot()
-  expect_true(all(diff(ord[paste0("snapshot:gate:", snapshot_gates)]) > 0L))
+  # the DAG's gate ids come from the registry record name, not the legacy
+  # scheme_def label: `snapshot_adjacent` runs after the shared gates
+  recs <- marker_scheme_gates("snapshot")
+  own <- vapply(recs[vapply(recs, `[[`, character(1), "stage") == "snapshot"], `[[`, character(1), "name")
+  own <- paste0("snapshot:gate:", own)
+  shared <- s$nodes$name[s$nodes$kind == "gate" & grepl("^shared:gate:", s$nodes$name)]
+  expect_true(length(own) > 0L && all(own %in% s$nodes$name))
+  expect_true(all(ord[own] > max(ord[shared])))
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_setequal(hard, paste0("snapshot:gate:", setdiff(snapshot_gates, snapshot_soft)))
+  expect_setequal(hard[grepl("^snapshot:gate:", hard)], own)
   # C14: tier1 no longer restates the hard placement gate
   expect_false(grepl("placement", unname(d$tiers[1L]), fixed = TRUE))
   txt <- marker_decision_text("snapshot")
