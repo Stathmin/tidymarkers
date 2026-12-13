@@ -1824,6 +1824,7 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   the MCP shape (proposed).
 - [ADR 0230](adr/0230-a-system-searches-every-declared-range.md) — a system
 - [ADR 0231](adr/0231-literature-cases-are-a-validation-contour.md) — a published marker is a case: genome, region, alleles and the paper's claim are re-run as an object with two independent verdicts.
+- [2026-12-13 evidence conversion](plans/2026-12-13-evidence-conversion.md) — 226 ledger test rows: keep only checks that call package code; delete paper arithmetic, convert the rest to golden assays, parameter provenance, cases and tolerance tests.
 - [2026-12-13 A-F rebuild plan](plans/2026-12-13-af-rebuild.md) — primer value, plan gates, one genome screen, per-chemistry predicates, deletion (no shims), evidence and release readiness.
 - [ADR 0232](adr/0232-primer-is-a-value-gates-are-the-plan.md) — a primer is a value, gates live in the plan ordered by cost, and the genome screen runs once per system.
 - [ADR 0233](adr/0233-delete-instead-of-deprecate.md) — a symbol replaced by the grammar is deleted in the same commit; a no-ghost gate proves no shim survived.
