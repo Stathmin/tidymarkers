@@ -73,11 +73,12 @@ test_that("the ladder walks the chemistries and returns the first that works", {
 test_that("a knob a scheme cannot consume is refused by name, not dropped", {
   skip_if_no_oligoarrayaux()
   f <- snp_fixture()
-  # `lax` forwards `...` to a helper with no `max_seconds`; the old design seam
-  # dropped the knob silently.  Now the refusal names it (wave 2026-12-12 #3).
+  # `lax` forwards `...` to the assembly, so only its declared knobs (plus the
+  # panel ladder's two budgets) are consumable; any other name is refused
+  # instead of vanishing, and the refusal names it (wave 2026-12-12 #3).
   expect_error(
-    marker_design_at(f$genome, f$snp, "lax", flank = 150L, max_seconds = 1),
-    "max_seconds"
+    marker_design_at(f$genome, f$snp, "lax", flank = 150L, bogus_knob = 1),
+    "bogus_knob"
   )
 })
 

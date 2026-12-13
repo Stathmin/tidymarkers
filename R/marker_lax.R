@@ -376,8 +376,17 @@ lax_selection <- function(lax, designs = list()) {
 design_lax_marker_engine <- function(genome, snp, haplotypes = NULL, ...) {
   # `...` carries the KASP knobs to the assembly.  The panel ladder also sends
   # its wall-clock budgets to every scheme; those are not assembly knobs, so
-  # forward only the names assemble_kasp_assay declares.
+  # forward only the names assemble_kasp_assay declares.  Any other name is a
+  # typo the caller must see, not a knob dropped in silence.
   knobs <- list(...)
+  allowed <- c(names(formals(assemble_kasp_assay)), "max_seconds", "max_seconds_per_locus")
+  unsupported <- setdiff(names(knobs), allowed)
+  if (length(unsupported)) {
+    abort_msg(
+      "Designer for scheme lax does not accept: {paste(unsupported, collapse = ', ')}.",
+      class = "marker_unused_knob"
+    )
+  }
   knobs <- knobs[names(knobs) %in% names(formals(assemble_kasp_assay))]
   if (is.null(haplotypes)) {
     # no haplotype table: a single, ordinary ALT primer (pure-KASP behaviour).
