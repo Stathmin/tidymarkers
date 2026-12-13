@@ -1,4 +1,12 @@
 entries:
+  - symbol: suite_caps_signal
+    reason: "the enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
+  - symbol: caps_digest_signature
+    reason: "the site's `cut` and the design's amplicon bounds are whole numbers written by the caps design (caps_marker())."
+  - symbol: system_pair_matrix/#3
+    reason: "`res$width` is an in-silico PCR product width."
+  - symbol: design_system/#4
+    reason: "`al$pos` is guarded by `bad_position()` immediately above the cast (it refuses a non-whole or non-positive position)."
   - symbol: suite_candidate_signal
     reason: "`d$snp$pos` is the design's target row, built from the validated target table (whole by `target_rows()`), so the cast only canonicalises it."
   - symbol: case_published
@@ -49,8 +57,6 @@ entries:
     reason: "each arm's `snp$pos` is a normalised target row's position, and `ref_len` is `nchar()` of that row's ref."
   - symbol: system_pair_matrix
     reason: "`d$snp$pos` is a normalised target row's position, and `res$width` is an in-silico PCR product width."
-  - symbol: system_pair_matrix/#2
-    reason: "`d$snp$pos` is a normalised target row's position, built by target_snp()."
   - symbol: region_signals/
     reason: "`ok` is the per-target report table, built from validated targets."
   - symbol: reprex_shift_variants
