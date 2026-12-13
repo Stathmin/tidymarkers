@@ -355,9 +355,11 @@ target_rows <- function(chrom, pos, ref, alt, alt2 = NULL, data, type, label,
   }
   out$alt2 <- if (is.null(alt2)) NA_character_ else toupper(as.character(alt2))
   out$type <- if (is.null(type)) NA_character_ else as.character(type)
-  out$kind <- target_kind(out$ref, out$alt, kind)
   out$strand <- as.character(strand)
-  check_target_loci(out[, target_cols()])
+  # an invalid allele is refused as an allele before any kind is inferred from it
+  check_target_loci(out)
+  out$kind <- target_kind(out$ref, out$alt, kind)
+  out[, target_cols()]
 }
 
 #' A plan layer (internal; layers are added with `+`)
