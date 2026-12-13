@@ -221,8 +221,5 @@ These are binding, the same way the environment block is.
   default; artifacts under `docs/metrics/profile/<date>-<label>/`. A change is
   claimed as speed only when the dominant stage falls materially; otherwise it
   is claimed as architecture, or reverted.
-- **Read first.** README, AGENTS, ROADMAP + archive, every ADR the task
-  touches, and the process skills. A report without `read:` and
-  `adr_summary:` is not accepted.
-- **Steer a running agent through the API**, not `opencode run -s`:
-  `opencode api post /api/session/<id>/prompt --data '{"text":"..."}'`.
+- **Read first.** README, AGENTS, ROADMAP + archive, and every ADR the task
+  touches. A report without `read:` and `adr_summary:` is not accepted.
