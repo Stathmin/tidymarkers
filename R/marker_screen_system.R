@@ -164,6 +164,19 @@ screen_gate_candidate <- function(m, primers) {
   )
 }
 
+# The assembly door: a candidate whose gate answered fail or unknown must never
+# reach a pair/product build.  The screen drops it first; this guard is the
+# second door and names the offender instead of silently skipping it.
+screen_require_pass <- function(status, candidate) {
+  if (!identical(status, "pass")) {
+    abort_msg(
+      "Candidate {candidate} reached product assembly with gate status {status}; only a `pass` may be assembled.",
+      candidate = candidate, status = status
+    )
+  }
+  invisible(TRUE)
+}
+
 #' One genome screen for every surviving marker in a system
 #'
 #' The survivors are the markers whose cheapest gates passed.  Their primers are
@@ -203,7 +216,9 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       markers[[nm]] <- NULL
       next
     }
-    candidates[[nm]] <- list(marker = m, primers = p)
+    candidates[[nm]] <- list(
+      marker = m, primers = p, gate_status = verdict$status
+    )
   }
 
   primer_pool <- unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE)
@@ -279,6 +294,10 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
   for (nm in names(candidates)) {
     m <- candidates[[nm]]$marker
     p <- candidates[[nm]]$primers
+    # fail-fast door: the gate loop above already dropped a fail/unknown, so a
+    # non-pass here is a caller bug that would spend the assembly on a candidate
+    # the cheap gates rejected.  Name it instead of skipping it silently.
+    screen_require_pass(candidates[[nm]]$gate_status, nm)
     pairs <- system_marker_pairs(m)
     products <- lapply(pairs, function(pr) {
       f <- pr[["F"]]

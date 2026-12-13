@@ -90,6 +90,7 @@ test_that("(a) every scheme stops before the genome engine at a cheaper gate", {
     seen <- new.env(parent = emptyenv())
     seen$blast <- 0L
     seen$batch <- 0L
+    seen$products <- 0L
     # a four-base primer fails the shared `size` gate at cost 1, below every
     # chemistry's own gates and below the genome stage
     bad <- af_marker(sc, fx)
@@ -107,10 +108,15 @@ test_that("(a) every scheme stops before the genome engine at a cheaper gate", {
         seen$batch <- seen$batch + 1L
         NULL
       },
+      pcr_products_from_hits = function(...) {
+        seen$products <- seen$products + 1L
+        NULL
+      },
       .package = "tidymarkers"
     )
     expect_equal(seen$blast, 0L, info = sc)
     expect_equal(seen$batch, 0L, info = sc)
+    expect_equal(seen$products, 0L, info = sc)
     expect_equal(out$counters$genome_screens, 0L, info = sc)
     expect_equal(out$counters$blast_calls, 0L, info = sc)
     expect_equal(out$counters$dropped, 1L, info = sc)
@@ -223,4 +229,16 @@ test_that("(d) every scheme consumes the traps, avoid set and haplotypes", {
       .package = "tidymarkers"
     )
   }
+})
+
+test_that("the assembly door refuses a fail or an unknown candidate", {
+  expect_true(tidymarkers:::screen_require_pass("pass", "AS_ref"))
+  expect_error(
+    tidymarkers:::screen_require_pass("fail", "AS_ref"),
+    "AS_ref"
+  )
+  expect_error(
+    tidymarkers:::screen_require_pass("unknown", "COM"),
+    "COM"
+  )
 })

@@ -32,24 +32,49 @@ inner <- vapply(strsplit(trimws(lines), "[[:space:]]+"), function(s) {
   gsub('^"|"$', "", s[[1L]])
 }, character(1))
 
-stages <- c(
-  "target expansion" = "region_variants|region_targets|expand_region|plan_targets|normalise_region|targets_from",
-  "plan gates" = "marker_gates_run|marker_gate_status|marker_gate_answer|marker_gate_scheme",
-  "primer metrics" = "primer_record|primer_thermo|dimer_thermo|has_palindrome|oligo_tm|oligo_dg|tm_|gc_content",
-  "screen build" = "system_seed_primers|system_marker_pairs|screen_gate_candidate|unique",
-  "BLAST process" = "system2|pipe|blastn|run_blast|blast_db|makeblastdb",
-  "BLAST parse" = "screen_blast_hits|screen_blast_query|parse_blast|read_blast|pattern_hits",
-  "product assembly" = "assemble|product|amplicon|in_silico|pcr_|digest",
-  "ranking / selection" = "rank|select|best|tier|pick|leader|survivor",
-  "checks / trap verdict" = "marker_design_checks|evaluation|marker_apply_traps|trap_|layer_screen|apply_layer_screen|marker_ok"
+# Anchors are matched against the whole stack, innermost first: the sample's
+# own frame is often generic (`doTryCatch`, `.Call2`, `ls`), while the frame
+# that says which stage it serves is the nearest labelled ancestor.
+stages <- list(
+  "target expansion" = c("region_targets", "region_variants", "plan_targets", "target_rows"),
+  "plan gates" = c("marker_gates_run", "marker_gate_status", "marker_gate_answer"),
+  "primer metrics" = c(
+    "primer_record", "primer_thermo", "dimer_thermo", "has_palindrome",
+    "oligo_dg", "oligo_tm", "design_common_primers", "assemble_kasp_assay"
+  ),
+  "screen build" = c(
+    "system_seed_primers", "system_marker_pairs", "screen_gate_candidate", "screen_engine"
+  ),
+  "BLAST process" = c("screen_blast_query", "system2", "pipe", "makeblastdb"),
+  "BLAST parse" = c(
+    "screen_blast_hits", "primer_hit_table_from_hits", "pattern_hits_batch",
+    "exact_pattern_hits"
+  ),
+  "product assembly" = c(
+    "pcr_products_from_hits", "finish_pcr_products", "pcr_products", "in_silico_pcr"
+  ),
+  "ranking / selection" = c("pair_for", "rank", "select", "tier", "leader", "kasp_design_impl"),
+  "checks / trap verdict" = c(
+    "marker_design_checks", "evaluation", "marker_apply_traps",
+    "apply_layer_screen", "marker_ok"
+  )
 )
-
-bucket <- rep("other", length(inner))
-for (stage in names(stages)) {
-  hit <- grepl(stages[[stage]], inner)
-  bucket[bucket == "other" & hit] <- stage
+labels <- names(stages)
+stack_stage <- function(frames) {
+  # frames is innermost first; the first labelled ancestor wins
+  for (f in frames) {
+    for (stage in labels) {
+      if (f %in% stages[[stage]]) {
+        return(stage)
+      }
+    }
+  }
+  "other"
 }
-tab <- table(factor(bucket, levels = c(names(stages), "other")))
+bucket <- vapply(strsplit(trimws(lines), "[[:space:]]+"), function(s) {
+  stack_stage(gsub('^"|"$', "", s))
+}, character(1))
+tab <- table(factor(bucket, levels = c(labels, "other")))
 total <- sum(tab)
 out <- data.frame(
   stage = names(tab),
@@ -60,7 +85,7 @@ out <- data.frame(
 
 sys <- readRDS(rds)
 screen <- sys$screen %||% list()
-marker <- sys$markers[[1L]]
+marker <- sys$markers[[1L]] %||% list()
 counts <- list(
   candidates_in = nrow(marker$as_candidates %||% data.frame()),
   candidates_out = length(sys$markers),
@@ -70,26 +95,51 @@ counts <- list(
 )
 out$candidates_in <- NA_integer_
 out$candidates_out <- NA_integer_
+out$dropped <- NA_integer_
 out$blast_calls <- NA_integer_
 out$duplicates <- NA_integer_
 out$cache_hits <- NA_integer_
 set <- function(stage, name, value) {
-  out[[name]][out$stage == stage] <<- as.integer(value)
+  i <- which(out$stage == stage)
+  if (!length(i)) {
+    return(invisible(NULL))
+  }
+  out[[name]][i] <<- as.integer(value %||% NA_integer_)
 }
 set("target expansion", "candidates_in", nrow(sys$system))
 set("target expansion", "candidates_out", length(sys$markers))
+set("plan gates", "candidates_in", nrow(sys$system))
 set("plan gates", "candidates_out", length(sys$markers))
 set("primer metrics", "candidates_in", counts$candidates_in)
+set("primer metrics", "candidates_out", length(sys$markers))
 set("primer metrics", "cache_hits", counts$cache_hits)
 set("screen build", "candidates_in", sum(vapply(
   sys$markers, function(m) length(marker_primers(m)), integer(1)
 )))
 set("screen build", "candidates_out", screen$unique_primers %||% NA_integer_)
 set("screen build", "duplicates", counts$duplicates)
+set("BLAST process", "candidates_in", screen$unique_primers %||% NA_integer_)
 set("BLAST process", "blast_calls", counts$blast_calls)
+set("BLAST parse", "candidates_in", screen$unique_primers %||% NA_integer_)
+set("BLAST parse", "candidates_out", sum(vapply(
+  sys$markers, function(m) sum(m$specificity$hits %||% 0L), integer(1)
+)))
 set("BLAST parse", "blast_calls", counts$blast_calls)
-set("product assembly", "candidates_out", nrow(marker$products %||% data.frame()))
-set("checks / trap verdict", "candidates_out", nrow(marker$evaluation %||% data.frame()))
+set("product assembly", "candidates_in", sum(vapply(
+  sys$markers, function(m) length(system_marker_pairs(m)), integer(1)
+)))
+set("product assembly", "candidates_out", sum(vapply(
+  sys$markers, function(m) length(m$products %||% list()), integer(1)
+)))
+set("ranking / selection", "candidates_in", counts$candidates_in)
+set("ranking / selection", "candidates_out", length(sys$markers))
+set("checks / trap verdict", "candidates_in", sum(vapply(
+  sys$markers, function(m) nrow(m$evaluation %||% data.frame()), integer(1)
+)))
+set("checks / trap verdict", "candidates_out", sum(vapply(
+  sys$markers, function(m) !any(m$evaluation$pass %in% FALSE), logical(1)
+)))
+out$dropped <- pmax(0L, out$candidates_in - out$candidates_out)
 
 utils::write.csv(out, file.path(dir, "stages.csv"), row.names = FALSE)
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
