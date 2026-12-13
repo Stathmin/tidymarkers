@@ -168,21 +168,19 @@ test_that("the dPCR scheme definition carries its gates, relax and tiers", {
   expect_true(grepl("Poisson", d$readout, fixed = TRUE))
 })
 
-test_that("the dPCR DAG shows the gates in application order and the ladder least grave first", {
+test_that("the dPCR DAG shows the registry's gates in application order", {
   s <- marker_decision_schema("dpcr")
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
+  # the graph's gate nodes are the executed registry's records (ADR 0232): the
+  # node id is "<stage>:gate:<record name>", not the scheme_def label
+  recs <- marker_scheme_gates("dpcr")
+  own <- vapply(recs[vapply(recs, `[[`, character(1), "stage") == "dpcr"], `[[`, character(1), "name")
   # gate order follows the declared (grave / cheap first) order
-  expect_true(all(diff(ord[paste0("dpcr:gate:", dpcr_gates)]) > 0L))
-  # hardness is exactly "not on the ladder"
+  expect_true(all(diff(ord[paste0("dpcr:gate:", own)]) > 0L))
+  # the dPCR probe rules are all H physics, so the graph has no soft rung here
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_setequal(hard, paste0("dpcr:gate:", setdiff(dpcr_gates, dpcr_soft)))
-  soft <- s$nodes$name[s$nodes$kind == "gate" & !s$nodes$hard & grepl("^dpcr:gate:", s$nodes$name)]
-  expect_setequal(soft, paste0("dpcr:gate:", dpcr_soft))
-  # the rungs are nodes in the declared relax order, each naming its gate
-  rungs <- s$nodes[s$nodes$kind == "relax", , drop = FALSE]
-  expect_identical(rungs$name, paste0("dpcr:relax:", dpcr_soft))
-  expect_match(rungs$detail[1L], "amplicon")
-  expect_true(all(diff(rungs$order) > 0L))
+  expect_true(all(paste0("dpcr:gate:", own) %in% hard))
+  expect_length(s$nodes$name[s$nodes$kind == "relax" & s$nodes$stage == "dpcr"], 0L)
   expect_true(grepl("least grave first", paste(marker_decision_text("dpcr"), collapse = "\n"), fixed = TRUE))
 })
 
