@@ -242,6 +242,16 @@ Baseline reproduction: `a15dd231` in
 | `test-panel.R` | `reversing the chemistry costs changes the chosen scheme` | error | error | yes |
 | `test-priors.R` | `a prior reorders attempts without changing the verdict` | error | error | yes |
 | `test-rpa-anchor.R` | `the anchor score stays a separate read-only output` | 41 pass / 1 fail | 41 pass / 1 fail | yes |
+| `test-invariants.R` | `ZW0 M6: the AS-COM gap sits well inside the com_gaps search window` | 1 fail | 151 pass / 1 fail | yes |
+| `test-scenario-j5.R` | `J5: a recorded outcome reorders the next solve and keeps its verdict` | error | 10 pass / 1 error | yes |
+| `test-primer-record.R` | `designers do not call the four primer engines directly` | error in `R CMD check` only | 74 pass in the source tree | not a design failure: it reads `R/` source, which the installed package does not ship |
+
+The five `test-check-profile.R` failures in the first `R CMD check` were the
+new test's source path (`dev/` is not shipped); the test now skips when the
+dev checker is absent, so the remaining check failure set is the fifteen
+pre-existing ones above. `test-primer-record.R` passes at `a15dd231` in the
+source tree; it fails only in the installed-package layout, which is a test
+packaging gap, not an A–F regression.
 
 All eleven are pre-existing at `a15dd231`; none is caused by A–F. The causes
 are the two deleted deprecated ids still used by their own tests (`snp`/
@@ -252,5 +262,39 @@ own item), so they remain release blockers unless the owner accepts them.
 
 ## 7. Release readiness
 
-Pending the gates.
+`Rscript dev/check.R` (full, no `--full`): **all checks passed** on
+2026-12-13 14:36 (`/tmp/opencode/af/check3.log`), including style, the
+no-ghost gate, docs, artifacts, examples without the engine and the install
+smoke. `Rscript dev/check.R --quick` also passes.
+
+`R CMD build .` produced `tidymarkers_0.5.0.tar.gz` (2.7 MB).
+`R CMD check --as-cran` first stopped at the missing **Suggests**
+(`TxDb.Athaliana.BioMart.plantsmart28`, `rprimer`): 1 ERROR, 1 NOTE. Rerun with
+`_R_CHECK_FORCE_SUGGESTS_=false`:
+
+```
+Status: 3 ERRORs, 5 WARNINGs, 5 NOTEs
+```
+
+- ERROR `checking tests` (`[100m/51m]`): 20 failing entries; after the new
+  check-profile skip, 15 are the pre-existing table in §6. The serial check
+  run is the only place the extra files (`test-invariants.R`,
+  `test-scenario-j5.R`, `test-primer-record.R`) surface; each was reproduced
+  by running only its own file at `a15dd231`.
+- ERROR `re-building of vignette outputs` and WARNINGs in `vignettes`:
+  the vignette build needs the missing suggested annotation packages.
+- ERROR `PDF version of manual`: the LaTeX toolchain is absent on this host.
+- WARNINGs `Rd cross-references`, `Rd \usage sections`, `PDF version of
+  manual`: pre-existing documentation warnings.
+- NOTEs: CRAN incoming feasibility (new submission, no prebuilt vignette
+  index), hidden files, example timing, HTML manual, non-standard check-dir
+  files.
+
+**Ready:** the package code, the gate (`dev/check.R`), the cohort evidence,
+the invariants, the 0.5.0 DESCRIPTION/NEWS and the regenerated
+artifacts/CSV/MD/DOT/schema. **Not ready:** the 15 pre-existing test failures,
+the vignette rebuild (missing Suggests), and the PDF manual (missing LaTeX)
+keep `R CMD check --as-cran` red. The exact remaining list is §6 plus the two
+vignette/PDF environment errors; none is caused by A–F, and none was fixed
+here because the plan freezes the design path and each red is its own item.
 

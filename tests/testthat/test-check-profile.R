@@ -3,6 +3,11 @@
 # must not be retro-fitted.
 
 test_that("a speed wave without a profile artifact fails, with one passes", {
+  script <- testthat::test_path("..", "..", "dev", "check-profile.R")
+  skip_if_not(
+    file.exists(script),
+    "dev/check-profile.R is not shipped in the installed package"
+  )
   root <- withr::local_tempdir()
   dir.create(file.path(root, "docs", "metrics", "profile"), recursive = TRUE)
   writeLines(
@@ -15,7 +20,7 @@ test_that("a speed wave without a profile artifact fails, with one passes", {
   run <- function(...) {
     out <- system2(
       file.path(R.home("bin"), "Rscript"),
-      c(testthat::test_path("..", "..", "dev", "check-profile.R"), "--root", root, ...),
+      c(script, "--root", root, ...),
       stdout = TRUE, stderr = TRUE
     )
     list(status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"), text = paste(out, collapse = "\n"))
@@ -36,6 +41,11 @@ test_that("a speed wave without a profile artifact fails, with one passes", {
 })
 
 test_that("a speed wave older than the recorder is not required", {
+  script <- testthat::test_path("..", "..", "dev", "check-profile.R")
+  skip_if_not(
+    file.exists(script),
+    "dev/check-profile.R is not shipped in the installed package"
+  )
   root <- withr::local_tempdir()
   writeLines(
     c("# roadmap", "", "## OLD (2026-12-12)", "", "- [x] **Speed.** old run"),
@@ -43,7 +53,7 @@ test_that("a speed wave older than the recorder is not required", {
   )
   out <- system2(
     file.path(R.home("bin"), "Rscript"),
-    c(testthat::test_path("..", "..", "dev", "check-profile.R"), "--root", root),
+    c(script, "--root", root),
     stdout = TRUE, stderr = TRUE
   )
   expect_identical(if (is.null(attr(out, "status"))) 0L else attr(out, "status"), 0L)
