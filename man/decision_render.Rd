@@ -4,7 +4,7 @@
 \alias{decision_render}
 \title{Draw a decision graph to SVG}
 \usage{
-decision_render(graph, style = decision_style(), out = NULL)
+decision_render(graph, style = decision_style(), out = NULL, fallback = FALSE)
 }
 \arguments{
 \item{graph}{a \code{tbl_graph} from \code{\link[=marker_decision_graph]{marker_decision_graph()}}.}
@@ -13,6 +13,10 @@ decision_render(graph, style = decision_style(), out = NULL)
 
 \item{out}{optional path; when given the SVG is written there and the path
 returned invisibly.}
+
+\item{fallback}{draw the degraded placement (boxes measured, edges as rails
+between rows) instead of raising \code{marker_layout_missing}; warns.  Never the
+default: the result cannot be told from a solved drawing by looking at it.}
 }
 \value{
 an SVG string, or invisibly \code{out}.
@@ -30,7 +34,8 @@ Structure only, deliberately: a caller may hand this any data frame with
 figures of the decision graphs are drawn outside a KASP run.
 
 The page is sized from the solved drawing, so it keeps the solver's near
-square aspect rather than a fixed canvas.  When the layout engine is missing
-or fails, a message names why and a simple top-down placement is used (boxes
-still measured, edges drawn as rails between rows): a render never errors.
+square aspect rather than a fixed canvas.  A render needs the engine: when
+none is installed (or it fails), \code{marker_layout_missing} is raised and its
+message names the install command.  The degraded top-down placement is
+available only on \code{fallback = TRUE}, and it warns when used.
 }

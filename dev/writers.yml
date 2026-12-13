@@ -24,6 +24,12 @@ entries:
           the name is random and is never a path a caller supplies, so no link can
           be planted at it. The reply comes back on a pipe.
 
+    - symbol: decision_solver_probe
+      reason: >-
+          Writes the probe's two-box layout request to `tempfile()` in the session
+          temp directory; the name is random, only the engine reads it, and it is
+          unlinked on exit. The reply comes back on a pipe.
+
     - symbol: outcomes_attach
       reason: >-
           Writes `ro-crate-metadata.json` inside a crate that

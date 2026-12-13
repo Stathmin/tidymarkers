@@ -331,23 +331,59 @@ test_that("the drawing is near square, not a strip", {
   }
 })
 
-test_that("a render never errors when the layout engine is missing", {
-  withr::with_envvar(c(TIDYKASP_NO_ELK = "1"), {
-    svg <- NULL
-    expect_message(svg <- plot_decision_tree(scheme = "kasp"), "without the layout engine")
-    expect_true(any(grepl("^<svg ", svg)))
-    # the fallback still names every node (wrapped inside its box, so the first
-    # word is what survives intact) and draws one line per edge
-    g <- marker_decision_graph(scheme = "kasp")
-    n <- tidygraph::as_tibble(g)
-    first <- sub("[[:space:]].*$", "", n$label)
-    for (k in seq_along(first)) {
-      expect_true(any(grepl(first[k], svg, fixed = TRUE)), info = n$label[k])
-    }
-    # one <path> per edge (the arrow heads are paths too, inside <defs>)
-    routed <- grep('^<path d="M', svg, value = TRUE)
-    expect_equal(length(routed), nrow(decision_edges(g)))
-  })
+# ---- the layout engine is required, not optional ---------------------------
+# A degraded placement used to be drawn without a word; it is indistinguishable
+# from a real one on inspection, so a figure built by the fallback could land in
+# docs/. The engine is therefore required, and the fallback is an explicit call.
+
+# no title, caption or legend: the drawing starts at y = 0, so the engine's own
+# band coordinates are what the markup must carry
+bare_decision_style <- function() {
+  style <- decision_style()
+  style$title <- NULL
+  style$subtitle <- NULL
+  style$caption <- NULL
+  style$legend <- FALSE
+  style
+}
+
+test_that("a render carries the engine's group boxes and never mentions a fallback", {
+  skip_if_not(decision_solver_available(), "the layout engine is not installed")
+  style <- bare_decision_style()
+  g <- marker_decision_graph(scheme = "kasp")
+  solved <- decision_solve(g, style)
+  svg <- expect_no_message(decision_render(g, style))
+  # the page is sized from the solved drawing, not from a stack of columns
+  expect_true(any(grepl(
+    paste0('width="', tidymarkers:::svg_num(solved$width), '"'),
+    svg,
+    fixed = TRUE
+  )))
+  # every stage band sits exactly where the engine put it (the fallback pins
+  # them all to y = -18, so this cannot pass with a degraded placement)
+  for (i in seq_len(nrow(solved$groups))) {
+    band <- tidymarkers:::svg_rect(
+      solved$groups$x[i], solved$groups$y[i], solved$groups$w[i], solved$groups$h[i],
+      fill = style$palette$band, stroke = style$palette$rule, sw = 0.5, rx = 4
+    )
+    expect_true(any(grepl(band, svg, fixed = TRUE)), info = solved$groups$id[i])
+  }
+})
+
+test_that("a render without a working engine raises marker_layout_missing", {
+  # an empty directory is the honest way to say "no engine here": the resolver
+  # honours TIDYKASP_ELK_DIR even when it holds no script or node_modules
+  withr::local_envvar(TIDYKASP_ELK_DIR = withr::local_tempdir())
+  expect_error(
+    plot_decision_tree(scheme = "kasp"),
+    "marker_install_tools",
+    class = "marker_layout_missing"
+  )
+  expect_error(
+    decision_render(marker_decision_graph(scheme = "hrm")),
+    "marker_install_tools",
+    class = "marker_layout_missing"
+  )
 })
 
 test_that("a hard gate dooms even in a mixed stage, beside the soft ladder (C4)", {

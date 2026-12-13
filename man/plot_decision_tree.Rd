@@ -8,7 +8,8 @@ plot_decision_tree(
   x = NULL,
   scheme = NULL,
   out = NULL,
-  style = decision_style()
+  style = decision_style(),
+  fallback = FALSE
 )
 }
 \arguments{
@@ -21,6 +22,10 @@ plot_decision_tree(
 path returned invisibly, otherwise the SVG markup is returned.}
 
 \item{style}{a \code{\link[=decision_style]{decision_style()}} (palette, font size, page).}
+
+\item{fallback}{draw the degraded placement when the layout engine is
+missing instead of raising \code{marker_layout_missing}; warns.  Never the
+default (see \code{\link[=decision_render]{decision_render()}}).}
 }
 \value{
 the SVG markup as one string, or invisibly \code{out}.
@@ -39,8 +44,10 @@ One marker chemistry is drawn at a time (\code{\link[=marker_schemes]{marker_sch
 \code{\link[=marker_decision_text]{marker_decision_text()}} is the greppable double.
 }
 \examples{
+\dontrun{
 svg <- plot_decision_tree(scheme = "duplex") # the multiplex policy
 length(svg)
+}
 }
 \seealso{
 Other checks:

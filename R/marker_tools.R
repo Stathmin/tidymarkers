@@ -236,6 +236,93 @@ run_step <- function(command, args = character(), dir = NULL) {
   invisible()
 }
 
+#' Install the vendored decision-graph layout engine
+#'
+#' `npm ci` in the engine's source directory, from the tracked
+#' `package-lock.json`, reusing the npm cache (`--prefer-offline`); nothing is
+#' downloaded when the cache already holds the pinned tarballs.  The install is
+#' idempotent and its success is proved by *running* the engine on a two-box
+#' graph ([decision_solver_probe()]), never by finding a directory.
+#'
+#' When no engine sources are visible (the installed package does not ship
+#' `.tools/elk`), the function says so and returns `NULL`: the caller's render
+#' then raises `marker_layout_missing` with the same instruction.
+#'
+#' @param dir the engine directory; defaults to the resolved vendored path.
+#' @param force run `npm ci` even when the engine already runs.
+#' @return `dir`, invisibly, or `NULL` when there are no sources to install.
+#' @keywords internal
+#' @noRd
+marker_install_layout_engine <- function(dir = decision_solver_dir(), force = FALSE) {
+  if (is.na(dir) || !file.exists(file.path(dir, "package.json"))) {
+    cli::cli_alert_info(gettext(
+      "No vendored decision layout engine sources were found; nothing to install."
+    ))
+    return(invisible(NULL))
+  }
+  probe <- decision_solver_probe(dir)
+  if (!force && isTRUE(probe$ok)) {
+    session_memo_clear()
+    cli::cli_alert_success(gettextf(
+      "The decision layout engine is already installed in '%s' (%s).",
+      dir, decision_engine_label(dir)
+    ))
+    return(invisible(dir))
+  }
+  npm <- Sys.which("npm")
+  if (!nzchar(npm)) {
+    abort_msg(
+      "'npm' was not found on the PATH.",
+      i = "Install Node.js (npm ships with it) and retry."
+    )
+  }
+  # node_modules is this function's own output: a link at the name would send
+  # the install outside the engine directory (ADR 0033)
+  refuse_links(dir, "node_modules")
+  cli::cli_alert_info(gettext(
+    "Installing the decision layout engine (npm ci) in {.path {dir}} ..."
+  ))
+  out <- withr::with_dir(
+    dir,
+    suppressWarnings(system2(
+      npm, c("ci", "--no-audit", "--no-fund", "--prefer-offline"),
+      stdout = TRUE, stderr = TRUE
+    ))
+  )
+  status <- attr(out, "status") %||% 0L
+  if (!identical(as.integer(status), 0L)) {
+    abort_msg(
+      "'npm ci' failed in {.path {dir}}.",
+      x = paste(utils::tail(out, 5L), collapse = "\n")
+    )
+  }
+  probe <- decision_solver_probe(dir)
+  if (!isTRUE(probe$ok)) {
+    abort_msg(
+      "'npm ci' finished but the layout engine did not run.",
+      x = probe$message
+    )
+  }
+  session_memo_clear()
+  cli::cli_alert_success(gettextf(
+    "Decision layout engine installed in '%s' (%s).",
+    dir, decision_engine_label(dir)
+  ))
+  invisible(dir)
+}
+
+#' The installed engine as one line: `ELK 0.11.0, libavoid 0.5.0, Node 20.19.2`
+#' @keywords internal
+#' @noRd
+decision_engine_label <- function(dir = decision_solver_dir()) {
+  v <- decision_engine_versions(dir)
+  or_unknown <- function(x) if (is.na(x)) "unknown" else x
+  glue::glue(
+    "ELK {or_unknown(v$elk)}, libavoid {or_unknown(v$libavoid)}, ",
+    "Node {or_unknown(v$node)}"
+  )
+}
+
 #' Build OligoArrayAux into the user cache
 #'
 #' Downloads the OligoArrayAux source release, verifies its checksum, builds it
@@ -261,6 +348,10 @@ run_step <- function(command, args = character(), dir = NULL) {
 #' @export
 marker_install_tools <- function(dest = fs::path(marker_cache_dir(), "tools"),
                                  version = "3.8.1", ask = interactive(), force = FALSE) {
+  # the decision-graph layout engine is vendored with its lockfile and is a
+  # no-op once it runs; installing it here is what makes a fresh checkout able
+  # to draw a decision graph without a hidden `npm ci`
+  marker_install_layout_engine()
   dest <- fs::path(dest)
   bin <- fs::path(dest, "bin")
   dat <- fs::path(dest, "share", "oligoarrayaux")

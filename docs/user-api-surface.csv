@@ -126,7 +126,7 @@ pcr_efficiency,export,criteria,TRUE,primers;targets,temp;P;ions;cores,primers;ta
 pick_target_snp,export,design,TRUE,variants;genome;gene,clean_3p;BPPARAM;scheme;max_tries,variants;genome;gene,variant,variant,FALSE,FALSE,выбор цели
 plot_alignment,export,export,TRUE,hp,type;features,alignment;features,plot,plot,FALSE,TRUE,выравнивание
 plot_checks,export,export,TRUE,assay,limits,assay,plot,plot,FALSE,TRUE,тьюмеры проверок
-plot_decision_tree,export,export,TRUE,,x;scheme;out;style,assay,svg,files,FALSE,TRUE,дерево решений
+plot_decision_tree,export,export,TRUE,,x;scheme;out;style;fallback,assay,svg,files,FALSE,TRUE,дерево решений
 plot_oligo_structure,export,export,TRUE,assay,min_armlength;max_looplength,assay,plot,plot,FALSE,TRUE,шпильки/SSR
 plot_primers,export,export,TRUE,assay;variants;snp,genome;features,assay;variants;variant;genome;features,plot,plot,FALSE,TRUE,карта ассея
 plot_snp_screen,export,export,TRUE,screen,gene;threshold,screen;gene,plot,plot,FALSE,TRUE,экран целей

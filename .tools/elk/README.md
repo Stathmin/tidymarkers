@@ -45,8 +45,19 @@ each package).
 
 ```bash
 cd .tools/elk
-npm ci --no-audit --no-fund
+npm ci --no-audit --no-fund --prefer-offline
 ```
+
+Or from R, which does the same and then *runs* the engine once to prove it:
+
+```r
+marker_install_tools()          # installs OligoArrayAux too when missing
+```
+
+`marker_install_tools()` is idempotent: when the engine already runs, it is a
+probe hit and nothing is downloaded. The npm cache is reused, so a second
+checkout on the same machine needs no network. `marker_engine_stamp()` names
+the installed versions (`ELK`, `ELK-libavoid`, `Node`).
 
 ## Rebuilding (only when bumping a version)
 
@@ -63,6 +74,9 @@ Rscript dev/artifacts.R --write && Rscript dev/check-artifacts.R
 Rscript dev/test.R decision
 ```
 
-`node` must be on `PATH` for a render. Without it, or with `TIDYKASP_NO_ELK=1`,
-`decision_render()` falls back to a simple column placement and says so on the
-console; the figure is still written.
+`node` must be on `PATH` for a render, and the engine must be installed. When it
+is not, `decision_render()` / `plot_decision_tree()` raise
+`marker_layout_missing` and the message names `marker_install_tools()`; they do
+not silently draw a degraded placement. `fallback = TRUE` asks for that simple
+column placement explicitly and warns when it is used. With `TIDYKASP_NO_ELK=1`
+the engine is treated as absent (an opt-out, same error).

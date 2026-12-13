@@ -96,6 +96,45 @@ test_that("marker_install_tools refuses a link where the download and install go
   }
 })
 
+test_that("the decision engine installer is idempotent and reports both versions", {
+  # npm ci from the tracked lockfile, in a copy so the tree's own install is not
+  # touched; the second call must be a probe hit, not another npm run
+  src <- test_path("..", "..", ".tools", "elk")
+  skip_if_not(
+    file.exists(file.path(src, "package-lock.json")),
+    "the vendored engine sources are not shipped in the build"
+  )
+  skip_if_not(nzchar(Sys.which("npm")), "npm is not installed")
+  dir <- withr::local_tempdir()
+  fs::file_copy(
+    file.path(src, c("package.json", "package-lock.json", "render-layout.js")),
+    dir
+  )
+  expect_message(
+    tidymarkers:::marker_install_layout_engine(dir),
+    "Installing the decision layout engine"
+  )
+  expect_true(file.exists(file.path(dir, "node_modules", "elkjs", "package.json")))
+
+  # the second call runs the engine once and stops: no npm line
+  expect_message(
+    tidymarkers:::marker_install_layout_engine(dir),
+    "already installed"
+  )
+
+  v <- tidymarkers:::decision_engine_versions(dir)
+  expect_match(v$elk, "^[0-9]+\\.")
+  expect_match(v$libavoid, "^[0-9]+\\.")
+  expect_match(v$node, "^[0-9]+\\.")
+
+  # the session stamp names the same two versions next to the other engines
+  withr::local_envvar(TIDYKASP_ELK_DIR = dir)
+  stamp <- marker_engine_stamp()
+  expect_true(all(c("ELK", "Node") %in% names(stamp)))
+  expect_equal(unname(stamp[["ELK"]]), v$elk)
+  expect_equal(unname(stamp[["Node"]]), v$node)
+})
+
 test_that("a missing OligoArrayAux is reported once per session, not per oligo", {
   # a 100-marker design asks oligo_dg() thousands of times; the machine's
   # missing tool is one fact, so the hint is told once

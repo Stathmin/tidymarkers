@@ -117,19 +117,33 @@ pal_colour <- function(pal, key, default = NULL) {
 #' figures of the decision graphs are drawn outside a KASP run.
 #'
 #' The page is sized from the solved drawing, so it keeps the solver's near
-#' square aspect rather than a fixed canvas.  When the layout engine is missing
-#' or fails, a message names why and a simple top-down placement is used (boxes
-#' still measured, edges drawn as rails between rows): a render never errors.
+#' square aspect rather than a fixed canvas.  A render needs the engine: when
+#' none is installed (or it fails), `marker_layout_missing` is raised and its
+#' message names the install command.  The degraded top-down placement is
+#' available only on `fallback = TRUE`, and it warns when used.
 #' @param graph a `tbl_graph` from [marker_decision_graph()].
 #' @param style a [decision_style()].
 #' @param out optional path; when given the SVG is written there and the path
 #'   returned invisibly.
+#' @param fallback draw the degraded placement (boxes measured, edges as rails
+#'   between rows) instead of raising `marker_layout_missing`; warns.  Never the
+#'   default: the result cannot be told from a solved drawing by looking at it.
 #' @return an SVG string, or invisibly `out`.
-decision_render <- function(graph, style = decision_style(), out = NULL) {
-  solved <- decision_solve(graph, style)
-  if (is.null(solved)) {
-    message("drawing the decision graph without the layout engine (fallback placement)")
-    solved <- decision_fallback(graph, style)
+decision_render <- function(graph, style = decision_style(), out = NULL,
+                            fallback = FALSE) {
+  solved <- if (isTRUE(fallback)) {
+    tryCatch(
+      decision_solve(graph, style),
+      marker_layout_missing = function(e) {
+        warn_msg(
+          "drawing the decision graph without the layout engine (fallback placement)",
+          i = conditionMessage(e)
+        )
+        decision_fallback(graph, style)
+      }
+    )
+  } else {
+    decision_solve(graph, style)
   }
   svg <- decision_svg(solved, style)
   if (is.null(out)) {
@@ -295,11 +309,12 @@ decision_svg_legend <- function(style, x, y, width) {
 
 #' Place a graph without the engine: groups as columns, nodes as stacked rows
 #'
-#' The fallback used when `node` or the vendored modules are missing.  It knows
-#' only the structure (group order, the chain order the schema declares), measures
-#' nothing (the widths come from the same measurement the solver uses, via
+#' The degraded placement behind `decision_render(fallback = TRUE)`, used when
+#' `node` or the vendored modules are missing.  It knows only the structure
+#' (group order, the chain order the schema declares), measures nothing beyond
+#' the label text (the widths come from the same measurement the solver uses, via
 #' `decision_measure_text()`), and draws every edge as a straight rail between
-#' box centres.  It exists so a render never errors, not to be pretty.
+#' box centres.  It is a readable last resort, not a substitute for the engine.
 #' @keywords internal
 #' @noRd
 decision_fallback <- function(graph, style) {

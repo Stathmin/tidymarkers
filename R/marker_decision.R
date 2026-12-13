@@ -429,14 +429,19 @@ decision_edges <- function(g) {
 #' @param out optional SVG path; when given the figure is written there and the
 #'   path returned invisibly, otherwise the SVG markup is returned.
 #' @param style a [decision_style()] (palette, font size, page).
+#' @param fallback draw the degraded placement when the layout engine is
+#'   missing instead of raising `marker_layout_missing`; warns.  Never the
+#'   default (see [decision_render()]).
 #' @return the SVG markup as one string, or invisibly `out`.
 #' @examples
+#' \dontrun{
 #' svg <- plot_decision_tree(scheme = "duplex") # the multiplex policy
 #' length(svg)
+#' }
 #' @family checks
 #' @export
 plot_decision_tree <- function(x = NULL, scheme = NULL, out = NULL,
-                               style = decision_style()) {
+                               style = decision_style(), fallback = FALSE) {
   scheme_id <- scheme %||%
     (if (inherits(x, "marker_assay")) x$scheme else NULL) %||%
     "kasp"
@@ -454,7 +459,7 @@ plot_decision_tree <- function(x = NULL, scheme = NULL, out = NULL,
     "discrimination: {info$discrimination} | readout: {info$readout}",
     " | zygosity: {info$zygosity}"
   )
-  decision_render(g, style = style, out = out)
+  decision_render(g, style = style, out = out, fallback = fallback)
 }
 
 #' The decision tree of a scheme as text

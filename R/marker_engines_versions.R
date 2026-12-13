@@ -25,6 +25,8 @@
 #  can be re-derived without guessing which index algorithm produced the count.
 #  It grew again to ten for `Rsubread` when [specificity_fm()] started stamping
 #  its rows: every specificity adapter now names itself, not just the BLAST one.
+#  And it carries `ELK`, `ELK-libavoid` and `Node` because a decision-graph
+#  figure is engine output too: its coordinates, like a dG, are not R's.
 # =============================================================================
 
 #' Versions of every engine an Evaluation depends on
@@ -41,6 +43,7 @@ marker_engine_versions <- function() {
     "engine_versions", getwd(),
     getOption("tidymarkers.oligoarrayaux", ""),
     getOption("tidymarkers.blast", ""),
+    Sys.getenv("TIDYKASP_ELK_DIR", ""),
     Sys.getenv("PATH"),
     sep = "|"
   )
@@ -84,6 +87,12 @@ marker_engine_versions_probe <- function() {
   }
   oa <- tryCatch(oligoarrayaux_paths(), error = function(e) NULL)
   oa_bin <- if (is.null(oa) || !length(oa)) NA_character_ else oa[[1L]]
+  # the decision-graph engine is a package under `node_modules`, not an
+  # executable; its versions are read from what is installed (see
+  # `decision_engine_versions()`), the same rule as every other engine
+  de <- tryCatch(decision_engine_versions(), error = function(e) {
+    list(elk = NA_character_, libavoid = NA_character_, node = NA_character_)
+  })
   # `blast_bin()` is the one resolver for BLAST+ (option, .tools/, cache, PATH) and
   # the memo key above already names the option, so the probe must read the same
   # place or the key varies over a dimension the value ignores.
@@ -111,6 +120,12 @@ marker_engine_versions_probe <- function() {
     "FaFile / faidx", "indexed FASTA access for a marker_genome",
     "InternalNN", pkg_version("tidymarkers"),
     "internal_duplex_dg", "duplex free energy (pure R, SantaLucia 2004 NN)",
+    "ELK", de$elk,
+    "elkjs (layered placement)", "decision-graph box placement",
+    "ELK-libavoid", de$libavoid,
+    "@mr_mint/elkjs-libavoid", "obstacle-avoiding orthogonal edge routing",
+    "Node", de$node,
+    "node runtime", "runs the vendored layout engine",
     "R", as.character(getRversion()),
     "base + dplyr", "the language (a release can change dplyr tie-breaking)"
   ) |>
@@ -121,7 +136,8 @@ marker_engine_versions_probe <- function() {
 # changes the stamp format, so it is a deliberate act, not a side effect.
 marker_engine_names <- c(
   "DECIPHER", "OligoArrayAux", "TmCalculator", "BLAST+", "Rbowtie",
-  "Rsubread", "Biostrings", "Rsamtools", "InternalNN", "R"
+  "Rsubread", "Biostrings", "Rsamtools", "InternalNN",
+  "ELK", "ELK-libavoid", "Node", "R"
 )
 
 #' A version stamp for an Evaluation or an artifact manifest
