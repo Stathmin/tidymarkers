@@ -101,7 +101,7 @@ test_that("design_castpcr_marker_engine declines non-substitution alleles", {
   expect_true("family_single_base" %in% marker_criteria(scheme = "castpcr")$id)
 })
 
-test_that("the castpcr DAG gates the mutant anchor, the WT blocker and the probe ordering", {
+test_that("the castpcr DAG gates the mutant anchor and the WT blocker", {
   d <- scheme_def_castpcr()
   s <- marker_decision_schema("castpcr")
   # a single AS primer cannot resolve REF/ALT zygosity: castPCR is mutant
@@ -115,9 +115,18 @@ test_that("the castpcr DAG gates the mutant anchor, the WT blocker and the probe
   expect_true("gate_castpcr_blocker" %in% d$gates)
   expect_false("gate_castpcr_probe_tm" %in% d$relax)
   expect_false("gate_dpcr_probe_tm" %in% scheme_def_dpcr()$relax)
+  # the graph's gate nodes are the executed registry's records (ADR 0232): the
+  # node id is "<stage>:gate:<record name>", and the registry's castPCR physics
+  # is the mutant 3' base plus the blocker (the probe Tm window is a design-time
+  # filter, not a plan gate)
+  recs <- marker_scheme_gates("castpcr")
+  own <- vapply(recs[vapply(recs, `[[`, character(1), "stage") == "castpcr"], `[[`, character(1), "name")
+  expect_setequal(
+    s$nodes$name[s$nodes$kind == "gate" & s$nodes$stage == "castpcr"],
+    paste0("castpcr:gate:", own)
+  )
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_true("castpcr:gate:gate_castpcr_probe_tm" %in% hard)
-  expect_true("castpcr:gate:gate_castpcr_blocker" %in% hard)
+  expect_true(all(paste0("castpcr:gate:", own) %in% hard))
   # the mutant anchor and its 3' mismatch are hard: without them the assay is not
   # allele-specific, so they are never relaxed
   expect_setequal(setdiff(d$gates, d$relax), c(
@@ -128,7 +137,7 @@ test_that("the castpcr DAG gates the mutant anchor, the WT blocker and the probe
   expect_match(crit$limit[crit$id == "castpcr:gate:gate_castpcr_amplicon"], "\\[50, 100\\] bp")
   # the gate order is the declared application order (grave / cheap first)
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
-  expect_true(all(diff(ord[paste0("castpcr:gate:", d$gates)]) > 0L))
+  expect_true(all(diff(ord[paste0("castpcr:gate:", own)]) > 0L))
   # tiers rank the minor margins, they do not restate a hard gate (C14)
   expect_false(any(grepl("blocker|anchor", d$tiers, ignore.case = TRUE)))
 })

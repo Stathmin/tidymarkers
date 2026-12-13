@@ -194,25 +194,27 @@ test_that("the duplex stage computes its Tm at the duplex scheme's conditions (Z
   )
 })
 
-test_that("the duplex DAG obeys the contract and shows the real, computed gates", {
+test_that("the duplex DAG shows the registry's computed gates", {
   expect_dag_invariants("duplex")
   s <- marker_decision_schema("duplex")
+  # the graph's gate nodes are the executed registry's records (ADR 0232): the
+  # node id is "<stage>:gate:<record name>", not the scheme_def label
+  recs <- marker_scheme_gates("duplex")
+  own <- vapply(recs[vapply(recs, `[[`, character(1), "stage") == "duplex"], `[[`, character(1), "name")
   expect_setequal(
     s$nodes$name[s$nodes$kind == "gate" & s$nodes$stage == "duplex"],
-    paste0("duplex:gate:", KASP_GATES_DUPLEX)
+    paste0("duplex:gate:", own)
   )
-  # the three fatal rules are hard; only the self-complementarity cap is relaxable
+  # both duplex registry gates are H physics, so the stage has no soft rung
+  expect_true(all(s$nodes$hard[s$nodes$kind == "gate" & s$nodes$stage == "duplex"]))
+  # the self-complementarity cap is still the stage's one relaxable rule
   expect_identical(KASP_RELAX_DUPLEX, "gate_duplex_selfcomp")
-  expect_equal(
-    sum(s$nodes$hard[s$nodes$kind == "gate" & s$nodes$stage == "duplex"]),
-    length(KASP_GATES_DUPLEX) - length(KASP_RELAX_DUPLEX)
-  )
   # the ladder has a numeric, negative floor behind it (it used to declare none)
   expect_true(is.numeric(KASP_GATE_FLOOR_DUPLEX))
   expect_true(all(KASP_GATE_FLOOR_DUPLEX < 0))
   # gate order is the declared application order (grave / cheap first)
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
-  expect_true(all(diff(ord[paste0("duplex:gate:", KASP_GATES_DUPLEX)]) > 0L))
+  expect_true(all(diff(ord[paste0("duplex:gate:", own)]) > 0L))
   # every gate is named, the soft one names its floor, the hard ones say why
   hard <- setdiff(KASP_GATES_DUPLEX, KASP_RELAX_DUPLEX)
   expect_false(any(is.na(scheme_label("short", KASP_GATES_DUPLEX))))
