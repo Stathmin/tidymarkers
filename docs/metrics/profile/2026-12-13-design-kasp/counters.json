@@ -1,0 +1,36 @@
+{
+  "label": "design-kasp",
+  "date": "2026-12-13",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/profile-design.R",
+  "elapsed_s": 29.176,
+  "stages": [
+    {
+      "stage": "genome",
+      "seconds": 0.0140000000000002,
+      "share": 0.000480175607079168
+    },
+    {
+      "stage": "plan",
+      "seconds": 0.0260000000000002,
+      "share": 0.000891754698861306
+    },
+    {
+      "stage": "solve",
+      "seconds": 29.116,
+      "share": 0.99862806969406
+    }
+  ],
+  "counters": {
+    "genome_screens": 0,
+    "blast_calls": 0,
+    "unique_primers": 3,
+    "dropped": 0,
+    "cache_hits": 0
+  },
+  "object_bytes": {
+    "genome_handle": 11896,
+    "template": 11896,
+    "design_cache": 128528
+  }
+}

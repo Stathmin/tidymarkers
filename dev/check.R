@@ -38,6 +38,8 @@
 #   2b3m. a panel-level yield is 53 loci or a scoped pilot (dev/check-panel-yield.R)
 #   2b3n. no symbol ADR 0233 deleted survives anywhere in the tree
 #         (dev/deleted.yml, dev/check-no-ghost.R)
+#   2b3o. a speed-labelled wave has a dated profile artifact
+#         (docs/metrics/profile/<date>-<label>/, dev/check-profile.R)
 #   2b4. the current day's run metrics match the row contract (dev/metrics.R)
 #   2c. every declared licence is installed or exempt (dev/check-licenses.R)
 #   2d. the MCP contract is consistent (dev/check-mcp-parity.R)
@@ -516,6 +518,17 @@ step("no ghost of a deleted symbol", function() {
     stop("dev/check-no-ghost.R failed (status ", status, ")")
   }
   ok("no occurrence of a deleted symbol in the live tree")
+})
+
+# 2b3o. a speed wave cites its profile ---------------------------------------
+step("speed wave profile", function() {
+  # phase F: a wave labelled **Speed.** must have its dated stage table,
+  # counters and Rprof under docs/metrics/profile/<date>-<label>/
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-profile.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-profile.R failed (status ", status, ")")
+  }
+  ok("every speed-labelled wave has a dated profile artifact")
 })
 
 # 2b4. run metrics -----------------------------------------------------------

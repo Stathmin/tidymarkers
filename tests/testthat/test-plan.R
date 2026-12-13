@@ -337,6 +337,8 @@ test_that("marker_solve reuses its cache", {
   )
   expect_identical(s1$report$scheme, s2$report$scheme)
   expect_identical(s1$report$marker[[1L]], s2$report$marker[[1L]])
+  # the second solve read the first solve's designs: the cache reports its hits
+  expect_gt(attr(s2$cache, "hits"), 0L)
 })
 
 test_that("a target's design key includes alt2 and strand", {

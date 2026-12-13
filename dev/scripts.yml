@@ -23,6 +23,9 @@
 
 scope:
   - "rht-*.R"
+  - "profile-design.R"
+  - "profile-record.R"
+  - "profile-stages.R"
 
 scripts:
   - name: rht-haplotypes.R
@@ -102,3 +105,18 @@ scripts:
           (ADR 0231): its tables and verdicts live in R/marker_case.R so the
           script and test-cell read one definition.  The script is the
           documented entry that turns one row into dev/out/case-<id>.rds.
+
+  - name: profile-record.R
+    kind: helper
+    usage: "sourced by dev/rht-system.R and dev/profile-design.R; profile_begin()/profile_stage()/profile_end()"
+    internals: []
+
+  - name: profile-design.R
+    kind: example
+    usage: "Rscript dev/profile-design.R"
+    internals: []
+
+  - name: profile-stages.R
+    kind: helper
+    usage: "Rscript dev/profile-stages.R <profile-dir> <rht-system.rds>"
+    internals: []

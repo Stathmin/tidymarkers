@@ -112,3 +112,6 @@ tests/testthat/fixtures/scenarios/*.fai
 
 # generated working artefacts of dev scripts
 dev/out/
+
+# raw Rprof samples are local evidence; stages/top/counters are committed
+docs/metrics/profile/*/rprof.out

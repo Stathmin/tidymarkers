@@ -33,6 +33,10 @@ args <- commandArgs(trailingOnly = TRUE)
 CHEM <- if (length(args) >= 1L) strsplit(args[[1L]], ",", fixed = TRUE)[[1L]] else c("kasp", "caps")
 TASK <- if (length(args) >= 2L) args[[2L]] else "codominant"
 
+# ---- always-on measurement (stage timers, counters, Rprof at 5 ms) ----------
+source(file.path("dev", "profile-record.R"))
+prof <- profile_begin(paste(c("rht", CHEM, TASK), collapse = "-"))
+
 # ---- the alleles ------------------------------------------------------------
 alleles <- data.frame(
   allele = c("Rht-B1a", "Rht-B1b", "Rht-B1e", "Rht-B1p"),
@@ -51,22 +55,26 @@ haplotypes <- data.frame(
 )
 
 # ---- genome and traps -------------------------------------------------------
-genome <- marker_genome(GENOME, build = "IWGSCv1.0")
-genome$blast_db <- tidymarkers:::index_build(
+genome <- profile_stage(prof, "genome", marker_genome(GENOME, build = "IWGSCv1.0"))
+genome$blast_db <- profile_stage(prof, "blast_index", tidymarkers:::index_build(
   genome_index(genome, strategy = "blast", dir = "/root/genomes", threads = 4L)
-)
-traps <- competitive_homologs(REGION, genome, method = "blast", min_identity = 0.90)
+))
+traps <- profile_stage(prof, "traps", competitive_homologs(
+  REGION, genome, method = "blast", min_identity = 0.90
+))
 
 # ---- the plan: the same `+` chain as the single-assay script ----------------
-plan <- marker_plan(genome, region = REGION) +
+plan <- profile_stage(prof, "plan", marker_plan(genome, region = REGION) +
   marker_context(haplotypes = haplotypes) +
   marker_tech(schemes = CHEM, task = TASK) +
   marker_traps(traps) +
-  marker_trap_policy("penalise")
+  marker_trap_policy("penalise"))
 
 # ---- the system -------------------------------------------------------------
 started <- proc.time()[["elapsed"]]
-sys <- design_system(alleles, context = plan, flank = 150L, cores = 8L, progress = TRUE)
+sys <- profile_stage(prof, "design_system", design_system(
+  alleles, context = plan, flank = 150L, cores = 8L, progress = TRUE
+))
 wall <- proc.time()[["elapsed"]] - started
 
 cat("\n== system\n")
@@ -85,14 +93,31 @@ print(sys$allele_matrix)
 cat("matrix notes:", paste(names(sys$matrix_notes), sys$matrix_notes, sep = "="), "\n")
 
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
-saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
-utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
-for (sc in names(sys$allele_matrix)) {
-  utils::write.csv(
-    as.data.frame(sys$allele_matrix[[sc]]),
-    file.path(OUT_DIR, paste0("rht-system-arms-", sc, ".csv"))
-  )
-}
-utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
-ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
+profile_stage(prof, "write", {
+  saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
+  utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
+  for (sc in names(sys$allele_matrix)) {
+    utils::write.csv(
+      as.data.frame(sys$allele_matrix[[sc]]),
+      file.path(OUT_DIR, paste0("rht-system-arms-", sc, ".csv"))
+    )
+  }
+  utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
+  ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
+})
+
+# ---- counters and object sizes the profile is read against ------------------
+screen <- sys$screen %||% list()
+profile_counter(prof, "genome_screens", screen$genome_screens %||% NA_integer_)
+profile_counter(prof, "blast_calls", screen$blast_calls %||% NA_integer_)
+profile_counter(prof, "unique_primers", screen$unique_primers %||% NA_integer_)
+profile_counter(prof, "dropped", screen$dropped %||% NA_integer_)
+profile_counter(prof, "dropped_primers", screen$dropped_primers %||% NA_integer_)
+profile_counter(prof, "duplicates", screen$duplicates %||% NA_integer_)
+profile_counter(prof, "cache_hits", attr(sys$cache, "hits") %||% 0L)
+profile_size(prof, "genome_handle", genome)
+profile_size(prof, "template", sys$plan$genome %||% sys$plan)
+profile_size(prof, "design_cache", sys$cache)
+profile_end(prof)
+
 cat("\nwritten:", file.path(OUT_DIR, "rht-system.rds"), "and rht-system.png\n")

@@ -1,0 +1,122 @@
+#!/usr/bin/env Rscript
+# =============================================================================
+#  profile-record.R  --  always-on stage timing, counters and an Rprof sample
+# =============================================================================
+#  Sourced by dev/rht-system.R and dev/profile-design.R.  A run starts the
+#  recorder before the first stage, wraps each stage, records the counters the
+#  profile is read against, and writes one directory per run:
+#
+#    docs/metrics/profile/<date>-<label>/stages.csv   stage, seconds, share
+#    docs/metrics/profile/<date>-<label>/top.csv      self time by function
+#    docs/metrics/profile/<date>-<label>/counters.json counters + object bytes
+#    docs/metrics/profile/<date>-<label>/rprof.out    the raw 5 ms samples
+#
+#  Rprof samples the interpreter, not the algorithm: top.csv says where the
+#  samples landed, stages.csv says how long the wall clock took.  Read them
+#  together, and read the counters beside them (a fast function called a
+#  million times and a slow one called six times look alike in `self`).
+#
+#  Not a package file: dev/ is outside the built package.
+#
+#  Run: sourced by dev/rht-system.R and dev/profile-design.R
+# =============================================================================
+
+OUT_DIR <- file.path("dev", "out")
+
+profile_begin <- function(label, root = file.path("docs", "metrics", "profile")) {
+  dir <- file.path(root, paste0(format(Sys.Date(), "%Y-%m-%d"), "-", label))
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  state <- new.env(parent = emptyenv())
+  state$dir <- dir
+  state$label <- label
+  state$stages <- list()
+  state$counters <- list()
+  state$sizes <- list()
+  state$started <- proc.time()[["elapsed"]]
+  state$rprof <- file.path(dir, "rprof.out")
+  Rprof(state$rprof, interval = 0.005)
+  state
+}
+
+profile_stage <- function(state, name, expr) {
+  t0 <- proc.time()[["elapsed"]]
+  value <- force(expr)
+  state$stages[[name]] <- proc.time()[["elapsed"]] - t0
+  value
+}
+
+profile_counter <- function(state, name, value) {
+  state$counters[[name]] <- value
+  invisible(value)
+}
+
+profile_size <- function(state, name, x) {
+  bytes <- if (requireNamespace("lobstr", quietly = TRUE)) {
+    as.numeric(lobstr::obj_size(x))
+  } else {
+    as.numeric(utils::object.size(x))
+  }
+  state$sizes[[name]] <- bytes
+  invisible(bytes)
+}
+
+# the innermost frame per sample, as dev/profile.R reads the raw file
+profile_top <- function(path) {
+  lines <- readLines(path, warn = FALSE)
+  interval <- 0.01
+  if (length(lines) && grepl("^sample.interval=[0-9.]", lines[[1L]])) {
+    interval <- as.numeric(sub("^sample.interval=", "", lines[[1L]])) / 1e6
+    lines <- lines[-1L]
+  }
+  lines <- lines[nzchar(trimws(lines))]
+  if (!length(lines)) {
+    return(data.frame(function_name = character(), samples = integer(),
+      seconds = numeric(), share = numeric()))
+  }
+  inner <- vapply(strsplit(trimws(lines), "[[:space:]]+"), function(s) {
+    gsub('^"|"$', "", s[[1L]])
+  }, character(1))
+  tab <- sort(table(inner), decreasing = TRUE)
+  total <- sum(tab)
+  utils::head(data.frame(
+    function_name = names(tab),
+    samples = as.integer(tab),
+    seconds = as.numeric(tab) * interval,
+    share = as.numeric(tab) / total,
+    stringsAsFactors = FALSE
+  ), 40L)
+}
+
+profile_end <- function(state) {
+  Rprof(NULL)
+  elapsed <- proc.time()[["elapsed"]] - state$started
+  stages <- data.frame(
+    stage = names(state$stages),
+    seconds = unlist(state$stages, use.names = FALSE),
+    stringsAsFactors = FALSE
+  )
+  stages$share <- stages$seconds / sum(stages$seconds)
+  utils::write.csv(stages, file.path(state$dir, "stages.csv"), row.names = FALSE)
+
+  top <- profile_top(state$rprof)
+  utils::write.csv(top, file.path(state$dir, "top.csv"), row.names = FALSE)
+
+  record <- list(
+    label = state$label,
+    date = format(Sys.Date()),
+    r_version = R.version.string,
+    command = paste(commandArgs(), collapse = " "),
+    elapsed_s = elapsed,
+    stages = stages,
+    counters = state$counters,
+    object_bytes = state$sizes
+  )
+  jsonlite::write_json(
+    record, file.path(state$dir, "counters.json"),
+    auto_unbox = TRUE, pretty = TRUE, digits = NA
+  )
+  dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
+  writeLines(normalizePath(state$dir), file.path(OUT_DIR, "profile-latest.txt"))
+  message("profile: ", state$dir)
+  invisible(state$dir)
+}

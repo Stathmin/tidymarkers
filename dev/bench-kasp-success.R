@@ -393,7 +393,8 @@ one_design <- function(snp, setting) {
     metrics <- tibble::tibble(
       disc = NA_real_, disc_margin = NA_real_, as_gc = NA_real_,
       com_gc = NA_real_, amplicon = NA_real_, as_tm = NA_real_,
-      com_tm = NA_real_, spec_ok = spec_ok
+      com_tm = NA_real_, spec_ok = spec_ok,
+      as_ref = NA_character_, as_alt = NA_character_, com = NA_character_
     )
   } else {
     a <- m$assay
@@ -413,7 +414,11 @@ one_design <- function(snp, setting) {
       amplicon = num(a$amplicon),
       as_tm = num(a$as_tm),
       com_tm = num(a$com_tm),
-      spec_ok = spec_ok
+      spec_ok = spec_ok,
+      # the cohort differential compares primers, not only verdicts
+      as_ref = if (length(a$as_ref)) a$as_ref[[1L]] else NA_character_,
+      as_alt = if (length(a$as_alt)) a$as_alt[[1L]] else NA_character_,
+      com = if (length(a$com)) a$com[[1L]] else NA_character_
     )
   }
   dplyr::bind_cols(

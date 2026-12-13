@@ -339,6 +339,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     # which threshold rejected the scheme
     killed <- paste0(ck, "||cause")
     known <- exists(ck, envir = cache, inherits = FALSE)
+    # a measurement only: the attribute counts designs the cache answered, so
+    # a profile can report cache_hits without touching the design path
+    if (known) attr(cache, "hits") <- (attr(cache, "hits") %||% 0L) + 1L
     cause <- if (exists(killed, envir = cache, inherits = FALSE)) {
       get(killed, envir = cache, inherits = FALSE)
     } else {
