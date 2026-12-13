@@ -96,7 +96,7 @@ test_that("every target yields a design or its full cause chain, never a drop", 
   out <- capture.output(tidymarkers:::print.marker_panel(panel))
   expect_true(any(grepl("<marker_panel> 2 target(s), 1 designed, 1 failed", out, fixed = TRUE)))
   expect_true(any(grepl("footprint_dropout", out, fixed = TRUE)))
-  expect_true(any(grepl("Chr2:150 A>C: snp: ", out, fixed = TRUE)))
+  expect_true(any(grepl("Chr2:150 A>C: kasp: ", out, fixed = TRUE)))
 })
 
 test_that("no chemistry working aborts naming every target and every cause", {
@@ -114,7 +114,7 @@ test_that("no chemistry working aborts naming every target and every cause", {
   # the contract is "name every target and every cause": each chemistry that
   # was tried appears with its own reason, not a wrapper message
   expect_match(msg, "every attempt and its cause", fixed = TRUE)
-  expect_match(msg, "snp:", fixed = TRUE)
+  expect_match(msg, "kasp:", fixed = TRUE)
   expect_match(msg, "hrm:", fixed = TRUE)
 })
 
@@ -307,7 +307,7 @@ test_that("reversing the chemistry costs changes the chosen scheme", {
   cheap_hrm <- design_panel(
     withr::local_tempdir(),
     targets = target,
-    costs = marker_costs(snp = 5, hrm = 1)
+    costs = marker_costs(kasp = 5, hrm = 1)
   )
   expect_identical(cheap_hrm$targets$scheme, "hrm")
 })

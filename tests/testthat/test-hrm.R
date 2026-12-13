@@ -54,14 +54,19 @@ test_that("a fractional primer length is refused before the primer grid", {
   )
 })
 
-test_that("the amplicon gate is hard and the Tm balance is the ladder's only rung", {
+test_that("the HRM DAG shows the registry's hard gates in application order", {
   # the swap the audit asked for: HRM's core requirement (the short amplicon) is
-  # the HARD gate, the Tm balance the soft one
+  # a HARD gate.  The registry supplies the ids; the legacy KASP_* names stay
+  # the ladder labels, not the DAG node ids.
   expect_equal(KASP_GATES_HRM, c("gate_hrm_amplicon", "gate_hrm_tm"))
   expect_equal(KASP_RELAX_HRM, "gate_hrm_tm")
   s <- marker_decision_schema("hrm")
-  hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_equal(hard, "hrm:gate:gate_hrm_amplicon")
+  reg <- marker_scheme_gates("hrm")
+  reg <- reg[vapply(reg, function(r) identical(r$stage, "hrm"), logical(1))]
+  ids <- paste0("hrm:gate:", vapply(reg, `[[`, character(1), "name"))
+  own <- s$nodes$kind == "gate" & startsWith(s$nodes$name, "hrm:gate:")
+  expect_setequal(s$nodes$name[own], ids)
+  expect_true(all(s$nodes$hard[own]))
   # a failed hard amplicon gate dooms (C4).  The gates are siblings that all
   # feed the `all gates pass?` decision, so the doomed edge leaves the decision:
   # a hard gate cannot be relaxed, which is asserted by the hardness column above.
@@ -72,10 +77,10 @@ test_that("the amplicon gate is hard and the Tm balance is the ladder's only run
   crit <- marker_criteria(scheme = "hrm")
   lim <- crit$limit[crit$id == "hrm:gate:gate_hrm_amplicon"]
   expect_match(lim, "\\[50, 100\\] bp")
-  # the gate order is the declared application order (grave / cheap first): the
-  # amplicon (the grave one) before the Tm window
+  # the gate order is the registry's declared application order (grave / cheap
+  # first): the amplicon before the Tm window
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
-  expect_lt(ord[["hrm:gate:gate_hrm_amplicon"]], ord[["hrm:gate:gate_hrm_tm"]])
+  expect_lt(ord[[ids[[1L]]]], ord[[ids[[2L]]]])
   # tiers rank what is left after the hard gate, they do not restate it (C14)
   expect_false(any(grepl("amplicon", KASP_TIERS_HRM, ignore.case = TRUE)))
 })
