@@ -365,8 +365,9 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       if (!is.null(plan$variants)) args$variants <- plan$variants
       # a designer that declares `haplotypes` uses the table in selection; one
       # that does not still carries it, and the layer screen reads it
-      if (!is.null(designer) && !is.null(plan$haplotypes) &&
-        "haplotypes" %in% names(formals(designer))) {
+      takes_haplotypes <- !is.null(designer) && !is.null(plan$haplotypes) &&
+        "haplotypes" %in% names(formals(designer))
+      if (takes_haplotypes) {
         args$haplotypes <- plan$haplotypes
       }
       # the avoid set is an objective term for the efficiency readout; every
