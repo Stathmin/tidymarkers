@@ -125,3 +125,30 @@ test_that("a candidate whose vector is constant contributes nothing", {
   expect_false(got$ok)
   expect_match(got$reason, "one signal vector")
 })
+
+test_that("flipping the trap policy changes the chosen suite", {
+  cands <- tibble::tibble(
+    allele = c("a", "a", "b", "b"),
+    scheme = "kasp",
+    .candidate = c(1L, 2L, 3L, 4L),
+    .rank = c(1L, 2L, 1L, 2L),
+    com = c("C1", "C2", "C3", "C4"),
+    gate_status = "pass",
+    cost = 1,
+    tubes = 1,
+    channels = 2,
+    # candidate 2 is the clean one for allele a; candidate 1 has an exact
+    # homoeolog hit and would otherwise win on rank
+    signal = list(c(10L, 0L), c(0L, 10L), c(20L, 0L), c(0L, 20L))
+  )
+  cands$order <- seq_len(nrow(cands))
+  cands$trap_exact <- c(TRUE, FALSE, FALSE, FALSE)
+  rejected <- suite_apply_policy(cands, "reject")
+  expect_false(any(rejected$trap_exact))
+  expect_equal(rejected$.candidate[rejected$allele == "a"], 2L)
+
+  kept <- suite_apply_policy(cands, "report")
+  expect_equal(nrow(kept), nrow(cands))
+  penalised <- suite_apply_policy(cands, "penalise")
+  expect_gt(penalised$cost[[1L]], cands$cost[[1L]])
+})

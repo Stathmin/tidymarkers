@@ -370,6 +370,28 @@ suite_choose <- function(cands, beam = 200L) {
   )
 }
 
+#' Apply the trap policy to the candidate table
+#'
+#' A candidate with an exact trap hit is a homoeolog hit, not a marker.  The
+#' policy decides its fate before selection, never after it: `reject` removes
+#' it, `penalise` adds its cost, `report` leaves it in and lets the signal
+#' decide.  The same call is the "flipping trap_policy changes the suite" test.
+#' @keywords internal
+#' @noRd
+suite_apply_policy <- function(cands, policy = c("reject", "penalise", "report")) {
+  policy <- match.arg(policy)
+  if (is.null(cands) || !nrow(cands) || !"trap_exact" %in% names(cands)) {
+    return(cands)
+  }
+  if (identical(policy, "reject")) {
+    return(cands[!cands$trap_exact, , drop = FALSE])
+  }
+  if (identical(policy, "penalise")) {
+    cands$cost <- cands$cost + 2 * as.numeric(cands$trap_exact)
+  }
+  cands
+}
+
 #' Build the suite input for every screened marker of a system
 #'
 #' One row per promising candidate: registry status `pass` or `relaxed`, the
@@ -421,6 +443,15 @@ system_suite <- function(genome, al, markers, costs = NULL, flank = 150L,
     cands <- cands[ok, , drop = FALSE]
     sig <- sig[ok]
     cands$allele <- allele
+    # the adverse rows this marker already carries: an exact trap hit is a
+    # homoeolog product, and it travels with the candidate into selection
+    hits <- m$trap_hits
+    cands$trap_exact <- if (is.null(hits) || !nrow(hits)) {
+      FALSE
+    } else {
+      any(hits$mismatches == 0L)
+    }
+    cands$trap_n <- if (is.null(hits)) 0L else nrow(hits)
     cands$signal <- sig
     if (!is.null(costs)) {
       cands$cost <- cands$cost + (costs[[scheme]] %||% 0)
@@ -440,10 +471,19 @@ system_suite <- function(genome, al, markers, costs = NULL, flank = 150L,
 #' candidate table, never re-graded.
 #' @keywords internal
 #' @noRd
-system_suite_choose <- function(genome, al, markers, costs = NULL, flank = 150L) {
+system_suite_choose <- function(genome, al, markers, costs = NULL, flank = 150L,
+                                policy = c("reject", "penalise", "report")) {
+  policy <- match.arg(policy)
   cands <- system_suite(genome, al, markers, costs, flank)
   if (is.null(cands) || !nrow(cands)) {
     return(NULL)
+  }
+  cands <- suite_apply_policy(cands, policy)
+  if (is.null(cands) || !nrow(cands)) {
+    return(list(
+      ok = FALSE, table = NULL, separation = 0, cost = Inf,
+      reason = "the trap policy leaves no candidate"
+    ))
   }
   cands$order <- seq_len(nrow(cands))
   chosen <- tryCatch(suite_choose(cands), error = function(e) NULL)

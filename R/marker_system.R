@@ -281,10 +281,51 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   suite <- tryCatch(
     system_suite_choose(
       genome, al, markers, context$costs,
-      as.integer(dots$flank %||% 250L)
+      as.integer(dots$flank %||% 250L), policy
     ),
     error = function(e) NULL
   )
+  # the adverse set A the selection read: traps, the avoid set and the other
+  # alleles, one row per (candidate, adverse) with the per-arm mismatch class
+  # and the expected product where the screen measured one (ADR 0236 section 4)
+  adverse <- dplyr::bind_rows(lapply(names(markers), function(nm) {
+    m <- markers[[nm]]
+    rows <- list()
+    h <- m$trap_hits
+    if (!is.null(h) && nrow(h)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "trap", adverse = as.character(h$homolog_id),
+        chrom = as.character(h$chrom),
+        mismatches = as.integer(h$mismatches),
+        product = as.integer(h$end - h$start + 1L),
+        readout = NA_character_
+      )
+    }
+    a <- m$avoid_hits
+    if (!is.null(a) && nrow(a)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "avoid", adverse = as.character(a$template),
+        chrom = NA_character_, mismatches = NA_integer_, product = NA_integer_,
+        readout = as.character(a$readout)
+      )
+    }
+    o <- m$layer_haplotype_hits
+    if (!is.null(o) && nrow(o)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "allele", adverse = as.character(o$haplotype),
+        chrom = NA_character_, mismatches = NA_integer_, product = NA_integer_,
+        readout = as.character(o$readout)
+      )
+    }
+    dplyr::bind_rows(rows)
+  }))
+  if (is.null(adverse) || !nrow(adverse)) {
+    adverse <- tibble::tibble(
+      candidate = character(), class = character(), adverse = character(),
+      chrom = character(), mismatches = integer(), product = integer(),
+      readout = character()
+    )
+  }
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix
   scheme_info <- lapply(chem, function(sc) system_scheme_info(genome, al, sc, designs_info))
@@ -451,7 +492,8 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
   structure(
     list(
-      system = system, markers = markers, designs = designs, suite = suite,
+      system = system, markers = markers, designs = designs,
+      suite = suite, adverse = adverse,
       screen = screened$counters,
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
