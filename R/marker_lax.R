@@ -374,12 +374,17 @@ lax_selection <- function(lax, designs = list()) {
 #' @noRd
 
 design_lax_marker_engine <- function(genome, snp, haplotypes = NULL, ...) {
+  # `...` carries the KASP knobs to the assembly.  The panel ladder also sends
+  # its wall-clock budgets to every scheme; those are not assembly knobs, so
+  # forward only the names assemble_kasp_assay declares.
+  knobs <- list(...)
+  knobs <- knobs[names(knobs) %in% names(formals(assemble_kasp_assay))]
   if (is.null(haplotypes)) {
     # no haplotype table: a single, ordinary ALT primer (pure-KASP behaviour).
     # There is no haplotype set to cover, no linked allele to bake and no second
     # ALT primer to compete with, so the lax stage's risks are vacuous - run it
     # anyway, so every declared gate is evaluated on every path (C7)
-    a <- suppressWarnings(assemble_kasp_assay(genome, snp, ...))
+    a <- suppressWarnings(rlang::exec(assemble_kasp_assay, genome, snp, !!!knobs))
     lax <- lax_stage_pick()
     out <- list(
       snp = snp, haplotypes = NULL, alt = "ALT", assays = list(ALT = a),
@@ -399,7 +404,10 @@ design_lax_marker_engine <- function(genome, snp, haplotypes = NULL, ...) {
   # single ordinary KASP assembly, and only the ALT primer varies per haplotype.
   # Forcing every ALT primer onto the base's strand keeps them compatible with the
   # shared COM (they are the forward/reverse partner of the same reverse primer).
-  base <- suppressWarnings(assemble_kasp_assay(genome, snp, variants = hv$variants, ...))
+  base <- suppressWarnings(rlang::exec(
+    assemble_kasp_assay, genome, snp,
+    variants = hv$variants, !!!knobs
+  ))
   if (!is_target_designable(base)) {
     # the backbone is doomed, so no group can be covered: say so through the same
     # stage the rest of the marker uses, rather than a bare "fail"
