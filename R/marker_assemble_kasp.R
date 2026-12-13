@@ -606,6 +606,10 @@ kasp_design_impl <- function(genome, snp, options) {
         # stability), ranked by the pair stage's "COM 3' end weakness" tier
         com_dg_3p = terminal_dg(.data$com, BPPARAM = BPPARAM),
         as_ref = as_row$ref_primer, as_alt = as_row$alt_primer,
+        # the stabilising mismatch is a declared field of the chosen row: the
+        # shipped oligo carries it, so the gate must read it, not re-derive the
+        # template-matched primer (ADR 0236; a tautology cannot fail)
+        stab_at = as_row$stab_at, stab_base = as_row$stab_base,
         as_alt_degen = as_row$alt_degen, as_dropout = as_row$as_dropout,
         as_foot_dropout = as_row$as_foot_dropout,
         discrimination = as_row$discrimination, as_gc = as_row$gc,
