@@ -270,30 +270,39 @@ TimingReporter <- R6::R6Class("TimingReporter",
     add_result = function(context, test, result) {
       key <- basename(self$file_name)
       f <- state$files[[key]]
-      if (!is.null(f)) {
-        cls <- class(result)
-        if ("expectation_skip" %in% cls) {
-          f$skip <- f$skip + 1L
-        } else if ("expectation_error" %in% cls) {
-          f$error <- f$error + 1L
-        } else if ("expectation_failure" %in% cls) {
-          f$fail <- f$fail + 1L
-        } else if ("expectation_warning" %in% cls) {
-          f$warn <- f$warn + 1L
-        } else if ("expectation_success" %in% cls) {
-          f$pass <- f$pass + 1L
-        }
-        if (any(c("expectation_error", "expectation_failure") %in% cls)) {
-          # the count alone says "something failed" but not what: keep the first
-          # line of the condition, in the log and in the summary
-          msg <- tryCatch(conditionMessage(result), error = function(e) "")
-          first <- strsplit(msg, "\n", fixed = TRUE)[[1L]][1L]
-          line <- sprintf("%s | %s | %s", basename(self$file_name), test, first)
-          state$details <- c(state$details, line)
-          say(sprintf("!! %s", line))
-        }
+      if (is.null(f)) {
+        # a parallel worker can deliver results without a streamed start event;
+        # dropping them hid whole files from the gate (a red run could read green)
+        f <- list(
+          file = key, phase = state$phase, started_at = NA_character_, started = NA_real_,
+          duration_s = NA_real_, ended_at = NA_character_, pass = 0L,
+          fail = 0L, warn = 0L, skip = 0L, error = 0L, mem_delta_mb = NA_real_
+        )
         state$files[[key]] <- f
+        state$file_order <- c(state$file_order, key)
       }
+      cls <- class(result)
+      if ("expectation_skip" %in% cls) {
+        f$skip <- f$skip + 1L
+      } else if ("expectation_error" %in% cls) {
+        f$error <- f$error + 1L
+      } else if ("expectation_failure" %in% cls) {
+        f$fail <- f$fail + 1L
+      } else if ("expectation_warning" %in% cls) {
+        f$warn <- f$warn + 1L
+      } else if ("expectation_success" %in% cls) {
+        f$pass <- f$pass + 1L
+      }
+      if (any(c("expectation_error", "expectation_failure") %in% cls)) {
+        # the count alone says "something failed" but not what: keep the first
+        # line of the condition, in the log and in the summary
+        msg <- tryCatch(conditionMessage(result), error = function(e) "")
+        first <- strsplit(msg, "\n", fixed = TRUE)[[1L]][1L]
+        line <- sprintf("%s | %s | %s", basename(self$file_name), test, first)
+        state$details <- c(state$details, line)
+        say(sprintf("!! %s", line))
+      }
+      state$files[[key]] <- f
       super$add_result(context, test, result)
     },
     start_test = function(context, test) {
