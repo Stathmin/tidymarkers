@@ -178,8 +178,8 @@ screen_gate_candidate <- function(m, primers) {
 #' @param genome a `marker_genome` or `DNAStringSet`.
 #' @param BPPARAM optional `BiocParallel` backend.
 #' @return `list(markers, counters)` with counters `genome_screens`,
-#'   `blast_calls`, `unique_primers`, `dropped` (markers) and
-#'   `dropped_primers`.
+#'   `blast_calls`, `unique_primers`, `duplicates` (primer occurrences removed
+#'   by the de-duplication), `dropped` (markers) and `dropped_primers`.
 #' @keywords internal
 #' @noRd
 screen_system <- function(designs, genome, BPPARAM = NULL) {
@@ -206,10 +206,12 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     candidates[[nm]] <- list(marker = m, primers = p)
   }
 
-  used <- unique(unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE))
+  primer_pool <- unlist(lapply(candidates, `[[`, "primers"), use.names = FALSE)
+  used <- unique(primer_pool)
   used <- used[!is.na(used) & nzchar(used)]
   counters <- list(
     genome_screens = 0L, blast_calls = 0L, unique_primers = length(used),
+    duplicates = sum(!is.na(primer_pool) & nzchar(primer_pool)) - length(used),
     dropped = dropped, dropped_primers = dropped_primers
   )
   if (!length(used)) {

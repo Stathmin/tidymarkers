@@ -40,7 +40,8 @@
 #'   allele x arm product matrices, one per chemistry), `matrix_notes` (why a
 #'   chemistry has no matrix), `compatibility` (the one-tube dimer table),
 #'   `screen` (the one genome screen's counters: `genome_screens`,
-#'   `blast_calls`, `unique_primers`, `dropped` markers and `dropped_primers`),
+#'   `blast_calls`, `unique_primers`, `duplicates`, `dropped` markers and
+#'   `dropped_primers`),
 #'   `uncovered` (alleles no requested chemistry designed), `region_results`
 #'   (every other region candidate that was designed), `avoid_unread` (kept in
 #'   the schema and always empty: every chemistry reads the layer, ADR 0234),

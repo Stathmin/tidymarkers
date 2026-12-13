@@ -557,6 +557,10 @@ kasp_design_impl <- function(genome, snp, options) {
       min_gc = com_gc[[1L]], max_gc = com_gc[[2L]],
       conditions = conditions
     ) |>
+      # the frozen cohort's COM bound (ADR 0232): the ranking below reads the
+      # first 60 by Tm, and widening the pool moves the TAIR10 winner.  Kept
+      # internal on purpose; not a public knob.
+      dplyr::slice_head(n = 60L) |>
       dplyr::mutate(
         com_homodimer = if (engine_has("duplex_dg", engines)) {
           oligo_dg_vec(.data$com, .data$com, BPPARAM = BPPARAM)

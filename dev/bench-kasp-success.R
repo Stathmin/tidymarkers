@@ -146,7 +146,7 @@ settings <- list(
   wide_pcr = list(
     flank = 500L, min_gc = 0.25, max_gc = 0.80,
     tm_range = c(48, 68), as_tm_target = 58,
-    com_gaps = 8:250, min_disc = 0.3,
+    com_gaps = 8:250, min_disc = 0.3
   ),
   # plant-biased chemistry windows: soybean is ~35% GC, so a 40-60% primer
   # window rejects AT-rich loci before the specificity gate is ever asked.
