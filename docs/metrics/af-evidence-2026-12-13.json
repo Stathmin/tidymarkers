@@ -1,0 +1,961 @@
+{
+  "date": "2026-12-13",
+  "head": "1de100dee1f5272432a3366ce5febed115820e10",
+  "baseline": {
+    "merged_history": "8a05eaa8",
+    "post_c": "a15dd231",
+    "note": "B0 is the pre-A-F merged history; B1 is the post-C tree.  A field that differs only because A-D added or E deleted a symbol is named in expected_changes."
+  },
+  "cohorts": {
+    "tair10_oracle": {
+      "status": "compared",
+      "head_command": "Rscript dev/rht-case-build.R tair10_oracle",
+      "baseline_command": "AF_B0: Rscript dev/rht-case-build.R tair10_oracle",
+      "comparison": [
+        {
+          "name": "verdicts",
+          "identical": true,
+          "head": "521c906e6b9ba5e1e1819c057df4aa85",
+          "baseline": "521c906e6b9ba5e1e1819c057df4aa85"
+        },
+        {
+          "name": "primers",
+          "identical": true,
+          "head": "62ea03fe118ca02975178486b99f58b1",
+          "baseline": "62ea03fe118ca02975178486b99f58b1"
+        },
+        {
+          "name": "agreement",
+          "identical": true,
+          "head": "048068f3af06402066e60cb92dd40b6c",
+          "baseline": "048068f3af06402066e60cb92dd40b6c"
+        },
+        {
+          "name": "system$system",
+          "identical": true,
+          "head": "ccd99e48034e02a1c59dc3de096f4153",
+          "baseline": "ccd99e48034e02a1c59dc3de096f4153"
+        },
+        {
+          "name": "system$arms",
+          "identical": true,
+          "head": "a631dd80db0349260fd5162b05ac85af",
+          "baseline": "a631dd80db0349260fd5162b05ac85af"
+        },
+        {
+          "name": "system$ref_arm",
+          "identical": true,
+          "head": "81ff721e125cd979e7378887d6d82566",
+          "baseline": "81ff721e125cd979e7378887d6d82566"
+        },
+        {
+          "name": "system$com",
+          "identical": true,
+          "head": "89bf985131da3ff94907a416cebfe7dd",
+          "baseline": "89bf985131da3ff94907a416cebfe7dd"
+        },
+        {
+          "name": "system$shared_com",
+          "identical": true,
+          "head": "76ba4f3eca728970e618912d2f5cd2d6",
+          "baseline": "76ba4f3eca728970e618912d2f5cd2d6"
+        },
+        {
+          "name": "system$allele_matrix",
+          "identical": true,
+          "head": "27a4fcdbcdf537de568db988717cff93",
+          "baseline": "27a4fcdbcdf537de568db988717cff93"
+        },
+        {
+          "name": "system$compatibility",
+          "identical": true,
+          "head": "9c2a1f5597bcdf3888ad7455d8021cbc",
+          "baseline": "9c2a1f5597bcdf3888ad7455d8021cbc"
+        },
+        {
+          "name": "system$uncovered",
+          "identical": true,
+          "head": "3d276050b25ec10e454ee21595af35fe",
+          "baseline": "3d276050b25ec10e454ee21595af35fe"
+        },
+        {
+          "name": "system$avoid_unread",
+          "identical": true,
+          "head": "3d276050b25ec10e454ee21595af35fe",
+          "baseline": "3d276050b25ec10e454ee21595af35fe"
+        }
+      ],
+      "shared_marker": [
+        {
+          "name": "marker$scheme",
+          "identical": true,
+          "head": "2fa6abbb43b35e523734a39ba517e481",
+          "baseline": "2fa6abbb43b35e523734a39ba517e481"
+        },
+        {
+          "name": "marker$kind",
+          "identical": true,
+          "head": "21c64224d6b000cb09caa4c0aa94322e",
+          "baseline": "21c64224d6b000cb09caa4c0aa94322e"
+        },
+        {
+          "name": "marker$snp",
+          "identical": true,
+          "head": "9494a9849f6c0640f24043527262d3e2",
+          "baseline": "9494a9849f6c0640f24043527262d3e2"
+        },
+        {
+          "name": "marker$template",
+          "identical": false,
+          "head": "ad6e40b582a2eb147265effd02fdf822",
+          "baseline": "ad6e40b582a2eb147265effd02fdf822"
+        },
+        {
+          "name": "marker$strand",
+          "identical": true,
+          "head": "e1bd472c5e7402dc04e29b21ae1d3a15",
+          "baseline": "e1bd472c5e7402dc04e29b21ae1d3a15"
+        },
+        {
+          "name": "marker$assay",
+          "identical": true,
+          "head": "47cbd451e010c8913c50b37b3e5607cd",
+          "baseline": "47cbd451e010c8913c50b37b3e5607cd"
+        },
+        {
+          "name": "marker$limits",
+          "identical": true,
+          "head": "8240d0ab9aac39b025d8efdb2255b868",
+          "baseline": "8240d0ab9aac39b025d8efdb2255b868"
+        },
+        {
+          "name": "marker$as_variant_offset",
+          "identical": true,
+          "head": "4a67bb417e72e8783ae5e600ba8599fb",
+          "baseline": "4a67bb417e72e8783ae5e600ba8599fb"
+        },
+        {
+          "name": "marker$as_candidates",
+          "identical": true,
+          "head": "ea69b7a4bfdf4b6e4a9c74315f645d82",
+          "baseline": "ea69b7a4bfdf4b6e4a9c74315f645d82"
+        },
+        {
+          "name": "marker$efficiency",
+          "identical": true,
+          "head": "fe23a7b774a223f42aec1666861291ea",
+          "baseline": "fe23a7b774a223f42aec1666861291ea"
+        },
+        {
+          "name": "marker$thermo",
+          "identical": false,
+          "head": "3b75d5f2654bd514d1ea148e64011b8f",
+          "baseline": "45482d638804ea026625754e9f705406"
+        },
+        {
+          "name": "marker$complementarity",
+          "identical": true,
+          "head": "3d1a53da983744da0985582bbfd55b72",
+          "baseline": "3d1a53da983744da0985582bbfd55b72"
+        },
+        {
+          "name": "marker$specificity",
+          "identical": true,
+          "head": "e9d0f7e2f3bbac5ded7cc993b096458b",
+          "baseline": "657449040d9f9577a17c5dcfdbd47a80"
+        },
+        {
+          "name": "marker$amplicons",
+          "identical": true,
+          "head": "c3d5da7a40c237d4957e45a7508d64c8",
+          "baseline": "c3d5da7a40c237d4957e45a7508d64c8"
+        },
+        {
+          "name": "marker$selection",
+          "identical": true,
+          "head": "b6074829dbd93ddcf0fa9ba0e83f0d91",
+          "baseline": "b6074829dbd93ddcf0fa9ba0e83f0d91"
+        },
+        {
+          "name": "marker$blast",
+          "identical": true,
+          "head": "0f947686dffce647c8e78cc13e8b508f",
+          "baseline": "0f947686dffce647c8e78cc13e8b508f"
+        },
+        {
+          "name": "marker$haplotypes",
+          "identical": true,
+          "head": "b987d7cfe5c5cc13dc7ebb2dbf4ddc1a",
+          "baseline": "b987d7cfe5c5cc13dc7ebb2dbf4ddc1a"
+        },
+        {
+          "name": "marker$haplotype_hits",
+          "identical": true,
+          "head": "6861cd171aef9a4306070400c07e7fe5",
+          "baseline": "6861cd171aef9a4306070400c07e7fe5"
+        },
+        {
+          "name": "marker$tails",
+          "identical": true,
+          "head": "fb34a4749c2999a526b7c4edb60813de",
+          "baseline": "fb34a4749c2999a526b7c4edb60813de"
+        },
+        {
+          "name": "marker$ideogram",
+          "identical": true,
+          "head": "0ac1679cfad1ad8b26e81b31d4e06e99",
+          "baseline": "0ac1679cfad1ad8b26e81b31d4e06e99"
+        },
+        {
+          "name": "marker$site",
+          "identical": true,
+          "head": "4246df68674db6a01ad2f9d97d4d39ac",
+          "baseline": "4246df68674db6a01ad2f9d97d4d39ac"
+        },
+        {
+          "name": "marker$evaluation",
+          "identical": true,
+          "head": "c617e0e1e62f9e536597c27e584f4714",
+          "baseline": "c617e0e1e62f9e536597c27e584f4714"
+        },
+        {
+          "name": "marker$decision",
+          "identical": false,
+          "head": "2a6b9a8b157e054f033bad67052cbe48",
+          "baseline": "e738ad79bb7414adf4902a13e78a40d2"
+        },
+        {
+          "name": "marker$allele_base",
+          "identical": true,
+          "head": "37ba5f69476cf73ae9d2fc84e1b17fc7",
+          "baseline": "37ba5f69476cf73ae9d2fc84e1b17fc7"
+        },
+        {
+          "name": "marker$subgenome_anchor",
+          "identical": true,
+          "head": "f19244a51be40bc9c4e8a41bb2fe73a2",
+          "baseline": "f19244a51be40bc9c4e8a41bb2fe73a2"
+        },
+        {
+          "name": "marker$homeolog_diagnostics",
+          "identical": true,
+          "head": "6e0c822127d2df26b10eed7627fd8ff2",
+          "baseline": "6e0c822127d2df26b10eed7627fd8ff2"
+        },
+        {
+          "name": "marker$screens",
+          "identical": false,
+          "head": "45bb2c217f864003c065ddb7c8ece438",
+          "baseline": "80179b817c3e6803afdb6748b26cc93a"
+        },
+        {
+          "name": "marker$chain",
+          "identical": false,
+          "head": "c76d1f8b3b0b4e49cde3c831d8f90bce",
+          "baseline": "17126a30945cfd2597ff6f00224724cd"
+        },
+        {
+          "name": "marker$population",
+          "identical": true,
+          "head": "ca4f10147a906e6c79e5cf3febecc03c",
+          "baseline": "ca4f10147a906e6c79e5cf3febecc03c"
+        },
+        {
+          "name": "marker$trap_scope",
+          "identical": true,
+          "head": "6d9404674e8129fec2908a55f3798abd",
+          "baseline": "6d9404674e8129fec2908a55f3798abd"
+        },
+        {
+          "name": "marker$trap_n",
+          "identical": true,
+          "head": "4a67bb417e72e8783ae5e600ba8599fb",
+          "baseline": "4a67bb417e72e8783ae5e600ba8599fb"
+        },
+        {
+          "name": "marker$avoid_used",
+          "identical": true,
+          "head": "61bcb722ded2dff8a8e2c8ca5361427e",
+          "baseline": "61bcb722ded2dff8a8e2c8ca5361427e"
+        }
+      ],
+      "expected_changes": [
+        "A: thermo primer values carry primer_record names (same numbers)",
+        "C: products/off_targets are new fields; markers gain them",
+        "D: avoid_mode/avoid_used/layer_screen/avoid_hits/layer_haplotype_hits replace avoid",
+        "E: screens$as_bounded and the two cap knobs in chain$options are deleted"
+      ],
+      "primer_trio": ["GACGATTACTCTTGAGGTGGAGGGT", "GACGATTACTCTTGAGGTGGAGGGC", "TTTGTCTTGGATCTTGGCCTTGACG"],
+      "alt_product_bp": 67,
+      "screen": {
+        "genome_screens": 1,
+        "blast_calls": 1,
+        "unique_primers": 3,
+        "dropped": 0,
+        "dropped_primers": 0
+      }
+    },
+    "rht_system": {
+      "status": "compared",
+      "head_command": "Rscript dev/rht-system.R kasp,caps",
+      "baseline_command": "eager-garden at 0ed4d4d8 (C) / clever-squid at 94870040 (pre-A); the two agree on every substantive field",
+      "comparison": [
+        {
+          "name": "system",
+          "identical": false,
+          "head": "695630be5b8cb924335c0ffc6190bbb6",
+          "baseline": "5a2c0f96c243d9ff136bd2ca0fb60785"
+        },
+        {
+          "name": "arms",
+          "identical": false,
+          "head": "b4bf23a34f12aae8f51f9840781c5e14",
+          "baseline": "f54866a97372b547bfba20756287e86e"
+        },
+        {
+          "name": "ref_arm",
+          "identical": true,
+          "head": "9ab9c056e3d0961ecf6df3262754d450",
+          "baseline": "9ab9c056e3d0961ecf6df3262754d450"
+        },
+        {
+          "name": "com",
+          "identical": true,
+          "head": "92d77a225760f0fe89cd71dc2813beb1",
+          "baseline": "92d77a225760f0fe89cd71dc2813beb1"
+        },
+        {
+          "name": "shared_com",
+          "identical": true,
+          "head": "467a75c879d67aac51434775cd0fb7b6",
+          "baseline": "467a75c879d67aac51434775cd0fb7b6"
+        },
+        {
+          "name": "allele_matrix",
+          "identical": false,
+          "head": "bc77021675bdfd9169fcdb71395de80d",
+          "baseline": "7e56ebaca038a389b81cae20fac7ba45"
+        },
+        {
+          "name": "compatibility",
+          "identical": false,
+          "head": "5896df2c1a89f651fc6173406e022f4a",
+          "baseline": "dbe72eeeffd5cc337c79a02b6274ddc3"
+        }
+      ],
+      "shared_marker": [
+        {
+          "name": "marker$scheme",
+          "identical": true,
+          "head": "2fa6abbb43b35e523734a39ba517e481",
+          "baseline": "2fa6abbb43b35e523734a39ba517e481"
+        },
+        {
+          "name": "marker$kind",
+          "identical": true,
+          "head": "21c64224d6b000cb09caa4c0aa94322e",
+          "baseline": "21c64224d6b000cb09caa4c0aa94322e"
+        },
+        {
+          "name": "marker$snp",
+          "identical": true,
+          "head": "37aa8204fdd1ceb6a8ed45818be9a0be",
+          "baseline": "37aa8204fdd1ceb6a8ed45818be9a0be"
+        },
+        {
+          "name": "marker$template",
+          "identical": false,
+          "head": "8c39b4578bac3839d1aa93a809ad560b",
+          "baseline": "8c39b4578bac3839d1aa93a809ad560b"
+        },
+        {
+          "name": "marker$strand",
+          "identical": true,
+          "head": "e1bd472c5e7402dc04e29b21ae1d3a15",
+          "baseline": "e1bd472c5e7402dc04e29b21ae1d3a15"
+        },
+        {
+          "name": "marker$assay",
+          "identical": true,
+          "head": "28c6cdd04202b0bde3ad553b5609d9c6",
+          "baseline": "28c6cdd04202b0bde3ad553b5609d9c6"
+        },
+        {
+          "name": "marker$limits",
+          "identical": true,
+          "head": "8240d0ab9aac39b025d8efdb2255b868",
+          "baseline": "8240d0ab9aac39b025d8efdb2255b868"
+        },
+        {
+          "name": "marker$as_variant_offset",
+          "identical": true,
+          "head": "4a67bb417e72e8783ae5e600ba8599fb",
+          "baseline": "4a67bb417e72e8783ae5e600ba8599fb"
+        },
+        {
+          "name": "marker$as_candidates",
+          "identical": true,
+          "head": "8e0a6db05958297f6d9972b233475866",
+          "baseline": "8e0a6db05958297f6d9972b233475866"
+        },
+        {
+          "name": "marker$efficiency",
+          "identical": true,
+          "head": "5ddb7ae60717f03136afc9dfbd666e43",
+          "baseline": "5ddb7ae60717f03136afc9dfbd666e43"
+        },
+        {
+          "name": "marker$thermo",
+          "identical": true,
+          "head": "f7953ffae6086048e0a9511d26b2c602",
+          "baseline": "f7953ffae6086048e0a9511d26b2c602"
+        },
+        {
+          "name": "marker$complementarity",
+          "identical": true,
+          "head": "89f17f636b9cc62b30f6deecedf119ac",
+          "baseline": "89f17f636b9cc62b30f6deecedf119ac"
+        },
+        {
+          "name": "marker$specificity",
+          "identical": false,
+          "head": "619947f5818a8164eb4747e72c3dafbf",
+          "baseline": "f434e25a4a9ee82437978e3e7b7905a3"
+        },
+        {
+          "name": "marker$amplicons",
+          "identical": true,
+          "head": "915ad48e9773ac38103ab3fffb5dc791",
+          "baseline": "915ad48e9773ac38103ab3fffb5dc791"
+        },
+        {
+          "name": "marker$selection",
+          "identical": true,
+          "head": "16b5536e3319d188162e2b00b9d77ac9",
+          "baseline": "16b5536e3319d188162e2b00b9d77ac9"
+        },
+        {
+          "name": "marker$blast",
+          "identical": true,
+          "head": "0f947686dffce647c8e78cc13e8b508f",
+          "baseline": "0f947686dffce647c8e78cc13e8b508f"
+        },
+        {
+          "name": "marker$haplotypes",
+          "identical": true,
+          "head": "5c37de3061f3a796005450858de77639",
+          "baseline": "5c37de3061f3a796005450858de77639"
+        },
+        {
+          "name": "marker$haplotype_hits",
+          "identical": true,
+          "head": "9872c344b7202872716f6c4928af5f7e",
+          "baseline": "9872c344b7202872716f6c4928af5f7e"
+        },
+        {
+          "name": "marker$tails",
+          "identical": true,
+          "head": "1ef511cfeaf454b8de5f353cc3bcffad",
+          "baseline": "1ef511cfeaf454b8de5f353cc3bcffad"
+        },
+        {
+          "name": "marker$ideogram",
+          "identical": true,
+          "head": "56ad81f5c332f4e8cbd7517418442519",
+          "baseline": "56ad81f5c332f4e8cbd7517418442519"
+        },
+        {
+          "name": "marker$site",
+          "identical": true,
+          "head": "4246df68674db6a01ad2f9d97d4d39ac",
+          "baseline": "4246df68674db6a01ad2f9d97d4d39ac"
+        },
+        {
+          "name": "marker$evaluation",
+          "identical": false,
+          "head": "79c1a6d4603f605088063ad80c24b8c1",
+          "baseline": "eabbbcb7f7bd1abd952b6303593bb877"
+        },
+        {
+          "name": "marker$decision",
+          "identical": false,
+          "head": "a6ab9bc0345893ad958829c8a0d9715a",
+          "baseline": "5f25697297c418c6a7f08e262129369e"
+        },
+        {
+          "name": "marker$allele_base",
+          "identical": true,
+          "head": "e3d764821bb56386339ff91dd886d07f",
+          "baseline": "e3d764821bb56386339ff91dd886d07f"
+        },
+        {
+          "name": "marker$subgenome_anchor",
+          "identical": true,
+          "head": "bd27ddded862e20c5a819562d1f66287",
+          "baseline": "bd27ddded862e20c5a819562d1f66287"
+        },
+        {
+          "name": "marker$homeolog_diagnostics",
+          "identical": true,
+          "head": "beb838988ec30616831da32f56540ae2",
+          "baseline": "beb838988ec30616831da32f56540ae2"
+        },
+        {
+          "name": "marker$screens",
+          "identical": false,
+          "head": "ea090630a98ef94ccec06f95e550e961",
+          "baseline": "c600a8dbf363a3a7e4c98a13b62b1c4f"
+        },
+        {
+          "name": "marker$chain",
+          "identical": false,
+          "head": "58dd159344d1829e03d2c2f5c2e47451",
+          "baseline": "d21b34a2a9af7faa3f53dd6e911ac2b9"
+        },
+        {
+          "name": "marker$population",
+          "identical": true,
+          "head": "a9b30ca1eef5fd6ec1605e05b23d9803",
+          "baseline": "a9b30ca1eef5fd6ec1605e05b23d9803"
+        },
+        {
+          "name": "marker$trap_scope",
+          "identical": true,
+          "head": "d0bdd232314f3e9472c86fee8898d87b",
+          "baseline": "d0bdd232314f3e9472c86fee8898d87b"
+        },
+        {
+          "name": "marker$trap_n",
+          "identical": true,
+          "head": "8e599f097e802e4268df81ce3b26f3e8",
+          "baseline": "8e599f097e802e4268df81ce3b26f3e8"
+        },
+        {
+          "name": "marker$avoid",
+          "identical": true,
+          "head": "dca4ff8000cec8e3a76b30a7aff55041",
+          "baseline": "dca4ff8000cec8e3a76b30a7aff55041"
+        },
+        {
+          "name": "marker$avoid_used",
+          "identical": true,
+          "head": "61bcb722ded2dff8a8e2c8ca5361427e",
+          "baseline": "61bcb722ded2dff8a8e2c8ca5361427e"
+        },
+        {
+          "name": "marker$traps",
+          "identical": true,
+          "head": "8f80a2eb2472c3a9ec47aa906dcd793b",
+          "baseline": "8f80a2eb2472c3a9ec47aa906dcd793b"
+        },
+        {
+          "name": "marker$layer_provenance",
+          "identical": true,
+          "head": "3a072f60446baf8b58d68b13d3e99eac",
+          "baseline": "3a072f60446baf8b58d68b13d3e99eac"
+        },
+        {
+          "name": "marker$trap_hits",
+          "identical": true,
+          "head": "bfe714df5796fd29e5dfbd0ec46c289f",
+          "baseline": "bfe714df5796fd29e5dfbd0ec46c289f"
+        },
+        {
+          "name": "marker$trap_note",
+          "identical": true,
+          "head": "748ea367f93aa64cfc248fd4f87cf109",
+          "baseline": "748ea367f93aa64cfc248fd4f87cf109"
+        },
+        {
+          "name": "marker$trap_policy",
+          "identical": true,
+          "head": "593211cffd4b52f754e188cbb743f164",
+          "baseline": "593211cffd4b52f754e188cbb743f164"
+        },
+        {
+          "name": "marker$verdict",
+          "identical": true,
+          "head": "5c6240894b3e8a873c4ea65ae97eafaf",
+          "baseline": "5c6240894b3e8a873c4ea65ae97eafaf"
+        },
+        {
+          "name": "marker$products",
+          "identical": true,
+          "head": "a8da4fada04f1bd813a8b6875b5f44b3",
+          "baseline": "a8da4fada04f1bd813a8b6875b5f44b3"
+        },
+        {
+          "name": "marker$off_targets",
+          "identical": true,
+          "head": "1720f7daeba375d4aa4fd89ec8141e74",
+          "baseline": "1720f7daeba375d4aa4fd89ec8141e74"
+        }
+      ],
+      "screen": {
+        "genome_screens": 1,
+        "blast_calls": 1,
+        "unique_primers": 15,
+        "duplicates": 0,
+        "dropped": 0,
+        "dropped_primers": 0
+      },
+      "expected_changes": [
+        "A: thermo primer values carry primer_record names",
+        "C: screen counters and products/off_targets are new",
+        "D: avoid fields are the layer readout; E: cap fields are deleted"
+      ]
+    },
+    "kasp60": {
+      "status": "compared",
+      "head_command": "BENCH_SNPS=dev/bench-kasp-success-2026-11-30-cohort.csv BENCH_LOCAL=1 BENCH_ONLY=default Rscript dev/bench-kasp-success.R 60 /tmp/opencode/af/kasp60-head.csv",
+      "baseline_command": "same command at 8a05eaa8, out=kasp60-b0.csv",
+      "loci": 60,
+      "columns": {
+        "class": {
+          "name": "class",
+          "identical": true,
+          "head": "5b8d9d21c70c7a13512742c1b38bbde9",
+          "baseline": "5b8d9d21c70c7a13512742c1b38bbde9"
+        },
+        "verdict": {
+          "name": "verdict",
+          "identical": true,
+          "head": "f825f6dfa520004b3833ef0c00321a01",
+          "baseline": "f825f6dfa520004b3833ef0c00321a01"
+        },
+        "band": {
+          "name": "band",
+          "identical": true,
+          "head": "cad053fa3c84a310cc224c7dfce43109",
+          "baseline": "cad053fa3c84a310cc224c7dfce43109"
+        },
+        "reason": {
+          "name": "reason",
+          "identical": true,
+          "head": "a2b0d8d75cfe112d799e2c828a43f90d",
+          "baseline": "a2b0d8d75cfe112d799e2c828a43f90d"
+        },
+        "disc": {
+          "name": "disc",
+          "identical": true,
+          "head": "3ead1cd8170650b1ea9f96e57249a91a",
+          "baseline": "3ead1cd8170650b1ea9f96e57249a91a"
+        },
+        "disc_margin": {
+          "name": "disc_margin",
+          "identical": true,
+          "head": "dc57a8000f85cce9473215e86495c617",
+          "baseline": "dc57a8000f85cce9473215e86495c617"
+        },
+        "as_gc": {
+          "name": "as_gc",
+          "identical": true,
+          "head": "d2ba9140fdbf901ca440406f377af60b",
+          "baseline": "d2ba9140fdbf901ca440406f377af60b"
+        },
+        "com_gc": {
+          "name": "com_gc",
+          "identical": true,
+          "head": "dee040c79fa610822c31c5f0226fa599",
+          "baseline": "dee040c79fa610822c31c5f0226fa599"
+        },
+        "amplicon": {
+          "name": "amplicon",
+          "identical": true,
+          "head": "5574dcbb0399ac0186e7d4b1c4f81e57",
+          "baseline": "5574dcbb0399ac0186e7d4b1c4f81e57"
+        },
+        "as_tm": {
+          "name": "as_tm",
+          "identical": true,
+          "head": "fd917f073355a9bf99fb01d5ef258f49",
+          "baseline": "fd917f073355a9bf99fb01d5ef258f49"
+        },
+        "com_tm": {
+          "name": "com_tm",
+          "identical": true,
+          "head": "dc4c52c20c14c7bf2549b7684482f996",
+          "baseline": "dc4c52c20c14c7bf2549b7684482f996"
+        },
+        "spec_ok": {
+          "name": "spec_ok",
+          "identical": true,
+          "head": "184dc9a812340e6df4a1ae833a794dcb",
+          "baseline": "184dc9a812340e6df4a1ae833a794dcb"
+        },
+        "as_ref": {
+          "name": "as_ref",
+          "identical": true,
+          "head": "4846371046ee390354e2c68a8dcc9207",
+          "baseline": "4846371046ee390354e2c68a8dcc9207"
+        },
+        "as_alt": {
+          "name": "as_alt",
+          "identical": true,
+          "head": "e478632c70dd814d70dcc57de65263d9",
+          "baseline": "e478632c70dd814d70dcc57de65263d9"
+        },
+        "com": {
+          "name": "com",
+          "identical": true,
+          "head": "7c2b8600bd504dbb96b45497cfae7a4f",
+          "baseline": "7c2b8600bd504dbb96b45497cfae7a4f"
+        },
+        "chrom": {
+          "name": "chrom",
+          "identical": true,
+          "head": "839dbcab8cb0f58d2896338a89e301fd",
+          "baseline": "839dbcab8cb0f58d2896338a89e301fd"
+        },
+        "pos": {
+          "name": "pos",
+          "identical": true,
+          "head": "d3dad6a6664071152eb9cfb382a595cc",
+          "baseline": "d3dad6a6664071152eb9cfb382a595cc"
+        },
+        "ref": {
+          "name": "ref",
+          "identical": true,
+          "head": "10d0ffa74e89b9576dfc3ab96f22f0ac",
+          "baseline": "10d0ffa74e89b9576dfc3ab96f22f0ac"
+        },
+        "alt": {
+          "name": "alt",
+          "identical": true,
+          "head": "ef3e5078362034610e471159007dede9",
+          "baseline": "ef3e5078362034610e471159007dede9"
+        }
+      },
+      "verdict_table": {
+        "doomed": 26,
+        "unknown": 8,
+        "usable": 26
+      },
+      "band_table": {
+        "fail": 34,
+        "pass": 26
+      },
+      "primer_identical": true
+    },
+    "omsk51": {
+      "status": "not_run",
+      "reason": "the chunked screens were stopped: the specificity fallback issued blastn against the 14.8 GB wheat database and each locus took ~10 min; only part of the cohort was written and is not claimed",
+      "head_command": "Rscript dev/omsk-kasp-repro.R /root/development/.tmp-epic/omsk/ASM4025681v2.fa /tmp/opencode/omsk <chunk>.csv /root/development/.tmp-epic/omsk/bowtie/asm <ids>",
+      "loci_head": 9,
+      "loci_frozen": 51,
+      "loci_matched": 9,
+      "verdict_identical": 1,
+      "verdict_table_head": {
+        "doomed": 4,
+        "unknown": 1,
+        "usable": 4
+      },
+      "verdict_table_frozen": {
+        "pass": 2,
+        "unknown": 1,
+        "warn": 6
+      },
+      "note_comparable": false,
+      "note_reason": "the frozen note column was produced by the batch-summary helper deleted in ADR 0233; the plan grammar reports the attempt cause and the marker's trap_note instead.  Verdicts are compared; notes are recorded side by side, not claimed identical.",
+      "mismatches": [
+        {
+          "snp_id": "SPRING_1B_465172677_G_C",
+          "verdict_head": "usable",
+          "verdict_frozen": "pass"
+        },
+        {
+          "snp_id": "SPRING_3B_702944779_A_G",
+          "verdict_head": "usable",
+          "verdict_frozen": "warn"
+        },
+        {
+          "snp_id": "SPRING_4A_212827854_C_T",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn"
+        },
+        {
+          "snp_id": "SPRING_6B_182074135_G_A",
+          "verdict_head": "usable",
+          "verdict_frozen": "pass"
+        },
+        {
+          "snp_id": "SPRING_6B_234797336_T_G",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn"
+        },
+        {
+          "snp_id": "WINTER_2A_14307489_G_C",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn"
+        },
+        {
+          "snp_id": "WINTER_2B_795238489_T_C",
+          "verdict_head": "usable",
+          "verdict_frozen": "warn"
+        },
+        {
+          "snp_id": "WINTER_5A_709485324_G_A",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn"
+        }
+      ],
+      "per_locus": [
+        {
+          "snp_id": "SPRING_1B_465172677_G_C",
+          "verdict_head": "usable",
+          "verdict_frozen": "pass"
+        },
+        {
+          "snp_id": "SPRING_3B_702944779_A_G",
+          "verdict_head": "usable",
+          "verdict_frozen": "warn",
+          "note_frozen": "No assay cleared every hard constraint; returned the least-bad after relaxing\nsome.\n• COM Tm below the AS Tm"
+        },
+        {
+          "snp_id": "SPRING_4A_212827854_C_T",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn",
+          "note_frozen": "off-target exact primer hits (n); No assay cleared every hard constraint; returned the least-bad after relaxing\nsome.\n• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: off-target exact primer\nhits (n).\nℹ Selection does not gate these yet - inspect assay$evaluation and consider a\n  trade-off."
+        },
+        {
+          "snp_id": "SPRING_6B_182074135_G_A",
+          "verdict_head": "usable",
+          "verdict_frozen": "pass"
+        },
+        {
+          "snp_id": "SPRING_6B_234797336_T_G",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn",
+          "note_frozen": "COM Tm >= AS Tm; off-target exact primer hits (n); No assay cleared every hard constraint; returned the least-bad after relaxing\nsome.\n• COM Tm below the AS Tm; The chosen assay fails structural/specificity checks: off-target exact primer\nhits (n).\nℹ Selection does not gate these yet - inspect assay$evaluation and consider a\n  trade-off."
+        },
+        {
+          "snp_id": "WINTER_2A_14307489_G_C",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn",
+          "note_frozen": "in-silico PCR (REF 1 / ALT 0); off-target exact primer hits (n); in-silico PCR products (n); The chosen assay fails structural/specificity checks: in-silico PCR (REF 1 /\nALT 0); off-target exact primer hits (n).\nℹ Selection does not gate these yet - inspect assay$evaluation and consider a\n  trade-off."
+        },
+        {
+          "snp_id": "WINTER_2B_795238489_T_C",
+          "verdict_head": "usable",
+          "verdict_frozen": "warn",
+          "note_frozen": "No assay cleared every hard constraint; returned the least-bad after relaxing\nsome.\n• COM Tm below the AS Tm"
+        },
+        {
+          "snp_id": "WINTER_5A_709485324_G_A",
+          "verdict_head": "doomed",
+          "verdict_frozen": "warn",
+          "note_frozen": "off-target exact primer hits (n); Top-ranked pairing failed genome-level checks; kept the next clean one (7 of 30\nscreened).\nℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats\n  are screened here.; The chosen assay fails structural/specificity checks: off-target exact primer\nhits (n).\nℹ Selection does not gate these yet - inspect assay$evaluation and consider a\n  trade-off."
+        },
+        {
+          "snp_id": "WINTER_5A_718411602_A_T",
+          "verdict_head": "unknown",
+          "verdict_frozen": "unknown",
+          "note_frozen": "not evaluated: AS 3' mismatch base pair; Top-ranked pairing failed genome-level checks; kept the next clean one (18 of\n55 screened).\nℹ Ranking is genome-free; off-target hits, in-silico PCR and inverted repeats\n  are screened here."
+        }
+      ]
+    }
+  },
+  "counters": {
+    "tair10_oracle": {
+      "genome_screens": 1,
+      "blast_calls": 1,
+      "unique_primers": 3,
+      "dropped": 0,
+      "dropped_primers": 0
+    },
+    "rht_system": {
+      "genome_screens": 1,
+      "blast_calls": 1,
+      "unique_primers": 15,
+      "duplicates": 0,
+      "dropped": 0,
+      "dropped_primers": 0
+    }
+  },
+  "profile": {
+    "dir": "docs/metrics/profile/2026-12-13-rht-kasp-caps-codominant",
+    "dominant_stage": "product assembly",
+    "dominant_share": 0.578527932060275,
+    "stages": [
+      {
+        "stage": "target expansion",
+        "seconds": 0.1,
+        "share": 6.08342813342175e-05,
+        "candidates_in": 8,
+        "candidates_out": 6,
+        "dropped": 2
+      },
+      {
+        "stage": "plan gates",
+        "seconds": 0.03,
+        "share": 1.82502844002652e-05,
+        "candidates_in": 8,
+        "candidates_out": 6,
+        "dropped": 2
+      },
+      {
+        "stage": "primer metrics",
+        "seconds": 45.51,
+        "share": 0.0276856814352024,
+        "candidates_in": 19,
+        "candidates_out": 6,
+        "dropped": 13,
+        "cache_hits": 0
+      },
+      {
+        "stage": "screen build",
+        "seconds": 0.07,
+        "share": 4.25839969339522e-05,
+        "candidates_in": 15,
+        "candidates_out": 15,
+        "dropped": 0,
+        "duplicates": 0
+      },
+      {
+        "stage": "BLAST process",
+        "seconds": 1.41,
+        "share": 0.000857763366812466,
+        "candidates_in": 15,
+        "blast_calls": 1
+      },
+      {
+        "stage": "BLAST parse",
+        "seconds": 552.19,
+        "share": 0.335920818099415,
+        "candidates_in": 15,
+        "candidates_out": 435,
+        "dropped": 0,
+        "blast_calls": 1
+      },
+      {
+        "stage": "product assembly",
+        "seconds": 950.99,
+        "share": 0.578527932060275,
+        "candidates_in": 9,
+        "candidates_out": 9,
+        "dropped": 0
+      },
+      {
+        "stage": "ranking / selection",
+        "seconds": 76.14,
+        "share": 0.0463192218078732,
+        "candidates_in": 19,
+        "candidates_out": 6,
+        "dropped": 13
+      },
+      {
+        "stage": "checks / trap verdict",
+        "seconds": 5.87,
+        "share": 0.00357097231431856,
+        "candidates_in": 84,
+        "candidates_out": 3,
+        "dropped": 81
+      },
+      {
+        "stage": "other",
+        "seconds": 11.5,
+        "share": 0.00699594235343501
+      }
+    ]
+  }
+}

@@ -15,7 +15,8 @@ test_that("the TAIR10 oracle case keeps its frozen primer trio", {
     build = "TEST1"
   )
   genome$bowtie_index <- marker_bowtie_index(
-    genome, basename = tempfile("cohort-freeze-"), threads = 1L
+    genome,
+    basename = tempfile("cohort-freeze-"), threads = 1L
   )
   alleles <- data.frame(
     allele = c("fixture-T", "fixture-C"),

@@ -7395,3 +7395,15 @@ total locus seconds 1654.5
 [`docs/roadmap-archive-2026.md`](docs/roadmap-archive-2026.md):
 ZA, YP, ZT, ZU, ZV1–ZV263 и закрытые спринты. В архиве нет ни одного
 `[ ]`; открытая работа остаётся выше.
+
+## PROFILE: always-on measurement (2026-12-13)
+
+- [x] **Speed.** `dev/rht-system.R kasp,caps` now records stage timers,
+  counters and Rprof by default; the post-fix run (2 062.1 s) puts > 99 % in
+  `design_system`, and inside it **product assembly is the dominant sub-stage
+  at 951.0 s / 57.9 %**, ahead of BLAST hit-table parsing (552.2 s / 33.6 %);
+  the `blastn` process is 1.4 s. Report and artifact:
+  `docs/metrics/af-evidence-2026-12-13.md`,
+  `docs/metrics/profile/2026-12-13-rht-kasp-caps-codominant/`.
+  `dev/check-profile.R` (step 2b3o) fails a speed-labelled wave without a
+  dated artifact.

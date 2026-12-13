@@ -1,0 +1,11 @@
+"stage","seconds","share","candidates_in","candidates_out","dropped","blast_calls","duplicates","cache_hits"
+"target expansion",0.1,6.08342813342175e-05,8,6,2,NA,NA,NA
+"plan gates",0.03,1.82502844002652e-05,8,6,2,NA,NA,NA
+"primer metrics",45.51,0.0276856814352024,19,6,13,NA,NA,0
+"screen build",0.07,4.25839969339522e-05,15,15,0,NA,0,NA
+"BLAST process",1.41,0.000857763366812466,15,NA,NA,1,NA,NA
+"BLAST parse",552.19,0.335920818099415,15,435,0,1,NA,NA
+"product assembly",950.99,0.578527932060275,9,9,0,NA,NA,NA
+"ranking / selection",76.14,0.0463192218078732,19,6,13,NA,NA,NA
+"checks / trap verdict",5.87,0.00357097231431856,84,3,81,NA,NA,NA
+"other",11.5,0.00699594235343501,NA,NA,NA,NA,NA,NA

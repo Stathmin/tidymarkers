@@ -1,0 +1,53 @@
+{
+  "label": "rht-kasp-caps-codominant",
+  "date": "2026-12-13",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
+  "elapsed_s": 2062.142,
+  "stages": [
+    {
+      "stage": "genome",
+      "seconds": 0.247,
+      "share": 0.0001197836522957
+    },
+    {
+      "stage": "blast_index",
+      "seconds": 1.336,
+      "share": 0.000647898621324109
+    },
+    {
+      "stage": "traps",
+      "seconds": 18.693,
+      "share": 0.00906524620390087
+    },
+    {
+      "stage": "plan",
+      "seconds": 0.145,
+      "share": 7.03183383922122e-05
+    },
+    {
+      "stage": "design_system",
+      "seconds": 2041.142,
+      "share": 0.989860095603843
+    },
+    {
+      "stage": "write",
+      "seconds": 0.487999999999829,
+      "share": 0.000236657580244053
+    }
+  ],
+  "counters": {
+    "genome_screens": 1,
+    "blast_calls": 1,
+    "unique_primers": 15,
+    "dropped": 0,
+    "dropped_primers": 0,
+    "duplicates": 0,
+    "cache_hits": 0
+  },
+  "object_bytes": {
+    "genome_handle": 711608,
+    "template": 711608,
+    "design_cache": 0
+  }
+}

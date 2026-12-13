@@ -6,8 +6,10 @@ test_that("a speed wave without a profile artifact fails, with one passes", {
   root <- withr::local_tempdir()
   dir.create(file.path(root, "docs", "metrics", "profile"), recursive = TRUE)
   writeLines(
-    c("# news", "", "## 0.5.0 (2026-12-13)", "", "### Speed", "",
-      "- one screen per system"),
+    c(
+      "# news", "", "## 0.5.0 (2026-12-13)", "", "### Speed", "",
+      "- one screen per system"
+    ),
     file.path(root, "NEWS.md")
   )
   run <- function(...) {

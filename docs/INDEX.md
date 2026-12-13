@@ -671,6 +671,11 @@ Other vignettes:
   alleles.  Three cases cannot run: two are partial and name the missing field,
   one is abstract-only and is listed, never run (ADR 0231).
 
+- [Phase F evidence](metrics/af-evidence-2026-12-13.md) — the cohort
+  differential against `8a05eaa8`/`a15dd231`, the per-system counters, the
+  invariants over every chemistry, the eleven pre-existing test failures and
+  their per-file baseline, and the wheat profile's dominant sub-stage.
+
 ## Architecture decisions
 
 - [adr/README](adr/README.md) — the decision records, and the full triage table
