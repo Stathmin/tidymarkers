@@ -398,10 +398,24 @@ gate_kasp <- function() {
     if (is.null(a) || !nrow(a) || !all(c("as_ref", "as_alt") %in% names(a))) {
       return(NULL)
     }
-    list(
-      primer = c(a$as_ref[[1L]], a$as_alt[[1L]]),
-      allele = c(m$snp$ref[[1L]], m$snp$alt[[1L]])
-    )
+    primer <- c(a$as_ref[[1L]], a$as_alt[[1L]])
+    # the shipped AS primers may carry a deliberate 3' stability mismatch; the
+    # design's ladder graded the template-matched primer, so judge the same one
+    matched <- tryCatch(system_seed_primers(m), error = function(e) NULL)
+    if (!is.null(matched) && all(c("AS_ref", "AS_alt") %in% names(matched))) {
+      primer <- unname(matched[c("AS_ref", "AS_alt")])
+    }
+    alleles <- c(m$snp$ref[[1L]], m$snp$alt[[1L]])
+    # a minus-strand primer's 3' base pairs with the plus-strand allele, so the
+    # primer carries its complement (the design wrote the plus-strand base)
+    if (identical(as.character(a$strand[[1L]]), "-")) {
+      alleles <- vapply(
+        toupper(alleles),
+        function(b) as.character(Biostrings::complement(Biostrings::DNAString(b))),
+        character(1)
+      )
+    }
+    list(primer = primer, allele = alleles)
   }
   list(
     marker_gate("kasp_3p_allele", 4, function(candidate) {
