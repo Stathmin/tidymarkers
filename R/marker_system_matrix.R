@@ -274,6 +274,11 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
         ),
         error = function(e) NULL
       )
+      # the primer hit table is seed-based and reports a near-match product
+      # too; an arm's allele signal is an exact product (ADR: 3'-seed != match)
+      if (!is.null(res) && nrow(res)) {
+        res <- res[res$n_mismatch == 0L, , drop = FALSE]
+      }
       if (!is.null(res) && nrow(res)) {
         out[i, a] <- as.integer(res$width[[1L]])
       }
@@ -317,6 +322,9 @@ system_pair_matrix <- function(genome, al, designs, flank) {
         ),
         error = function(e) NULL
       )
+      if (!is.null(res) && nrow(res)) {
+        res <- res[res$n_mismatch <= radius, , drop = FALSE]
+      }
       if (!is.null(res) && nrow(res)) {
         out[i, paste0("ALT_", nm)] <- as.integer(res$width[[1L]])
       }
