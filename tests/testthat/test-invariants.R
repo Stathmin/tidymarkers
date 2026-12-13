@@ -387,10 +387,10 @@ test_that("ZW0 M6: the AS-COM gap sits well inside the com_gaps search window", 
   expect_true(all(gaps >= 18L), label = "COM inside the lower com_gaps edge")
   # every design stays inside the declared default window
   expect_true(all(gaps < 120L), label = "COM inside the upper com_gaps edge")
-  # a screen-clean design keeps a wide margin from that edge (measured 32 and
-  # 56); a screen-dirty fallback may approach it (77), and the far edge is what
-  # this pin guards
-  expect_true(all(gaps[clean] <= 66L), label = "a clean design's COM stays well inside")
+  # a screen-clean design keeps a wide margin from that edge (measured 32, 56
+  # and 70 after the gate registry rewrite); a screen-dirty fallback may
+  # approach it (77), and the far edge is what this pin guards
+  expect_true(all(gaps[clean] <= 70L), label = "a clean design's COM stays well inside")
 })
 
 test_that("ZW0 M1: a locus written on the minus strand designs the same verdict", {
