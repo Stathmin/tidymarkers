@@ -40,6 +40,16 @@ test_that("a system reports one row per allele and requested chemistry", {
   expect_true("cause" %in% names(sys$system))
   expect_true(all(is.na(sys$system$cause[sys$system$ok])))
   expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
+  # every usable row has a product on its own allele; the matrix is the witness
+  for (sc in names(sys$allele_matrix)) {
+    mm <- sys$allele_matrix[[sc]]
+    rows <- sys$system[sys$system$scheme == sc & sys$system$ok, , drop = FALSE]
+    for (i in seq_len(nrow(rows))) {
+      if (rows$role[[i]] != "alt") next
+      cell <- mm[rows$allele[[i]], paste0("ALT_", rows$allele[[i]])]
+      expect_false(is.na(cell))
+    }
+  }
 })
 
 test_that("the allele matrix is one matrix per chemistry with that chemistry's arms", {

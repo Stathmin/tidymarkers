@@ -296,6 +296,24 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   matrix_notes <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$note, character(1)), chem
   )
+  # a designed marker that products nothing on its own allele cannot be used;
+  # the measurement is the cause, and the row keeps it instead of reading ok
+  for (sc in names(allele_matrix)) {
+    mm <- allele_matrix[[sc]]
+    for (i in seq_len(nrow(designs_info))) {
+      if (!designs_info$designed[[i]] || designs_info$scheme[[i]] != sc) next
+      if (!designs_info$ok[[i]]) next
+      a <- designs_info$allele[[i]]
+      col <- paste0("ALT_", a)
+      if (!a %in% rownames(mm) || !col %in% colnames(mm)) next
+      if (!is.na(mm[a, col])) next
+      designs_info$ok[[i]] <- FALSE
+      designs_info$verdict[[i]] <- "fail"
+      designs_info$cause[[i]] <- gettextf(
+        "no_product: the %s pair gives no product on its own allele", sc
+      )
+    }
+  }
   arms <- dplyr::bind_rows(lapply(scheme_info, `[[`, "arms"))
   if (is.null(arms) || !nrow(arms)) arms <- empty_system_arms()
   pool <- arms[!is.na(arms$primer) & nzchar(arms$primer), , drop = FALSE]
