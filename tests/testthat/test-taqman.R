@@ -175,9 +175,15 @@ test_that("the taqman scheme definition has the gates, tiers and labels wired", 
 test_that("the TaqMan DAG shows the gates in application order, ordering only as a tier", {
   s <- marker_decision_schema("taqman")
   ord <- stats::setNames(s$nodes$order, s$nodes$name)
-  expect_true(all(diff(ord[paste0("taqman:gate:", taqman_gates)]) > 0L))
+  # the DAG's gate ids come from the registry record name, not the legacy
+  # scheme_def label
+  recs <- marker_scheme_gates("taqman")
+  own <- vapply(recs[vapply(recs, `[[`, character(1), "stage") == "taqman"], `[[`, character(1), "name")
+  own <- paste0("taqman:gate:", own)
+  expect_true(length(own) > 0L && all(own %in% s$nodes$name))
+  expect_true(all(diff(ord[own]) > 0L))
   hard <- s$nodes$name[s$nodes$kind == "gate" & s$nodes$hard]
-  expect_setequal(hard, paste0("taqman:gate:", setdiff(taqman_gates, taqman_soft)))
+  expect_setequal(hard[grepl("^taqman:gate:", hard)], own)
   # the Tm ordering survives as tier2 (non-vacuous: a continuous margin, C14)
   expect_match(unname(scheme_def_taqman()$tiers[2L]), "Tm ordering")
   expect_true(any(grepl(
