@@ -113,7 +113,7 @@ suite_candidate_signal <- function(genome, al, design, cand, flank) {
 #' One candidate row of the suite input
 #' @keywords internal
 #' @noRd
-suite_candidates_of <- function(design, marker, scheme) {
+suite_candidates_of <- function(marker, scheme) {
   d <- marker$pair_candidates
   if (is.null(d) || !nrow(d)) {
     d <- marker$assay
@@ -283,7 +283,7 @@ system_suite <- function(genome, al, markers, costs = NULL, flank = 150L,
     scheme <- sub("^.*\\|", "", nm)
     allele <- sub("\\|.*$", "", nm)
     cands <- if (scheme %in% c("kasp")) {
-      d <- suite_candidates_of(m, m, scheme)
+      d <- suite_candidates_of(m, scheme)
       if (!is.null(d)) {
         keep <- d$gate_status %in% c("pass", "relaxed")
         d <- d[keep, , drop = FALSE]
