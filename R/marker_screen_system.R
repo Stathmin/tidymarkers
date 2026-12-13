@@ -153,14 +153,32 @@ screen_engine <- function(genome) {
   )
 }
 
+# a design that relaxed one of its own ladder gates names it as `gate_<x>`;
+# only the screen gate that measures the same criterion is dropped
+SCREEN_RELAXED_GATES <- c(
+  gate_amplicon = "amplicon_window"
+)
+
 #' Apply the scheme's cheap gates to one marker candidate
 #' @keywords internal
 #' @noRd
 screen_gate_candidate <- function(m, primers) {
   gates <- marker_scheme_gates(marker_gate_scheme(m))
+  # a design that cleared its own ladder with a declared relaxation is not
+  # re-judged by the screen at the hard bar: the relaxation is part of the
+  # accepted design, and `selection$relaxed` names it
+  relaxed <- tryCatch(m$selection$relaxed, error = function(e) character())
+  mapped <- unname(SCREEN_RELAXED_GATES[intersect(relaxed, names(SCREEN_RELAXED_GATES))])
+  if (length(mapped)) {
+    gates <- gates[!vapply(gates, function(g) g$name %in% mapped, logical(1))]
+  }
   list(
     gates = gates,
-    candidate = list(marker = m, primers = unname(primers))
+    # the candidate carries its scheme: gate_scheme() otherwise reads the
+    # KASP default and grades a 249 bp caps product against the KASP window
+    candidate = list(
+      marker = m, primers = unname(primers), scheme = marker_gate_scheme(m)
+    )
   )
 }
 
@@ -204,6 +222,7 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
   candidates <- list()
   dropped <- 0L
   dropped_primers <- 0L
+  rejected <- list()
   for (nm in names(markers)) {
     m <- markers[[nm]]
     if (is.null(m)) next
@@ -213,6 +232,13 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     if (verdict$status != "pass") {
       dropped <- dropped + 1L
       dropped_primers <- dropped_primers + length(p)
+      last <- verdict$gates[nrow(verdict$gates), , drop = FALSE]
+      rejected[[nm]] <- list(
+        cause = "marker_screened_out",
+        gate = as.character(last$name[[1L]]),
+        status = as.character(last$status[[1L]]),
+        answer = if (nrow(last)) as.character(last$answer[[1L]]) else NA_character_
+      )
       markers[[nm]] <- NULL
       next
     }
@@ -230,7 +256,7 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     dropped = dropped, dropped_primers = dropped_primers
   )
   if (!length(used)) {
-    return(list(markers = markers, counters = counters))
+    return(list(markers = markers, counters = counters, rejected = rejected))
   }
 
   scanning <- screen_engine(genome)
@@ -337,5 +363,5 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     }
     markers[[nm]] <- m
   }
-  list(markers = markers, counters = counters)
+  list(markers = markers, counters = counters, rejected = rejected)
 }
