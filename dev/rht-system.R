@@ -22,7 +22,7 @@ suppressPackageStartupMessages({
   library(ggplot2)
 })
 
-GENOME <- "/root/genomes/iwgsc_v1.0.fna"
+GENOME <- Sys.getenv("TIDYMARKERS_WHEAT_GENOME", "/root/genomes/iwgsc_v1.0.fna")
 # the gene body plus both flanks: any zone inside it is a valid search zone.
 # marker_plan(region=) takes a data frame (or GRanges), not a "chr:start-end"
 # string (normalise_region() is the gate that said so)
