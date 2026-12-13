@@ -287,18 +287,98 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
   out
 }
 
+#' Write a primer's bases into an amplicon
+#'
+#' A dCAPS primer introduces its recognition site with a deliberate mismatch;
+#' the genomic haplotype has the native base there, so the amplicon that the
+#' primer creates is the genomic one with the primer's bases written over the
+#' binding span.  Returns the amplicon unchanged when the primer does not bind.
+#' @keywords internal
+#' @noRd
+caps_write_primer <- function(amp, primer, side = "+", max_mismatch = 2L) {
+  pat <- if (identical(side, "+")) {
+    as.character(primer)
+  } else {
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer)))
+  }
+  hit <- Biostrings::vmatchPattern(
+    pat, Biostrings::DNAStringSet(amp),
+    max.mismatch = max_mismatch
+  )
+  # a one-sequence subject answers an IRanges, several answer a list of them
+  h <- if (inherits(hit, "IRanges")) hit else hit[[1L]]
+  if (!length(h)) {
+    return(amp)
+  }
+  substr(amp, IRanges::start(h)[[1L]], IRanges::end(h)[[1L]]) <- pat
+  amp
+}
+
+#' The first allele whose CAPS digest equals the target's
+#'
+#' A CAPS marker is allele-specific only when its fragment vector differs from
+#' every other allele's; the same vector on another allele is not a marker.
+#' @keywords internal
+#' @noRd
+caps_clash <- function(sig, allele) {
+  mine <- sig[[allele]]
+  if (is.na(mine)) {
+    return(NA_character_)
+  }
+  others <- setdiff(names(sig), allele)
+  clash <- others[!is.na(sig[others]) & sig[others] == mine]
+  if (length(clash)) clash[[1L]] else NA_character_
+}
+
+#' The digest signature a CAPS pair shows on one haplotype
+#'
+#' The amplicon is the design's span in that haplotype's window; a dCAPS pair
+#' has its primer bases written in first (that is the introduced site).  The
+#' signature is the sorted fragment vector, `NA` when the span is outside the
+#' window.
+#' @keywords internal
+#' @noRd
+caps_digest_signature <- function(d, win, i) {
+  if (is.null(d$site) || is.null(d$amplicon) || is.null(d$enzyme)) {
+    return(NA_character_)
+  }
+  window_start <- as.integer(win$pos) - (as.integer(win$snp_i[[1L]]) - 1L)
+  from <- as.integer(d$amplicon$start[[1L]]) - window_start + 1L
+  to <- as.integer(d$amplicon$end[[1L]]) - window_start + 1L
+  s <- as.character(win$seq[[i]])
+  if (is.na(from) || is.na(to) || from < 1L || to > nchar(s) || to <= from) {
+    return(NA_character_)
+  }
+  amp <- substr(s, from, to)
+  if (isTRUE(d$dcaps)) {
+    amp <- caps_write_primer(amp, d$primers$forward, "+")
+    amp <- caps_write_primer(amp, d$primers$reverse, "-")
+  }
+  en <- tibble::tibble(
+    enzyme = as.character(d$enzyme),
+    site = as.character(d$site$motif[[1L]]),
+    cut = as.integer(d$site$cut[[1L]])
+  )
+  fr <- caps_fragments(amp, en)$fragments[[1L]]
+  if (!length(fr)) {
+    return(NA_character_)
+  }
+  paste(sort(as.integer(fr)), collapse = "+")
+}
+
 #' Pair matrix for a chemistry whose arms are a plain primer pair
 #' @keywords internal
 #' @noRd
 system_pair_matrix <- function(genome, al, designs, flank) {
   pairs <- lapply(designs, system_primer_pair)
+  caps <- any(vapply(designs, function(d) !is.null(d$enzyme), logical(1)))
   positions <- unique(tibble::tibble(
     chrom = vapply(designs, function(d) as.character(d$snp$chrom[[1L]]), character(1)),
     pos = vapply(designs, function(d) as.integer(d$snp$pos[[1L]]), integer(1))
   ))
   windows <- system_haplotype_windows(genome, al, positions, flank)
   out <- matrix(
-    NA_integer_,
+    if (caps) NA_character_ else NA_integer_,
     nrow = nrow(al), ncol = length(designs),
     dimnames = list(al$allele, paste0("ALT_", names(designs)))
   )
@@ -309,6 +389,16 @@ system_pair_matrix <- function(genome, al, designs, flank) {
       as.character(d$snp$chrom[[1L]]), as.integer(d$snp$pos[[1L]]),
       sep = ":"
     )]]
+    if (!is.null(d$enzyme)) {
+      # a CAPS readout is the digest, not the amplicon: the same 272 bp band on
+      # every allele says nothing about allele identity
+      sig <- vapply(
+        seq_along(win$seq), function(i) caps_digest_signature(d, win, i),
+        character(1)
+      )
+      out[, paste0("ALT_", nm)] <- sig
+      next
+    }
     # a dCAPS primer carries one deliberate mismatch that creates the enzyme
     # site; exact mode alone would report an empty matrix for it
     radius <- if (isTRUE(d$dcaps)) 1L else 0L

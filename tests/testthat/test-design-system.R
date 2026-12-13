@@ -217,3 +217,12 @@ test_that("a marker the whole-primer screen rejects keeps its recorded cause", {
   expect_identical(screened$rejected$a$cause, "marker_screened_out")
   expect_true(nzchar(screened$rejected$a$gate))
 })
+
+test_that("a CAPS digest shared with another allele is not a marker", {
+  # a 272 bp band on every allele is not allele identity: the digest must differ
+  sig <- c(Rht.B1a = "129+143", Rht.B1b = "272", Rht.B1e = "149")
+  expect_true(is.na(tidymarkers:::caps_clash(sig, "Rht.B1b")))
+  clash <- c(Rht.B1a = "149", Rht.B1b = "272", Rht.B1e = "149")
+  expect_identical(tidymarkers:::caps_clash(clash, "Rht.B1b"), NA_character_)
+  expect_identical(tidymarkers:::caps_clash(clash, "Rht.B1a"), "Rht.B1e")
+})

@@ -37,8 +37,9 @@
 #'   `ok`, `verdict` and the `cause` when a chemistry was refused), `ref_arm`
 #'   and `com` (named by chemistry; `NA` for a chemistry without a KASP-style
 #'   REF/COM), `shared_com` (named logical), `allele_matrix` (a named list of
-#'   allele x arm product matrices, one per chemistry), `matrix_notes` (why a
-#'   chemistry has no matrix), `compatibility` (the one-tube dimer table),
+#'   allele x arm matrices, one per chemistry: KASP cells are product widths,
+#'   CAPS cells are digest signatures), `matrix_notes` (why a chemistry has no
+#'   matrix), `compatibility` (the one-tube dimer table),
 #'   `screen` (the one genome screen's counters: `genome_screens`,
 #'   `blast_calls`, `unique_primers`, `duplicates`, `dropped` markers and
 #'   `dropped_primers`),
@@ -48,6 +49,11 @@
 #'   `avoid_skipped` (allele rows on
 #'   another chromosome, screened by traps and the allele matrix rather than by
 #'   the objective), `chain`, `provenance` and `plan`.
+#'
+#'   The allele matrix is allele-level: it compares the plan's haplotypes only
+#'   (exact, or within the design's mismatch allowance).  It says nothing about
+#'   genome-wide specificity; the trap rows (for example an `AS_alt` hit on a
+#'   homoeolog with one mismatch) still apply.
 #' @family plan
 #' @export
 design_system <- function(alleles, chemistries = NULL, context = NULL,
@@ -311,6 +317,29 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       designs_info$verdict[[i]] <- "fail"
       designs_info$cause[[i]] <- gettextf(
         "no_product: the %s pair gives no product on its own allele", sc
+      )
+    }
+  }
+  # a CAPS marker is allele-specific only when its digest separates the target
+  # from every other allele in the plan; the same fragment vector on another
+  # allele is not a marker, whatever the amplicon width says
+  for (sc in names(allele_matrix)) {
+    mm <- allele_matrix[[sc]]
+    if (!is.character(mm)) next
+    for (i in seq_len(nrow(designs_info))) {
+      if (!designs_info$designed[[i]] || designs_info$scheme[[i]] != sc) next
+      if (!designs_info$ok[[i]]) next
+      a <- designs_info$allele[[i]]
+      col <- paste0("ALT_", a)
+      if (!a %in% rownames(mm) || !col %in% colnames(mm)) next
+      sig <- mm[, col]
+      clash <- caps_clash(sig, a)
+      if (is.na(clash)) next
+      designs_info$ok[[i]] <- FALSE
+      designs_info$verdict[[i]] <- "fail"
+      designs_info$cause[[i]] <- gettextf(
+        "caps_not_allele_specific: %s shows the same digest (%s)",
+        clash, sig[[a]]
       )
     }
   }

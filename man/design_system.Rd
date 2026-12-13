@@ -53,8 +53,9 @@ row per primer: \code{primer}, \code{role}, \code{allele}, \code{scheme}, \code{
 \code{ok}, \code{verdict} and the \code{cause} when a chemistry was refused), \code{ref_arm}
 and \code{com} (named by chemistry; \code{NA} for a chemistry without a KASP-style
 REF/COM), \code{shared_com} (named logical), \code{allele_matrix} (a named list of
-allele x arm product matrices, one per chemistry), \code{matrix_notes} (why a
-chemistry has no matrix), \code{compatibility} (the one-tube dimer table),
+allele x arm matrices, one per chemistry: KASP cells are product widths,
+CAPS cells are digest signatures), \code{matrix_notes} (why a chemistry has no
+matrix), \code{compatibility} (the one-tube dimer table),
 \code{screen} (the one genome screen's counters: \code{genome_screens},
 \code{blast_calls}, \code{unique_primers}, \code{duplicates}, \code{dropped} markers and
 \code{dropped_primers}),
@@ -64,6 +65,11 @@ the schema and always empty: every chemistry reads the layer, ADR 0234),
 \code{avoid_skipped} (allele rows on
 another chromosome, screened by traps and the allele matrix rather than by
 the objective), \code{chain}, \code{provenance} and \code{plan}.
+
+The allele matrix is allele-level: it compares the plan's haplotypes only
+(exact, or within the design's mismatch allowance).  It says nothing about
+genome-wide specificity; the trap rows (for example an \code{AS_alt} hit on a
+homoeolog with one mismatch) still apply.
 }
 \description{
 A single allele-design call answers one REF/ALT question.  A breeding panel

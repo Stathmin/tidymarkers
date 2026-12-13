@@ -87,3 +87,41 @@ test_that("the candidate tables round-trip through saveRDS", {
   expect_identical(back$designs[[1L]]$com_candidates, m$com_candidates)
   expect_identical(back$suite$table, sys$suite$table)
 })
+
+test_that("two alleles that share one signal vector are refused, by name", {
+  cands <- tibble::tibble(
+    allele = c("a", "b"),
+    scheme = "kasp",
+    .candidate = c(1L, 2L),
+    .rank = c(1L, 1L),
+    com = c("C1", "C2"),
+    gate_status = "pass",
+    cost = 1,
+    tubes = 1,
+    channels = 2,
+    signal = list(c(272L, 143L), c(272L, 143L))
+  )
+  cands$order <- seq_len(nrow(cands))
+  got <- suite_choose(cands)
+  expect_false(got$ok)
+  expect_match(got$reason, "a and b")
+})
+
+test_that("a candidate whose vector is constant contributes nothing", {
+  cands <- tibble::tibble(
+    allele = c("a", "b"),
+    scheme = "caps",
+    .candidate = c(1L, 1L),
+    .rank = c(1L, 1L),
+    com = c(NA_character_, NA_character_),
+    gate_status = "pass",
+    cost = 1,
+    tubes = 1,
+    channels = 1,
+    signal = list(c("149", "149"), c("149", "149"))
+  )
+  cands$order <- seq_len(nrow(cands))
+  got <- suite_choose(cands)
+  expect_false(got$ok)
+  expect_match(got$reason, "one signal vector")
+})

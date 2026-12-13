@@ -145,12 +145,32 @@ for (sc in names(sys$allele_matrix)) {
   }
   rows_sc <- sys$system[sys$system$scheme == sc, , drop = FALSE]
   for (a in alts) {
-    own <- mm[a, paste0("ALT_", a)]
-    if (!is.na(own) && own > 0) next
+    col <- paste0("ALT_", a)
+    own <- mm[a, col]
+    usable <- if (is.character(mm)) !is.na(own) else (!is.na(own) && own > 0)
+    if (usable) {
+      # a CAPS column is a digest signature: two alleles sharing one is not a
+      # marker, so a usable caps row must be unique and the row must be ok
+      if (is.character(mm)) {
+        sig <- mm[, col]
+        mine <- sig[[a]]
+        clash <- setdiff(names(sig), a)
+        clash <- clash[!is.na(sig[clash]) & sig[clash] == mine]
+        row_ok <- rows_sc$ok[rows_sc$allele == a]
+        if (length(clash) && isTRUE(row_ok)) {
+          stop(
+            "the ", sc, " marker for ", a, " shares its digest with ",
+            clash[[1L]], " and was not refused",
+            call. = FALSE
+          )
+        }
+      }
+      next
+    }
     cause <- rows_sc$cause[rows_sc$allele == a]
     if (!length(cause) || all(is.na(cause) | !nzchar(cause))) {
       stop(
-        "the ", sc, " matrix has no product for ", a,
+        "the ", sc, " matrix has no usable signal for ", a,
         " and its system row records no cause",
         call. = FALSE
       )
@@ -160,8 +180,14 @@ for (sc in names(sys$allele_matrix)) {
 
 # the suite chooses one candidate per ALT allele and the signal vectors must
 # tell every allele apart (D)
-if (is.null(sys$suite) || !nrow(sys$suite$table)) {
+if (is.null(sys$suite)) {
   stop("the system carries no suite", call. = FALSE)
+}
+if (!isTRUE(sys$suite$ok)) {
+  stop(
+    "the suite cannot separate the alleles: ", sys$suite$reason,
+    call. = FALSE
+  )
 }
 suite <- sys$suite$table
 if (!setequal(suite$allele, alts)) {
@@ -232,7 +258,13 @@ cat("VERIFIED wheat every designed allele keeps a matrix column in: ",
   paste(names(sys$allele_matrix), collapse = ", "), "\n",
   sep = ""
 )
-cat("VERIFIED wheat no marker row was dropped without a cause\n")
+cat(
+  "VERIFIED wheat no marker row was dropped without a cause\n",
+  "SCOPE: the allele x arm matrix is allele-level (the plan's four haplotypes,\n",
+  "exact or within the design's mismatch allowance). It is not genome-wide\n",
+  "specificity; the trap rows (AS_alt hits with one mismatch) still apply.\n",
+  sep = ""
+)
 cat(
   "VERIFIED wheat uncovered: none; blast_calls: 1; shared_com: ",
   paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",
