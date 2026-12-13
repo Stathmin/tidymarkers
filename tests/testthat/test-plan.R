@@ -201,8 +201,8 @@ test_that("marker_costs overrides merge over the defaults", {
 test_that("a tech layer refuses a malformed cost vector", {
   expect_error(marker_tech(costs = c(1, 2)), "named numeric")
   expect_error(marker_tech(costs = c(hmr = 1)), "Unknown chemistry cost")
-  expect_error(marker_tech(costs = c(snp = -1)), "non-negative")
-  expect_error(marker_tech(costs = c(snp = NA_real_)), "finite")
+  expect_error(marker_tech(costs = c(kasp = -1)), "non-negative")
+  expect_error(marker_tech(costs = c(kasp = NA_real_)), "finite")
 })
 
 test_that("a region expands only to its in-block variants and sweeps them", {
@@ -599,9 +599,9 @@ test_that("a target where every scheme fails reports every reason, one per row (
   genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("A", 600L)))
   plan <- marker_plan(genome) +
     marker_targets(chrom = "Chr1", pos = 300L, ref = "A", alt = "G") +
-    marker_tech(costs = marker_costs(snp = 1, caps = 2, hrm = 3)) +
+    marker_tech(costs = marker_costs(kasp = 1, caps = 2, hrm = 3)) +
     marker_tech(schemes = c("kasp", "caps", "hrm"))
-  msgs <- c(snp = "no AS primer met the Tm window", caps = "no dCAPS site", hrm = "no amplicon")
+  msgs <- c(kasp = "no AS primer met the Tm window", caps = "no dCAPS site", hrm = "no amplicon")
   # the message is built at call time, not when the binding is created
   fail_with <- function(scheme) {
     function(...) stop(msgs[[scheme]], call. = FALSE)
@@ -872,8 +872,8 @@ test_that("the scheme registry is a typed input to marker_tech", {
 test_that("a misspelt scheme or exclusion is refused at marker_tech()", {
   # ADR 0189: `marker_tech(exclude = "hrh")` dropped nothing and said nothing,
   # while `costs` and `priors` in the same call already name their unknown ids.
-  expect_error(marker_tech(exclude = "hrh"), "Unknown scheme")
-  expect_error(marker_tech(schemes = c("kasp", "hrh")), "Unknown scheme")
+  expect_error(marker_tech(exclude = "hrh"), "Unknown marker scheme")
+  expect_error(marker_tech(schemes = c("kasp", "hrh")), "Unknown marker scheme")
   expect_error(marker_tech(schemes = "hrh", exclude = "hrh"), "hrh")
   p <- dummy_plan() + marker_tech(schemes = c("kasp", "hrm"), exclude = "hrm")
   expect_identical(plan_schemes(p), "kasp")

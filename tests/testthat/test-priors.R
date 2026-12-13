@@ -95,7 +95,7 @@ test_that("a prior reorders attempts without changing the verdict", {
   bad <- function(scheme, works, fails) {
     tibble::tibble(scheme = scheme, works = works, fails = fails)
   }
-  expect_error(marker_tech(priors = bad("hmr", 1L, 0L)), "Unknown scheme")
+  expect_error(marker_tech(priors = bad("hmr", 1L, 0L)), "Unknown marker scheme")
   expect_error(marker_tech(priors = bad("kasp", -1L, 0L)), "non-negative")
   expect_error(marker_tech(priors = bad("kasp", NA_integer_, 0L)), "finite")
   expect_error(marker_tech(priors = bad("kasp", "1", 0L)), "non-negative")
