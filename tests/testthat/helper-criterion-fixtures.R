@@ -369,7 +369,7 @@ zw1_fail_fixtures <- function() {
     ),
     zw1_fixture(
       "hrm:gate:gate_hrm_amplicon", hrm,
-      "::the amplicon gate is hard and the Tm balance is the ladder's only rung"
+      "::the HRM DAG shows the registry's hard gates in application order"
     ),
     zw1_fixture(
       "hrm:gate:gate_hrm_tm", hrm,
