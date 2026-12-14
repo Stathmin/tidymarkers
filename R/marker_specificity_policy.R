@@ -215,6 +215,25 @@ tail_terminal <- function(n_nt) {
 #' @family specificity
 #' @export
 specificity_policy <- function(scheme = "pcr", length = NULL, spacer_len = NULL) {
+  # T19: the policy is a pure function of its arguments and was rebuilt for
+  # every pattern (289 samples in the profile); memoise it per argument triple
+  if (is.null(scheme)) scheme <- "pcr"
+  if (!is.character(scheme) || length(scheme) != 1L) {
+    abort_msg("`scheme` must be a single scheme name.")
+  }
+  if (!is.null(spacer_len) && !is_whole_number(spacer_len)) {
+    abort_msg(
+      "`spacer_len` must be a single positive whole number of nucleotides."
+    )
+  }
+  key <- paste(
+    "specificity_policy", scheme, deparse(length), deparse(spacer_len),
+    sep = "|"
+  )
+  session_memo(key, specificity_policy_build(scheme, length, spacer_len))
+}
+
+specificity_policy_build <- function(scheme = "pcr", length = NULL, spacer_len = NULL) {
   if (is.null(scheme)) {
     scheme <- "pcr"
   }
