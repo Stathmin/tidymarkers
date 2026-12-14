@@ -128,10 +128,11 @@ dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 profile_stage(prof, "write", {
   saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
   utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
-  for (sc in names(sys$marker_blocks)) {
-    for (marker in names(sys$marker_blocks[[sc]])) {
+  blocks <- sys$marker_blocks %||% sys$allele_matrix
+  for (sc in names(blocks)) {
+    for (marker in names(blocks[[sc]])) {
       utils::write.csv(
-        as.data.frame(sys$marker_blocks[[sc]][[marker]]),
+        as.data.frame(blocks[[sc]][[marker]]),
         file.path(OUT_DIR, paste0("rht-system-block-", sc, "-", marker, ".csv"))
       )
     }

@@ -587,22 +587,28 @@ plot.marker_system <- function(x, ...) {
     for (marker in names(blocks[[sc]])) {
       b <- blocks[[sc]][[marker]]
       if (is.null(b) || !nrow(b)) next
+      val <- as.vector(b)
+      # a CAPS block carries a digest signature ("129+143") beside the product
+      # width; a bar chart needs the numeric part, the text travels as `label`
       rows[[length(rows) + 1L]] <- tibble::tibble(
         allele = rep(rownames(b), times = ncol(b)),
         arm = rep(colnames(b), each = nrow(b)),
-        width = as.vector(b), scheme = sc, marker = marker
+        width = suppressWarnings(as.numeric(val)),
+        label = as.character(val), scheme = sc, marker = marker
       )
     }
   }
   d <- dplyr::bind_rows(rows)
   if (!nrow(d)) {
     d <- tibble::tibble(
-      allele = x$system$allele, arm = NA_character_, width = NA_integer_,
-      scheme = NA_character_, marker = NA_character_
+      allele = x$system$allele, arm = NA_character_, width = NA_real_,
+      label = NA_character_, scheme = NA_character_, marker = NA_character_
     )
   }
+  d$width[is.na(d$width)] <- 0
   ggplot2::ggplot(d, ggplot2::aes(x = .data$allele, y = .data$width, fill = .data$arm)) +
     ggplot2::geom_col(position = "dodge") +
+    ggplot2::geom_text(ggplot2::aes(label = .data$label), position = ggplot2::position_dodge(width = 0.9), vjust = -0.3, size = 2.6, na.rm = TRUE) +
     ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
     ggplot2::labs(x = NULL, y = "product (bp)", fill = "arm") +
     ggplot2::theme_minimal()
