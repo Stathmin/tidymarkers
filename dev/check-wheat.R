@@ -118,6 +118,15 @@ if (!identical(as.integer(sys$screen$blast_calls), 1L)) {
     call. = FALSE
   )
 }
+# the design pays no genome screen of its own: the one screen is the system's
+screens <- sys$screen$design_screens
+if (is.null(screens) || !identical(as.integer(screens), 0L)) {
+  stop(
+    "a design scanned the genome ", if (is.null(screens)) "?" else screens,
+    " time(s) inside the system; the one screen owns every pass",
+    call. = FALSE
+  )
+}
 
 # the REF arm is one oligo: it may product on the reference haplotype only
 others <- setdiff(rownames(m), ref)
@@ -217,6 +226,31 @@ if (!is.null(recorded$error)) {
 if (!identical(as.integer(recorded$counters$blast_calls), 1L)) {
   stop("the stage counters do not record one BLAST call", call. = FALSE)
 }
+# memory travels with time: the peak RSS and the five largest stage deltas
+peak <- recorded$peak_rss_bytes
+if (is.null(peak) || !is.finite(as.numeric(peak)) || as.numeric(peak) <= 0) {
+  stop("counters.json carries no peak_rss_bytes", call. = FALSE)
+}
+mem <- recorded$mem_by_stage
+if (is.null(mem) || !length(mem)) {
+  stop("counters.json carries no mem_by_stage", call. = FALSE)
+}
+delta <- vapply(mem, function(row) {
+  as.numeric(row$mem_after[[1L]]) - as.numeric(row$mem_before[[1L]])
+}, numeric(1))
+ord <- order(delta, decreasing = TRUE)
+cat(
+  "memory: peak_rss_bytes=", format(as.numeric(peak), scientific = FALSE),
+  " (", round(as.numeric(peak) / 1024^2, 1), " MB); largest stage deltas: ",
+  paste(
+    vapply(utils::head(ord, 5L), function(i) {
+      sprintf("%s %+.1f MB", as.character(mem[[i]]$stage[[1L]]), delta[[i]] / 1024^2)
+    }, character(1)),
+    collapse = ", "
+  ),
+  "\n",
+  sep = ""
+)
 
 cat("VERIFIED wheat REF arm products on ", ref, ": ", ref_width, " bp\n", sep = "")
 cat("VERIFIED wheat REF arm products on no other allele\n")

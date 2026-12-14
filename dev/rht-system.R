@@ -77,6 +77,7 @@ sys <- profile_stage(prof, "design_system", design_system(
   alleles,
   context = plan, flank = 150L, cores = 8L, progress = TRUE
 ))
+profile_counter(prof, "design_screens", sys$screen$design_screens %||% NA_integer_)
 wall <- proc.time()[["elapsed"]] - started
 
 cat("\n== system\n")
