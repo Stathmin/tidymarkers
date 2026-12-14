@@ -301,13 +301,26 @@ system_block_separation <- function(block, allele, scheme) {
   # T14: a CAPS marker's chemistry signal is its DIGEST, not the amplicon
   # width: the same 272 bp band on every allele still separates alleles when the
   # fragment vector differs.  Product schemes keep the product criterion.
+  same_sig <- function(a, b) {
+    if (length(a) != length(b)) {
+      return(FALSE)
+    }
+    all((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b))
+  }
   separates <- if ("DIGEST" %in% colnames(block)) {
     own <- block[allele, "DIGEST"]
     others <- setdiff(rownames(block), allele)
     !is.na(own) &&
       all(is.na(block[others, "DIGEST"]) | block[others, "DIGEST"] != own)
   } else {
-    identical(rownames(block)[!is.na(block[, alt_col])], allele)
+    # T18b: the product signal is the row's width vector (REF/ALT), so an
+    # indel inside the amplicon separates two haplotypes that both product
+    cols <- intersect(c("REF", "ALT"), colnames(block))
+    own <- as.character(unlist(block[allele, cols]))
+    others <- setdiff(rownames(block), allele)
+    !all(is.na(own)) && all(vapply(others, function(o) {
+      !same_sig(own, as.character(unlist(block[o, cols])))
+    }, logical(1)))
   }
   tibble::tibble(
     marker = allele, scheme = scheme,
@@ -437,49 +450,81 @@ system_haplotype_windows <- function(genome, al, positions, flank,
     # allele with no row at the marker's position is the reference there and
     # is evaluated as such.
     hap <- if (is.null(haplotypes)) NULL else normalise_haplotypes(haplotypes)
+    window_end <- window_start + nchar(base) - 1L
     for (i in seq_len(nrow(al))) {
-      s <- base
-      at <- as.integer(tmpl$snp_i)
-      ref <- as.character(al$ref[[i]])
-      alt <- as.character(al$alt[[i]])
-      if (identical(as.character(al$chrom[[i]]), chrom) && !identical(alt, ref)) {
-        j <- as.integer(al$pos[[i]]) - window_start + 1L
-        if (j >= 1L && j + nchar(ref) - 1L <= nchar(s)) {
-          right_from <- j + nchar(ref)
-          s <- paste0(
-            if (j > 1L) substr(s, 1L, j - 1L) else "",
-            alt,
-            if (right_from <= nchar(s)) substr(s, right_from, nchar(s)) else ""
-          )
-          if (as.integer(al$pos[[i]]) < pos) {
-            at <- at + nchar(alt) - nchar(ref)
-          }
-        }
+      vars <- tibble::tibble(
+        pos = integer(), ref = character(), alt = character()
+      )
+      same_chrom <- identical(as.character(al$chrom[[i]]), chrom)
+      alt_here <- !identical(as.character(al$alt[[i]]), as.character(al$ref[[i]]))
+      if (same_chrom && alt_here) {
+        vars <- dplyr::bind_rows(vars, tibble::tibble(
+          pos = as.integer(al$pos[[i]]), ref = as.character(al$ref[[i]]),
+          alt = as.character(al$alt[[i]])
+        ))
       }
       if (!is.null(hap)) {
-        misplaced <- hap$pos == as.integer(al$pos[[i]]) & hap$alt == alt
         extra <- hap[
-          hap$haplotype == al$allele[[i]] & hap$chrom == chrom & !misplaced, ,
+          hap$haplotype == al$allele[[i]] & hap$chrom == chrom, ,
           drop = FALSE
         ]
         if (nrow(extra)) {
-          extra <- extra[order(extra$pos), , drop = FALSE]
-          for (e in seq_len(nrow(extra))) {
-            j <- as.integer(extra$pos[[e]]) - window_start + 1L
-            n <- nchar(as.character(extra$ref[[e]]))
-            if (j >= 1L && j + n - 1L <= nchar(s)) {
-              right_from <- j + n
-              s <- paste0(
-                if (j > 1L) substr(s, 1L, j - 1L) else "",
-                as.character(extra$alt[[e]]),
-                if (right_from <= nchar(s)) substr(s, right_from, nchar(s)) else ""
-              )
-            }
+          # the allele table's own row is already carried; keep the other rows
+          # of that haplotype (same pos+alt is the same variant)
+          own_pos <- as.integer(al$pos[[i]])
+          own_alt <- as.character(al$alt[[i]])
+          keep_extra <- !(extra$pos == own_pos & extra$alt == own_alt)
+          extra <- extra[keep_extra, , drop = FALSE]
+          if (nrow(extra)) {
+            vars <- dplyr::bind_rows(vars, tibble::tibble(
+              pos = as.integer(extra$pos), ref = as.character(extra$ref),
+              alt = as.character(extra$alt)
+            ))
           }
         }
       }
-      seqs[[i]] <- s
-      snp_i[[i]] <- at
+      in_window <- vars$pos <= window_end &
+        vars$pos + nchar(vars$ref) - 1L >= window_start
+      vars <- vars[in_window, , drop = FALSE]
+      vars <- vars[order(vars$pos), , drop = FALSE]
+      # T18b: splice by reference coordinate with an explicit running output
+      # offset; every insertion/deletion shifts later coordinates and `at` for
+      # any variant upstream of the marker site, own or extra.
+      built <- ""
+      cur <- window_start
+      at <- NA_integer_
+      target_pos <- pos
+      for (v in seq_len(nrow(vars))) {
+        vstart <- vars$pos[[v]]
+        vend <- vstart + nchar(vars$ref[[v]]) - 1L
+        if (vstart > cur) {
+          seg_end <- min(vstart - 1L, window_end)
+          if (seg_end >= cur) {
+            if (is.na(at) && target_pos >= cur && target_pos <= seg_end) {
+              at <- nchar(built) + (target_pos - cur) + 1L
+            }
+            built <- paste0(
+              built, substr(base, cur - window_start + 1L, seg_end - window_start + 1L)
+            )
+            cur <- seg_end + 1L
+          }
+        }
+        if (is.na(at) && target_pos >= vstart && target_pos <= vend) {
+          at <- nchar(built) + (target_pos - vstart) + 1L
+        }
+        built <- paste0(built, vars$alt[[v]])
+        cur <- vend + 1L
+      }
+      if (cur <= window_end) {
+        if (is.na(at) && target_pos >= cur && target_pos <= window_end) {
+          at <- nchar(built) + (target_pos - cur) + 1L
+        }
+        built <- paste0(
+          built, substr(base, cur - window_start + 1L, window_end - window_start + 1L)
+        )
+      }
+      seqs[[i]] <- built
+      snp_i[[i]] <- if (is.na(at)) as.integer(tmpl$snp_i) else as.integer(at)
     }
     value <- list(
       seq = stats::setNames(seqs, al$allele),

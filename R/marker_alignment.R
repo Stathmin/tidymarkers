@@ -105,30 +105,142 @@ call_haplotype_variants <- function(ref_aln, seq_aln, ref_seq, chrom, hap) {
   tibble::tibble(haplotype = hap, chrom = chrom, pos = pos, ref = ref, alt = alt)
 }
 
+#' Deterministic global pairwise alignment of two nucleotide strings
+#'
+#' T18b: the reference is fixed, so each haplotype is aligned to it in a
+#' semi-global/global pairwise pass (match +2, mismatch -3, gap -4) instead of
+#' a multiple alignment.  Returns the two gapped strings.
+#' @keywords internal
+#' @noRd
+pairwise_align_global <- function(a, b, match = 2L, mismatch = -3L, gap = -4L) {
+  a <- strsplit(toupper(as.character(a)), "", fixed = TRUE)[[1L]]
+  b <- strsplit(toupper(as.character(b)), "", fixed = TRUE)[[1L]]
+  n <- length(a)
+  m <- length(b)
+  dp <- matrix(0L, n + 1L, m + 1L)
+  dp[, 1L] <- gap * (0L:n)
+  dp[1L, ] <- gap * (0L:m)
+  if (n > 0L && m > 0L) {
+    for (i in seq_len(n)) {
+      ai <- a[[i]]
+      for (j in seq_len(m)) {
+        diag <- dp[i, j] + if (identical(ai, b[[j]])) match else mismatch
+        up <- dp[i, j + 1L] + gap
+        left <- dp[i + 1L, j] + gap
+        dp[i + 1L, j + 1L] <- max(diag, up, left)
+      }
+    }
+  }
+  ia <- n
+  ib <- m
+  ra <- character()
+  rb <- character()
+  while (ia > 0L || ib > 0L) {
+    if (ia > 0L && ib > 0L) {
+      score <- if (identical(a[[ia]], b[[ib]])) match else mismatch
+      if (dp[ia + 1L, ib + 1L] == dp[ia, ib] + score) {
+        ra <- c(a[[ia]], ra)
+        rb <- c(b[[ib]], rb)
+        ia <- ia - 1L
+        ib <- ib - 1L
+        next
+      }
+    }
+    up_left <- if (ib == 0L) TRUE else dp[ia + 1L, ib + 1L] == dp[ia, ib + 1L] + gap
+    if (ia > 0L && up_left) {
+      ra <- c(a[[ia]], ra)
+      rb <- c("-", rb)
+      ia <- ia - 1L
+    } else {
+      ra <- c("-", ra)
+      rb <- c(b[[ib]], rb)
+      ib <- ib - 1L
+    }
+  }
+  c(ref = paste0(ra, collapse = ""), hap = paste0(rb, collapse = ""))
+}
+
+#' Star alignment of haplotypes from their variant rows against the reference
+#' @keywords internal
+#' @noRd
+haplotypes_star_msa <- function(ref_seq, names_all, variants) {
+  L <- nchar(ref_seq)
+  ref_chars <- strsplit(ref_seq, "", fixed = TRUE)[[1L]]
+  # per haplotype maps: sub[pos], deleted positions, inserted after anchor
+  subs <- list()
+  dels <- list()
+  inss <- list()
+  for (h in names_all) {
+    subs[[h]] <- list()
+    dels[[h]] <- integer()
+    inss[[h]] <- list()
+  }
+  max_ins <- integer(L + 1L)
+  if (nrow(variants)) {
+    for (v in seq_len(nrow(variants))) {
+      h <- as.character(variants$haplotype[[v]])
+      pos <- as.integer(variants$pos[[v]])
+      ref <- as.character(variants$ref[[v]])
+      alt <- as.character(variants$alt[[v]])
+      if (!h %in% names_all) next
+      if (nchar(ref) == 1L && nchar(alt) == 1L) {
+        subs[[h]][[as.character(pos)]] <- alt
+      } else if (nchar(alt) > nchar(ref) && startsWith(alt, ref)) {
+        ins <- substr(alt, nchar(ref) + 1L, nchar(alt))
+        inss[[h]][[as.character(pos)]] <- ins
+        idx <- min(pos, L) + 1L
+        max_ins[[idx]] <- max(max_ins[[idx]], nchar(ins))
+      } else if (nchar(ref) > nchar(alt) && startsWith(ref, alt)) {
+        del <- nchar(ref) - nchar(alt)
+        if (del > 0L) {
+          dels[[h]] <- c(dels[[h]], seq.int(pos + nchar(alt), pos + nchar(ref) - 1L))
+        }
+      } else {
+        # fallback: replace the first reference column with the alt string
+        subs[[h]][[as.character(pos)]] <- alt
+      }
+    }
+  }
+  rows <- unlist(lapply(names_all, function(h) {
+    out <- character()
+    for (pos in seq_len(L)) {
+      out <- c(out, if (pos %in% dels[[h]]) {
+        "-"
+      } else if (!is.null(subs[[h]][[as.character(pos)]])) {
+        subs[[h]][[as.character(pos)]]
+      } else {
+        ref_chars[[pos]]
+      })
+      w <- max_ins[[pos + 1L]]
+      if (w > 0L) {
+        ins <- inss[[h]][[as.character(pos)]] %||% ""
+        out <- c(out, strsplit(paste0(ins, strrep("-", w - nchar(ins))), "", fixed = TRUE)[[1L]])
+      }
+    }
+    paste0(out, collapse = "")
+  }))
+  names(rows) <- names_all
+  Biostrings::DNAMultipleAlignment(Biostrings::DNAStringSet(rows))
+}
+
 #' Align transcripts and call haplotypes against a reference
 #'
-#' Aligns a set of (near-identical) transcripts with [DECIPHER::AlignSeqs()], takes
-#' one as the reference, and returns the reference as a one-sequence genome plus a
-#' tidy **haplotype table** (`haplotype`, `freq`, `chrom`, `pos`, `ref`, `alt`) in
-#' reference coordinates - the `haplotypes=` input of [assemble_kasp_assay()] /
-#' [marker_context()].  Substitutions and indels are both reported, so a real gene
-#' family becomes a designable haplotype set with no genome download.
+#' Aligns each haplotype to the fixed reference with a deterministic global
+#' pairwise alignment (T18b), takes the reference as a one-sequence genome and
+#' returns a tidy **haplotype table** (`haplotype`, `freq`, `chrom`, `pos`,
+#' `ref`, `alt`) in reference coordinates - the `haplotypes=` input of
+#' [assemble_kasp_assay()] / [marker_context()]. Substitutions and indels are
+#' reported.
 #' @param seqs a `DNAStringSet` (or a character vector) of transcripts.
 #' @param reference index or name of the reference sequence (default: the first).
 #' @param chrom the chromosome name to give the reference (the haplotype table's
 #'   `chrom`, and the genome's name).
 #' @param freq haplotype frequencies: `NULL` (equal), a single number, a named
-#'   vector, or a two-column table (`haplotype`, `freq`) - the per-haplotype
-#'   weights whose carrier sums give each variant's `pop_freq`.
-#' @param maf optional per-variant minor-allele-frequency table (`chrom`?, `pos`,
-#'   `ref`, `alt`, and `maf`/`freq`) used to override the haplotype-derived
-#'   `pop_freq` of the matching variants in `$variants`.
-#' @param ... passed to [DECIPHER::AlignSeqs()].
-#' @return a list: `reference` (a `DNAString`), `genome` (a one-sequence
-#'   `DNAStringSet` named `chrom`), `reference_length`, `haplotypes` (the tidy
-#'   table), `variants` (`chrom`, `pos`, `ref`, `alt`, `pop_freq`, `consequence` -
-#'   the table [assemble_kasp_assay()] weights variants by), `alignment` (a
-#'   `DNAMultipleAlignment`) and `reference_name`.
+#'   vector, or a two-column table (`haplotype`, `freq`).
+#' @param maf optional per-variant minor-allele-frequency table.
+#' @param ... unused.
+#' @return a list: `reference`, `genome`, `reference_length`, `haplotypes`,
+#'   `variants`, `alignment` and `reference_name`.
 #' @examples
 #' seqs <- c(
 #'   ref = "ACGTACGTACGTACGTACGT", hap1 = "ACGTACGAACGTACGTACGT",
@@ -147,9 +259,7 @@ haplotypes_from_alignment <- function(seqs, reference = 1L, chrom = "SAT2",
   if (length(seqs) < 2L) {
     abort_msg("Need at least two sequences to call haplotypes.")
   }
-  rlang::check_installed("DECIPHER", reason = gettext("to align the haplotypes"))
-  aln <- DECIPHER::AlignSeqs(seqs, verbose = FALSE, ...)
-  a <- stats::setNames(as.character(aln), names(aln))
+  a <- stats::setNames(as.character(seqs), names(seqs))
   ref_name <- if (is.numeric(reference)) {
     if (reference < 1L || reference > length(a)) {
       abort_msg("`reference` is out of range (1..{length(a)}).")
@@ -161,10 +271,11 @@ haplotypes_from_alignment <- function(seqs, reference = 1L, chrom = "SAT2",
     }
     reference
   }
-  ref_seq <- gsub("-", "", a[[ref_name]], fixed = TRUE)
+  ref_seq <- toupper(a[[ref_name]])
   others <- setdiff(names(a), ref_name)
   variants <- purrr::map(others, function(h) {
-    call_haplotype_variants(a[[ref_name]], a[[h]], ref_seq, chrom, h)
+    aln <- pairwise_align_global(ref_seq, a[[h]])
+    call_haplotype_variants(aln[["ref"]], aln[["hap"]], ref_seq, chrom, h)
   }) |>
     purrr::list_rbind()
   f <- normalise_hap_freq(freq, names(a))
@@ -173,6 +284,7 @@ haplotypes_from_alignment <- function(seqs, reference = 1L, chrom = "SAT2",
     freq = unname(f[variants$haplotype]),
     chrom = variants$chrom, pos = variants$pos, ref = variants$ref, alt = variants$alt
   )
+  aln <- haplotypes_star_msa(ref_seq, names(a), variants)
   list(
     reference = Biostrings::DNAString(ref_seq),
     reference_length = nchar(ref_seq),
@@ -180,7 +292,7 @@ haplotypes_from_alignment <- function(seqs, reference = 1L, chrom = "SAT2",
     genome = Biostrings::DNAStringSet(stats::setNames(ref_seq, chrom)),
     haplotypes = hap_tbl,
     variants = variants_from_haplotypes(hap_tbl, maf = maf),
-    alignment = Biostrings::DNAMultipleAlignment(aln),
+    alignment = aln,
     reference_name = ref_name
   )
 }
