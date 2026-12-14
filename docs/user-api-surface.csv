@@ -133,7 +133,7 @@ plot_snp_screen,export,export,FALSE,screen,gene;threshold,screen;gene,plot,plot,
 plot_variant_landscape,export,export,FALSE,gene;variants;snp;assay,,gene;variants;variant;assay,plot,plot,FALSE,TRUE,ландшафт вариантов,internal
 primer_set_compatibility,export,criteria,FALSE,primers,min_cross_run;max_selfcomp;conditions,primer_set;conditions,tibble,compatibility,FALSE,TRUE,кросс-димеры,internal
 primer_record,export,criteria,FALSE,sequence,conditions,sequence;conditions,record,record,FALSE,FALSE,профиль праймера: GC/Tm/структура/hits (кэш),internal
-primer_thermo,export,criteria,FALSE,primer,BPPARAM,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера,internal
+primer_thermo,export,criteria,FALSE,primer,BPPARAM;conditions,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера,internal
 primer_tm,export,criteria,FALSE,seq,DMSO;nn_table;conditions;salt_method;dnac,sequence;conditions,numeric,numeric,FALSE,TRUE,Tm,internal
 print.locus_dossiers,s3method,export,FALSE,,,any,invisible(x),locus_dossiers,FALSE,FALSE,S3: print,internal
 print.marker_locus_crate,s3method,export,FALSE,,,any,invisible(x),marker_locus_crate,FALSE,FALSE,S3: print,internal

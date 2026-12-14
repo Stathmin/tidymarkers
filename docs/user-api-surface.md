@@ -189,7 +189,7 @@ the CSV row by row.
 | `pcr_efficiency()` | да | primers, targets | temp, P, ions, cores | `primers + targets` → `numeric` | PCR amplification efficiency of primer/target pairs (DECIPHER) |
 | `primer_set_compatibility()` | да | primers | min_cross_run, max_selfcomp, conditions | `primers + conditions` → `compatibility` | Pairwise compatibility of a primer pool |
 | `primer_record()` | да | sequence | conditions | `sequence + conditions` → `record` | GC, Tm, structure and genome hits of a primer, cached by content |
-| `primer_thermo()` | да | primer | BPPARAM | `sequence + conditions` → `thermo` | Full structural profile of one primer |
+| `primer_thermo()` | да | primer | BPPARAM, conditions | `sequence + conditions` → `thermo` | Full structural profile of one primer |
 | `primer_tm()` | да | seq | DMSO, nn_table, conditions, salt_method, dnac | `sequence + conditions` → `numeric` | Nearest-neighbour Tm of oligos (perfect duplex), salt-corrected (TmCalculator) |
 | `reaction_conditions()` | — | — | Na, Mg, dNTPs, DMSO, temperature | `numeric` → `conditions` | Reaction conditions for the thermodynamics engines |
 | `restriction_enzymes()` | — | — | — | `—` → `enzyme_table` | Bundled restriction-enzyme catalogue (name, site, cut) |
