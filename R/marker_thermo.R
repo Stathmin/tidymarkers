@@ -219,11 +219,13 @@ bp_lapply <- function(X, FUN, BPPARAM, chunksize = NULL,
     }
     unname(split(seq_len(n), ceiling(seq_len(n) / chunksize)))
   }
+  .bp_t0 <- proc.time()[["elapsed"]]
   parts <- BiocParallel::bplapply(
     chunks, function(ii) lapply(ii, function(i) run_one(X[[i]])),
     BPPARAM = BPPARAM,
     BPOPTIONS = BiocParallel::bpoptions(progressbar = interactive())
   )
+  perf_add("BiocParallel", proc.time()[["elapsed"]] - .bp_t0, length(chunks))
   unlist(parts, recursive = FALSE, use.names = FALSE)
 }
 
@@ -599,12 +601,14 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
   sizes <- lengths(variants)
   gr <- TmCalculator::to_genomic_ranges(unlist(variants, use.names = FALSE))
   dnac <- dnac %||% formals(TmCalculator::tm_nn)$dnac_high
+  .tm_t0 <- proc.time()[["elapsed"]]
   res <- TmCalculator::tm_calculate(gr,
     method = "tm_nn", nn_table = nn_table,
     Na = conditions$Na, Mg = conditions$Mg, dNTPs = conditions$dNTPs, DMSO = DMSO,
     dnac_high = dnac, dnac_low = dnac,
     salt_method = salt_method %||% TM_SALT_METHOD
   )
+  perf_add("TmCalculator", proc.time()[["elapsed"]] - .tm_t0, length(seq))
   tm <- as.numeric(S4Vectors::mcols(res$gr)$Tm)
   # One value per input oligo, in input order; a concrete oligo has one variant
   # and keeps its own Tm bit for bit.

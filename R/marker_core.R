@@ -728,6 +728,7 @@ oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
       )
     })
   }
+  .t0 <- proc.time()[["elapsed"]]
   out <- tryCatch(
     withr::with_envvar(
       oligoarrayaux_env(dat),
@@ -735,6 +736,7 @@ oligo_dg <- function(seq1, seq2 = NULL, na = 0.05, temp = 37) {
     ),
     error = function(e) e
   )
+  perf_add(paste0("OligoArrayAux_", bin), proc.time()[["elapsed"]] - .t0, 1L)
   if (inherits(out, "error")) {
     warn_msg("OligoArrayAux ('{bin}') could not be run: {conditionMessage(out)}")
     return(NA_real_)

@@ -190,7 +190,9 @@ screen_blast_query <- function(patterns, ids, db) {
       "-task", "blastn-short", "-word_size", "7", "-dust", "no",
       "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
     )
+    .b_t0 <- proc.time()[["elapsed"]]
     status <- system2(exe, args, stdout = FALSE, stderr = FALSE)
+    perf_add("blastn", proc.time()[["elapsed"]] - .b_t0, 1L)
     if (!identical(as.integer(status), 0L)) {
       abort_msg(gettextf(
         "blastn failed (status %d) for the indexed genome scan", as.integer(status)

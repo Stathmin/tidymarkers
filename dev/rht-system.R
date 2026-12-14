@@ -72,10 +72,12 @@ plan <- profile_stage(prof, "plan", marker_plan(genome, region = REGION) +
   marker_trap_policy("penalise"))
 
 # ---- the system -------------------------------------------------------------
+CORES <- as.integer(Sys.getenv("TIDYMARKERS_CORES", "8"))
+perf_reset()
 started <- proc.time()[["elapsed"]]
 sys <- profile_stage(prof, "design_system", design_system(
   alleles,
-  context = plan, flank = 150L, cores = 8L, progress = TRUE
+  context = plan, flank = 150L, cores = CORES, progress = TRUE
 ))
 profile_counter(prof, "design_screens", sys$screen$design_screens %||% NA_integer_)
 wall <- proc.time()[["elapsed"]] - started
@@ -83,6 +85,21 @@ wall <- proc.time()[["elapsed"]] - started
 cat("\n== system\n")
 print(sys$system)
 cat("\nwall:", round(wall, 1), "s\n")
+perf <- perf_snapshot()
+cat("\n== wall sinks (elapsed s, calls)\n")
+if (length(perf)) {
+  for (nm in names(perf)) {
+    cat(sprintf("  %-28s %8.1f s  %6d calls\n", nm, perf[[nm]]$seconds, perf[[nm]]$calls))
+  }
+} else {
+  cat("  (none recorded)\n")
+}
+profile_counter(prof, "cores", CORES)
+for (nm in names(perf)) {
+  profile_counter(prof, paste0("perf_seconds_", nm), round(perf[[nm]]$seconds, 2))
+  profile_counter(prof, paste0("perf_calls_", nm), perf[[nm]]$calls)
+}
+
 cat("\nref arms:", paste(names(sys$ref_arm), sys$ref_arm, sep = "="), "\n")
 cat("COMs:", paste(names(sys$com), sys$com, sep = "="), "\n")
 cat(

@@ -55,6 +55,8 @@ marker_state_new <- function() {
   state$primer_keys <- new.env(parent = emptyenv())
   state$primer_hits <- new.env(parent = emptyenv())
   state$memo <- new.env(parent = emptyenv())
+  # T19b wall-time counters: elapsed seconds + calls per external/parallel sink
+  state$perf <- new.env(parent = emptyenv())
   state
 }
 
@@ -75,6 +77,38 @@ session_memo <- function(key, expr) {
   # unconditional; `exists()` - not `is.null()` - is what tells the two apart.
   assign(key, value, envir = .marker_state$memo)
   value
+}
+
+#' Accumulate one timing measurement in the session's performance ledger
+#' @keywords internal
+#' @noRd
+perf_add <- function(key, seconds, calls = 1L) {
+  cur <- if (exists(key, envir = .marker_state$perf, inherits = FALSE)) {
+    get(key, envir = .marker_state$perf, inherits = FALSE)
+  } else {
+    list(seconds = 0, calls = 0)
+  }
+  cur$seconds <- cur$seconds + as.numeric(seconds)
+  cur$calls <- cur$calls + as.integer(calls)
+  assign(key, cur, envir = .marker_state$perf)
+  invisible(cur)
+}
+
+#' Reset and read the session performance ledger
+#' @keywords internal
+#' @noRd
+perf_reset <- function() {
+  .marker_state$perf <- new.env(parent = emptyenv())
+  invisible(TRUE)
+}
+
+#' @keywords internal
+#' @noRd
+perf_snapshot <- function() {
+  keys <- sort(ls(.marker_state$perf, all.names = TRUE))
+  out <- lapply(keys, function(k) get(k, envir = .marker_state$perf, inherits = FALSE))
+  names(out) <- keys
+  out
 }
 
 #' Drop every memoised session value
