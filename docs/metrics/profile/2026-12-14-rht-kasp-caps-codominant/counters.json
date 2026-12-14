@@ -3,70 +3,70 @@
   "date": "2026-12-14",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
-  "elapsed_s": 1166.33,
+  "elapsed_s": 1187.094,
   "stages": [
     {
       "stage": "genome",
-      "seconds": 0.721,
-      "share": 0.000620712157435331
+      "seconds": 1.158,
+      "share": 0.000981201268274661
     },
     {
       "stage": "blast_index",
-      "seconds": 1.348,
-      "share": 0.00116049929018422
+      "seconds": 1.913,
+      "share": 0.00162093093800469
     },
     {
       "stage": "traps",
-      "seconds": 17.746,
-      "share": 0.0152776115753778
+      "seconds": 18.223,
+      "share": 0.015440786452305
     },
     {
       "stage": "plan",
-      "seconds": 0.777000000000001,
-      "share": 0.000668922810440018
+      "seconds": 1.305,
+      "share": 0.0011057579059572
     },
     {
       "stage": "design_system",
-      "seconds": 1140.054,
-      "share": 0.981477639296503
+      "seconds": 1154.417,
+      "share": 0.978165306146658
     },
     {
       "stage": "write",
-      "seconds": 0.923000000000002,
-      "share": 0.000794614870059378
+      "seconds": 3.17000000000007,
+      "share": 0.0026860172888003
     }
   ],
-  "peak_rss_bytes": 1148440576,
+  "peak_rss_bytes": 1145675776,
   "mem_by_stage": [
     {
       "stage": "genome",
-      "mem_before": 331247328,
-      "mem_after": 347417600
+      "mem_before": 331257440,
+      "mem_after": 347427712
     },
     {
       "stage": "blast_index",
-      "mem_before": 347415536,
-      "mem_after": 423449976
+      "mem_before": 347425648,
+      "mem_after": 423460088
     },
     {
       "stage": "traps",
-      "mem_before": 423449688,
-      "mem_after": 424120928
+      "mem_before": 423459800,
+      "mem_after": 424131040
     },
     {
       "stage": "plan",
-      "mem_before": 424121984,
-      "mem_after": 424368680
+      "mem_before": 424132096,
+      "mem_after": 424378792
     },
     {
       "stage": "design_system",
-      "mem_before": 424367944,
-      "mem_after": 452958672
+      "mem_before": 424378056,
+      "mem_after": 452908264
     },
     {
       "stage": "write",
-      "mem_before": 455183704,
-      "mem_after": 456268840
+      "mem_before": 455133296,
+      "mem_after": 487118128
     }
   ],
   "session_caches": {
@@ -78,8 +78,18 @@
     "memo": 286232
   },
   "counters": {
-    "design_screens": 0
+    "design_screens": 0,
+    "genome_screens": 1,
+    "blast_calls": 1,
+    "unique_primers": 131,
+    "dropped": 0,
+    "dropped_primers": 0,
+    "duplicates": 38,
+    "cache_hits": 0
   },
-  "object_bytes": [],
-  "error": "Terminal plot.marker_system cannot represent chain entr(ies): bounded."
+  "object_bytes": {
+    "genome_handle": 711608,
+    "template": 711608,
+    "design_cache": 0
+  }
 }
