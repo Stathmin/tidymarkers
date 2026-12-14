@@ -421,3 +421,13 @@ test_that("the system counts refusals beside screen drops", {
   expect_identical(got$rejected_by_scheme$kasp, 1L)
   expect_identical(got$rejected_by_scheme$caps, 1L)
 })
+test_that("the haplotype label carries the base, not a missing frequency", {
+  expect_identical(
+    as.character(tidymarkers:::haplotype_label("Rht-B1a", "C", NA_real_, "AS_ref")),
+    "Rht-B1a C -> AS_ref"
+  )
+  expect_identical(
+    as.character(tidymarkers:::haplotype_label("Rht-B1a", "T", 0.25, "AS_alt")),
+    "Rht-B1a T (0.25) -> AS_alt"
+  )
+})

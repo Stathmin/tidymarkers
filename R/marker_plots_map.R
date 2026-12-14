@@ -137,6 +137,17 @@ plot_doomed_target <- function(assay, variants, snp, features = NULL) {
     )
 }
 
+#' One haplotype label: the allele, its base at the target, then the arm
+#'
+#' A missing frequency is not data, so it prints nothing; a present one prints
+#' beside the base.  The base is what discriminates, the frequency only weighs.
+#' @keywords internal
+#' @noRd
+haplotype_label <- function(haplotype, base, freq, arm) {
+  extra <- if (length(freq) && is.finite(freq)) paste0(" (", round(freq, 2), ")") else ""
+  glue::glue("{haplotype} {base}{extra} -> {arm}")
+}
+
 #' Layered haplotype track: one row per haplotype, its variants and frequency
 #'
 #' Drawn only when the assay carries a haplotype table.  Each row is a haplotype,
@@ -159,7 +170,9 @@ haplotype_layers <- function(assay, snp, span) {
     haps
   } else {
     hits$y <- match(hits$haplotype, haps)
-    glue::glue("{hits$haplotype} {round(hits$freq, 2)} -> {hits$primer}")
+    haplotype_label(
+      hits$haplotype, hits$target_allele, hits$freq, hits$primer
+    )
   }
   base <- tibble::tibble(x = span[1L], xend = span[2L], y = seq_along(haps))
   ggplot2::ggplot() +
