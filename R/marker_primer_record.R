@@ -111,26 +111,27 @@ primer_record_one <- function(sequence, reaction, BPPARAM = NULL) {
   if (exists(key, envir = .marker_state$primers, inherits = FALSE)) {
     return(get(key, envir = .marker_state$primers, inherits = FALSE))
   }
-  thermo <- primer_thermo(sequence, BPPARAM = BPPARAM)
+  # T17: the thermo record already carries Tm (under these conditions) and GC;
+  # a second primer_tm() call was pure duplicate work
+  thermo <- primer_thermo(sequence, BPPARAM = BPPARAM, conditions = reaction)
   dimer <- dimer_thermo(
     stats::setNames(sequence, "p"),
     BPPARAM = BPPARAM, conditions = reaction
   )
   rec <- list(
     len = nchar(sequence),
-    tm = primer_tm(sequence, conditions = reaction),
-    gc = gc_frac(sequence),
+    tm = thermo$tm[[1L]],
+    gc = thermo$gc[[1L]],
     hairpin_dg = thermo$hairpin_dg[[1L]],
     terminal_dg = thermo$terminal_dg[[1L]],
     homodimer = dimer$dg[dimer$a == "p" & dimer$b == "p"][[1L]],
     run = has_run(sequence),
     palindrome = has_palindrome(sequence)
   )
-  if (length(.marker_state$primers) >= 20000L) {
-    keys <- ls(.marker_state$primers, all.names = TRUE)
-    rm(list = keys[seq_len(length(keys) %/% 2L)], envir = .marker_state$primers)
-  }
-  assign(key, rec, envir = .marker_state$primers)
+  # FIFO eviction through the shared cache helper, never ls()
+  cache_put(
+    .marker_state$primers, .marker_state$primer_keys, key, rec, 20000L
+  )
   rec
 }
 
@@ -202,11 +203,9 @@ primer_thermo_records <- function(primers, conditions = reaction_conditions(), B
 #' @keywords internal
 #' @noRd
 primer_palindrome <- function(primers, conditions = reaction_conditions()) {
-  vapply(
-    as.character(primers),
-    function(one) primer_record_one(one, conditions)$palindrome,
-    logical(1)
-  )
+  # T17: the palindrome call is a sequence property; reading it through
+  # primer_record_one() paid for thermo + dimer on every oligo for one boolean
+  unname(vapply(as.character(primers), has_palindrome, logical(1)))
 }
 
 #' The duplex dG table, read through the record layer

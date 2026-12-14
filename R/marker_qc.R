@@ -15,12 +15,12 @@
 #' primer_thermo("GAAGGTGACCAAGTTCATGCT")
 #' @family thermodynamics
 #' @export
-primer_thermo <- function(primer, BPPARAM = NULL) {
+primer_thermo <- function(primer, BPPARAM = NULL, conditions = NULL) {
   s <- as.character(primer)
   tibble::tibble(
     primer = s,
     len = nchar(s),
-    tm = primer_tm(s),
+    tm = primer_tm(s, conditions = conditions),
     gc = gc_frac(s),
     # both dG columns are documented as `NA` without the engine; asking first
     # keeps an example engine-free instead of warning once per session (ZV262)

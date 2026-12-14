@@ -29,7 +29,7 @@
 #' functions still look the name up, so the carrier gets a fresh one (the memo is
 #' cold there either way).
 #' @return an environment with `$hints`, `$blocks`, `$hits`, `$pattern_hits`,
-#'   `$primers`, `$primer_hits` and `$memo`.
+#'   `$primers`, `$primer_keys`, `$primer_hits` and `$memo`.
 #' @keywords internal
 #' @noRd
 marker_state_new <- function() {
@@ -51,6 +51,8 @@ marker_state_new <- function() {
   # hits keyed by (sequence, chromosome, search parameters); a design re-asks
   # for the same oligo in every candidate pairing (ADR 0232)
   state$primers <- new.env(parent = emptyenv())
+  # FIFO order of `$primers` (cache_put), so eviction is O(1) not ls()
+  state$primer_keys <- new.env(parent = emptyenv())
   state$primer_hits <- new.env(parent = emptyenv())
   state$memo <- new.env(parent = emptyenv())
   state
