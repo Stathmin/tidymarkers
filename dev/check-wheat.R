@@ -267,6 +267,32 @@ cat(
   sep = ""
 )
 
+# T19: a parser/delimiter mismatch parsed every BLAST line as one column and
+# the screen read zero sites while every other invariant still passed; an
+# empty screen must fail this gate, never read clean
+spec_totals <- vapply(names(sys$markers), function(nm) {
+  sp <- sys$markers[[nm]]$specificity
+  if (is.null(sp) || !"hits" %in% names(sp)) {
+    return(NA_real_)
+  }
+  sum(as.numeric(sp$hits), na.rm = TRUE)
+}, numeric(1))
+if (!length(spec_totals) || all(is.na(spec_totals)) || sum(spec_totals, na.rm = TRUE) <= 0) {
+  stop("the screen is empty: no primer has a specificity hit", call. = FALSE)
+}
+zero_markers <- names(spec_totals)[!is.na(spec_totals) & spec_totals <= 0]
+if (length(zero_markers)) {
+  stop(
+    "the screen is empty for marker(s): ", paste(zero_markers, collapse = ", "),
+    call. = FALSE
+  )
+}
+cat(
+  "VERIFIED wheat screen not empty: every marker has non-zero specificity hits, total ",
+  sum(spec_totals, na.rm = TRUE), "\n",
+  sep = ""
+)
+
 cat("\nVERIFIED wheat marker blocks (one per accepted ALT design):\n")
 for (sc in names(blocks)) {
   for (marker in names(blocks[[sc]])) {

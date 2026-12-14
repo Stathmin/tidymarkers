@@ -183,7 +183,10 @@ screen_blast_query <- function(patterns, ids, db) {
       "-db", shQuote(open$db),
       "-query", shQuote(qfile),
       "-out", shQuote(outfile),
-      "-outfmt", shQuote(paste("10", paste(fields, collapse = " "))),
+      # outfmt 6 is tab-delimited (outfmt 10 is comma-delimited unless
+      # delim=@ is given; reading it with read_tsv gave a one-column report
+      # and an empty screen)
+      "-outfmt", shQuote(paste("6", paste(fields, collapse = " "))),
       "-task", "blastn-short", "-word_size", "7", "-dust", "no",
       "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
     )
