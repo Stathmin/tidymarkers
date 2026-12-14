@@ -3,70 +3,70 @@
   "date": "2026-12-14",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
-  "elapsed_s": 968.581,
+  "elapsed_s": 953.726,
   "stages": [
     {
       "stage": "genome",
-      "seconds": 1.203,
-      "share": 0.00124954427468785
+      "seconds": 1.22,
+      "share": 0.00128848014261997
     },
     {
       "stage": "blast_index",
-      "seconds": 1.926,
-      "share": 0.00200051726770473
+      "seconds": 1.947,
+      "share": 0.00205628757186973
     },
     {
       "stage": "traps",
-      "seconds": 17.837,
-      "share": 0.018527116564927
+      "seconds": 18.349,
+      "share": 0.0193789525712572
     },
     {
       "stage": "plan",
-      "seconds": 0.786999999999999,
-      "share": 0.000817449163906346
+      "seconds": 0.792000000000002,
+      "share": 0.000836455961438537
     },
     {
       "stage": "design_system",
-      "seconds": 937.905,
-      "share": 0.974192704032507
+      "seconds": 920.587,
+      "share": 0.972260712339415
     },
     {
       "stage": "write",
-      "seconds": 3.09299999999996,
-      "share": 0.00321266869626722
+      "seconds": 3.95699999999999,
+      "share": 0.00417911141339934
     }
   ],
-  "peak_rss_bytes": 1314103296,
+  "peak_rss_bytes": 1268002816,
   "mem_by_stage": [
     {
       "stage": "genome",
-      "mem_before": 332118032,
-      "mem_after": 348288304
+      "mem_before": 332627936,
+      "mem_after": 348798032
     },
     {
       "stage": "blast_index",
-      "mem_before": 348286240,
-      "mem_after": 424320504
+      "mem_before": 348795968,
+      "mem_after": 424830232
     },
     {
       "stage": "traps",
-      "mem_before": 424320216,
-      "mem_after": 425001216
+      "mem_before": 424829944,
+      "mem_after": 425510944
     },
     {
       "stage": "plan",
-      "mem_before": 425002272,
-      "mem_after": 425248968
+      "mem_before": 425512000,
+      "mem_after": 425758512
     },
     {
       "stage": "design_system",
-      "mem_before": 425248232,
-      "mem_after": 452498888
+      "mem_before": 425758120,
+      "mem_after": 445801064
     },
     {
       "stage": "write",
-      "mem_before": 454723920,
-      "mem_after": 486726968
+      "mem_before": 448051752,
+      "mem_after": 480034776
     }
   ],
   "session_caches": {
@@ -75,10 +75,21 @@
     "primers": 8432,
     "primer_hits": 336,
     "blocks": 3728,
-    "memo": 293456
+    "memo": 300224
   },
   "counters": {
     "design_screens": 0,
+    "cores": 8,
+    "perf_seconds_BiocParallel": 54.03,
+    "perf_calls_BiocParallel": 1525,
+    "perf_seconds_blastn": 586.18,
+    "perf_calls_blastn": 1,
+    "perf_seconds_OligoArrayAux_hybrid-min": 0.56,
+    "perf_calls_OligoArrayAux_hybrid-min": 116,
+    "perf_seconds_OligoArrayAux_hybrid-ss-min": 0.05,
+    "perf_calls_OligoArrayAux_hybrid-ss-min": 10,
+    "perf_seconds_TmCalculator": 3.09,
+    "perf_calls_TmCalculator": 28200,
     "genome_screens": 1,
     "blast_calls": 1,
     "unique_primers": 131,

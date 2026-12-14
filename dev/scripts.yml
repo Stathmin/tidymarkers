@@ -120,3 +120,8 @@ scripts:
     kind: helper
     usage: "Rscript dev/profile-stages.R <profile-dir> <rht-system.rds>"
     internals: []
+
+  - name: rht-diff.R
+    kind: helper
+    usage: "Rscript dev/rht-diff.R <new.rds> [golden.rds]"
+    internals: []

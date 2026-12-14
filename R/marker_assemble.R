@@ -482,6 +482,76 @@ marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
   as_cand
 }
 
+#' Vectorised variant counts over many intervals (T19b)
+#'
+#' One [IRanges::findOverlaps()] over all intervals instead of one IRanges per
+#' candidate.  Same rule as [count_variants_in():] NA `vpos` is unknown, a
+#' collapsed interval is 0, duplicates are one site.
+#' @keywords internal
+#' @noRd
+count_variants_ranges <- function(starts, ends, vpos, exclude = NA_integer_) {
+  n <- length(starts)
+  if (is.null(vpos)) {
+    return(rep(NA_integer_, n))
+  }
+  v <- unique(vpos[!is.na(vpos)])
+  if (length(exclude) && !all(is.na(exclude))) {
+    v <- v[!(v %in% exclude[!is.na(exclude)])]
+  }
+  out <- integer(n)
+  if (!length(v)) {
+    return(out)
+  }
+  valid <- !is.na(starts) & !is.na(ends) & starts <= ends
+  if (any(valid)) {
+    hits <- IRanges::findOverlaps(
+      IRanges::IRanges(v, v), IRanges::IRanges(starts[valid], ends[valid])
+    )
+    out[valid] <- as.integer(tabulate(S4Vectors::subjectHits(hits), nbins = sum(valid)))
+  }
+  out
+}
+
+#' Vectorised weighted variant load over many intervals (T19b)
+#'
+#' One [IRanges::findOverlaps()] for every interval; mirrors
+#' [variant_load_in()] (one site = one position, unknown weight counts once).
+#' @keywords internal
+#' @noRd
+variant_load_ranges <- function(starts, ends, vpos, vweight = NULL,
+                                exclude = NA_integer_) {
+  n <- length(starts)
+  if (is.null(vpos)) {
+    return(rep(NA_real_, n))
+  }
+  keep <- !is.na(vpos) & !(vpos %in% exclude)
+  v <- vpos[keep]
+  out <- numeric(n)
+  if (!length(v)) {
+    return(out)
+  }
+  w <- if (is.null(vweight)) rep(1, length(vpos)) else as.numeric(vweight)
+  w[is.na(w)] <- 1
+  w <- w[keep]
+  site <- tapply(w, v, sum)
+  pos <- as.numeric(names(site))
+  valid <- !is.na(starts) & !is.na(ends) & starts <= ends
+  if (!any(valid)) {
+    return(out)
+  }
+  hits <- IRanges::findOverlaps(
+    IRanges::IRanges(pos, pos), IRanges::IRanges(starts[valid], ends[valid])
+  )
+  if (!length(hits)) {
+    return(out)
+  }
+  val <- as.numeric(site[S4Vectors::queryHits(hits)])
+  agg <- tapply(val, S4Vectors::subjectHits(hits), sum)
+  out[which(valid)[as.integer(names(agg))]] <- as.numeric(agg)
+  out
+}
+
+
 #' Grade and pick the AS placement (with the genome 3'-seed tie-break)
 #'
 #' Gates the grave sins, screens the leading placements for 3'-seed uniqueness,

@@ -1,8 +1,8 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-#  dev/rht-diff.R  --  compare two wheat system RDS files field by field
+#  rht-diff.R  --  compare two wheat system RDS files field by field
 # =============================================================================
-#  Usage: Rscript dev/rht-diff.R <new.rds> [golden.rds]
+#  Run:  Rscript dev/rht-diff.R <new.rds> [golden.rds]
 #  Default golden: /root/development/golden/rht-system-287d3927.rds
 #  Exits non-zero when any decision-bearing field differs. Provenance stamps
 #  (package/R/engine versions, UTC time, host) are excluded explicitly: they
