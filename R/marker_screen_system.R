@@ -123,6 +123,14 @@ screen_rc <- function(x) {
 
 #' One rBLAST query over every pattern
 #'
+#' The blastn thread count for the one screen query (T21)
+#' @keywords internal
+#' @noRd
+blast_threads <- function() {
+  n <- suppressWarnings(as.integer(Sys.getenv("TIDYMARKERS_BLAST_THREADS", "8")))
+  if (is.na(n) || n < 1L) 1L else n
+}
+
 #' `blast_primers()` refuses a database prefix that is not itself a file, and a
 #' `marker_genome` may name the built prefix, so the query asks rBLAST directly.
 #' @keywords internal
@@ -187,8 +195,11 @@ screen_blast_query <- function(patterns, ids, db) {
       # delim=@ is given; reading it with read_tsv gave a one-column report
       # and an empty screen)
       "-outfmt", shQuote(paste("6", paste(fields, collapse = " "))),
-      "-task", "blastn-short", "-word_size", "7", "-dust", "no",
-      "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
+      "-task", "blastn-short",
+      "-word_size", as.character(BLAST_WORD_SIZE),
+      "-dust", "no",
+      "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS),
+      "-num_threads", as.character(blast_threads())
     )
     .b_t0 <- proc.time()[["elapsed"]]
     status <- system2(exe, args, stdout = FALSE, stderr = FALSE)
@@ -244,7 +255,9 @@ blast_site_class <- function(mismatches, positions, query_len) {
 #' one genomic site is one (query, chrom, start, end) row.
 #' @keywords internal
 #' @noRd
-screen_blast_alignments <- function(bl, patterns, ids, chroms) {
+screen_blast_alignments <- function(bl, patterns, ids, chroms,
+                                    query_patterns = patterns,
+                                    map_strand = FALSE) {
   empty <- tibble::tibble(
     pattern = character(), chrom = character(), start = integer(),
     end = integer(), mismatches = integer(), mismatch_positions = list(integer()),
@@ -256,7 +269,7 @@ screen_blast_alignments <- function(bl, patterns, ids, chroms) {
   chr <- function(v) as.character(v)
   int <- function(v) suppressWarnings(as.integer(v))
   k <- match(chr(bl$qseqid), ids)
-  pat <- patterns[k]
+  qpat <- query_patterns[k]
   len <- int(bl$length)
   mism <- int(bl$mismatch)
   gaps <- int(bl$gapopen)
@@ -265,25 +278,34 @@ screen_blast_alignments <- function(bl, patterns, ids, chroms) {
   a <- int(bl$sstart)
   b <- int(bl$send)
   chrom <- chr(bl$sseqid)
+  minus <- map_strand & !is.na(a) & !is.na(b) & a > b
+  pat <- ifelse(minus, vapply(qpat, screen_rc, character(1)), qpat)
   full <- !is.na(k) & !is.na(len) & !is.na(mism) & !is.na(gaps) &
     !is.na(qs) & !is.na(qe) & !is.na(a) & !is.na(b) &
-    gaps == 0L & len == nchar(pat) & qs == 1L & qe == len &
-    a <= b & !is.na(chrom) & chrom %in% chroms
+    gaps == 0L & len == nchar(qpat) & qs == 1L & qe == len &
+    (map_strand | a <= b) & !is.na(chrom) & chrom %in% chroms
   if (!any(full)) {
     return(empty)
   }
   idx <- which(full)
   has_qs <- all(c("qseq", "sseq") %in% names(bl))
   pos <- lapply(idx, function(i) {
-    if (has_qs) {
+    p <- if (has_qs) {
       blast_mismatch_positions(bl$qseq[[i]], bl$sseq[[i]])
     } else {
       integer()
     }
+    if (minus[idx][[1L]] && length(p)) {
+      sort(nchar(qpat[[idx[[1L]]]]) - p + 1L)
+    } else {
+      p
+    }
   })
   d <- tibble::tibble(
     pattern = pat[idx], chrom = chrom[idx],
-    start = a[idx], end = b[idx], mismatches = mism[idx],
+    start = ifelse(minus[idx], b[idx], a[idx]),
+    end = ifelse(minus[idx], a[idx], b[idx]),
+    mismatches = mism[idx],
     mismatch_positions = pos
   )
   d$class <- vapply(seq_len(nrow(d)), function(i) {
@@ -316,7 +338,8 @@ screen_blast_alignments <- function(bl, patterns, ids, chroms) {
 #' @param chroms chromosomes to report.
 #' @keywords internal
 #' @noRd
-screen_blast_sites <- function(bl, patterns, ids, seeds, chroms) {
+screen_blast_sites <- function(bl, patterns, ids, seeds, chroms,
+                               query_patterns = patterns, map_strand = FALSE) {
   out <- stats::setNames(
     lapply(patterns, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
     patterns
@@ -334,7 +357,9 @@ screen_blast_sites <- function(bl, patterns, ids, seeds, chroms) {
   }
   # the T16 site parser keeps plus-strand rows; a legacy seed pattern keeps
   # both strands (T15 parser contract)
-  d <- screen_blast_alignments(bl, patterns, ids, chroms)
+  d <- screen_blast_alignments(bl, patterns, ids, chroms,
+    query_patterns = query_patterns, map_strand = map_strand
+  )
   if (length(seeds)) {
     # seed patterns count both strands: add the minus-strand rows the
     # alignments parser skipped, normalised to plus intervals
@@ -399,7 +424,8 @@ screen_blast_saturated_queries <- function(bl, limit = BLAST_MAX_TARGET_SEQS) {
 #' counted on both strands, because the specificity count is both-strand.
 #' @keywords internal
 #' @noRd
-screen_blast_hits <- function(patterns, seeds, genome) {
+screen_blast_hits <- function(patterns, seeds, genome,
+                              query_patterns = patterns, map_strand = FALSE) {
   chroms <- genome_chroms(genome)
   out <- stats::setNames(
     lapply(patterns, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
@@ -409,9 +435,9 @@ screen_blast_hits <- function(patterns, seeds, genome) {
   if (length(db) != 1L || !is.character(db) || !nzchar(db)) {
     return(NULL)
   }
-  ids <- paste0("p", seq_along(patterns))
+  ids <- paste0("p", seq_along(query_patterns))
   count_genome_blast(genome)
-  bl <- tryCatch(screen_blast_query(patterns, ids, db), error = function(e) NULL)
+  bl <- tryCatch(screen_blast_query(query_patterns, ids, db), error = function(e) NULL)
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }
@@ -421,7 +447,9 @@ screen_blast_hits <- function(patterns, seeds, genome) {
       "blastn -max_target_seqs", BLAST_MAX_TARGET_SEQS,
       paste0(length(hit_caps), " primer(s)")
     )
-    out <- screen_blast_sites(bl, patterns, ids, seeds, chroms)
+    out <- screen_blast_sites(bl, patterns, ids, seeds, chroms,
+      query_patterns = query_patterns, map_strand = map_strand
+    )
     attr(out, "saturated") <- gettextf(
       paste0(
         "blastn -max_target_seqs reached its limit (%d subjects) for %d ",
@@ -431,7 +459,9 @@ screen_blast_hits <- function(patterns, seeds, genome) {
     )
     return(out)
   }
-  screen_blast_sites(bl, patterns, ids, seeds, chroms)
+  screen_blast_sites(bl, patterns, ids, seeds, chroms,
+    query_patterns = query_patterns, map_strand = map_strand
+  )
 }
 
 #' The engine label and scan question of the genome a screen ran on
@@ -596,7 +626,12 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     max(1L, as.integer(PRIMER_BLAST_BODY_K))
   }
   hits <- if (identical(scanning$engine, "BLAST+")) {
-    screen_blast_hits(patterns, character(0), genome)
+    # T21: ask BLAST only the unique primers, not their reverse complements
+    # (blastn searches both strands; minus-strand hits map to the rc pattern)
+    screen_blast_hits(
+      patterns, character(0), genome,
+      query_patterns = unique(used), map_strand = TRUE
+    )
   } else {
     NULL
   }

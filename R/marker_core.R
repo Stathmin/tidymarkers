@@ -150,6 +150,9 @@ PRIMER_BLAST_PRODUCT_LIMIT <- 0L
 # this explicitly so the detector can check the cap actually in force.
 BLAST_MAX_TARGET_SEQS <- 500L
 SEED_MISMATCH <- 1L
+# T21: blastn word size for the 20-mer primer query (9 still finds a 20-mer
+# with one body mismatch; 11 loses it)
+BLAST_WORD_SIZE <- 9L
 # Largest pattern-hit set worth keeping in the per-session scan cache: a result
 # bigger than this costs more memory than the rescan it would save.
 HIT_CACHE_MAX <- 20000L
