@@ -229,16 +229,31 @@ mem <- recorded$mem_by_stage
 if (is.null(mem) || !length(mem)) {
   stop("counters.json carries no mem_by_stage", call. = FALSE)
 }
-delta <- vapply(mem, function(row) {
-  as.numeric(row$mem_after[[1L]]) - as.numeric(row$mem_before[[1L]])
-}, numeric(1))
+# jsonlite reads the array of stage objects as a data frame; keep the list
+# shape too for a counters.json written by an older reader
+stage_names <- if (is.data.frame(mem)) {
+  as.character(mem$stage)
+} else {
+  vapply(mem, function(row) as.character(row$stage[[1L]]), character(1))
+}
+before <- if (is.data.frame(mem)) {
+  as.numeric(mem$mem_before)
+} else {
+  vapply(mem, function(row) as.numeric(row$mem_before[[1L]]), numeric(1))
+}
+after <- if (is.data.frame(mem)) {
+  as.numeric(mem$mem_after)
+} else {
+  vapply(mem, function(row) as.numeric(row$mem_after[[1L]]), numeric(1))
+}
+delta <- after - before
 ord <- order(delta, decreasing = TRUE)
 cat(
   "memory: peak_rss_bytes=", format(as.numeric(peak), scientific = FALSE),
   " (", round(as.numeric(peak) / 1024^2, 1), " MB); largest stage deltas: ",
   paste(
     vapply(utils::head(ord, 5L), function(i) {
-      sprintf("%s %+.1f MB", as.character(mem[[i]]$stage[[1L]]), delta[[i]] / 1024^2)
+      sprintf("%s %+.1f MB", stage_names[[i]], delta[[i]] / 1024^2)
     }, character(1)),
     collapse = ", "
   ),
