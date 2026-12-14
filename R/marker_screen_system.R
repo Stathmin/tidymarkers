@@ -279,7 +279,15 @@ screen_blast_alignments <- function(bl, patterns, ids, chroms,
   b <- int(bl$send)
   chrom <- chr(bl$sseqid)
   minus <- map_strand & !is.na(a) & !is.na(b) & a > b
-  pat <- ifelse(minus, vapply(qpat, screen_rc, character(1)), qpat)
+  # T21: reverse-complement each unique query ONCE, then look it up - ifelse()
+  # evaluates its yes-branch for every row, so the old vapply rebuilt a
+  # DNAString per alignment row (78% of the profile)
+  pat <- qpat
+  if (any(minus)) {
+    uniq <- unique(qpat[minus])
+    rc_map <- stats::setNames(vapply(uniq, screen_rc, character(1)), uniq)
+    pat[minus] <- unname(rc_map[qpat[minus]])
+  }
   full <- !is.na(k) & !is.na(len) & !is.na(mism) & !is.na(gaps) &
     !is.na(qs) & !is.na(qe) & !is.na(a) & !is.na(b) &
     gaps == 0L & len == nchar(qpat) & qs == 1L & qe == len &
