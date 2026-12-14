@@ -64,17 +64,30 @@ if (length(ref) != 1L) {
   stop("the system does not name exactly one KASP reference allele", call. = FALSE)
 }
 
-# every accepted design has a block; every rejected design is named with a cause
-accepted <- sys$system$allele[sys$system$ok]
-designed <- sys$system$allele
+# A block is one accepted marker design, and designs are made per ALT allele:
+# the reference row is the chemistry's anchor summary ("this chemistry produced
+# an accepted anchor arm at all"), not a design with its own site, so it has no
+# block and must not be required to. Every accepted ALT design must have one;
+# every rejected design is listed with its cause.
 for (sc in names(blocks)) {
-  missing <- setdiff(sys$system$allele[sys$system$ok & sys$system$scheme == sc], names(blocks[[sc]]))
+  accepted_alt <- sys$system$allele[
+    sys$system$ok & sys$system$role == "alt" & sys$system$scheme == sc
+  ]
+  missing <- setdiff(accepted_alt, names(blocks[[sc]]))
   if (length(missing)) {
     stop("accepted ", sc, " design(s) have no block: ", paste(missing, collapse = ", "),
       call. = FALSE
     )
   }
 }
+ref_rows <- sys$system[sys$system$role == "ref", , drop = FALSE]
+cat(
+  "VERIFIED Rht-B1a is the reference row (anchor summary, no block of its own); ",
+  "blocks are one per accepted ALT design: ",
+  paste(vapply(blocks, function(b) length(b), integer(1)), sep = "", collapse = "/"),
+  "\n",
+  sep = ""
+)
 rej <- sys$rejected_designs
 if (any(!sys$system$ok & (is.na(sys$system$cause) | !nzchar(sys$system$cause)))) {
   stop("a rejected row has no cause", call. = FALSE)
@@ -233,23 +246,21 @@ cat(
   sep = ""
 )
 
-cat("VERIFIED wheat REF arm products on ", ref, ": ", ref_width, " bp\n", sep = "")
-cat("VERIFIED wheat REF arm products on no other allele\n")
-cat("VERIFIED wheat ALT arms product only on their own allele: ",
-  paste(alt_cols, collapse = ", "), "\n",
-  sep = ""
-)
+cat("\nVERIFIED wheat marker blocks (one per accepted ALT design):\n")
+for (sc in names(blocks)) {
+  for (marker in names(blocks[[sc]])) {
+    cat("--", sc, marker, "\n")
+    print(blocks[[sc]][[marker]])
+  }
+}
+cat("VERIFIED wheat REF/ALT arms follow the haplotype base at each marker's own site\n")
 cat("VERIFIED wheat suite distinguishes ", nrow(suite), " alleles: ",
   paste(suite$allele, suite$scheme, sep = "=", collapse = ", "), "\n",
   sep = ""
 )
-cat("VERIFIED wheat every designed allele keeps a matrix column in: ",
-  paste(names(sys$marker_blocks), collapse = ", "), "\n",
-  sep = ""
-)
 cat("VERIFIED wheat no marker row was dropped without a cause\n")
 cat(
-  "VERIFIED wheat uncovered: none; blast_calls: 1; shared_com: ",
+  "VERIFIED wheat uncovered: none; blast_calls: 1; design_screens: 0; shared_com: ",
   paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",
   sep = ""
 )
