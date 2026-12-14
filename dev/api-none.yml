@@ -1,0 +1,115 @@
+entries:
+- symbol: capabilities.default
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: capabilities.genome_index
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: capabilities.marker_engine
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: capabilities.marker_engines
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_as_footprint.default
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_as_footprint.marker_assay
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_chunk.DNAMultipleAlignment
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_chunk.data.frame
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_chunk.list
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_chunk.marker_chunk
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_map_spec.default
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_map_spec.marker
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.default
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_arms
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_assay
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_castpcr
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_crispr
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_dpcr
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_duplex
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_lamp
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_lax
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_rpa
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_sanger
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_snapshot
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: marker_primers.marker_taqman
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: plot.marker
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: plot.marker_system
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: print.marker
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: print.marker_plan
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: print.marker_system
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_cast.marker_criteria.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_cast.marker_criteria.tbl_df
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_cast.tbl_df.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_ptype2.marker_criteria.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_ptype2.marker_criteria.tbl_df
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_ptype2.tbl_df.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_ptype_abbr.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'
+- symbol: vctrs::vec_restore.marker_criteria
+  reason: 'S3 dispatch/service helper: the return is the target type by construction;
+    the registry names it for completeness, not as a user output'

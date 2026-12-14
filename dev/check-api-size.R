@@ -32,6 +32,54 @@ source(file.path(root, "dev", "check-reporter.R"))
 source(file.path(root, "dev", "template-code.R"))
 
 LIMIT <- 8L
+TIER_LIMITS <- c(grammar = 15L, ingest = 35L, user_facing = 70L)
+
+# the tier rules: every row has a tier, a count per tier, and no internal
+# row promises a user surface
+tier_problems <- function(api, limits = TIER_LIMITS) {
+  problems <- character()
+  tier <- api$tier
+  known <- c("grammar", "ingest", "internal")
+  if (is.null(tier) || any(is.na(tier) | !nzchar(tier))) {
+    problems <- c(problems, "row(s) without a tier")
+  } else if (any(!tier %in% known)) {
+    problems <- c(problems, paste0(
+      "unknown tier: ", paste(unique(tier[!tier %in% known]), collapse = ", ")
+    ))
+  }
+  if (any(api$user_facing == "TRUE" & tier == "internal")) {
+    who <- if (!is.null(api[["function"]])) api[["function"]] else api$name
+    problems <- c(problems, paste0(
+      "internal row(s) marked user_facing: ",
+      paste(who[api$user_facing == "TRUE" & tier == "internal"], collapse = ", ")
+    ))
+  }
+  n <- table(factor(tier, levels = known))
+  if (n[["grammar"]] > limits[["grammar"]]) {
+    problems <- c(problems, paste0("grammar rows ", n[["grammar"]], " > ", limits[["grammar"]]))
+  }
+  if (n[["ingest"]] > limits[["ingest"]]) {
+    problems <- c(problems, paste0("ingest rows ", n[["ingest"]], " > ", limits[["ingest"]]))
+  }
+  if (sum(api$user_facing == "TRUE") > limits[["user_facing"]]) {
+    problems <- c(problems, paste0(
+      "user_facing rows ", sum(api$user_facing == "TRUE"), " > ", limits[["user_facing"]]
+    ))
+  }
+  problems
+}
+
+# self-test: an internal row marked user_facing is a problem; a clean ternary
+# split is not
+stopifnot(
+  length(tier_problems(data.frame(
+    name = "x", tier = "internal", user_facing = "TRUE"
+  ))) > 0L,
+  length(tier_problems(data.frame(
+    name = c("a", "b", "c"), tier = c("grammar", "ingest", "internal"),
+    user_facing = c("TRUE", "TRUE", "FALSE")
+  ))) == 0L
+)
 
 count_formals <- function(defs, unit) {
   if (!unit %in% names(defs)) {
@@ -63,6 +111,11 @@ for (fn in public) {
   } else if (n > LIMIT) {
     wide <- c(wide, sprintf("%s (%d)", fn, n))
   }
+}
+
+tier_issues <- tier_problems(api)
+if (length(tier_issues)) {
+  for (p in tier_issues) note(p)
 }
 
 if (length(missing)) {

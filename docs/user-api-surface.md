@@ -26,10 +26,21 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 | Экспортов в `NAMESPACE` | **167** |
 | S3-методов (включая `+.marker_plan`) | **60** |
 | Всего записей в CSV | **227** |
-| Пользовательских (`user_facing = TRUE`) | **149** |
-| Служебных (`user_facing = FALSE`) | **78** |
+| Пользовательских (`user_facing = TRUE`) | **46** |
+| Служебных (`user_facing = FALSE`) | **181** |
 | Типизированных рёбер в графе | **600** |
-| Точек входа (нет типизированных входов) | **48** |
+| Точек входа (нет типизированных входов) | **41** |
+
+## Tier (ADR 0237 section 4 / T10)
+
+`docs/user-api-surface.csv` carries a `tier` per row and the flags are derived
+from it: `entry_point` and `user_facing` are TRUE iff the tier is `grammar` or
+`ingest`. Counts at this commit: grammar 13, ingest 33, internal 181;
+user-facing exports 41. The tiers are a catalogue, not a promise: an export
+stays exported, only what it promises changes. The CSV wins; `dev/check-user-api.R`
+proves the arguments and names, `dev/check-api-size.R` proves the counts and
+rejects an internal row marked user-facing. No gate compares this prose with
+the CSV row by row.
 | Листьев (нет типизированных потребителей) | **93** |
 | Изолятов (ни входа, ни выхода по классам) | **23** |
 
