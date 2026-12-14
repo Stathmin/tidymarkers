@@ -1,0 +1,95 @@
+{
+  "label": "rht-kasp-caps-codominant",
+  "date": "2026-12-14",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
+  "elapsed_s": 1193.633,
+  "stages": [
+    {
+      "stage": "genome",
+      "seconds": 0.739,
+      "share": 0.000622462035290818
+    },
+    {
+      "stage": "blast_index",
+      "seconds": 1.363,
+      "share": 0.00114805920717373
+    },
+    {
+      "stage": "traps",
+      "seconds": 17.929,
+      "share": 0.0151016533568729
+    },
+    {
+      "stage": "plan",
+      "seconds": 0.785,
+      "share": 0.000661207980653981
+    },
+    {
+      "stage": "design_system",
+      "seconds": 1162.544,
+      "share": 0.979214484918983
+    },
+    {
+      "stage": "write",
+      "seconds": 3.8610000000001,
+      "share": 0.00325213250102559
+    }
+  ],
+  "peak_rss_bytes": 1359372288,
+  "mem_by_stage": [
+    {
+      "stage": "genome",
+      "mem_before": 330565032,
+      "mem_after": 346735304
+    },
+    {
+      "stage": "blast_index",
+      "mem_before": 346733240,
+      "mem_after": 422624712
+    },
+    {
+      "stage": "traps",
+      "mem_before": 422624424,
+      "mem_after": 423295664
+    },
+    {
+      "stage": "plan",
+      "mem_before": 423296720,
+      "mem_after": 423543416
+    },
+    {
+      "stage": "design_system",
+      "mem_before": 423542680,
+      "mem_after": 460230248
+    },
+    {
+      "stage": "write",
+      "mem_before": 462452632,
+      "mem_after": 494690272
+    }
+  ],
+  "session_caches": {
+    "hits": 349392,
+    "pattern_hits": 336,
+    "primers": 1072600,
+    "primer_hits": 336,
+    "blocks": 3728,
+    "memo": 286176
+  },
+  "counters": {
+    "design_screens": 0,
+    "genome_screens": 1,
+    "blast_calls": 1,
+    "unique_primers": 131,
+    "dropped": 0,
+    "dropped_primers": 0,
+    "duplicates": 38,
+    "cache_hits": 0
+  },
+  "object_bytes": {
+    "genome_handle": 711608,
+    "template": 711608,
+    "design_cache": 0
+  }
+}
