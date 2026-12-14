@@ -609,7 +609,11 @@ plot.marker_system <- function(x, ...) {
   d$width[is.na(d$width)] <- 0
   ggplot2::ggplot(d, ggplot2::aes(x = .data$allele, y = .data$width, fill = .data$arm)) +
     ggplot2::geom_col(position = "dodge") +
-    ggplot2::geom_text(ggplot2::aes(label = .data$label), position = ggplot2::position_dodge(width = 0.9), vjust = -0.3, size = 2.6, na.rm = TRUE) +
+    ggplot2::geom_text(
+      ggplot2::aes(label = .data$label),
+      position = ggplot2::position_dodge(width = 0.9),
+      vjust = -0.3, size = 2.6, na.rm = TRUE
+    ) +
     ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
     ggplot2::labs(x = NULL, y = "product (bp)", fill = "arm") +
     ggplot2::theme_minimal()

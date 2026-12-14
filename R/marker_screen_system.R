@@ -436,8 +436,9 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     # products the one batch already paired: the same rule the designer used
     # (`caps_marker()$confirm()`: exactly one product for the pair), without a
     # second genome pass.
-    if (identical(scheme_base(marker_gate_scheme(m)), "caps") &&
-      isTRUE(m$selection$deferred)) {
+    deferred_caps <- identical(scheme_base(marker_gate_scheme(m)), "caps") &&
+      isTRUE(m$selection$deferred)
+    if (deferred_caps) {
       n_prod <- vapply(products, function(d) if (is.null(d)) 0L else nrow(d), integer(1))
       if (!length(n_prod) || any(n_prod != 1L)) {
         dropped <- dropped + 1L

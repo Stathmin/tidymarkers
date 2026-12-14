@@ -449,11 +449,9 @@ system_haplotype_windows <- function(genome, al, positions, flank,
         }
       }
       if (!is.null(hap)) {
+        misplaced <- hap$pos == as.integer(al$pos[[i]]) & hap$alt == alt
         extra <- hap[
-          hap$haplotype == al$allele[[i]] &
-            hap$chrom == chrom &
-            !(hap$pos == as.integer(al$pos[[i]]) &
-              hap$alt == alt), ,
+          hap$haplotype == al$allele[[i]] & hap$chrom == chrom & !misplaced, ,
           drop = FALSE
         ]
         if (nrow(extra)) {
