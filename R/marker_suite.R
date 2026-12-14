@@ -56,6 +56,50 @@ suite_signal_row <- function(seq, cand, strand = "+", max_mismatch = 0L) {
   c(none = 0L)
 }
 
+#' A CAPS candidate's digest signature on every allele
+#'
+#' The amplicon is the candidate pair's own product on that haplotype; a dCAPS
+#' pair has its primer bases written in first.  The signature is the sorted
+#' fragment vector (`NA` when the pair does not product).
+#' @keywords internal
+#' @noRd
+suite_caps_signal <- function(d, win, cand) {
+  f <- as.character(cand$forward[[1L]])
+  r <- as.character(cand$reverse[[1L]])
+  radius <- if (isTRUE(d$dcaps)) 1L else 0L
+  en <- tibble::tibble(
+    enzyme = as.character(d$enzyme),
+    site = as.character(d$site$motif[[1L]]),
+    cut = as.integer(d$site$cut[[1L]])
+  )
+  vapply(seq_along(win$seq), function(i) {
+    s <- as.character(win$seq[[i]])
+    res <- tryCatch(
+      suppressWarnings(
+        in_silico_pcr(
+          f, r, Biostrings::DNAStringSet(stats::setNames(s, "Chr")),
+          max_mismatch = radius
+        )
+      ),
+      error = function(e) NULL
+    )
+    if (is.null(res) || !nrow(res)) {
+      return(NA_character_)
+    }
+    res <- res[res$n_mismatch <= radius, , drop = FALSE]
+    if (!nrow(res)) {
+      return(NA_character_)
+    }
+    amp <- substr(s, res$start[[1L]], res$end[[1L]])
+    if (isTRUE(d$dcaps)) {
+      amp <- caps_write_primer(amp, f, "+")
+      amp <- caps_write_primer(amp, r, "-")
+    }
+    fr <- caps_fragments(amp, en)$fragments[[1L]]
+    if (!length(fr)) NA_character_ else paste(sort(as.integer(fr)), collapse = "+")
+  }, character(1))
+}
+
 #' The signals every allele shows for one candidate
 #' @keywords internal
 #' @noRd
@@ -85,6 +129,11 @@ suite_candidate_signal <- function(genome, al, design, cand, flank) {
   } else {
     "+"
   }
+  if (!is.null(d$enzyme) && all(c("forward", "reverse") %in% names(cand))) {
+    sig <- suite_caps_signal(d, win, cand)
+    names(sig) <- al$allele
+    return(sig)
+  }
   ref_len <- nchar(as.character(d$snp$ref[[1L]]))
   anchor <- as_anchor(
     win$snp_i[[1L]], ref_len, strand, as.integer(d$as_variant_offset %||% 0L)
@@ -104,7 +153,7 @@ suite_candidate_signal <- function(genome, al, design, cand, flank) {
       variant_offset = as.integer(d$as_variant_offset %||% 0L)
     )
   }
-  mm <- if (isTRUE(d$dcaps) || ("dcaps" %in% names(cand) && isTRUE(cand$dcaps))) 1L else 0L
+  mm <- if (isTRUE(d$dcaps) || isTRUE(cand$dcaps)) 1L else 0L
   parts <- lapply(win$seq, function(s) suite_signal_row(s, probe, strand, mm))
   names(parts) <- al$allele
   unlist(parts, use.names = TRUE)
@@ -142,17 +191,53 @@ suite_score <- function(combo) {
   # a one-row tibble's list column answers a list of one; unwrap it
   sig <- lapply(combo$signal, function(x) if (is.list(x)) x[[1L]] else x)
   n <- length(sig)
+  alleles <- combo$allele %||% as.character(seq_len(n))
   if (n < 2L) {
     return(list(
       ok = TRUE, separation = 1, cost = sum(combo$cost),
-      rank = sum(as.numeric(combo$rank), na.rm = TRUE)
+      rank = sum(as.numeric(combo$rank), na.rm = TRUE), reason = NA_character_
     ))
   }
+  # a candidate whose vector is the same on every allele cannot tell two
+  # alleles apart, whatever its width or digest
+  constant <- vapply(sig, function(v) length(unique(v)) <= 1L, logical(1))
+  if (any(constant)) {
+    return(list(
+      ok = FALSE, separation = 0, cost = Inf,
+      rank = sum(as.numeric(combo$rank), na.rm = TRUE),
+      reason = gettextf(
+        "%s shows one signal vector on every allele", alleles[[which(constant)[[1L]]]]
+      )
+    ))
+  }
+  same <- function(a, b) {
+    if (length(a) != length(b)) {
+      return(FALSE)
+    }
+    all((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b))
+  }
   dist <- outer(seq_len(n), seq_len(n), Vectorize(function(i, j) {
-    mean(sig[[i]] != sig[[j]])
+    if (same(sig[[i]], sig[[j]])) {
+      return(0)
+    }
+    a <- sig[[i]]
+    b <- sig[[j]]
+    if (length(a) != length(b)) {
+      return(1)
+    }
+    mean(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)))
   }))
-  if (any(dist[upper.tri(dist)] == 0)) {
-    return(list(ok = FALSE, separation = 0, cost = Inf))
+  zero <- which(upper.tri(dist) & dist == 0, arr.ind = TRUE)
+  if (nrow(zero)) {
+    i <- zero[1L, 1L]
+    j <- zero[1L, 2L]
+    return(list(
+      ok = FALSE, separation = 0, cost = Inf,
+      rank = sum(as.numeric(combo$rank), na.rm = TRUE),
+      reason = gettextf(
+        "alleles %s and %s share one signal vector", alleles[[i]], alleles[[j]]
+      )
+    ))
   }
   sep <- min(dist[upper.tri(dist)])
   cost <- sum(combo$cost) + max(combo$tubes) + max(combo$channels)
@@ -160,7 +245,10 @@ suite_score <- function(combo) {
   if (length(coms) == n && length(unique(coms)) == 1L) {
     cost <- cost - 0.5 # a shared COM is one oligo fewer in the tube
   }
-  list(ok = TRUE, separation = sep, cost = cost, rank = sum(as.numeric(combo$rank), na.rm = TRUE))
+  list(
+    ok = TRUE, separation = sep, cost = cost,
+    rank = sum(as.numeric(combo$rank), na.rm = TRUE), reason = NA_character_
+  )
 }
 
 #' Choose one candidate per allele from a prepared candidate table
@@ -204,6 +292,7 @@ suite_choose <- function(cands, beam = 200L) {
       scored <- lapply(expanded, function(p) {
         s <- suite_score(list(
           signal = lapply(p, `[[`, "signal"),
+          allele = vapply(p, function(x) as.character(x$allele[[1L]]), character(1)),
           cost = vapply(p, function(x) as.numeric(x$cost), numeric(1)),
           rank = vapply(p, function(x) as.numeric(x$.rank %||% NA_real_), numeric(1)),
           tubes = vapply(p, function(x) as.numeric(x$tubes), numeric(1)),
@@ -227,6 +316,7 @@ suite_choose <- function(cands, beam = 200L) {
   scored <- lapply(paths, function(p) {
     s <- suite_score(list(
       signal = lapply(p, `[[`, "signal"),
+      allele = vapply(p, function(x) as.character(x$allele[[1L]]), character(1)),
       cost = vapply(p, function(x) as.numeric(x$cost), numeric(1)),
       rank = vapply(p, function(x) as.numeric(x$.rank %||% NA_real_), numeric(1)),
       tubes = vapply(p, function(x) as.numeric(x$tubes), numeric(1)),
@@ -237,7 +327,18 @@ suite_choose <- function(cands, beam = 200L) {
   })
   ok <- scored[vapply(scored, function(x) isTRUE(x$s$ok), logical(1))]
   if (!length(ok)) {
-    return(NULL)
+    # name why no complete assignment worked: the closest rejected combination
+    reason <- NA_character_
+    if (length(scored)) {
+      ord <- order(vapply(scored, function(x) x$s$separation, numeric(1)),
+        decreasing = TRUE
+      )
+      reason <- scored[[ord[[1L]]]]$s$reason %||% NA_character_
+    }
+    return(list(
+      ok = FALSE, table = NULL, separation = 0, cost = Inf,
+      reason = reason %||% "no combination separates every allele"
+    ))
   }
   keys <- vapply(ok, function(x) {
     paste(vapply(x$p, function(d) as.character(d$.candidate[[1L]]), character(1)),
@@ -253,6 +354,8 @@ suite_choose <- function(cands, beam = 200L) {
   best <- ok[[ord[[1L]]]]
   choices <- dplyr::bind_rows(lapply(best$p, function(d) d))
   list(
+    ok = TRUE,
+    reason = NA_character_,
     table = tibble::tibble(
       allele = choices$allele,
       scheme = choices$scheme,
@@ -265,6 +368,28 @@ suite_choose <- function(cands, beam = 200L) {
     separation = best$s$separation,
     cost = best$s$cost
   )
+}
+
+#' Apply the trap policy to the candidate table
+#'
+#' A candidate with an exact trap hit is a homoeolog hit, not a marker.  The
+#' policy decides its fate before selection, never after it: `reject` removes
+#' it, `penalise` adds its cost, `report` leaves it in and lets the signal
+#' decide.  The same call is the "flipping trap_policy changes the suite" test.
+#' @keywords internal
+#' @noRd
+suite_apply_policy <- function(cands, policy = c("reject", "penalise", "report")) {
+  policy <- match.arg(policy)
+  if (is.null(cands) || !nrow(cands) || !"trap_exact" %in% names(cands)) {
+    return(cands)
+  }
+  if (identical(policy, "reject")) {
+    return(cands[!cands$trap_exact, , drop = FALSE])
+  }
+  if (identical(policy, "penalise")) {
+    cands$cost <- cands$cost + 2 * as.numeric(cands$trap_exact)
+  }
+  cands
 }
 
 #' Build the suite input for every screened marker of a system
@@ -318,6 +443,15 @@ system_suite <- function(genome, al, markers, costs = NULL, flank = 150L,
     cands <- cands[ok, , drop = FALSE]
     sig <- sig[ok]
     cands$allele <- allele
+    # the adverse rows this marker already carries: an exact trap hit is a
+    # homoeolog product, and it travels with the candidate into selection
+    hits <- m$trap_hits
+    cands$trap_exact <- if (is.null(hits) || !nrow(hits)) {
+      FALSE
+    } else {
+      any(hits$mismatches == 0L)
+    }
+    cands$trap_n <- if (is.null(hits)) 0L else nrow(hits)
     cands$signal <- sig
     if (!is.null(costs)) {
       cands$cost <- cands$cost + (costs[[scheme]] %||% 0)
@@ -337,15 +471,27 @@ system_suite <- function(genome, al, markers, costs = NULL, flank = 150L,
 #' candidate table, never re-graded.
 #' @keywords internal
 #' @noRd
-system_suite_choose <- function(genome, al, markers, costs = NULL, flank = 150L) {
+system_suite_choose <- function(genome, al, markers, costs = NULL, flank = 150L,
+                                policy = c("reject", "penalise", "report")) {
+  policy <- match.arg(policy)
   cands <- system_suite(genome, al, markers, costs, flank)
   if (is.null(cands) || !nrow(cands)) {
     return(NULL)
+  }
+  cands <- suite_apply_policy(cands, policy)
+  if (is.null(cands) || !nrow(cands)) {
+    return(list(
+      ok = FALSE, table = NULL, separation = 0, cost = Inf,
+      reason = "the trap policy leaves no candidate"
+    ))
   }
   cands$order <- seq_len(nrow(cands))
   chosen <- tryCatch(suite_choose(cands), error = function(e) NULL)
   if (is.null(chosen)) {
     return(NULL)
+  }
+  if (!isTRUE(chosen$ok)) {
+    return(chosen)
   }
   # a per-allele reason: the discrimination rank the chosen candidate held
   reasons <- vapply(seq_len(nrow(chosen$table)), function(i) {

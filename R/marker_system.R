@@ -37,8 +37,9 @@
 #'   `ok`, `verdict` and the `cause` when a chemistry was refused), `ref_arm`
 #'   and `com` (named by chemistry; `NA` for a chemistry without a KASP-style
 #'   REF/COM), `shared_com` (named logical), `allele_matrix` (a named list of
-#'   allele x arm product matrices, one per chemistry), `matrix_notes` (why a
-#'   chemistry has no matrix), `compatibility` (the one-tube dimer table),
+#'   allele x arm matrices, one per chemistry: KASP cells are product widths,
+#'   CAPS cells are digest signatures), `matrix_notes` (why a chemistry has no
+#'   matrix), `compatibility` (the one-tube dimer table),
 #'   `screen` (the one genome screen's counters: `genome_screens`,
 #'   `blast_calls`, `unique_primers`, `duplicates`, `dropped` markers and
 #'   `dropped_primers`),
@@ -48,6 +49,11 @@
 #'   `avoid_skipped` (allele rows on
 #'   another chromosome, screened by traps and the allele matrix rather than by
 #'   the objective), `chain`, `provenance` and `plan`.
+#'
+#'   The allele matrix is allele-level: it compares the plan's haplotypes only
+#'   (exact, or within the design's mismatch allowance).  It says nothing about
+#'   genome-wide specificity; the trap rows (for example an `AS_alt` hit on a
+#'   homoeolog with one mismatch) still apply.
 #' @family plan
 #' @export
 design_system <- function(alleles, chemistries = NULL, context = NULL,
@@ -180,11 +186,25 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
         next
       }
       p <- plan_for(tgt, sc, av$table)
+      # a per-locus budget that cuts the solve is a bounded answer, not a
+      # crash: the row keeps the budget message and the chain says so
+      # purrr wraps the condition, so the budget is recognised by its own
+      # message; any other error still stops the design
+      solved <- tryCatch(
+        rlang::exec(marker_solve, p, !!!dots, cache = cache),
+        error = function(e) e
+      )
+      timed_out <- inherits(solved, "error") &&
+        grepl("max_seconds_per_locus", conditionMessage(solved), fixed = TRUE)
+      if (inherits(solved, "error") && !timed_out) {
+        stop(solved)
+      }
       runs[[length(runs) + 1L]] <- list(
         allele = alt_rows$allele[[i]], scheme = sc, key = key,
         target = target_key_i, plan = p,
-        run = rlang::exec(marker_solve, p, !!!dots, cache = cache),
-        skip_cause = NA_character_, avoid_skipped = av$skipped
+        run = if (timed_out) NULL else solved,
+        skip_cause = if (timed_out) conditionMessage(solved) else NA_character_,
+        avoid_skipped = av$skipped
       )
     }
   }
@@ -275,10 +295,51 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   suite <- tryCatch(
     system_suite_choose(
       genome, al, markers, context$costs,
-      as.integer(dots$flank %||% 250L)
+      as.integer(dots$flank %||% 250L), policy
     ),
     error = function(e) NULL
   )
+  # the adverse set A the selection read: traps, the avoid set and the other
+  # alleles, one row per (candidate, adverse) with the per-arm mismatch class
+  # and the expected product where the screen measured one (ADR 0236 section 4)
+  adverse <- dplyr::bind_rows(lapply(names(markers), function(nm) {
+    m <- markers[[nm]]
+    rows <- list()
+    h <- m$trap_hits
+    if (!is.null(h) && nrow(h)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "trap", adverse = as.character(h$homolog_id),
+        chrom = as.character(h$chrom),
+        mismatches = as.integer(h$mismatches),
+        product = as.integer(h$end - h$start + 1L),
+        readout = NA_character_
+      )
+    }
+    a <- m$avoid_hits
+    if (!is.null(a) && nrow(a)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "avoid", adverse = as.character(a$template),
+        chrom = NA_character_, mismatches = NA_integer_, product = NA_integer_,
+        readout = as.character(a$readout)
+      )
+    }
+    o <- m$layer_haplotype_hits
+    if (!is.null(o) && nrow(o)) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        candidate = nm, class = "allele", adverse = as.character(o$haplotype),
+        chrom = NA_character_, mismatches = NA_integer_, product = NA_integer_,
+        readout = as.character(o$readout)
+      )
+    }
+    dplyr::bind_rows(rows)
+  }))
+  if (is.null(adverse) || !nrow(adverse)) {
+    adverse <- tibble::tibble(
+      candidate = character(), class = character(), adverse = character(),
+      chrom = character(), mismatches = integer(), product = integer(),
+      readout = character()
+    )
+  }
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix
   scheme_info <- lapply(chem, function(sc) {
@@ -445,9 +506,17 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   anchor <- if (length(designed)) markers[[designed[[1L]]]] else NULL
   anchor_chain <- if (is.null(anchor)) list() else anchor$chain %||% list()
   chain <- c(chain, anchor_chain[intersect(names(anchor_chain), DESIGN_CHAIN_ENTRIES)])
+  # a per-locus time budget that cut a search short is the same visible flag a
+  # BLAST hit cap sets: the answer was bounded, not complete (ADR 0236 s.7)
+  budget <- grep(
+    "max_seconds_per_locus", designs_info$cause %||% character(),
+    value = TRUE
+  )
+  chain$bounded <- list(cut = length(budget) > 0L, reasons = unique(budget))
   structure(
     list(
       system = system, markers = markers, designs = designs, suite = suite,
+      adverse = adverse,
       rejected_designs = system_rejected_designs(designs_info),
       screen = c(screened$counters, rejects),
       arms = arms,

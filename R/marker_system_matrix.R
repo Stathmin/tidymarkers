@@ -270,13 +270,12 @@ caps_acceptance <- function(block, allele) {
   if (is.na(own)) {
     return(list(ok = FALSE, cause = "caps_no_digest: the fragment vector is unavailable"))
   }
-  others <- setdiff(names(sig), allele)
-  clash <- others[!is.na(sig[others]) & sig[others] == own]
-  if (length(clash)) {
+  clash <- caps_clash(sig, allele)
+  if (!is.na(clash)) {
     return(list(
       ok = FALSE,
       cause = gettextf(
-        "caps_not_allele_specific: %s shares the digest %s", clash[[1L]], own
+        "caps_not_allele_specific: %s shares the digest %s", clash, own
       )
     ))
   }
@@ -499,6 +498,51 @@ system_matrix_flank <- function(designs) {
     )
   }, numeric(1))
   max(150L, as.integer(max(v, na.rm = TRUE)))
+}
+
+#' KASP matrix: REF and each ALT arm against the scheme's COM
+#' @keywords internal
+#' Write a primer's bases into an amplicon
+#'
+#' A dCAPS primer introduces its recognition site with a deliberate mismatch;
+#' the genomic haplotype has the native base there, so the amplicon that the
+#' primer creates is the genomic one with the primer's bases written over the
+#' binding span.  Returns the amplicon unchanged when the primer does not bind.
+#' @keywords internal
+#' @noRd
+caps_write_primer <- function(amp, primer, side = "+", max_mismatch = 2L) {
+  pat <- if (identical(side, "+")) {
+    as.character(primer)
+  } else {
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer)))
+  }
+  hit <- Biostrings::vmatchPattern(
+    pat, Biostrings::DNAStringSet(amp),
+    max.mismatch = max_mismatch
+  )
+  # a one-sequence subject answers an IRanges, several answer a list of them
+  h <- if (inherits(hit, "IRanges")) hit else hit[[1L]]
+  if (!length(h)) {
+    return(amp)
+  }
+  substr(amp, IRanges::start(h)[[1L]], IRanges::end(h)[[1L]]) <- pat
+  amp
+}
+
+#' The first allele whose CAPS digest equals the target's
+#'
+#' A CAPS marker is allele-specific only when its fragment vector differs from
+#' every other allele's; the same vector on another allele is not a marker.
+#' @keywords internal
+#' @noRd
+caps_clash <- function(sig, allele) {
+  mine <- sig[[allele]]
+  if (is.na(mine)) {
+    return(NA_character_)
+  }
+  others <- setdiff(names(sig), allele)
+  clash <- others[!is.na(sig[others]) & sig[others] == mine]
+  if (length(clash)) clash[[1L]] else NA_character_
 }
 
 #' The arms one KASP scheme uses, with their own chemistry label

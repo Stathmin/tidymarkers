@@ -89,6 +89,9 @@ marker_gate_answer <- function(answer) {
     if (startsWith(answer, "unknown")) {
       return("unknown")
     }
+    if (startsWith(answer, "fail")) {
+      return("fail")
+    }
     return("unknown")
   }
   if (isTRUE(answer)) {
@@ -398,24 +401,40 @@ gate_kasp <- function() {
     if (is.null(a) || !nrow(a) || !all(c("as_ref", "as_alt") %in% names(a))) {
       return(NULL)
     }
-    primer <- c(a$as_ref[[1L]], a$as_alt[[1L]])
-    # the shipped AS primers may carry a deliberate 3' stability mismatch; the
-    # design's ladder graded the template-matched primer, so judge the same one
-    matched <- tryCatch(system_seed_primers(m), error = function(e) NULL)
-    if (!is.null(matched) && all(c("AS_ref", "AS_alt") %in% names(matched))) {
-      primer <- unname(matched[c("AS_ref", "AS_alt")])
+    # judge the SHIPPED oligo of the chosen pairing row.  Rebuilding the
+    # template-matched primer from m$template/m$snp (the old body did) makes the
+    # primer and the expected allele the same two fields, so the gate can never
+    # fail while a template is present - a tautology, not a gate.
+    a <- a[1L, , drop = FALSE]
+    offset <- m$as_variant_offset %||% 0L
+    if (!is_whole_number(offset, min = 0L)) {
+      abort_msg("`as_variant_offset` must be one non-negative whole number.")
     }
-    alleles <- c(m$snp$ref[[1L]], m$snp$alt[[1L]])
-    # a minus-strand primer's 3' base pairs with the plus-strand allele, so the
-    # primer carries its complement (the design wrote the plus-strand base)
-    if (identical(as.character(a$strand[[1L]]), "-")) {
-      alleles <- vapply(
-        toupper(alleles),
+    offset <- as.integer(offset)
+    minus <- identical(as.character(a$strand[[1L]]), "-")
+    expected <- toupper(as.character(c(m$snp$ref[[1L]], m$snp$alt[[1L]])))
+    if (minus) {
+      expected <- vapply(
+        expected,
         function(b) as.character(Biostrings::complement(Biostrings::DNAString(b))),
         character(1)
       )
     }
-    list(primer = primer, allele = alleles)
+    shipped <- vapply(
+      c(as.character(a$as_ref[[1L]]), as.character(a$as_alt[[1L]])),
+      gate_base_at_offset, character(1), offset
+    )
+    # a deliberate 3' stabilising mismatch is a declared field of the row, not a
+    # silent excuse: when it sits at the variant offset the shipped base is the
+    # declared stability base
+    declared <- rep(NA_character_, 2L)
+    if (all(c("stab_at", "stab_base") %in% names(a)) && !is.na(a$stab_at[[1L]])) {
+      stab_at <- a$stab_at[[1L]]
+      if (is_whole_number(stab_at, min = 0L) && as.integer(stab_at) == offset) {
+        declared[] <- toupper(as.character(a$stab_base[[1L]]))
+      }
+    }
+    list(shipped = shipped, expected = expected, declared = declared, offset = offset)
   }
   list(
     marker_gate("kasp_3p_allele", 4, function(candidate) {
@@ -423,11 +442,21 @@ gate_kasp <- function() {
       if (is.null(b)) {
         return(marker_gate_unknown("marker$assay$as_ref / as_alt"))
       }
-      offset <- gate_marker(candidate)$as_variant_offset %||% 0L
-      ok <- mapply(function(p, al) {
-        identical(gate_base_at_offset(p, offset), toupper(al))
-      }, b$primer, b$allele)
-      all(ok)
+      ok <- b$shipped == b$expected |
+        (!is.na(b$declared) & b$shipped == b$declared)
+      if (all(ok)) {
+        return(TRUE)
+      }
+      i <- which(!ok)[[1L]]
+      gettextf(
+        "fail: shipped %s at offset %d, expected %s%s",
+        b$shipped[[i]], b$offset, b$expected[[i]],
+        if (is.na(b$declared[[i]])) {
+          ""
+        } else {
+          gettextf(" (or the declared stability base %s)", b$declared[[i]])
+        }
+      )
     }, stage = "as", title = "AS 3' base equals the allele"),
     marker_gate("kasp_snp_offset", 5, function(candidate) {
       off <- gate_marker(candidate)$as_variant_offset

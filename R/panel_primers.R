@@ -336,6 +336,12 @@ panel_design_primers <- function(panel, genome, flank = 300L,
         proxy = proxy_s, ld_r2 = ld_r2_s, ld_distance = ld_distance_s
       ),
       counts = panel_counts(status),
+      # a budget that cut a locus is a visible flag, the same one a BLAST hit
+      # cap sets: the panel is bounded, not complete (ADR 0236 section 7)
+      bounded = list(
+        cut = any(status == "timeout"),
+        reasons = unique(reason[status == "timeout"])
+      ),
       reason_counts = panel_reason_counts(reason_codes),
       by_scheme = table(designed_by[designed]),
       attempts = attempts_tbl,

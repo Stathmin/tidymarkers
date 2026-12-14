@@ -163,8 +163,14 @@ alts <- unique(sys$system$allele[sys$system$role == "alt"])
 
 # the suite chooses one candidate per ALT allele and the signal vectors must
 # tell every allele apart (D)
-if (is.null(sys$suite) || !nrow(sys$suite$table)) {
+if (is.null(sys$suite)) {
   stop("the system carries no suite", call. = FALSE)
+}
+if (!isTRUE(sys$suite$ok)) {
+  stop(
+    "the suite cannot separate the alleles: ", sys$suite$reason,
+    call. = FALSE
+  )
 }
 suite <- sys$suite$table
 if (!setequal(suite$allele, alts)) {
@@ -273,7 +279,14 @@ cat("VERIFIED wheat suite distinguishes ", nrow(suite), " alleles: ",
   paste(suite$allele, suite$scheme, sep = "=", collapse = ", "), "\n",
   sep = ""
 )
-cat("VERIFIED wheat no marker row was dropped without a cause\n")
+cat(
+  "VERIFIED wheat no marker row was dropped without a cause\n",
+  "SCOPE: the allele x arm matrix is allele-level (the plan's four haplotypes,\n",
+  "exact or within the design's mismatch allowance). It is not genome-wide\n",
+  "specificity; the trap rows (AS_alt hits with one mismatch) still apply.\n",
+  "VERIFIED wheat suite ok, signal vectors pairwise distinct\n",
+  sep = ""
+)
 cat(
   "VERIFIED wheat uncovered: none; blast_calls: 1; design_screens: 0; shared_com: ",
   paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",

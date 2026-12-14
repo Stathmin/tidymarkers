@@ -266,7 +266,8 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
                                  min_gc, max_gc, linked_off, ref_len, alt_len, BPPARAM,
                                  conditions = NULL, variant_offset = 0L,
                                  as_lengths = KASP_AS_LENGTHS, max_run = 4L,
-                                 stab_ats = c(NA, 2L, 3L), avoid = NULL) {
+                                 stab_ats = c(NA, 2L, 3L), avoid = NULL,
+                                 max_seconds_per_locus = Inf) {
   if (!is_indel) {
     # cheap pre-gate: when no length can clear the GC/Tm window the whole grid is
     # built and thrown away, so answer the doomed case before paying for it.  The
@@ -284,7 +285,7 @@ marker_as_candidates <- function(tmpl, snp, alt_pass, is_indel, off, strands, tm
       avoid = avoid,
       gc_range = c(min_gc, max_gc), tm_range = tm_range, BPPARAM = BPPARAM,
       conditions = conditions, variant_offset = variant_offset,
-      stab_ats = stab_ats
+      stab_ats = stab_ats, max_seconds_per_locus = max_seconds_per_locus
     )
     if (nrow(raw_as) == 0L) {
       return(marker_doomed(gettext("No AS primer passed the GC/Tm filter."), "as", snp, tmpl))

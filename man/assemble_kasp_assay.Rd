@@ -36,6 +36,7 @@ assemble_kasp_assay(
   engines = NULL,
   allow_palindromic_as = FALSE,
   as_stab_ats = c(NA, 2L, 3L),
+  max_seconds_per_locus = Inf,
   defer_specificity = FALSE
 )
 }

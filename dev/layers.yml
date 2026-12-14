@@ -1,0 +1,557 @@
+layers:
+  ingest:
+    files:
+    - R/marker_genome.R
+    - R/marker_evidence.R
+    - R/marker_reads.R
+    reads: []
+    writes: []
+  targets:
+    files:
+    - R/marker_plan.R
+    - R/marker_targets.R
+    - R/marker_region.R
+    reads:
+    - crate
+    - freq
+    - haplotypes
+    - layers
+    - variants
+    writes:
+    - avoid
+    - costs
+    - depth
+    - exclude
+    - kind
+    - preset
+    - priors
+    - task
+    - trap_max_mismatch
+    - trap_policy
+    - traps
+  tech:
+    files:
+    - R/marker_plan.R
+    - R/marker_schemes.R
+    - R/marker_scheme_registry.R
+    reads:
+    - costs
+    - exclude
+    - kind
+    - preset
+    - priors
+    - schemes
+    - task
+    writes: []
+  candidates:
+    files:
+    - R/marker_design.R
+    - R/marker_assemble.R
+    - R/marker_assemble_kasp.R
+    - R/marker_assemble_fixed.R
+    - R/marker_kasp.R
+    - R/marker_caps.R
+    - R/marker_primer_record.R
+    - R/marker_solve.R
+    - R/marker_lax.R
+    - R/marker_dpcr.R
+    - R/marker_taqman.R
+    - R/marker_snapshot.R
+    - R/marker_crispr.R
+    - R/marker_asq.R
+    - R/marker_hrm.R
+    reads:
+    - avoid
+    - costs
+    - depth
+    - freq
+    - haplotypes
+    - kind
+    - preset
+    - targets
+    - trap_max_mismatch
+    - trap_policy
+    - traps
+    - variants
+    writes: []
+  gates:
+    files:
+    - R/marker_gate.R
+    - R/marker_checks.R
+    - R/marker_checks_generic.R
+    reads:
+    - freq
+    - haplotypes
+    - kind
+    writes: []
+  screens:
+    files:
+    - R/marker_screen.R
+    - R/marker_screen_system.R
+    - R/marker_specificity.R
+    - R/marker_specificity_pcr.R
+    - R/marker_specificity_bowtie.R
+    reads: []
+    writes: []
+  adverse:
+    files:
+    - R/marker_traps.R
+    - R/marker_avoid.R
+    - R/marker_select.R
+    reads: kind
+    writes: []
+  selection:
+    files:
+    - R/marker_select.R
+    - R/marker_suite.R
+    reads: []
+    writes: []
+  checks:
+    files:
+    - R/marker_checks.R
+    - R/marker_evaluation.R
+    - R/marker_verdict.R
+    reads: []
+    writes: []
+  product:
+    files:
+    - R/marker_alignment.R
+    - R/marker_alleles.R
+    - R/marker_annotate.R
+    - R/marker_arms.R
+    - R/marker_artefact.R
+    - R/marker_batch.R
+    - R/marker_bncc.R
+    - R/marker_bowtie.R
+    - R/marker_calls.R
+    - R/marker_case.R
+    - R/marker_castpcr.R
+    - R/marker_chain.R
+    - R/marker_chunk.R
+    - R/marker_contracts.R
+    - R/marker_core.R
+    - R/marker_crate_plan.R
+    - R/marker_crate.R
+    - R/marker_criteria_evidence.R
+    - R/marker_criteria_table.R
+    - R/marker_criteria.R
+    - R/marker_decision_render.R
+    - R/marker_decision_solver.R
+    - R/marker_decision_svg.R
+    - R/marker_decision.R
+    - R/marker_declared_names.R
+    - R/marker_depth.R
+    - R/marker_dg_internal.R
+    - R/marker_duplex.R
+    - R/marker_engines_versions.R
+    - R/marker_exec.R
+    - R/marker_explain.R
+    - R/marker_export_outcomes.R
+    - R/marker_export_rocrate.R
+    - R/marker_failure_registry.R
+    - R/marker_filter_blocks.R
+    - R/marker_fm.R
+    - R/marker_genbank.R
+    - R/marker_genome_fetch.R
+    - R/marker_haplotypes.R
+    - R/marker_hash.R
+    - R/marker_homeolog.R
+    - R/marker_homologs.R
+    - R/marker_i18n.R
+    - R/marker_indel_size.R
+    - R/marker_index.R
+    - R/marker_informativeness.R
+    - R/marker_ingest.R
+    - R/marker_io.R
+    - R/marker_lamp.R
+    - R/marker_layer_screen.R
+    - R/marker_locus_crate.R
+    - R/marker_mix.R
+    - R/marker_object.R
+    - R/marker_one_pot.R
+    - R/marker_outcomes.R
+    - R/marker_panel.R
+    - R/marker_pareto.R
+    - R/marker_patent.R
+    - R/marker_performance.R
+    - R/marker_phase.R
+    - R/marker_plot_methods.R
+    - R/marker_plots_map.R
+    - R/marker_plots_output.R
+    - R/marker_plots.R
+    - R/marker_pool.R
+    - R/marker_primer_pairs.R
+    - R/marker_priors.R
+    - R/marker_qc.R
+    - R/marker_readout.R
+    - R/marker_report.R
+    - R/marker_reprex.R
+    - R/marker_result_registry.R
+    - R/marker_risk.R
+    - R/marker_rpa.R
+    - R/marker_rprimer.R
+    - R/marker_sanger.R
+    - R/marker_scan.R
+    - R/marker_search_anim.R
+    - R/marker_specificity_hits.R
+    - R/marker_specificity_policy.R
+    - R/marker_ssr.R
+    - R/marker_stages.R
+    - R/marker_strategy.R
+    - R/marker_system_matrix.R
+    - R/marker_system.R
+    - R/marker_target.R
+    - R/marker_technology.R
+    - R/marker_thermo.R
+    - R/marker_tools.R
+    - R/marker_trace_schema.R
+    - R/marker_tubes.R
+    - R/marker_validate.R
+    - R/optimize_panel.R
+    - R/panel_from_gwas.R
+    - R/panel_primers.R
+    - R/tidymarkers-package.R
+    - R/zzz.R
+    reads:
+    - avoid
+    - costs
+    - crate
+    - created
+    - depth
+    - exclude
+    - freq
+    - haplotypes
+    - kind
+    - layers
+    - ld
+    - panel
+    - preset
+    - priors
+    - provenance
+    - schemes
+    - targets
+    - task
+    - trap_max_mismatch
+    - trap_policy
+    - traps
+    - variants
+    writes:
+    - crate
+    - created
+    - haplotypes
+    - layers
+    - ld
+    - panel
+    - provenance
+    - schemes
+    - targets
+    - variants
+  wire:
+    files: R/marker_mcp.R
+    reads: []
+    writes: []
+fields:
+- field: avoid
+  writer_layer: targets
+  readers:
+  - marker_assemble_kasp.R
+  - marker_chain.R
+  - marker_design.R
+  - marker_layer_screen.R
+  - marker_plots_map.R
+  - marker_system.R
+  layers:
+  - candidates
+  - product
+  report_only: no
+  reason: .na.character
+- field: costs
+  writer_layer: targets
+  readers:
+  - marker_artefact.R
+  - marker_chain.R
+  - marker_crate_plan.R
+  - marker_solve.R
+  - marker_system.R
+  layers:
+  - product
+  - candidates
+  - tech
+  report_only: no
+  reason: .na.character
+- field: crate
+  writer_layer: product
+  readers:
+  - marker_chain.R
+  - marker_locus_crate.R
+  - marker_plan.R
+  layers:
+  - product
+  - targets
+  report_only: no
+  reason: .na.character
+- field: created
+  writer_layer: product
+  readers:
+  - marker_export_rocrate.R
+  - marker_index.R
+  - marker_locus_crate.R
+  - marker_trace_schema.R
+  layers: product
+  report_only: yes
+  reason: a provenance stamp written by the crate plan, read by the artefact; it records
+    when the run happened, it never selects
+- field: depth
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_depth.R
+  - marker_io.R
+  - marker_solve.R
+  - marker_system.R
+  layers:
+  - product
+  - candidates
+  report_only: no
+  reason: .na.character
+- field: exclude
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_crate_plan.R
+  layers:
+  - product
+  - tech
+  report_only: no
+  reason: .na.character
+- field: freq
+  writer_layer: .na.character
+  readers:
+  - marker_alignment.R
+  - marker_checks.R
+  - marker_chunk.R
+  - marker_haplotypes.R
+  - marker_informativeness.R
+  - marker_lax.R
+  - marker_panel.R
+  - marker_plots_map.R
+  - marker_region.R
+  - marker_sanger.R
+  layers:
+  - product
+  - gates
+  - candidates
+  - targets
+  report_only: yes
+  reason: 'population frequency stays a report field: the design does not weight a
+    candidate by how common the allele is (ADR 0236 section 6)'
+- field: haplotypes
+  writer_layer: product
+  readers:
+  - marker_alignment.R
+  - marker_artefact.R
+  - marker_assemble_kasp.R
+  - marker_chain.R
+  - marker_checks_generic.R
+  - marker_checks.R
+  - marker_chunk.R
+  - marker_haplotypes.R
+  - marker_lax.R
+  - marker_layer_screen.R
+  - marker_plot_methods.R
+  - marker_plots_map.R
+  - marker_region.R
+  - marker_system.R
+  - marker_target.R
+  layers:
+  - product
+  - candidates
+  - gates
+  - targets
+  report_only: no
+  reason: .na.character
+- field: kind
+  writer_layer: targets
+  readers:
+  - marker_artefact.R
+  - marker_assemble_kasp.R
+  - marker_criteria_table.R
+  - marker_decision_render.R
+  - marker_decision_solver.R
+  - marker_decision.R
+  - marker_filter_blocks.R
+  - marker_gate.R
+  - marker_layer_screen.R
+  - marker_plot_methods.R
+  - marker_plots_map.R
+  - marker_pool.R
+  - marker_schemes.R
+  - marker_select.R
+  - marker_solve.R
+  - marker_target.R
+  - marker_trace_schema.R
+  - marker_tubes.R
+  - optimize_panel.R
+  layers:
+  - product
+  - candidates
+  - gates
+  - tech
+  - adverse
+  report_only: no
+  reason: .na.character
+- field: layers
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_plan.R
+  layers:
+  - product
+  - targets
+  report_only: no
+  reason: .na.character
+- field: ld
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_locus_crate.R
+  layers: product
+  report_only: yes
+  reason: the panel layer's linkage result is recorded for the artefact; the design's
+    linkage policy is allow_linked_targets/ld_min/maf_min, not this field
+- field: panel
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_batch.R
+  - marker_crate_plan.R
+  - marker_plots_map.R
+  layers: product
+  report_only: yes
+  reason: the panel plan is carried into the artefact for provenance; selection never
+    reads it
+- field: preset
+  writer_layer: targets
+  readers:
+  - marker_schemes.R
+  - marker_solve.R
+  - marker_target.R
+  layers:
+  - tech
+  - candidates
+  - product
+  report_only: no
+  reason: .na.character
+- field: priors
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_specificity_policy.R
+  layers:
+  - product
+  - tech
+  report_only: no
+  reason: .na.character
+- field: provenance
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_locus_crate.R
+  - marker_system.R
+  - panel_from_gwas.R
+  layers: product
+  report_only: yes
+  reason: the crate collects the chain's provenance for the artefact; it is a record,
+    not an input
+- field: schemes
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_chain.R
+  - marker_criteria_table.R
+  - marker_decision.R
+  - marker_system.R
+  layers:
+  - product
+  - tech
+  report_only: no
+  reason: .na.character
+- field: targets
+  writer_layer: product
+  readers:
+  - marker_artefact.R
+  - marker_chain.R
+  - marker_crate.R
+  - marker_informativeness.R
+  - marker_locus_crate.R
+  - marker_panel.R
+  - marker_solve.R
+  - marker_system.R
+  - marker_trace_schema.R
+  layers:
+  - product
+  - candidates
+  report_only: no
+  reason: .na.character
+- field: task
+  writer_layer: targets
+  readers: marker_chain.R
+  layers:
+  - product
+  - tech
+  report_only: no
+  reason: .na.character
+- field: trap_max_mismatch
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_solve.R
+  layers:
+  - product
+  - candidates
+  report_only: no
+  reason: .na.character
+- field: trap_policy
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_crate.R
+  - marker_solve.R
+  - marker_system.R
+  layers:
+  - product
+  - candidates
+  report_only: no
+  reason: .na.character
+- field: traps
+  writer_layer: targets
+  readers:
+  - marker_chain.R
+  - marker_plots_map.R
+  - marker_solve.R
+  - marker_system.R
+  layers:
+  - product
+  - candidates
+  report_only: no
+  reason: .na.character
+- field: variants
+  writer_layer: product
+  readers:
+  - marker_alignment.R
+  - marker_artefact.R
+  - marker_assemble_kasp.R
+  - marker_chain.R
+  - marker_chunk.R
+  - marker_lax.R
+  - marker_phase.R
+  - marker_region.R
+  - marker_solve.R
+  - marker_system.R
+  - marker_target.R
+  layers:
+  - product
+  - candidates
+  - targets
+  report_only: no
+  reason: .na.character
