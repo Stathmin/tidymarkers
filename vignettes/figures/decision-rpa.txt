@@ -40,6 +40,9 @@ edges:
   check   worst homodimer dG37               >= -9
   check   off-target exact primer hits (n)   <= 1
   check   in-silico PCR products (n)         <= 1
+  check   off-target body sites (n)          <= 0
+  check   off-target seed-mismatch sites (n) <= 0
+  check   tolerant in-silico PCR products (n) <= 0
   check   primer length (nt)                 30-35 nt
   check   THF off variant                    yes
   check   RPA probe spans variant            yes
@@ -56,7 +59,10 @@ edges:
   worst cross-dimer dG37   -check -> worst homodimer dG37
   worst homodimer dG37     -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
-  in-silico PCR products (n) -check -> primer length (nt)
+  in-silico PCR products (n) -check -> off-target body sites (n)
+  off-target body sites (n) -check -> off-target seed-mismatch sites (n)
+  off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
+  tolerant in-silico PCR products (n) -check -> primer length (nt)
   primer length (nt)       -check -> THF off variant
   THF off variant          -check -> RPA probe spans variant
   RPA probe spans variant  -check -> variant under primer/probe

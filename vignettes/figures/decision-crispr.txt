@@ -42,6 +42,9 @@ edges:
   check   worst homodimer dG37               >= -9
   check   off-target exact primer hits (n)   <= 1
   check   in-silico PCR products (n)         <= 1
+  check   off-target body sites (n)          <= 0
+  check   off-target seed-mismatch sites (n) <= 0
+  check   tolerant in-silico PCR products (n) <= 0
   check   PAM valid                          TTTV
   check   variant in seed                    yes
   check   guide spans variant                yes
@@ -58,7 +61,10 @@ edges:
   worst cross-dimer dG37   -check -> worst homodimer dG37
   worst homodimer dG37     -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
-  in-silico PCR products (n) -check -> PAM valid
+  in-silico PCR products (n) -check -> off-target body sites (n)
+  off-target body sites (n) -check -> off-target seed-mismatch sites (n)
+  off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
+  tolerant in-silico PCR products (n) -check -> PAM valid
   PAM valid                -check -> variant in seed
   variant in seed          -check -> guide spans variant
   guide spans variant      -check -> guide/PAM conserved (population)

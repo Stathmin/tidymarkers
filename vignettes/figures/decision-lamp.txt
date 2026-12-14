@@ -42,6 +42,9 @@ edges:
   check   worst homodimer dG37               >= -9
   check   off-target exact primer hits (n)   <= 1
   check   in-silico PCR products (n)         <= 1
+  check   off-target body sites (n)          <= 0
+  check   off-target seed-mismatch sites (n) <= 0
+  check   tolerant in-silico PCR products (n) <= 0
   check   FIP 3' ALT                         ALT at FIP 3'
   check   inner arm Tm balance (C)           <= 5 C
   check   inner arms inside amplicon         inside
@@ -57,7 +60,10 @@ edges:
   worst cross-dimer dG37   -check -> worst homodimer dG37
   worst homodimer dG37     -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
-  in-silico PCR products (n) -check -> FIP 3' ALT
+  in-silico PCR products (n) -check -> off-target body sites (n)
+  off-target body sites (n) -check -> off-target seed-mismatch sites (n)
+  off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
+  tolerant in-silico PCR products (n) -check -> FIP 3' ALT
   FIP 3' ALT               -check -> inner arm Tm balance (C)
   inner arm Tm balance (C) -check -> inner arms inside amplicon
   inner arms inside amplicon -check -> variant at FIP 3' end

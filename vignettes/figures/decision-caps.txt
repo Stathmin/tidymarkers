@@ -39,6 +39,9 @@ edges:
   check   worst homodimer dG37               >= -9
   check   off-target exact primer hits (n)   <= 1
   check   in-silico PCR products (n)         <= 1
+  check   off-target body sites (n)          <= 0
+  check   off-target seed-mismatch sites (n) <= 0
+  check   tolerant in-silico PCR products (n) <= 0
   check   restriction site defined           present
   check   restriction site separates alleles REF != ALT
   check   band gap (bp)                      >= 20 bp
@@ -56,7 +59,10 @@ edges:
   worst cross-dimer dG37   -check -> worst homodimer dG37
   worst homodimer dG37     -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
-  in-silico PCR products (n) -check -> restriction site defined
+  in-silico PCR products (n) -check -> off-target body sites (n)
+  off-target body sites (n) -check -> off-target seed-mismatch sites (n)
+  off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
+  tolerant in-silico PCR products (n) -check -> restriction site defined
   restriction site defined -check -> restriction site separates alleles
   restriction site separates alleles -check -> band gap (bp)
   band gap (bp)            -check -> digest sums to amplicon

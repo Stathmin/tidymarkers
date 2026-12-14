@@ -39,6 +39,9 @@ edges:
   check   worst homodimer dG37               >= -9
   check   off-target exact primer hits (n)   <= 1
   check   in-silico PCR products (n)         <= 1
+  check   off-target body sites (n)          <= 0
+  check   off-target seed-mismatch sites (n) <= 0
+  check   tolerant in-silico PCR products (n) <= 0
   check   repeat unit (nt)                   2-4 nt
   check   repeat copies                      >= 5
   check   REF/ALT size difference (bp)       >= 3 bp
@@ -54,7 +57,10 @@ edges:
   worst cross-dimer dG37   -check -> worst homodimer dG37
   worst homodimer dG37     -check -> off-target exact primer hits (n)
   off-target exact primer hits (n) -check -> in-silico PCR products (n)
-  in-silico PCR products (n) -check -> repeat unit (nt)
+  in-silico PCR products (n) -check -> off-target body sites (n)
+  off-target body sites (n) -check -> off-target seed-mismatch sites (n)
+  off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
+  tolerant in-silico PCR products (n) -check -> repeat unit (nt)
   repeat unit (nt)         -check -> repeat copies
   repeat copies            -check -> REF/ALT size difference (bp)
   REF/ALT size difference (bp) -check -> fragment size (bp)
