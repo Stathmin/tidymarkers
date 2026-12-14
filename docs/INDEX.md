@@ -1846,3 +1846,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
 - [ADR 0236](adr/0236-eleven-layers-one-direction.md) — eleven layers with one-way flow; traps/avoid are adverse-set builders, linkage and informativeness are selection inputs, and an input with no reader is a gate failure.
   answers the whole genome the same way at 1, 5 and 50 Mb: the off-target hits
   and in-silico PCR products are compared byte for byte.
+- [ADR 0237](adr/0237-sequence-features-constraints-palette.md) — sequence features are classes, cover/exclude/separate is the grammar, the lab enzyme palette is an input layer, and a positive constraint is refused at routing rather than filtered after the design.
+- [Layer-screen memory, 2026-12-14](metrics/layer-screen-mem-2026-12-14.md) — one profiled wheat run: memory fields, design_screens, matrices and the two follow-ups.
