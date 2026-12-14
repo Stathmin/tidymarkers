@@ -133,7 +133,10 @@ screen_blast_query <- function(patterns, ids, db) {
   with_blast(stats::predict(
     open,
     newdata = Biostrings::DNAStringSet(stats::setNames(patterns, ids)),
-    BLAST_args = c("-task", "blastn-short", "-word_size", "7", "-dust", "no"),
+    BLAST_args = c(
+      "-task", "blastn-short", "-word_size", "7", "-dust", "no",
+      "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
+    ),
     # T16: the alignment strings carry WHERE a mismatch sits, so the site
     # class (exact / body / seed) is read from the alignment, not guessed
     custom_format = paste(
@@ -308,6 +311,30 @@ screen_blast_sites <- function(bl, patterns, ids, seeds, chroms) {
   out
 }
 
+#' Queries whose report reached the BLAST subject cap
+#'
+#' `blastn -max_target_seqs` caps the number of subject SEQUENCES reported per
+#' query, not the number of HSP rows.  A query is capped when its rows cover at
+#' least `limit` distinct `sseqid`s; many HSPs on a 22-sequence genome are not a
+#' cap (B).  Returns the capped query ids (character(0) when none).
+#' @param bl an rBLAST alignment table (`qseqid`, `sseqid`).
+#' @param limit the `-max_target_seqs` value in force.
+#' @keywords internal
+#' @noRd
+screen_blast_saturated_queries <- function(bl, limit = BLAST_MAX_TARGET_SEQS) {
+  if (is.null(bl) || !nrow(bl) || !all(c("qseqid", "sseqid") %in% names(bl))) {
+    return(character())
+  }
+  q <- as.character(bl$qseqid)
+  s <- as.character(bl$sseqid)
+  ok <- !is.na(q) & !is.na(s)
+  if (!any(ok)) {
+    return(character())
+  }
+  n <- tapply(s[ok], q[ok], function(x) length(unique(x)))
+  unname(names(n)[n >= as.integer(limit)])
+}
+
 #' One rBLAST pass over every pattern, as per-pattern per-chromosome ranges
 #'
 #' `blastn` reports plus-strand coordinates for an alignment on either strand,
@@ -332,20 +359,19 @@ screen_blast_hits <- function(patterns, seeds, genome) {
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }
-  raw_n <- table(as.character(bl$qseqid))
-  hit_caps <- names(raw_n)[raw_n >= 500L]
+  hit_caps <- screen_blast_saturated_queries(bl, BLAST_MAX_TARGET_SEQS)
   if (length(hit_caps)) {
     signal_screen_saturated(
-      "blastn -max_target_seqs (rBLAST default)", 500L,
+      "blastn -max_target_seqs", BLAST_MAX_TARGET_SEQS,
       paste0(length(hit_caps), " primer(s)")
     )
     out <- screen_blast_sites(bl, patterns, ids, seeds, chroms)
     attr(out, "saturated") <- gettextf(
       paste0(
-        "blastn -max_target_seqs (rBLAST default) reached its limit (500) ",
-        "for %d primer(s): the screen is saturated, not clean."
+        "blastn -max_target_seqs reached its limit (%d subjects) for %d ",
+        "primer(s): the screen is saturated, not clean."
       ),
-      length(hit_caps)
+      BLAST_MAX_TARGET_SEQS, length(hit_caps)
     )
     return(out)
   }

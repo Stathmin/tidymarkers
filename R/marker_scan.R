@@ -170,7 +170,10 @@ specificity_blast <- function(primers, db_path, k = NA_integer_, BPPARAM = NULL)
     requireNamespace("rBLAST", quietly = TRUE)
     with_blast(stats::predict(bl,
       newdata = q,
-      BLAST_args = c("-task", "blastn-short", "-word_size", "7", "-dust", "no")
+      BLAST_args = c(
+        "-task", "blastn-short", "-word_size", "7", "-dust", "no",
+        "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
+      )
     ))
   }
   res <- if (is.null(BPPARAM)) {
@@ -182,13 +185,13 @@ specificity_blast <- function(primers, db_path, k = NA_integer_, BPPARAM = NULL)
   # rBLAST asks for blastn's default report (500 alignments per query).  A query
   # at that count has more hits than were read, so the count is a lower bound:
   # record the saturation instead of reading a truncated set as an exact count.
-  blast_limit <- 500L
+  blast_limit <- BLAST_MAX_TARGET_SEQS
   if (!is.null(res) && nrow(res)) {
-    raw_n <- table(as.character(res$qseqid))
-    if (any(raw_n >= blast_limit)) {
+    capped <- screen_blast_saturated_queries(res, blast_limit)
+    if (length(capped)) {
       signal_screen_saturated(
-        "blastn -max_target_seqs (rBLAST default)", blast_limit,
-        paste0(sum(raw_n >= blast_limit), " primer(s)")
+        "blastn -max_target_seqs", blast_limit,
+        paste0(length(capped), " primer(s)")
       )
     }
   }
