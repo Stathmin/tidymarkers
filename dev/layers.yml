@@ -538,7 +538,6 @@ fields:
 - field: variants
   writer_layer: product
   readers:
-  - marker_alignment.R
   - marker_artefact.R
   - marker_assemble_kasp.R
   - marker_chain.R

@@ -202,7 +202,7 @@ primer_thermo_records <- function(primers, conditions = reaction_conditions(), B
 #' @return a logical vector, one per oligo.
 #' @keywords internal
 #' @noRd
-primer_palindrome <- function(primers, conditions = reaction_conditions()) {
+primer_palindrome <- function(primers) {
   # T17: the palindrome call is a sequence property; reading it through
   # primer_record_one() paid for thermo + dimer on every oligo for one boolean
   unname(vapply(as.character(primers), has_palindrome, logical(1)))

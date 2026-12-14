@@ -238,7 +238,6 @@ haplotypes_star_msa <- function(ref_seq, names_all, variants) {
 #' @param freq haplotype frequencies: `NULL` (equal), a single number, a named
 #'   vector, or a two-column table (`haplotype`, `freq`).
 #' @param maf optional per-variant minor-allele-frequency table.
-#' @param ... unused.
 #' @return a list: `reference`, `genome`, `reference_length`, `haplotypes`,
 #'   `variants`, `alignment` and `reference_name`.
 #' @examples
@@ -251,7 +250,7 @@ haplotypes_star_msa <- function(ref_seq, names_all, variants) {
 #' @family haplotypes
 #' @export
 haplotypes_from_alignment <- function(seqs, reference = 1L, chrom = "SAT2",
-                                      freq = NULL, maf = NULL, ...) {
+                                      freq = NULL, maf = NULL) {
   if (is.character(seqs)) seqs <- Biostrings::DNAStringSet(seqs)
   if (!inherits(seqs, "DNAStringSet")) {
     abort_msg("`seqs` must be a DNAStringSet or a character vector.")

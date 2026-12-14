@@ -9,8 +9,7 @@ haplotypes_from_alignment(
   reference = 1L,
   chrom = "SAT2",
   freq = NULL,
-  maf = NULL,
-  ...
+  maf = NULL
 )
 }
 \arguments{
@@ -22,29 +21,21 @@ haplotypes_from_alignment(
 \code{chrom}, and the genome's name).}
 
 \item{freq}{haplotype frequencies: \code{NULL} (equal), a single number, a named
-vector, or a two-column table (\code{haplotype}, \code{freq}) - the per-haplotype
-weights whose carrier sums give each variant's \code{pop_freq}.}
+vector, or a two-column table (\code{haplotype}, \code{freq}).}
 
-\item{maf}{optional per-variant minor-allele-frequency table (\code{chrom}?, \code{pos},
-\code{ref}, \code{alt}, and \code{maf}/\code{freq}) used to override the haplotype-derived
-\code{pop_freq} of the matching variants in \verb{$variants}.}
-
-\item{...}{passed to \code{\link[DECIPHER:AlignSeqs]{DECIPHER::AlignSeqs()}}.}
+\item{maf}{optional per-variant minor-allele-frequency table.}
 }
 \value{
-a list: \code{reference} (a \code{DNAString}), \code{genome} (a one-sequence
-\code{DNAStringSet} named \code{chrom}), \code{reference_length}, \code{haplotypes} (the tidy
-table), \code{variants} (\code{chrom}, \code{pos}, \code{ref}, \code{alt}, \code{pop_freq}, \code{consequence} -
-the table \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} weights variants by), \code{alignment} (a
-\code{DNAMultipleAlignment}) and \code{reference_name}.
+a list: \code{reference}, \code{genome}, \code{reference_length}, \code{haplotypes},
+\code{variants}, \code{alignment} and \code{reference_name}.
 }
 \description{
-Aligns a set of (near-identical) transcripts with \code{\link[DECIPHER:AlignSeqs]{DECIPHER::AlignSeqs()}}, takes
-one as the reference, and returns the reference as a one-sequence genome plus a
-tidy \strong{haplotype table} (\code{haplotype}, \code{freq}, \code{chrom}, \code{pos}, \code{ref}, \code{alt}) in
-reference coordinates - the \verb{haplotypes=} input of \code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} /
-\code{\link[=marker_context]{marker_context()}}.  Substitutions and indels are both reported, so a real gene
-family becomes a designable haplotype set with no genome download.
+Aligns each haplotype to the fixed reference with a deterministic global
+pairwise alignment (T18b), takes the reference as a one-sequence genome and
+returns a tidy \strong{haplotype table} (\code{haplotype}, \code{freq}, \code{chrom}, \code{pos},
+\code{ref}, \code{alt}) in reference coordinates - the \verb{haplotypes=} input of
+\code{\link[=assemble_kasp_assay]{assemble_kasp_assay()}} / \code{\link[=marker_context]{marker_context()}}. Substitutions and indels are
+reported.
 }
 \examples{
 seqs <- c(

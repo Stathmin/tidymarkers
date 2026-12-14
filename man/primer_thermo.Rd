@@ -4,7 +4,7 @@
 \alias{primer_thermo}
 \title{Full structural profile of one primer}
 \usage{
-primer_thermo(primer, BPPARAM = NULL)
+primer_thermo(primer, BPPARAM = NULL, conditions = NULL)
 }
 \arguments{
 \item{primer}{oligo(s) 5'->3'.}

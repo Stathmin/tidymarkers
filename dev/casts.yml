@@ -1,4 +1,6 @@
 entries:
+  - symbol: haplotypes_star_msa
+    reason: "`variants$pos` is the integer reference position written by call_haplotype_variants()."
 
   - symbol: suite_caps_signal
     reason: "the enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
