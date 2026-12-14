@@ -786,6 +786,8 @@ plot_checks <- function(assay, limits = KASP_LIMITS) {
   if (!"status" %in% names(chk)) {
     chk$status <- evaluation_row_status(chk)
   }
+  # T20: badge colour carries the off-target / product class scale
+  chk <- check_badge_colours(chk)
   chk <- chk |>
     dplyr::mutate(
       level = factor(.data$level, levels = c("site", "feature", "alignment", "specificity")),

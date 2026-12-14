@@ -407,6 +407,15 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       )
     }
   }
+  # T20: each accepted block records its worst class colour for the renderer
+  for (sc in names(marker_blocks)) {
+    for (nm in names(marker_blocks[[sc]])) {
+      mk <- markers[[paste(nm, sc, sep = "|")]]
+      if (!is.null(mk)) {
+        attr(marker_blocks[[sc]][[nm]], "severity_colour") <- marker_severity_colour(mk)
+      }
+    }
+  }
   arms <- dplyr::bind_rows(lapply(scheme_info, `[[`, "arms"))
   if (is.null(arms) || !nrow(arms)) arms <- empty_system_arms()
   pool <- arms[!is.na(arms$primer) & nzchar(arms$primer), , drop = FALSE]
@@ -694,6 +703,8 @@ plot.marker_system <- function(x, ...) {
     ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
     ggplot2::labs(
       x = NULL, y = "product (bp)", fill = "arm",
+      # T20: every matrix plot names the class colour scale
+      subtitle = severity_scale_caption(),
       # a budget that cut the design is a bounded answer: the plot says so
       # instead of letting the matrix read as complete (ADR 0236 s.7)
       caption = if (isTRUE(x$chain$bounded$cut)) {
