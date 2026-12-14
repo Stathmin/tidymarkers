@@ -409,3 +409,15 @@ test_that("a CAPS design is accepted only when its digest separates the alleles"
   expect_true(got$ok)
   expect_true(is.na(got$cause))
 })
+
+test_that("the system counts refusals beside screen drops", {
+  di <- tibble::tibble(
+    scheme = c("kasp", "kasp", "caps", "caps"),
+    designed = c(TRUE, TRUE, TRUE, FALSE),
+    ok = c(TRUE, FALSE, FALSE, FALSE)
+  )
+  got <- tidymarkers:::system_rejection_counts(di)
+  expect_identical(got$rejected_by_system, 2L)
+  expect_identical(got$rejected_by_scheme$kasp, 1L)
+  expect_identical(got$rejected_by_scheme$caps, 1L)
+})

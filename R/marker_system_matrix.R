@@ -229,6 +229,18 @@ system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank 
   out
 }
 
+#' Count the designs the system refused, by scheme
+#' @keywords internal
+#' @noRd
+system_rejection_counts <- function(designs_info) {
+  rej <- designs_info$designed & !designs_info$ok
+  by <- table(designs_info$scheme[rej])
+  list(
+    rejected_by_system = sum(rej),
+    rejected_by_scheme = as.list(by)
+  )
+}
+
 #' Whether a CAPS block is allele-specific
 #'
 #' A caps/dCAPS design is accepted only when (a) the pair products on every

@@ -294,6 +294,10 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   shared_com <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$shared_com, logical(1)), chem
   )
+  # the two exits are counted separately: a design the system refused and a
+  # marker the screen dropped are different losses (T5)
+  rejects <- system_rejection_counts(designs_info)
+
   # one block per accepted marker (T2): the marker's own REF and ALT at its
   # own site, plus the summary of which alleles it separates
   marker_blocks <- lapply(scheme_info, `[[`, "blocks")
@@ -445,7 +449,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
     list(
       system = system, markers = markers, designs = designs, suite = suite,
       rejected_designs = system_rejected_designs(designs_info),
-      screen = screened$counters,
+      screen = c(screened$counters, rejects),
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
       allele_matrix = allele_matrix, matrix_notes = matrix_notes,
