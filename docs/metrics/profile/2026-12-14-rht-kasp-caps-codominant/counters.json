@@ -3,74 +3,74 @@
   "date": "2026-12-14",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "command": "/opt/R-4.6.1/lib/R/bin/exec/R --no-echo --no-restore --file=dev/rht-system.R --args kasp,caps",
-  "elapsed_s": 1193.633,
+  "elapsed_s": 1188.504,
   "stages": [
     {
       "stage": "genome",
-      "seconds": 0.739,
-      "share": 0.000622462035290818
+      "seconds": 1.168,
+      "share": 0.000988561296301782
     },
     {
       "stage": "blast_index",
-      "seconds": 1.363,
-      "share": 0.00114805920717373
+      "seconds": 1.891,
+      "share": 0.00160048750968037
     },
     {
       "stage": "traps",
-      "seconds": 17.929,
-      "share": 0.0151016533568729
+      "seconds": 18.257,
+      "share": 0.0154521948515254
     },
     {
       "stage": "plan",
-      "seconds": 0.785,
-      "share": 0.000661207980653981
+      "seconds": 1.322,
+      "share": 0.00111890242612239
     },
     {
       "stage": "design_system",
-      "seconds": 1162.544,
-      "share": 0.979214484918983
+      "seconds": 1155.782,
+      "share": 0.978220335755365
     },
     {
       "stage": "write",
-      "seconds": 3.8610000000001,
-      "share": 0.00325213250102559
+      "seconds": 3.09500000000003,
+      "share": 0.00261951816100517
     }
   ],
-  "peak_rss_bytes": 1359372288,
+  "peak_rss_bytes": 1359937536,
   "mem_by_stage": [
     {
       "stage": "genome",
-      "mem_before": 330565032,
-      "mem_after": 346735304
+      "mem_before": 331062104,
+      "mem_after": 347232376
     },
     {
       "stage": "blast_index",
-      "mem_before": 346733240,
-      "mem_after": 422624712
+      "mem_before": 347230312,
+      "mem_after": 423121784
     },
     {
       "stage": "traps",
-      "mem_before": 422624424,
-      "mem_after": 423295664
+      "mem_before": 423121496,
+      "mem_after": 423792736
     },
     {
       "stage": "plan",
-      "mem_before": 423296720,
-      "mem_after": 423543416
+      "mem_before": 423793792,
+      "mem_after": 424040488
     },
     {
       "stage": "design_system",
-      "mem_before": 423542680,
-      "mem_after": 460230248
+      "mem_before": 424039752,
+      "mem_after": 460817544
     },
     {
       "stage": "write",
-      "mem_before": 462452632,
-      "mem_after": 494690272
+      "mem_before": 463043424,
+      "mem_after": 495065280
     }
   ],
   "session_caches": {
-    "hits": 349392,
+    "hits": 335832,
     "pattern_hits": 336,
     "primers": 1072600,
     "primer_hits": 336,
