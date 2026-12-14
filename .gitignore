@@ -115,3 +115,4 @@ dev/out/
 
 # raw Rprof samples are local evidence; stages/top/counters are committed
 docs/metrics/profile/*/rprof.out
+tests/testthat/dev/
