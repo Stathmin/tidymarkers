@@ -469,6 +469,10 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # pair's virtual-PCR products are the honest off-target count.  A shared COM
   # primer is not exempt: a second exact match can still prime elsewhere.
   ot_obs <- memo(function() {
+    # the screen's per-primer count already excludes the intended site (T8)
+    if (!is.null(assay$off_target_counts)) {
+      return(as.numeric(max(assay$off_target_counts)))
+    }
     ih <- assay$ideogram$hits
     if (is.null(ih) || !nrow(ih)) {
       return(NA_real_)

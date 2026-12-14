@@ -9,6 +9,45 @@
 #  specificity table come from the same pass (ADR 0232).
 # =============================================================================
 
+#' An off-target count: every exact site beyond the intended one
+#'
+#' The intended site is the primer's own designed binding site on the target.
+#' A second copy anywhere (another chromosome, a homoeolog, a duplicate) is an
+#' off-target.  When the intended site is absent (a broken design) every exact
+#' site is an off-target and `intended` is FALSE, so the number is not silently
+#' deflated by subtracting one.
+#' @keywords internal
+#' @noRd
+exact_off_targets <- function(hits, intended) {
+  n <- if (is.null(hits)) 0L else nrow(hits)
+  found <- isTRUE(any(intended))
+  list(count = as.integer(n - as.integer(found)), intended = found)
+}
+
+#' Which exact hits of a primer sit on its designed site
+#' @keywords internal
+#' @noRd
+intended_site_mask <- function(hits, primer, snp, strand, com_span = NULL) {
+  if (is.null(hits) || !nrow(hits)) {
+    return(logical(0))
+  }
+  same <- as.character(hits$chrom) == as.character(snp$chrom[[1L]])
+  if (identical(primer, "COM")) {
+    if (is.null(com_span)) {
+      return(rep(FALSE, nrow(hits)))
+    }
+    return(
+      same & hits$start <= com_span[[2L]] & hits$end >= com_span[[1L]]
+    )
+  }
+  pos <- as.integer(snp$pos[[1L]])
+  if (identical(strand, "-")) {
+    same & hits$start == pos
+  } else {
+    same & hits$end == pos
+  }
+}
+
 #' The seed primers a marker's final screen reads
 #'
 #' KASP stores the shipped, deliberately mismatched primers; the screen asks
@@ -377,13 +416,28 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       names(p)
     )
     m$products <- products
+    # an off-target is a site beyond the intended one (T8)
+    strand_m <- as.character((m$assay$strand %||% "+")[[1L]])
+    com_span <- if (!is.null(m$assay$com_start) && !is.na(m$assay$com_start[[1L]])) {
+      c(as.integer(m$assay$com_start[[1L]]), as.integer(m$assay$com_end[[1L]]))
+    } else {
+      NULL
+    }
+    ot <- lapply(names(off), function(nm) {
+      exact_off_targets(
+        off[[nm]], intended_site_mask(off[[nm]], nm, m$snp, strand_m, com_span)
+      )
+    })
+    names(ot) <- names(off)
     m$off_targets <- off
+    m$off_target_counts <- vapply(ot, `[[`, integer(1), "count")
+    m$intended_sites <- vapply(ot, `[[`, logical(1), "intended")
     # A design that deferred its genome confirmation is judged here, from the
     # products the one batch already paired: the same rule the designer used
     # (`caps_marker()$confirm()`: exactly one product for the pair), without a
     # second genome pass.
     if (identical(scheme_base(marker_gate_scheme(m)), "caps") &&
-          isTRUE(m$selection$deferred)) {
+      isTRUE(m$selection$deferred)) {
       n_prod <- vapply(products, function(d) if (is.null(d)) 0L else nrow(d), integer(1))
       if (!length(n_prod) || any(n_prod != 1L)) {
         dropped <- dropped + 1L

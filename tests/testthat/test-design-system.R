@@ -431,3 +431,21 @@ test_that("the haplotype label carries the base, not a missing frequency", {
     "Rht-B1a T (0.25) -> AS_alt"
   )
 })
+
+test_that("an off-target count excludes the intended site, even when absent", {
+  hits <- tibble::tibble(
+    chrom = c("Chr1", "Chr5"), start = c(100L, 900L), end = c(120L, 920L)
+  )
+  intended <- c(TRUE, FALSE)
+  got <- tidymarkers:::exact_off_targets(hits, intended)
+  expect_identical(got$count, 1L)
+  expect_true(got$intended)
+
+  one <- tidymarkers:::exact_off_targets(hits[1L, ], TRUE)
+  expect_identical(one$count, 0L)
+
+  # the intended site is absent: every site counts and the flag says so
+  none <- tidymarkers:::exact_off_targets(hits, c(FALSE, FALSE))
+  expect_identical(none$count, 2L)
+  expect_false(none$intended)
+})
