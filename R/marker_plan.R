@@ -133,6 +133,31 @@ count_genome_screen <- function(genome) {
   invisible(NULL)
 }
 
+#' How many times an engine actually queried this genome
+#'
+#' `screen_system()` used to report `blast_calls = 1L` as a literal, so the
+#' "one BLAST per system" invariant could not fail.  The count is bumped where
+#' the call happens (`screen_blast_hits()`), not where it is reported.
+#' @keywords internal
+#' @noRd
+genome_blast_count <- function(genome) {
+  cache <- if (is.list(genome) && is.environment(genome$cache)) genome$cache else NULL
+  if (is.null(cache)) {
+    return(0L)
+  }
+  as.integer(cache[[".blast_calls"]] %||% 0L)
+}
+
+#' @keywords internal
+#' @noRd
+count_genome_blast <- function(genome) {
+  cache <- if (is.list(genome) && is.environment(genome$cache)) genome$cache else NULL
+  if (!is.null(cache)) {
+    cache[[".blast_calls"]] <- genome_blast_count(genome) + 1L
+  }
+  invisible(NULL)
+}
+
 #' @keywords internal
 #' @noRd
 pair_screen_ok <- function(genome, primer_f, primer_r, family = "kasp", target = NULL) {

@@ -353,13 +353,18 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
     designer_msgs <- character()
     if (!known) {
       args <- c(list(plan$genome, snp, sc), knobs$used)
-      # the system batches the final whole-primer screen across its markers;
-      # only the KASP family has that screen, and only when the caller did not
-      # already name the knob
-      defer_kasp <- isTRUE(plan$defer_specificity) &&
-        identical(scheme_base(sc), "kasp") &&
-        !"defer_specificity" %in% names(knobs$used)
-      if (defer_kasp) {
+      # The system batches the final genome screen across its markers: a design
+      # inside a system never scans the genome itself, whatever its chemistry.
+      # This is a property of the layer (`plan$defer_specificity`), not of the
+      # scheme name.  Keying it to "kasp" left CAPS confirming every candidate
+      # pair with its own whole-genome in-silico PCR - 45% of a wheat run in
+      # `Rsamtools::scanFa` - while the screen then scanned the same genome
+      # again.  A designer that cannot defer declares no `defer_specificity`
+      # formal and keeps its own pass, visibly.
+      defer <- isTRUE(plan$defer_specificity) &&
+        !"defer_specificity" %in% names(knobs$used) &&
+        !is.null(designer) && "defer_specificity" %in% names(formals(designer))
+      if (defer) {
         args$defer_specificity <- TRUE
       }
       if (!is.null(plan$variants)) args$variants <- plan$variants

@@ -148,6 +148,29 @@ HIT_CACHE_MAX <- 20000L
 # so the bound is set for a multi-locus run rather than for memory.
 HIT_CACHE_SLOTS <- 4096L
 
+# FIFO put into a bounded session cache.
+#
+# An environment cannot expose insertion order, so the eviction used to call
+# `ls()` and sort every key on every miss: 188 s of a 45-minute design run (11%
+# of self time) and an arbitrary half dropped.  The order vector makes the put
+# O(1) amortised and the eviction oldest-first.  Half goes, never all: the
+# design is still re-asking for its own recent answers.
+# `order` is an environment holding the key vector in `$v`.
+cache_put <- function(cache, order, key, value, slots) {
+  n <- length(order$v)
+  if (n >= slots) {
+    drop <- order$v[seq_len(n %/% 2L)]
+    rm(list = drop, envir = cache)
+    order$v <- order$v[-seq_len(n %/% 2L)]
+  } else {
+    # a key re-assigned after an eviction must not appear twice in the order
+    order$v <- setdiff(order$v, key)
+  }
+  assign(key, value, envir = cache)
+  order$v <- c(order$v, key)
+  invisible(NULL)
+}
+
 # Ensembl consequence wording -> design priority (lower = preferred)
 # Sequence-Ontology term -> design priority (lower = preferred).  These are the
 # canonical SO terms exactly as Ensembl/VEP spell them, so matching is by full

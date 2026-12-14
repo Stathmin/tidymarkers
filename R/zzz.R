@@ -40,9 +40,13 @@ marker_state_new <- function() {
   # design run asks for the same primer many times (each candidate pairing, the
   # near-radius pass, the final assay) and a genome scan is the expensive part
   state$hits <- new.env(parent = emptyenv())
+  # insertion order of `$hits` and `$pattern_hits`, so eviction is FIFO in O(1)
+  # instead of `ls()` per miss (see `cache_put()`)
+  state$hit_keys <- new.env(parent = emptyenv())
   # indexed (bowtie) per-pattern hits, keyed by index set + radius + pattern;
   # the pooled screen asks for the leading batch, then the widened batch
   state$pattern_hits <- new.env(parent = emptyenv())
+  state$pattern_hit_keys <- new.env(parent = emptyenv())
   # primer values keyed by (sequence, reaction conditions), and their genome
   # hits keyed by (sequence, chromosome, search parameters); a design re-asks
   # for the same oligo in every candidate pairing (ADR 0232)

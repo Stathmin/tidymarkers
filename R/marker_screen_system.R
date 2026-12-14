@@ -113,6 +113,7 @@ screen_blast_hits <- function(patterns, seeds, genome) {
     return(NULL)
   }
   ids <- paste0("p", seq_along(patterns))
+  count_genome_blast(genome)
   bl <- tryCatch(screen_blast_query(patterns, ids, db), error = function(e) NULL)
   if (is.null(bl) || !nrow(bl)) {
     return(out)
@@ -230,7 +231,9 @@ screen_require_pass <- function(status, candidate) {
 #' @param BPPARAM optional `BiocParallel` backend.
 #' @return `list(markers, counters)` with counters `genome_screens`,
 #'   `blast_calls`, `unique_primers`, `duplicates` (primer occurrences removed
-#'   by the de-duplication), `dropped` (markers) and `dropped_primers`.
+#'   by the de-duplication), `design_screens` (genome screens the design paid
+#'   before this function ran — must be `0` inside a system), `dropped` (markers)
+#'   and `dropped_primers`.
 #' @keywords internal
 #' @noRd
 screen_system <- function(designs, genome, BPPARAM = NULL) {
@@ -239,6 +242,11 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
   markers <- designs
   markers[!present] <- list(NULL)
 
+  # the design's own genome screens were paid before this function ran; they
+  # are reported, not forgiven: a design that scans the genome inside a system
+  # is exactly what ADR 0236 forbids
+  design_screens <- genome_screen_count(genome)
+  blasts_before <- genome_blast_count(genome)
   candidates <- list()
   dropped <- 0L
   dropped_primers <- 0L
@@ -278,7 +286,8 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
   used <- unique(primer_pool)
   used <- used[!is.na(used) & nzchar(used)]
   counters <- list(
-    genome_screens = 0L, blast_calls = 0L, unique_primers = length(used),
+    genome_screens = 0L, blast_calls = 0L, design_screens = design_screens,
+    unique_primers = length(used),
     duplicates = sum(!is.na(primer_pool) & nzchar(primer_pool)) - length(used),
     dropped = dropped, dropped_primers = dropped_primers
   )
@@ -311,8 +320,9 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     hits <- pattern_hits_batch(patterns, genome, radius, BPPARAM = BPPARAM)
   }
   counters$genome_screens <- 1L
-  # the one batch is the one genome screen, whichever engine answered it
-  counters$blast_calls <- 1L
+  # measured, not declared: the engine bumps the genome's counter where the
+  # query happens, so a second pass cannot hide behind this line
+  counters$blast_calls <- genome_blast_count(genome) - blasts_before
 
   tables <- new.env(parent = emptyenv())
   hit_table <- function(pattern, side) {
@@ -368,6 +378,23 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     )
     m$products <- products
     m$off_targets <- off
+    # A design that deferred its genome confirmation is judged here, from the
+    # products the one batch already paired: the same rule the designer used
+    # (`caps_marker()$confirm()`: exactly one product for the pair), without a
+    # second genome pass.
+    if (identical(scheme_base(marker_gate_scheme(m)), "caps") &&
+          isTRUE(m$selection$deferred)) {
+      n_prod <- vapply(products, function(d) if (is.null(d)) 0L else nrow(d), integer(1))
+      if (!length(n_prod) || any(n_prod != 1L)) {
+        dropped <- dropped + 1L
+        rejected[[nm]] <- list(
+          cause = "caps_confirm", gate = "caps_one_product", status = "fail",
+          answer = paste0("products: ", paste(n_prod, collapse = ","))
+        )
+        markers[[nm]] <- NULL
+        next
+      }
+    }
     if (is.null(m$specificity) && !is.null(m$assay) && !is.null(m$snp) && !is.null(m$template)) {
       if (identical(scanning$scan, "whole-primer")) {
         counts <- vapply(

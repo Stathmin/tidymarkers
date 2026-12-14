@@ -718,7 +718,12 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
         start = snp$pos + primers$start - tmpl$snp_i,
         end = snp$pos + primers$end - tmpl$snp_i
       ),
-      selection = list(relaxed = pick$relaxed, violated = pick$violated)
+      # `deferred` records that the genome confirmation is owed to the layer:
+      # the winner cleared the cheap ladder, and the one screen judges the pair
+      selection = list(
+        relaxed = pick$relaxed, violated = pick$violated,
+        deferred = is.null(genome)
+      )
     ),
     class = c("marker_caps", "marker")
   )
@@ -763,16 +768,26 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
 #' @noRd
 
 design_caps_marker_engine <- function(genome, snp, flank = 250L, enzymes = restriction_enzymes(),
-                                      min_gap = 50L, haplotypes = NULL) {
+                                      min_gap = 50L, haplotypes = NULL,
+                                      defer_specificity = FALSE) {
   # `min_gap` is the cheap *scanning* pre-filter (see find_caps_enzymes()); the
   # gate that decides is the band gap measured on the real product (`caps_limits()`)
   limits <- caps_limits()
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   marker <- caps_marker(
     caps_natural_candidates(genome, snp, flank, enzymes, min_gap),
-    snp, tmpl, enzymes, limits, KASP_GATE_FLOOR_CAPS, genome
+    snp, tmpl, enzymes, limits, KASP_GATE_FLOOR_CAPS,
+    # inside a system the genome confirmation belongs to the one screen: the
+    # design must not run its own whole-genome PCR per candidate pair
+    if (isTRUE(defer_specificity)) NULL else genome
   )
-  out <- if (!is.null(marker)) marker else design_dcaps_marker(genome, snp, flank, enzymes, min_gap)
+  out <- if (!is.null(marker)) {
+    marker
+  } else {
+    design_dcaps_marker(genome, snp, flank, enzymes, min_gap,
+      defer_specificity = defer_specificity
+    )
+  }
   if (is.null(out)) {
     return(NULL)
   }
@@ -790,12 +805,14 @@ design_caps_marker_engine <- function(genome, snp, flank = 250L, enzymes = restr
 #' packages the restricted recipe as a `marker_caps` object (`dcaps = TRUE`).
 #' @keywords internal
 #' @noRd
-design_dcaps_marker <- function(genome, snp, flank, enzymes, min_gap = 50L) {
+design_dcaps_marker <- function(genome, snp, flank, enzymes, min_gap = 50L,
+                                defer_specificity = FALSE) {
   limits <- caps_limits()
   tmpl <- snp_template(genome, snp$chrom, snp$pos, flank)
   marker <- caps_marker(
     caps_dcaps_candidates(genome, snp, flank, enzymes, min_gap),
-    snp, tmpl, enzymes, limits, KASP_GATE_FLOOR_CAPS, genome
+    snp, tmpl, enzymes, limits, KASP_GATE_FLOOR_CAPS,
+    if (isTRUE(defer_specificity)) NULL else genome
   )
   if (is.null(marker)) {
     cli::cli_inform(gettext("No natural or primer-introduced (dCAPS) restriction marker here."))

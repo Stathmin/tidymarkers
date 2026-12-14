@@ -428,12 +428,8 @@ pattern_hits_bowtie <- function(patterns, genome, max_mismatch = 0L, nthreads = 
     sum(vapply(out[[p]], length, integer(1)))
   }, integer(1)))
   if (hits_n <= HIT_CACHE_MAX) {
-    keys <- ls(cache, all.names = TRUE)
-    if (length(keys) >= HIT_CACHE_SLOTS) {
-      rm(list = keys[seq_len(length(keys) %/% 2L)], envir = cache)
-    }
     for (p in pats) {
-      assign(key_of(p), out[[p]], envir = cache)
+      cache_put(cache, .marker_state$pattern_hit_keys, key_of(p), out[[p]], HIT_CACHE_SLOTS)
     }
   }
   out

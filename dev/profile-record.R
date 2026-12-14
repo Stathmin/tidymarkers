@@ -8,7 +8,8 @@
 #
 #    docs/metrics/profile/<date>-<label>/stages.csv   stage, seconds, share
 #    docs/metrics/profile/<date>-<label>/top.csv      self time by function
-#    docs/metrics/profile/<date>-<label>/counters.json counters + object bytes
+#    docs/metrics/profile/<date>-<label>/counters.json counters, peak RSS,
+#                                                    memory by stage, cache bytes
 #    docs/metrics/profile/<date>-<label>/rprof.out    the raw 5 ms samples
 #
 #  Rprof samples the interpreter, not the algorithm: top.csv says where the
@@ -36,22 +37,71 @@ profile_begin <- function(label, root = file.path("docs", "metrics", "profile"))
   state$stages <- list()
   state$counters <- list()
   state$sizes <- list()
+  state$mem <- list()
   state$started <- proc.time()[["elapsed"]]
   state$rprof <- file.path(dir, "rprof.out")
   Rprof(state$rprof, interval = 0.005)
   state
 }
 
+# Bytes R holds right now.  `gc()` first, so the number is what the run
+# retains, not garbage waiting for a collection.  `lobstr::mem_used()` is the
+# vector heap, which is where a design leak lives; the fallback is gc()'s
+# total, one number coarser.
+profile_mem <- function() {
+  gc(FALSE)
+  if (requireNamespace("lobstr", quietly = TRUE)) {
+    return(as.numeric(lobstr::mem_used()))
+  }
+  sum(gc()[, 2L]) * 1024^2
+}
+
+# Peak resident set of this process, read from the kernel.  This is the number
+# an OOM kill is measured against - the one thing a 20 GB run could not report.
+profile_peak_rss <- function() {
+  status <- tryCatch(readLines("/proc/self/status", warn = FALSE), error = function(e) character())
+  line <- grep("^VmHWM:", status, value = TRUE)
+  if (!length(line)) {
+    return(NA_real_)
+  }
+  as.numeric(sub("^VmHWM:[[:space:]]+([0-9]+).*$", "\\1", line[[1L]])) * 1024
+}
+
+# The session caches by bytes: the design's retained state, and the first place
+# a leak shows up.  Measured at write time, so every run reports them.
+profile_caches <- function() {
+  ns <- tryCatch(asNamespace("tidymarkers"), error = function(e) NULL)
+  if (is.null(ns) || !exists(".marker_state", envir = ns, inherits = FALSE)) {
+    return(NULL)
+  }
+  state <- get(".marker_state", envir = ns)
+  names <- c("hits", "pattern_hits", "primers", "primer_hits", "blocks", "memo")
+  out <- vapply(names, function(nm) {
+    e <- state[[nm]]
+    if (!is.environment(e)) {
+      return(NA_real_)
+    }
+    if (requireNamespace("lobstr", quietly = TRUE)) {
+      return(as.numeric(lobstr::obj_size(e)))
+    }
+    as.numeric(utils::object.size(e))
+  }, numeric(1))
+  as.list(out)
+}
+
 profile_stage <- function(state, name, expr) {
   t0 <- proc.time()[["elapsed"]]
+  m0 <- profile_mem()
   value <- tryCatch(force(expr), error = function(e) {
     state$stages[[name]] <- proc.time()[["elapsed"]] - t0
+    state$mem[[name]] <- c(before = m0, after = profile_mem())
     # a stage that fails still leaves the counters on disk, with the error, so
     # the gate reports the failure instead of a missing directory
     profile_write(state, error = conditionMessage(e))
     stop(e)
   })
   state$stages[[name]] <- proc.time()[["elapsed"]] - t0
+  state$mem[[name]] <- c(before = m0, after = profile_mem())
   value
 }
 
@@ -118,6 +168,16 @@ profile_write <- function(state, error = NULL) {
   top <- profile_top(state$rprof)
   utils::write.csv(top, file.path(state$dir, "top.csv"), row.names = FALSE)
 
+  mem <- if (length(state$mem)) {
+    data.frame(
+      stage = names(state$mem),
+      mem_before = unname(vapply(state$mem, `[[`, numeric(1), "before")),
+      mem_after = unname(vapply(state$mem, `[[`, numeric(1), "after")),
+      stringsAsFactors = FALSE
+    )
+  } else {
+    NULL
+  }
   record <- list(
     label = state$label,
     date = state$date,
@@ -125,6 +185,10 @@ profile_write <- function(state, error = NULL) {
     command = paste(commandArgs(), collapse = " "),
     elapsed_s = elapsed,
     stages = stages,
+    # memory travels with time: a stage that is fast and huge is not a win
+    peak_rss_bytes = profile_peak_rss(),
+    mem_by_stage = mem,
+    session_caches = profile_caches(),
     counters = state$counters,
     object_bytes = state$sizes
   )
