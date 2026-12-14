@@ -1,0 +1,8 @@
+##gff-version 3
+##source Ensembl Plants REST, Triticum_aestivum (IWGSC v1.0), region 4B:30860000-30863500, fetched 2026-12-14
+##url https://rest.ensembl.org/overlap/region/Triticum_aestivum/4B:30860000-30863500?feature=gene|transcript|exon;content-type=application/json
+##note assembly IWGSC v1.0. The /lookup/id endpoint answers GCA951799155v1 with 23156849-23159304 for the same gene; do not mix the two coordinate systems.
+chr4B	IWGSC	gene	30861268	30863723	.	+	.	ID=TraesCS4B02G043100;Name=Rht-B1;biotype=protein_coding
+chr4B	IWGSC	mRNA	30861268	30863723	.	+	.	ID=TraesCS4B02G043100.1;Parent=TraesCS4B02G043100;Name=Rht-B1-201;canonical=1
+chr4B	IWGSC	exon	30861268	30863265	.	+	.	ID=TraesCS4B02G043100.1-E1;Parent=TraesCS4B02G043100.1;rank=1
+chr4B	IWGSC	exon	30863399	30863723	.	+	.	ID=TraesCS4B02G043100.1-E2;Parent=TraesCS4B02G043100.1;rank=2

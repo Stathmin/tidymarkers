@@ -97,6 +97,29 @@ cat("matrix notes:", paste(names(sys$matrix_notes), sys$matrix_notes, sep = "=")
 cat("\n== suite\n")
 print(sys$suite$table[, c("allele", "scheme", "candidate", "rank", "com", "gate_status", "reason")])
 
+# ---- feature annotation (committed data, no network at run time) -----------
+# Ensembl Plants REST, IWGSC v1.0: the gene model for Rht-B1.  The GFF3 under
+# data-raw/annotations/ carries the REST URL and the assembly note; the figure
+# reads the file, never the network.
+annotation_file <- file.path("data-raw", "annotations", "rht-b1-iwgsc.gff3")
+features <- if (file.exists(annotation_file)) {
+  marker_features(annotation_file, chrom = "chr4B")
+} else {
+  NULL
+}
+if (!is.null(features)) {
+  cat(
+    "\n== feature row\n",
+    sep = ""
+  )
+  print(as.data.frame(features)[, intersect(
+    c("chrom", "start", "end", "strand", "name", "type"),
+    names(as.data.frame(features))
+  )])
+} else {
+  cat("\nfeature row: no annotation file (", annotation_file, ")\n", sep = "")
+}
+
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 profile_stage(prof, "write", {
   saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
@@ -109,6 +132,14 @@ profile_stage(prof, "write", {
   }
   utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
   ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
+  b1p <- sys$markers[["Rht-B1p|kasp"]]
+  if (!is.null(b1p)) {
+    ggplot2::ggsave(
+      file.path(OUT_DIR, "rht-b1p-kasp.png"),
+      plot(b1p, features = features),
+      width = 10, height = 6, dpi = 110
+    )
+  }
 })
 
 # ---- counters and object sizes the profile is read against ------------------
