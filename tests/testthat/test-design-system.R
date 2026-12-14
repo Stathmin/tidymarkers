@@ -198,7 +198,7 @@ test_that("every designed allele keeps its matrix column", {
   expect_setequal(
     colnames(sys$allele_matrix$kasp[[1L]]), c("REF", "ALT")
   )
-  expect_setequal(colnames(sys$allele_matrix$caps[[1L]]), "PRODUCT")
+  expect_setequal(colnames(sys$allele_matrix$caps[[1L]]), c("PRODUCT", "DIGEST"))
   expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
 })
 
@@ -329,4 +329,56 @@ test_that("each marker block has its own REF and ALT at its site", {
   sep <- tidymarkers:::system_block_separation(b, "altB", "kasp")
   expect_true(sep$separates)
   expect_match(sep$ref_on, "altA")
+})
+
+test_that("a dCAPS primer's introduced base is not counted as a mismatch", {
+  skip_if_no_oligoarrayaux()
+  withr::with_seed(21, {
+    w <- paste(sample(c("A", "C", "G", "T"), 400L, TRUE), collapse = "")
+  })
+  p <- 200L
+  ref_base <- substr(w, p, p)
+  alt_base <- setdiff(c("A", "C", "G", "T"), ref_base)[1L]
+  # the forward primer sits upstream of the marker and introduces two bases
+  f_start <- p - 35L
+  f_end <- p - 16L
+  var_pos <- p - 20L
+  var_base <- setdiff(c("A", "C", "G", "T"), substr(w, var_pos, var_pos))[1L]
+  var_pos2 <- p - 25L
+  var_base2 <- setdiff(c("A", "C", "G", "T"), substr(w, var_pos2, var_pos2))[1L]
+  genome <- Biostrings::DNAStringSet(c(Chr1 = w))
+  al <- data.frame(
+    allele = c("ref", "own", "other"), chrom = "Chr1",
+    pos = c(p, p, var_pos),
+    ref = c(ref_base, ref_base, substr(w, var_pos, var_pos)),
+    alt = c(ref_base, alt_base, var_base),
+    role = c("ref", "alt", "alt"), stringsAsFactors = FALSE
+  )
+  f <- substr(w, f_start, f_end)
+  substr(f, 8L, 8L) <- setdiff(c("A", "C", "G", "T"), substr(f, 8L, 8L))[1L]
+  substr(f, 10L, 10L) <- setdiff(c("A", "C", "G", "T"), substr(f, 10L, 10L))[1L]
+  r <- as.character(Biostrings::reverseComplement(
+    Biostrings::DNAString(substr(w, p + 30L, p + 49L))
+  ))
+  design <- list(
+    snp = tibble::tibble(chrom = "Chr1", pos = p, ref = ref_base, alt = alt_base),
+    primers = list(forward = f, reverse = r),
+    dcaps = TRUE
+  )
+  # the other haplotype's second real variant is under the same primer
+  haps <- data.frame(
+    haplotype = c("ref", "own", "other", "other"),
+    freq = NA_real_, chrom = "Chr1",
+    pos = c(p, p, var_pos, var_pos2),
+    ref = c(
+      ref_base, ref_base, substr(w, var_pos, var_pos),
+      substr(w, var_pos2, var_pos2)
+    ),
+    alt = c(ref_base, alt_base, var_base, var_base2),
+    stringsAsFactors = FALSE
+  )
+  b <- tidymarkers:::system_marker_block(genome, al, "own", design, haps, 150L)
+  expect_false(is.na(b["own", "PRODUCT"]))
+  # two real mismatches under the primer: no product on the other allele
+  expect_true(is.na(b["other", "PRODUCT"]))
 })

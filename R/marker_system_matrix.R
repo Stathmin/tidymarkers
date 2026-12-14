@@ -82,6 +82,43 @@ system_primer_pair <- function(marker) {
   NULL
 }
 
+#' Apply only the bases a dCAPS primer introduces
+#'
+#' The primer's differences from its own allele's template are the introduced
+#' bases; those are written into every haplotype at the same offsets. A real
+#' variant under the primer on another allele is not one of them and stays a
+#' mismatch, so the design's allowance means what it says.
+#' @keywords internal
+#' @noRd
+caps_apply_introduced <- function(amp, primer, own, side = "+", max_mismatch = 2L) {
+  pat <- if (identical(side, "+")) {
+    as.character(primer)
+  } else {
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer)))
+  }
+  hit <- Biostrings::vmatchPattern(
+    pat, Biostrings::DNAStringSet(own),
+    max.mismatch = max_mismatch
+  )
+  h <- if (inherits(hit, "IRanges")) hit else hit[[1L]]
+  if (!length(h)) {
+    return(amp)
+  }
+  st <- IRanges::start(h)[[1L]]
+  span <- substr(own, st, st + nchar(pat) - 1L)
+  diff <- which(strsplit(span, "")[[1L]] != strsplit(pat, "")[[1L]])
+  if (!length(diff)) {
+    return(amp)
+  }
+  for (d in diff) {
+    pos <- st + d - 1L
+    if (pos <= nchar(amp)) {
+      substr(amp, pos, pos) <- substr(pat, d, d)
+    }
+  }
+  amp
+}
+
 #' One accepted marker's own REF/ALT block
 #'
 #' The system's single REF column belonged to the first design. Each accepted
@@ -143,17 +180,33 @@ system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank 
   if (is.null(p)) {
     return(NULL)
   }
-  radius <- if (isTRUE(d$dcaps)) 1L else 0L
   out <- matrix(
     NA_integer_,
-    nrow = nrow(al), ncol = 1L,
-    dimnames = list(al$allele, "PRODUCT")
+    nrow = nrow(al), ncol = 2L,
+    dimnames = list(al$allele, c("PRODUCT", "DIGEST"))
   )
+  en <- if (!is.null(d$site) && !is.null(d$enzyme)) {
+    tibble::tibble(
+      enzyme = as.character(d$enzyme),
+      site = as.character(d$site$motif[[1L]]),
+      cut = as.integer(d$site$cut[[1L]])
+    )
+  } else {
+    NULL
+  }
   for (i in seq_along(win$seq)) {
+    s <- as.character(win$seq[[i]])
+    # a dCAPS primer's introduced bases are removed before mismatches are
+    # counted; the allowance then means mismatches the haplotype really has
+    if (isTRUE(d$dcaps)) {
+      s <- caps_apply_introduced(s, p[["F"]], win$seq[[own_row]], "+")
+      s <- caps_apply_introduced(s, p[["R"]], win$seq[[own_row]], "-")
+    }
+    radius <- if (isTRUE(d$dcaps)) 1L else 0L
     res <- tryCatch(
       suppressWarnings(
         in_silico_pcr(
-          p[["F"]], p[["R"]], Biostrings::DNAStringSet(win$seq[i]),
+          p[["F"]], p[["R"]], Biostrings::DNAStringSet(c(Chr = s)),
           max_mismatch = radius
         )
       ),
@@ -164,6 +217,13 @@ system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank 
     }
     if (!is.null(res) && nrow(res)) {
       out[i, "PRODUCT"] <- as.integer(res$width[[1L]])
+      if (!is.null(en)) {
+        amp <- substr(s, res$start[[1L]], res$end[[1L]])
+        fr <- caps_fragments(amp, en)$fragments[[1L]]
+        if (length(fr)) {
+          out[i, "DIGEST"] <- paste(sort(as.integer(fr)), collapse = "+")
+        }
+      }
     }
   }
   out
