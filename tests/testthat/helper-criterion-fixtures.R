@@ -60,6 +60,7 @@ zw1_fail_fixtures <- function() {
   dpcr <- "test-dpcr.R"
   isz <- "test-indel-size.R"
   crit <- "test-criteria.R"
+  blastcrit <- "test-primer-blast-criteria.R"
   out <- list(
     zw1_fixture(
       "site_class", kasp,
@@ -170,6 +171,18 @@ zw1_fail_fixtures <- function() {
     zw1_fixture(
       "offtarget_hits", kasp,
       "::each broken criterion flips the verdict to fail"
+    ),
+    zw1_fixture(
+      "offtarget_body", blastcrit,
+      "::a body off-target site flips the body criterion"
+    ),
+    zw1_fixture(
+      "offtarget_seed", blastcrit,
+      "::a seed-mismatch site flips the seed criterion"
+    ),
+    zw1_fixture(
+      "tolerant_product", blastcrit,
+      "::a tolerant product flips the tolerant-product criterion"
     ),
     zw1_fixture(
       "as:gate:gate_discrimination", dec,

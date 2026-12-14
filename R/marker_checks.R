@@ -493,6 +493,32 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     o <- ot_obs()
     is.na(o) || o <= 1
   })
+  # T16 classes read from the marker's screen site table: exact / body (<= k
+  # mismatches outside the 3' seed) / seed-mismatch per primer, and the
+  # product_class of the screen's products.  Absent data reads zero (an old
+  # marker without a site table has no tolerant evidence to count).
+  class_sites <- function(what) {
+    oc <- assay$off_target_classes
+    if (is.null(oc) || !length(oc)) {
+      return(0)
+    }
+    sum(vapply(oc, function(x) as.numeric(x[[what]] %||% 0), numeric(1)))
+  }
+  body_sites <- memo(function() class_sites("body"))
+  seed_sites <- memo(function() class_sites("seed"))
+  tolerant_products <- memo(function() {
+    pr <- assay$products
+    if (is.null(pr) || !length(pr)) {
+      return(0)
+    }
+    sum(vapply(pr, function(d) {
+      if (is.null(d) || !nrow(d) || !"product_class" %in% names(d)) {
+        return(0)
+      }
+      pc <- as.character(d$product_class)
+      sum(!is.na(pc) & pc == "tolerant")
+    }, numeric(1)))
+  })
 
   # one entry per registered check, keyed by label; `detail` (only the site class
   # carries one) falls back to NA
@@ -618,6 +644,18 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     },
     "in-silico PCR products (n)" = function() {
       list(observed = amp_obs(), pass = isTRUE(amp_obs() == 1L))
+    },
+    "off-target body sites (n)" = function() {
+      o <- body_sites()
+      list(observed = o, pass = o <= PRIMER_BLAST_BODY_SITE_LIMIT)
+    },
+    "off-target seed-mismatch sites (n)" = function() {
+      o <- seed_sites()
+      list(observed = o, pass = o <= PRIMER_BLAST_SEED_SITE_LIMIT)
+    },
+    "tolerant in-silico PCR products (n)" = function() {
+      o <- tolerant_products()
+      list(observed = o, pass = o <= PRIMER_BLAST_PRODUCT_LIMIT)
     }
   )
 

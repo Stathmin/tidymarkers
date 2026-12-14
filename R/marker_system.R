@@ -272,6 +272,13 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   names(designs) <- designs_info$key
   designs <- designs[!vapply(designs, is.null, logical(1))]
   designs_info$marker <- unname(markers[designs_info$key])
+  # the screen attached site/product classes; refresh the verdict those criteria
+  # decide (the caps acceptance loops below may still refuse a row later)
+  for (i in seq_len(nrow(designs_info))) {
+    if (!is.null(designs_info$marker[[i]])) {
+      designs_info$verdict[[i]] <- system_verdict(designs_info$marker[[i]], TRUE)
+    }
+  }
   designs_info$designed <- designs_info$ok
   # a screened-out design keeps its row, its arms and (below) its matrix
   # column; it loses only `ok`, and its cause names the gate and the hit

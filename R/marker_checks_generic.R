@@ -120,6 +120,31 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
     } else if (!is.null(hits) && identical(lab, "off-target exact primer hits (n)")) {
       observed[i] <- if (nrow(hits)) max(table(hits$primer)) else 0
       pass[i] <- observed[i] <= 1
+    } else if (identical(lab, "off-target body sites (n)")) {
+      oc <- marker$off_target_classes
+      o <- if (is.null(oc)) 0 else sum(vapply(oc, function(x) as.numeric(x$body %||% 0), numeric(1)))
+      observed[i] <- o
+      pass[i] <- o <= PRIMER_BLAST_BODY_SITE_LIMIT
+    } else if (identical(lab, "off-target seed-mismatch sites (n)")) {
+      oc <- marker$off_target_classes
+      o <- if (is.null(oc)) 0 else sum(vapply(oc, function(x) as.numeric(x$seed %||% 0), numeric(1)))
+      observed[i] <- o
+      pass[i] <- o <= PRIMER_BLAST_SEED_SITE_LIMIT
+    } else if (identical(lab, "tolerant in-silico PCR products (n)")) {
+      pr <- marker$products
+      o <- if (is.null(pr)) {
+        0
+      } else {
+        sum(vapply(pr, function(d) {
+          if (is.null(d) || !nrow(d) || !"product_class" %in% names(d)) {
+            return(0)
+          }
+          pc <- as.character(d$product_class)
+          sum(!is.na(pc) & pc == "tolerant")
+        }, numeric(1)))
+      }
+      observed[i] <- o
+      pass[i] <- o <= PRIMER_BLAST_PRODUCT_LIMIT
     } else if (identical(lab, "target is a single-base substitution")) {
       # §W: the design function refuses a multi-base target and returns NULL, so
       # such a target was never evaluated against the scheme's bar.  Report it

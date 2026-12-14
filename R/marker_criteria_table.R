@@ -37,7 +37,10 @@ marker_check_bounds <- function(limits) {
     # a categorical check: the allowed levels ARE the bound (Z0.4)
     as_mismatch_type = c("strong", "medium", "weak"),
     offtarget_hits = c(NA, 1),
-    in_silico_product_count = c(NA, 1)
+    in_silico_product_count = c(NA, 1),
+    offtarget_body = c(NA, PRIMER_BLAST_BODY_SITE_LIMIT),
+    offtarget_seed = c(NA, PRIMER_BLAST_SEED_SITE_LIMIT),
+    tolerant_product = c(NA, PRIMER_BLAST_PRODUCT_LIMIT)
   )
 }
 
@@ -650,7 +653,8 @@ marker_criteria <- function(limits = KASP_LIMITS, scheme = NULL) {
       limit = spec$limit,
       target = spec$target,
       order = spec$order,
-      schemes = spec$schemes
+      schemes = spec$schemes,
+      severity = spec$severity
     )
   })
   out <- structure(out, limits = limits, class = c("criteria", class(out)))

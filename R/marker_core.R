@@ -139,6 +139,16 @@ SEED_K <- 15L # 3'-seed length for the fast specificity screen
 # T16 (primer-BLAST model): mismatches in the body outside the 3' seed that a
 # site may carry and still count as a tolerant (body) site/product.
 PRIMER_BLAST_BODY_K <- 1L
+# A: the mismatches allowed outside the 3' seed before an alignment is not a
+# body site; and the thresholds the acceptance checks hold for the new classes.
+# Zero is the declared policy: every body site, seed-mismatch site and tolerant
+# product is a visible early bell, never filtered to zero silently.
+PRIMER_BLAST_BODY_SITE_LIMIT <- 0L
+PRIMER_BLAST_SEED_SITE_LIMIT <- 0L
+PRIMER_BLAST_PRODUCT_LIMIT <- 0L
+# BLAST+ caps the number of SUBJECT SEQUENCES reported per query; rBLAST passes
+# this explicitly so the detector can check the cap actually in force.
+BLAST_MAX_TARGET_SEQS <- 500L
 SEED_MISMATCH <- 1L
 # Largest pattern-hit set worth keeping in the per-session scan cache: a result
 # bigger than this costs more memory than the rescan it would save.

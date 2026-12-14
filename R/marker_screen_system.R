@@ -698,6 +698,16 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
         }, integer(1)))
       )
     }
+    # the site classes and product classes this screen measured are criteria:
+    # re-grade the marker so the evaluation carries exact/body/seed off-target
+    # rows and the tolerant-product row (A).  The screen's own fields are on `m`
+    # when marker_design_checks() reads them.
+    if (!is.null(m$evaluation)) {
+      m$evaluation <- tryCatch(
+        marker_design_checks(m),
+        error = function(e) m$evaluation
+      )
+    }
     markers[[nm]] <- m
   }
   list(markers = markers, counters = counters, rejected = rejected)

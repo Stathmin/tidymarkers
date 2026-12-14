@@ -28,7 +28,8 @@
 # off-target exact hits, an inverted repeat, and the AS 3' mismatch base pair
 # (its unknown value is a heuristic gap, not a failed assay).
 CRITERION_WARNING_CHECKS <- c(
-  "offtarget_hits", "inverted_repeat", "as_mismatch_type"
+  "offtarget_hits", "offtarget_body", "offtarget_seed",
+  "inverted_repeat", "as_mismatch_type"
 )
 
 CRITERION_SEVERITIES <- c("blocking", "warning")
@@ -434,7 +435,13 @@ marker_check_ways <- function() {
     "offtarget_hits", "off-target exact primer hits (n)", "specificity", "numeric", NULL,
     "count", "package assumption", "ideogram_hits", NA,
     "in_silico_product_count", "in-silico PCR products (n)", "specificity", "numeric", NULL,
-    "count", "package assumption", "assay_amplicons", NA
+    "count", "package assumption", "assay_amplicons", NA,
+    "offtarget_body", "off-target body sites (n)", "specificity", "numeric", NULL,
+    "count", "package assumption", "offtarget_body_sites", NA,
+    "offtarget_seed", "off-target seed-mismatch sites (n)", "specificity", "numeric", NULL,
+    "count", "package assumption", "offtarget_seed_sites", NA,
+    "tolerant_product", "tolerant in-silico PCR products (n)", "specificity", "numeric", NULL,
+    "count", "package assumption", "tolerant_products", NA
   ) |>
     dplyr::mutate(
       severity = ifelse(
