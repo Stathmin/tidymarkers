@@ -137,6 +137,73 @@ screen_blast_query <- function(patterns, ids, db) {
   ))
 }
 
+#' Parse an rBLAST alignment table into per-pattern per-chromosome ranges
+#'
+#' T15: the same rule the row loop applied (full-length exact ungapped
+#' alignments; a non-seed pattern keeps plus-strand rows only; chromosomes must
+#' be known), done as one vectorised pass: the numeric columns are converted
+#' once, one logical mask filters, and each (pattern, chromosome) group becomes
+#' one reduced IRanges.  rBLAST reads its report with `read.table(sep = "@")`,
+#' so the numeric columns are already integer and the per-row
+#' `suppressWarnings(as.integer())` never warned; it only cost time.
+#' @param bl the alignment table (`qseqid`, `sseqid`, `length`, `mismatch`,
+#'   `gapopen`, `qstart`, `qend`, `sstart`, `send`).
+#' @param patterns the pattern strings, in `ids` order.
+#' @param ids the query ids handed to BLAST (`p1`, `p2`, ...).
+#' @param seeds patterns that are 3' seeds (they keep both strands).
+#' @param chroms chromosomes to report.
+#' @keywords internal
+#' @noRd
+screen_blast_sites <- function(bl, patterns, ids, seeds, chroms) {
+  out <- stats::setNames(
+    lapply(patterns, function(p) stats::setNames(vector("list", length(chroms)), chroms)),
+    patterns
+  )
+  fill_empty <- function(out) {
+    for (p in patterns) {
+      for (chrom in chroms) {
+        out[[p]][[chrom]] <- IRanges::IRanges()
+      }
+    }
+    out
+  }
+  if (is.null(bl) || !nrow(bl)) {
+    return(fill_empty(out))
+  }
+  chr <- function(v) as.character(v)
+  int <- function(v) suppressWarnings(as.integer(v))
+  k <- match(chr(bl$qseqid), ids)
+  pat <- patterns[k]
+  len <- int(bl$length)
+  mism <- int(bl$mismatch)
+  gaps <- int(bl$gapopen)
+  qs <- int(bl$qstart)
+  qe <- int(bl$qend)
+  a <- int(bl$sstart)
+  b <- int(bl$send)
+  chrom <- chr(bl$sseqid)
+  keep <- !is.na(k) & !is.na(len) & !is.na(mism) & !is.na(gaps) &
+    !is.na(qs) & !is.na(qe) & !is.na(a) & !is.na(b) &
+    mism == 0L & gaps == 0L & len == nchar(pat) & qs == 1L & qe == len &
+    (pat %in% seeds | a <= b) & !is.na(chrom) & chrom %in% chroms
+  out <- fill_empty(out)
+  if (!any(keep)) {
+    return(out)
+  }
+  d <- tibble::tibble(
+    pattern = pat[keep], chrom = chrom[keep],
+    start = pmin(a[keep], b[keep]), end = pmax(a[keep], b[keep])
+  )
+  groups <- split(seq_len(nrow(d)), paste(d$pattern, d$chrom, sep = "\r"))
+  for (idx in groups) {
+    i <- idx[[1L]]
+    out[[d$pattern[[i]]]][[d$chrom[[i]]]] <- IRanges::reduce(
+      IRanges::IRanges(d$start[idx], d$end[idx])
+    )
+  }
+  out
+}
+
 #' One rBLAST pass over every pattern, as per-pattern per-chromosome ranges
 #'
 #' `blastn` reports plus-strand coordinates for an alignment on either strand,
@@ -161,36 +228,7 @@ screen_blast_hits <- function(patterns, seeds, genome) {
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }
-  for (i in seq_len(nrow(bl))) {
-    id <- as.character(bl$qseqid[[i]])
-    k <- match(id, ids)
-    if (is.na(k)) next
-    pattern <- patterns[[k]]
-    len <- suppressWarnings(as.integer(bl$length[[i]]))
-    mism <- suppressWarnings(as.integer(bl$mismatch[[i]]))
-    gaps <- suppressWarnings(as.integer(bl$gapopen[[i]]))
-    qs <- suppressWarnings(as.integer(bl$qstart[[i]]))
-    qe <- suppressWarnings(as.integer(bl$qend[[i]]))
-    a <- suppressWarnings(as.integer(bl$sstart[[i]]))
-    b <- suppressWarnings(as.integer(bl$send[[i]]))
-    if (anyNA(c(len, mism, gaps, qs, qe, a, b))) next
-    if (mism != 0L || gaps != 0L || len != nchar(pattern) || qs != 1L || qe != nchar(pattern)) next
-    # a full primer is a plus-strand pattern; its minus occurrences belong to
-    # the reverse complement.  A seed counts on both strands.
-    if (!pattern %in% seeds && a > b) next
-    chrom <- as.character(bl$sseqid[[i]])
-    if (!chrom %in% chroms) next
-    out[[pattern]][[chrom]] <- c(
-      out[[pattern]][[chrom]], IRanges::IRanges(min(a, b), max(a, b))
-    )
-  }
-  for (p in patterns) {
-    for (chrom in chroms) {
-      r <- out[[p]][[chrom]]
-      out[[p]][[chrom]] <- if (length(r)) IRanges::reduce(do.call(c, r)) else IRanges::IRanges()
-    }
-  }
-  out
+  screen_blast_sites(bl, patterns, ids, seeds, chroms)
 }
 
 #' The engine label and scan question of the genome a screen ran on
