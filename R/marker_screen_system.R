@@ -40,7 +40,11 @@ intended_site_mask <- function(hits, primer, snp, strand, com_span = NULL) {
       same & hits$start <= com_span[[2L]] & hits$end >= com_span[[1L]]
     )
   }
-  pos <- as.integer(snp$pos[[1L]])
+  pos <- snp$pos[[1L]]
+  if (!is_whole_number(pos)) {
+    abort_msg("`snp$pos` must be one positive whole number; got {format(pos)}.")
+  }
+  pos <- as.integer(pos)
   if (identical(strand, "-")) {
     same & hits$start == pos
   } else {
