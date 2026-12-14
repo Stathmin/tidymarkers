@@ -717,6 +717,12 @@ marker_with_population_checks <- function(out, marker) {
     pass = pop$pass,
     level = rep("site", nrow(pop))
   )
+  # T11: a population fact that could not be measured (unknown frequency /
+  # unmeasured haplotype cover) is a warning gap, not a failed assay; a known
+  # contradiction (monomorphic ALT frequency) stays blocking
+  extra$severity <- ifelse(
+    as.character(extra$status) == "unknown", "warning", "blocking"
+  )
   # bind_rows() drops attributes; inherit the stamp of the table being extended
   marker_with_stamp(dplyr::bind_rows(out, extra), from = out)
 }
@@ -724,10 +730,12 @@ marker_with_population_checks <- function(out, marker) {
 #' Is an evaluation usable?
 #'
 #' Collapses an acceptance-check table into one verdict: `"usable"` only when
-#' every *applicable* check is `pass`.  A `fail` (or a legacy `pass = FALSE`)
-#' is `"doomed"`; an `unknown` row keeps the verdict `"unknown"` instead of
-#' silently passing.  `not_applicable` rows are ignored - a check that does not
-#' apply can neither certify nor doom a marker.
+#' every *applicable* check is `pass`.  Each criterion declares a `severity`
+#' (T11): a blocking `fail` (or a legacy `pass = FALSE`) is `"doomed"`, a
+#' blocking `unknown` keeps the verdict `"unknown"`, and a warning criterion
+#' that fails or is unknown makes the verdict `"warn"` (never `"doomed"` and
+#' never a silent pass).  `not_applicable` rows are ignored - a check that does
+#' not apply can neither certify nor doom a marker.
 #'
 #' A marker's *population* layer is part of this verdict (Z6).  When `x` is a
 #' marker or assay carrying `$population`, its haplotype facts are folded in from
@@ -739,10 +747,35 @@ marker_with_population_checks <- function(out, marker) {
 #' @param x a checks tibble (see [marker_design_checks()]), or a marker/assay
 #'   whose `$evaluation` is read, falling back to [marker_design_checks()].
 #' @param limits thresholds; see [marker_design_checks()].
-#' @return a single character: `"usable"`, `"doomed"` or `"unknown"`.
+#' @return a single character: `"usable"`, `"warn"`, `"doomed"` or `"unknown"`.
 #' @keywords internal
 #' @noRd
-evaluation_verdict <- function(x, limits = KASP_LIMITS) {
+#' The declared severity of an evaluation row's criterion
+#'
+#' Reads the `severity` column of the criterion registry (`blocking` or
+#' `warning`, T11) by label first and id second, so the verdict is data-driven
+#' and never a text match in this file.  A criterion absent from the registry is
+#' treated as blocking: an unknown bar must not be silently downgraded.
+#' @param criterion character vector of criterion labels or ids (the
+#'   `criterion` column of an evaluation table).
+#' @param criteria the registry (see [criterion_spec()]).
+#' @return character vector, `"blocking"` or `"warning"`.
+#' @keywords internal
+#' @noRd
+criterion_severity <- function(criterion, criteria = criterion_spec()) {
+  criterion <- as.character(criterion)
+  # an evaluation row names an acceptance CHECK; gate and tier rows share some
+  # labels ("discrimination" is both), so only check rows answer here
+  checks <- as.data.frame(criteria)[criteria$role == "check", , drop = FALSE]
+  idx <- match(criterion, checks$label)
+  miss <- is.na(idx)
+  idx[miss] <- match(criterion[miss], checks$id)
+  sev <- as.character(checks$severity[idx])
+  sev[is.na(sev)] <- "blocking"
+  sev
+}
+
+evaluation_verdict <- function(x, limits = KASP_LIMITS, criteria = criterion_spec(limits)) {
   # an assay carries the thresholds it was designed against (ASQ's 100-200 bp and
   # 62-64 C windows, not KASP's), so its own object wins over the default
   if (!is.data.frame(x) && !is.null(x$limits)) limits <- x$limits
@@ -763,11 +796,29 @@ evaluation_verdict <- function(x, limits = KASP_LIMITS) {
     ev <- marker_with_population_checks(ev, x)
   }
   status <- evaluation_row_status(ev)
-  if (any(status == "fail")) {
+  # an explicit `severity` column (the population rows carry one) wins; else the
+  # registry answers from the criterion's label/id; a legacy table with no
+  # `criterion` column keeps the old all-blocking rule
+  base <- if ("criterion" %in% names(ev)) {
+    criterion_severity(ev$criterion, criteria)
+  } else {
+    rep("blocking", nrow(ev))
+  }
+  sev <- if ("severity" %in% names(ev)) {
+    ifelse(is.na(ev$severity) | !nzchar(ev$severity), base, as.character(ev$severity))
+  } else {
+    base
+  }
+  blocking <- sev == "blocking"
+  warning <- sev == "warning"
+  if (any(status == "fail" & blocking)) {
     return("doomed")
   }
-  if (any(status == "unknown")) {
+  if (any(status == "unknown" & blocking)) {
     return("unknown")
+  }
+  if (any((status == "fail" | status == "unknown") & warning)) {
+    return("warn")
   }
   if (!any(status == "pass")) {
     return("unknown")

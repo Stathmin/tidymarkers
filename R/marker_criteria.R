@@ -21,6 +21,18 @@
 # How each not-gated *check* is named inside a gate (its id / label / limit),
 # normalised the same way the DAG helper's C10 check does.  Only a check whose
 # stem appears in one of the scheme's gates is really gated.
+# T11: the severity of an acceptance check, declared as data next to the check
+# registry.  A blocking failure/unknown dooms or holds a marker; a warning one
+# only marks it "warn".  Blocking: the in-silico PCR product count (> 1 means an
+# extra product) and the REF/ALT product pattern.  Warning: single-primer
+# off-target exact hits, an inverted repeat, and the AS 3' mismatch base pair
+# (its unknown value is a heuristic gap, not a failed assay).
+CRITERION_WARNING_CHECKS <- c(
+  "offtarget_hits", "inverted_repeat", "as_mismatch_type"
+)
+
+CRITERION_SEVERITIES <- c("blocking", "warning")
+
 KASP_UNGATED_STEM <- c(
   "inverted repeat (arms>=4, loop<=6)" = "invertedrepeat",
   "in-silico PCR (REF 1 / ALT 0)" = "insilico",
@@ -283,7 +295,8 @@ criterion_limit_text <- function(kind, bounds) {
 # rather than warning.
 criterion_tbl <- function(id, scope, stage, role, label, level, kind, bounds,
                           units, source, calibrated = NULL, evaluator,
-                          values = NULL, evidence = NULL) {
+                          values = NULL, evidence = NULL,
+                          severity = "blocking") {
   n <- length(id)
   stopifnot(all(kind %in% CRITERION_KINDS))
   if (is.null(evidence)) {
@@ -312,6 +325,7 @@ criterion_tbl <- function(id, scope, stage, role, label, level, kind, bounds,
     evidence = rung,
     evaluator = evaluator,
     hard = FALSE,
+    severity = rep(severity, length.out = n),
     limit = mapply(criterion_limit_text, kind, bounds, USE.NAMES = FALSE) |>
       unname()
   ) |>
@@ -421,7 +435,12 @@ marker_check_ways <- function() {
     "count", "package assumption", "ideogram_hits", NA,
     "in_silico_product_count", "in-silico PCR products (n)", "specificity", "numeric", NULL,
     "count", "package assumption", "assay_amplicons", NA
-  )
+  ) |>
+    dplyr::mutate(
+      severity = ifelse(
+        .data$id %in% CRITERION_WARNING_CHECKS, "warning", "blocking"
+      )
+    )
 }
 
 # Where each criterion's bar comes from, for the rows whose threshold a

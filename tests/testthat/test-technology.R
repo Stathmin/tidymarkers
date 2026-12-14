@@ -295,7 +295,9 @@ test_that("an absent ALT frequency is unknown, never a pass", {
   ch <- marker_design_checks(m)
   expect_equal(as.character(ch$status[ch$criterion == "ALT freq"]), "unknown")
   expect_false(ch$pass[ch$criterion == "ALT freq"])
-  expect_equal(evaluation_verdict(m), "unknown")
+  # T11: an unmeasured frequency is a warning gap, so the verdict is "warn" (still
+  # not usable/pass); a known monomorphic site stays blocking -> doomed
+  expect_equal(evaluation_verdict(m), "warn")
 })
 
 test_that("the verdict reacts to a population stored after the evaluation", {
@@ -308,7 +310,7 @@ test_that("the verdict reacts to a population stored after the evaluation", {
 
   unk <- unfreq_pop()
   unk$evaluation <- marker_design_checks(pop_assay(NULL))
-  expect_equal(evaluation_verdict(unk), "unknown")
+  expect_equal(evaluation_verdict(unk), "warn")
 
   poly <- poly_pop()
   poly$evaluation <- marker_design_checks(pop_assay(NULL))

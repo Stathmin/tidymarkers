@@ -260,7 +260,8 @@ marker_check_spec <- function(ways, classes, limits) {
     label = ways$label, level = ways$level, kind = ways$kind, bounds = b,
     units = ways$units, source = ways$source,
     calibrated = FALSE,
-    evaluator = ways$evaluator
+    evaluator = ways$evaluator,
+    severity = ways$severity
   )
   out
 }
@@ -284,7 +285,7 @@ new_marker_criteria <- function(x) {
   fields <- c(
     "id", "scope", "family", "stage", "role", "label", "level", "kind",
     "bounds", "units", "source", "calibrated", "evidence", "evaluator", "hard",
-    "limit", "order", "schemes", "asymmetry_reason", "target"
+    "limit", "order", "schemes", "asymmetry_reason", "target", "severity"
   )
   need_cols(x, fields, arg = "criterion table")
   vctrs::new_data_frame(
@@ -476,6 +477,9 @@ criterion_spec_build <- function(limits = KASP_LIMITS) {
       values = scheme_label("limit", g)
     )
     out$hard <- !(g %in% relax_labels[[stage]])
+    # T11: a hard gate is blocking; a relaxed gate is a warning on the same
+    # scale as the warning checks
+    out$severity <- ifelse(out$hard, "blocking", "warning")
     out$order <- seq_along(g)
     out
   }
@@ -490,7 +494,8 @@ criterion_spec_build <- function(limits = KASP_LIMITS) {
       source = "package assumption", calibrated = FALSE,
       evidence = "rule_of_thumb",
       evaluator = rep("tier", length(t)),
-      values = rep(CRITERION_TIER_LIMIT, length(t))
+      values = rep(CRITERION_TIER_LIMIT, length(t)),
+      severity = "warning"
     )
     out$order <- seq_along(t)
     out
@@ -581,7 +586,7 @@ criterion_spec_build <- function(limits = KASP_LIMITS) {
   cols <- c(
     "id", "scope", "family", "stage", "role", "label", "level", "kind",
     "bounds", "units", "source", "calibrated", "evidence", "evaluator", "hard",
-    "limit", "order", "schemes", "asymmetry_reason", "target"
+    "limit", "order", "schemes", "asymmetry_reason", "target", "severity"
   )
   # `bind_rows()` drops an ordered factor's class when the other side of the bind
   # is a plain character column, so the ladder is re-imposed once, on the whole
