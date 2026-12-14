@@ -425,46 +425,58 @@ marker_degenerate_alt_gate <- function(as_cand, alt_pass, snp, tmpl) {
 marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
                                    batch_or_safe, max_footprint_variants, snp, tmpl,
                                    variant_offset = 0L) {
-  # clean-3' window and footprint variant load come from the stored interval.
-  # The window sits just inside the 3' terminus; with `variant_offset` bases
-  # between the variant and that terminus (ASQ), it starts past them.
-  as_cand <- as_cand |>
-    dplyr::mutate(
-      win3p_start = dplyr::if_else(
-        .data$strand == "+",
-        .data$as_end - clean_3p + 1L - variant_offset,
-        .data$as_start + 1L + variant_offset
-      ),
-      win3p_end = dplyr::if_else(
-        .data$strand == "+",
-        .data$as_end - 1L - variant_offset,
-        .data$as_start + clean_3p - 1L + variant_offset
-      ),
-      n_3p = purrr::map2_int(.data$win3p_start, .data$win3p_end, function(a, b) {
-        # clean_3p = 0 collapses the window; an empty range would abort IRanges
-        if (is.na(a) || is.na(b) || a > b) {
-          return(0L)
-        }
-        count_variants_in(IRanges::IRanges(a, b), vpos, as_exclude)
-      }),
-      n_var = purrr::map2_int(.data$as_start, .data$as_end, function(a, b) {
-        count_variants_in(IRanges::IRanges(a, b), vpos, as_exclude)
-      }),
-      w_var = purrr::map2_dbl(.data$as_start, .data$as_end, function(a, b) {
-        variant_load_in(IRanges::IRanges(a, b), vpos, vweight, as_exclude)
-      }),
-      # expected dropout of the AS 3' window (position- and identity-aware)
-      as_dropout = batch_or_safe(
-        .data$ref_primer, .data$win3p_start, .data$win3p_end,
-        .data$strand == "+", .data$n_3p, as_exclude
-      ),
-      # expected dropout of the whole AS footprint: a rare mid-body variant is
-      # cheap (Taq still extends from a matched 3' end), a 3'-terminal one costly
-      as_foot_dropout = batch_or_safe(
-        .data$ref_primer, .data$as_start, .data$as_end,
-        .data$strand == "+", .data$n_var, as_exclude
-      )
+  # T19b: the per-candidate grid used to be rebuilt through dplyr::mutate()
+  # (897 samples); plain vectors keep the same columns in the same order and
+  # avoid the tidyverse dispatch in the hottest AS loop.
+  plus <- as_cand$strand == "+"
+  win3p_start <- ifelse(
+    plus,
+    as_cand$as_end - clean_3p + 1L - variant_offset,
+    as_cand$as_start + 1L + variant_offset
+  )
+  win3p_end <- ifelse(
+    plus,
+    as_cand$as_end - 1L - variant_offset,
+    as_cand$as_start + clean_3p - 1L + variant_offset
+  )
+  n <- nrow(as_cand)
+  n_3p <- integer(n)
+  n_var <- integer(n)
+  w_var <- numeric(n)
+  for (i in seq_len(n)) {
+    a <- win3p_start[[i]]
+    b <- win3p_end[[i]]
+    # clean_3p = 0 collapses the window; an empty range would abort IRanges
+    n_3p[[i]] <- if (is.na(a) || is.na(b) || a > b) {
+      0L
+    } else {
+      count_variants_in(IRanges::IRanges(a, b), vpos, as_exclude)
+    }
+    n_var[[i]] <- count_variants_in(
+      IRanges::IRanges(as_cand$as_start[[i]], as_cand$as_end[[i]]),
+      vpos, as_exclude
     )
+    w_var[[i]] <- variant_load_in(
+      IRanges::IRanges(as_cand$as_start[[i]], as_cand$as_end[[i]]),
+      vpos, vweight, as_exclude
+    )
+  }
+  as_cand$win3p_start <- win3p_start
+  as_cand$win3p_end <- win3p_end
+  as_cand$n_3p <- n_3p
+  as_cand$n_var <- n_var
+  as_cand$w_var <- w_var
+  # expected dropout of the AS 3' window (position- and identity-aware)
+  as_cand$as_dropout <- batch_or_safe(
+    as_cand$ref_primer, win3p_start, win3p_end,
+    as_cand$strand == "+", n_3p, as_exclude
+  )
+  # expected dropout of the whole AS footprint: a rare mid-body variant is
+  # cheap (Taq still extends from a matched 3' end), a 3'-terminal one costly
+  as_cand$as_foot_dropout <- batch_or_safe(
+    as_cand$ref_primer, as_cand$as_start, as_cand$as_end,
+    as_cand$strand == "+", n_var, as_exclude
+  )
   # "N-masking" as a hard constraint: optionally drop candidates sitting on
   # other catalogued variants (their footprint would be ambiguous).  An
   # unevaluated footprint (`n_var = NA`) is not a measured excess: the uncapped
