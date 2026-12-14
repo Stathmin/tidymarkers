@@ -684,7 +684,19 @@ plot.marker_system <- function(x, ...) {
       vjust = -0.3, size = 2.6
     ) +
     ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
-    ggplot2::labs(x = NULL, y = "product (bp)", fill = "arm") +
+    ggplot2::labs(
+      x = NULL, y = "product (bp)", fill = "arm",
+      # a budget that cut the design is a bounded answer: the plot says so
+      # instead of letting the matrix read as complete (ADR 0236 s.7)
+      caption = if (isTRUE(x$chain$bounded$cut)) {
+        paste(
+          "bounded: max_seconds_per_locus cut the search -",
+          paste(unique(x$chain$bounded$reasons), collapse = "; ")
+        )
+      } else {
+        NULL
+      }
+    ) +
     ggplot2::theme_minimal()
 }
 

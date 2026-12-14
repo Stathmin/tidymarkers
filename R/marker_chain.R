@@ -19,7 +19,10 @@ CHAIN_ENTRIES <- c(
 
 # One key per design-time input the builder reads.
 DESIGN_CHAIN_ENTRIES <- c(
-  "flank", "strands", "as_seed_screen", "com_tm_range", "options", "limits"
+  "flank", "strands", "as_seed_screen", "com_tm_range", "options", "limits",
+  # a per-locus budget that cut the search is a design-time input of the
+  # answer, the same visible flag a BLAST hit cap sets (ADR 0236 section 7)
+  "bounded"
 )
 
 # Every chain key a terminal can be handed.

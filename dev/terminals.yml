@@ -61,6 +61,14 @@ entries:
     reason: >-
       The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.
   - terminal: plot.marker
+    entry: bounded
+    reason: >-
+      The marker map draws the template, primers and checks; a per-locus time budget is a design-time bound with no panel in the figure.
+  - terminal: print.marker
+    entry: bounded
+    reason: >-
+      The marker printout is the assay summary; it names no input line either.
+  - terminal: plot.marker
     entry: flank
     reason: >-
       The marker map draws the template, primers and checks; this input shaped the design but has no panel in the figure.

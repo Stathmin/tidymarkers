@@ -3,8 +3,6 @@ entries:
   - symbol: suite_caps_signal
     reason: "the enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
 
-  - symbol: caps_digest_signature
-    reason: "the site's `cut` and the design's amplicon bounds are whole numbers written by the caps design (caps_marker())."
 
   - symbol: design_system/#4
     reason: "`al$pos` is guarded by `bad_position()` immediately above the cast (it refuses a non-whole or non-positive position)."
