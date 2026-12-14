@@ -498,3 +498,16 @@ test_that("a per-locus time budget that cuts a design is a bounded chain", {
   )
   expect_false(free$chain$bounded$cut)
 })
+
+test_that("CAPS separation reads the digest, not the amplicon width", {
+  block <- matrix(
+    c("272", "272", "272", "129+143", "149", "128+142"),
+    nrow = 3L,
+    dimnames = list(c("a", "b", "c"), c("PRODUCT", "DIGEST"))
+  )
+  sep <- tidymarkers:::system_block_separation(block, "b", "caps")
+  expect_true(sep$separates)
+  shared <- block
+  shared[, "DIGEST"] <- c("272", "272", "272")
+  expect_false(tidymarkers:::system_block_separation(shared, "b", "caps")$separates)
+})

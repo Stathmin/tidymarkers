@@ -298,13 +298,22 @@ system_block_separation <- function(block, allele, scheme) {
   } else {
     character()
   }
+  # T14: a CAPS marker's chemistry signal is its DIGEST, not the amplicon
+  # width: the same 272 bp band on every allele still separates alleles when the
+  # fragment vector differs.  Product schemes keep the product criterion.
+  separates <- if ("DIGEST" %in% colnames(block)) {
+    own <- block[allele, "DIGEST"]
+    others <- setdiff(rownames(block), allele)
+    !is.na(own) &&
+      all(is.na(block[others, "DIGEST"]) | block[others, "DIGEST"] != own)
+  } else {
+    identical(rownames(block)[!is.na(block[, alt_col])], allele)
+  }
   tibble::tibble(
     marker = allele, scheme = scheme,
     ref_on = if (length(ref_on)) paste(ref_on, collapse = ", ") else NA_character_,
     alt_on = paste(rownames(block)[!is.na(block[, alt_col])], collapse = ", "),
-    separates = identical(
-      rownames(block)[!is.na(block[, alt_col])], allele
-    )
+    separates = separates
   )
 }
 
