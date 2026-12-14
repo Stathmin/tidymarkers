@@ -252,8 +252,9 @@ test_that("an allele with no variant at the marker's site is the reference there
     assay = tibble::tibble(as_len = 20L, strand = "+", com = com),
     as_variant_offset = 0L
   )
-  m <- tidymarkers:::system_kasp_matrix(
-    genome, al, list(alt1 = design), com, 150L
+  m <- tidymarkers:::system_marker_block(
+    genome, al, "alt1", design,
+    flank = 150L
   )
   # alt2's only variant is 12 bp past the marker; the REF arm does not cover
   # it, so alt2 is the reference there and the REF cell is a product
