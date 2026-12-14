@@ -128,6 +128,7 @@ layers:
     - R/marker_castpcr.R
     - R/marker_chain.R
     - R/marker_chunk.R
+    - R/marker_colours.R
     - R/marker_contracts.R
     - R/marker_core.R
     - R/marker_crate_plan.R
