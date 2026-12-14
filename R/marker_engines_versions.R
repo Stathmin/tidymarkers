@@ -159,6 +159,58 @@ marker_engine_stamp <- function() {
     marker_engine_names
   )
 }
+#' A provenance stamp value, named when it could not be measured
+#'
+#' T12: a stamp field that is absent (NA or empty) is written as
+#' `"unknown (<label> unavailable)"` instead of a silent `NA`, so an RDS says
+#' which fact is missing.
+#' @param value the measured value (length one).
+#' @param label the fact's name ("host", "package version", ...).
+#' @return a non-empty character string.
+#' @keywords internal
+#' @noRd
+provenance_stamp_text <- function(value, label) {
+  value <- as.character(value)
+  if (!length(value) || is.na(value[[1L]]) || !nzchar(value[[1L]])) {
+    return(gettextf("unknown (%s unavailable)", label))
+  }
+  value[[1L]]
+}
+
+#' The run's provenance stamps for a system
+#'
+#' Package version, R version, the probed engine versions (every engine is
+#' named; an absent one says so), the UTC run time and the host.  No field is
+#' ever a silent `NA`.
+#' @return a named list: `package`, `r_version`, `engines`, `run_time_utc`,
+#'   `host`.
+#' @keywords internal
+#' @noRd
+marker_provenance_stamps <- function() {
+  pkg <- tryCatch(
+    as.character(utils::packageVersion("tidymarkers")),
+    error = function(e) NA_character_
+  )
+  eng <- tryCatch(marker_engine_stamp(), error = function(e) character())
+  engines <- vapply(seq_along(eng), function(i) {
+    provenance_stamp_text(
+      eng[[i]],
+      paste0(if (nzchar(names(eng)[[i]])) names(eng)[[i]] else paste0("engine", i), " version")
+    )
+  }, character(1))
+  names(engines) <- if (length(eng)) names(eng) else character()
+  host <- tryCatch(Sys.info()[["nodename"]], error = function(e) NA_character_)
+  list(
+    package = paste("tidymarkers", provenance_stamp_text(pkg, "package version")),
+    r_version = provenance_stamp_text(R.version.string, "R version"),
+    engines = engines,
+    run_time_utc = provenance_stamp_text(
+      format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), "UTC run time"
+    ),
+    host = provenance_stamp_text(host, "host")
+  )
+}
+
 #' Engines that produced an evaluation
 #'
 #' The stamp is stored as an attribute of the `$evaluation` table, so an

@@ -539,7 +539,8 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
         avoid_source = if (is.null(context_avoid)) "alleles" else "alleles + context",
         trap_engine = if (is.null(traps)) "none" else "homolog_trap_hits",
         trap_method = if (is.null(traps)) "none" else "vmatchPattern",
-        traps = traps
+        traps = traps,
+        stamps = marker_provenance_stamps()
       ),
       plan = plan,
       attempts = dplyr::bind_rows(lapply(runs, function(r) {
