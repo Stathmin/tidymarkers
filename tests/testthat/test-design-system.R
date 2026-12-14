@@ -256,3 +256,35 @@ test_that("an allele with no variant at the marker's site is the reference there
   expect_false(is.na(m["alt2", "REF"]))
   expect_true(is.na(m["alt1", "REF"]))
 })
+
+test_that("a rejected design is not a matrix column and is listed with its cause", {
+  skip_if_no_oligoarrayaux()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- marker_genome(fa, build = "TEST1")
+  alleles <- data.frame(
+    allele = c("fixture-T", "fixture-C"), chrom = "Chr4", pos = c(2844L, 2844L),
+    ref = "T", alt = c("T", "C"), role = c("ref", "alt")
+  )
+  sys <- suppressWarnings(design_system(
+    alleles,
+    context = marker_plan(genome), chemistries = "caps",
+    task = "codominant", flank = 150L, cores = 1L, progress = FALSE
+  ))
+  key <- names(sys$designs)[[1L]]
+  di <- tibble::tibble(
+    allele = "fixture-C", scheme = "caps", key = key, ok = FALSE, designed = TRUE,
+    cause = "caps_not_allele_specific: fixture-T shows the same digest (149)",
+    verdict = "fail", discrimination = NA_real_,
+    design = list(sys$designs[[key]])
+  )
+  al <- data.frame(
+    allele = c("fixture-T", "fixture-C"), chrom = "Chr4",
+    pos = c(2844L, 2844L), ref = "T", alt = c("T", "C"),
+    role = c("ref", "alt")
+  )
+  info <- tidymarkers:::system_scheme_info(genome, al, "caps", di)
+  expect_equal(ncol(info$matrix), 0L)
+  rej <- tidymarkers:::system_rejected_designs(di)
+  expect_equal(nrow(rej), 1L)
+  expect_match(rej$cause, "caps_not_allele_specific")
+})

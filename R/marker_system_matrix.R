@@ -82,13 +82,38 @@ system_primer_pair <- function(marker) {
   NULL
 }
 
+#' The rejected designs, one row each, with the cause that refused them
+#'
+#' A design that was built but not accepted (a screen drop or a refused
+#' invariant) never becomes a matrix column; it is listed here so the refusal
+#' is visible with its reason and numbers.
+#' @keywords internal
+#' @noRd
+system_rejected_designs <- function(designs_info) {
+  d <- designs_info[designs_info$designed & !designs_info$ok, , drop = FALSE]
+  if (!nrow(d)) {
+    return(tibble::tibble(
+      allele = character(), scheme = character(), cause = character(),
+      verdict = character(), discrimination = numeric()
+    ))
+  }
+  tibble::tibble(
+    allele = as.character(d$allele),
+    scheme = as.character(d$scheme),
+    cause = as.character(d$cause),
+    verdict = as.character(d$verdict),
+    discrimination = as.numeric(d$discrimination)
+  )
+}
+
 #' One scheme's matrix, arms and its own REF arm and COM
 #' @keywords internal
 #' @noRd
 system_scheme_info <- function(genome, al, scheme, designs_info,
                                haplotypes = NULL) {
-  # a screened-out design still has arms to report and a matrix column to fill
-  dr <- designs_info[designs_info$scheme == scheme & designs_info$designed, , drop = FALSE]
+  # only an ACCEPTED design earns a matrix column; a rejected one is reported
+  # in `rejected_designs` with its cause instead of being drawn as if accepted
+  dr <- designs_info[designs_info$scheme == scheme & designs_info$ok, , drop = FALSE]
   dr <- dr[!vapply(dr$design, is.null, logical(1)), , drop = FALSE]
   dr <- dr[match(intersect(al$allele, dr$allele), dr$allele), , drop = FALSE]
   by_allele <- stats::setNames(dr$design, dr$allele)

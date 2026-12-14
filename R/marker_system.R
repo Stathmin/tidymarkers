@@ -425,6 +425,7 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   structure(
     list(
       system = system, markers = markers, designs = designs, suite = suite,
+      rejected_designs = system_rejected_designs(designs_info),
       screen = screened$counters,
       arms = arms,
       ref_arm = ref_arm, com = com, shared_com = shared_com,
