@@ -439,28 +439,11 @@ marker_as_zone_metrics <- function(as_cand, clean_3p, vpos, vweight, as_exclude,
     as_cand$as_end - 1L - variant_offset,
     as_cand$as_start + clean_3p - 1L + variant_offset
   )
-  n <- nrow(as_cand)
-  n_3p <- integer(n)
-  n_var <- integer(n)
-  w_var <- numeric(n)
-  for (i in seq_len(n)) {
-    a <- win3p_start[[i]]
-    b <- win3p_end[[i]]
-    # clean_3p = 0 collapses the window; an empty range would abort IRanges
-    n_3p[[i]] <- if (is.na(a) || is.na(b) || a > b) {
-      0L
-    } else {
-      count_variants_in(IRanges::IRanges(a, b), vpos, as_exclude)
-    }
-    n_var[[i]] <- count_variants_in(
-      IRanges::IRanges(as_cand$as_start[[i]], as_cand$as_end[[i]]),
-      vpos, as_exclude
-    )
-    w_var[[i]] <- variant_load_in(
-      IRanges::IRanges(as_cand$as_start[[i]], as_cand$as_end[[i]]),
-      vpos, vweight, as_exclude
-    )
-  }
+  n_3p <- count_variants_ranges(win3p_start, win3p_end, vpos, as_exclude)
+  n_var <- count_variants_ranges(as_cand$as_start, as_cand$as_end, vpos, as_exclude)
+  w_var <- variant_load_ranges(
+    as_cand$as_start, as_cand$as_end, vpos, vweight, as_exclude
+  )
   as_cand$win3p_start <- win3p_start
   as_cand$win3p_end <- win3p_end
   as_cand$n_3p <- n_3p
