@@ -750,6 +750,36 @@ marker_with_population_checks <- function(out, marker) {
 #' @return a single character: `"usable"`, `"warn"`, `"doomed"` or `"unknown"`.
 #' @keywords internal
 #' @noRd
+#' Append the saturated-screen warning row to an evaluation table
+#'
+#' T13: a screen cut at its hit cap (`screens$saturated`, e.g. "max_target_seqs
+#' (500) ... saturated, not clean") is invisible to the verdict unless it has an
+#' evaluation row. The row is a warning (severity warning, status fail) carrying
+#' the screen's own message, so the verdict becomes "warn" rather than reading
+#' as a clean pass. An unsatured screen adds nothing.
+#' @param ev the evaluation table.
+#' @param screens the marker's screen record (its `$saturated` character vector).
+#' @return the evaluation table, with the warning row when saturated.
+#' @keywords internal
+#' @noRd
+marker_with_saturation <- function(ev, screens) {
+  if (is.null(ev) || is.null(screens) || !length(screens$saturated)) {
+    return(ev)
+  }
+  msgs <- unique(as.character(screens$saturated))
+  row <- marker_evaluation_table(
+    stage = "specificity",
+    criterion = "screen saturated",
+    observed = length(msgs),
+    limit = "no saturated screen",
+    pass = FALSE,
+    detail = paste(msgs, collapse = " | "),
+    level = "specificity"
+  )
+  row$severity <- "warning"
+  marker_with_stamp(dplyr::bind_rows(ev, row), from = ev)
+}
+
 #' The declared severity of an evaluation row's criterion
 #'
 #' Reads the `severity` column of the criterion registry (`blocking` or

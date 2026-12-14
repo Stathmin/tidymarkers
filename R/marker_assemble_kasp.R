@@ -1147,6 +1147,10 @@ kasp_design_impl <- function(genome, snp, options) {
   # the design-time inputs this object was built from; the solver prepends the
   # plan's own chain, so a marker names what entered it end to end
   out$screens <- screens
+  # a saturated screen is visible in the verdict path as a warning row (T13)
+  if (!is.null(out$evaluation)) {
+    out$evaluation <- marker_with_saturation(out$evaluation, screens)
+  }
   out$chain <- design_chain(options, screens = screens)
   contract_assay_output(structure(out, class = c("marker_assay", "marker")), call)
 }
