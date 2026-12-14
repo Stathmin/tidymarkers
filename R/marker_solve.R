@@ -180,7 +180,13 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
     policy = c(plan$trap_policy %||% NA_character_, NA_character_),
     max_mismatch = c(plan$trap_max_mismatch %||% NA_integer_, NA_integer_)
   )
-  hits <- homolog_trap_hits(m, st$traps, plan$trap_max_mismatch %||% 1L)
+  all_hits <- homolog_trap_hits(m, st$traps, plan$trap_max_mismatch %||% 1L)
+  # T17b: a gapped footprint does not bind; it is recorded as a cause, not a hit
+  indels <- all_hits[all_hits$bind %in% FALSE, , drop = FALSE]
+  if (nrow(indels)) {
+    m$trap_indel_hits <- indels
+  }
+  hits <- all_hits[all_hits$bind %in% TRUE, , drop = FALSE]
   if (!nrow(hits)) {
     return(m)
   }

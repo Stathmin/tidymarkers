@@ -326,7 +326,10 @@ homolog_blast <- function(target, genome, max_homologs) {
     "blastn",
     c(
       "-task", "blastn", "-query", shQuote(target_fa), "-db", shQuote(db),
-      "-outfmt", shQuote("6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore"),
+      "-outfmt", shQuote(paste(
+        "6 qseqid sseqid pident length mismatch gapopen qstart qend",
+        "sstart send evalue bitscore qseq sseq"
+      )),
       "-evalue", "1e-5", "-max_target_seqs", as.character(max_homologs * 4L)
     ),
     stdout = TRUE, stderr = FALSE
@@ -335,12 +338,13 @@ homolog_blast <- function(target, genome, max_homologs) {
     return(empty_homologs())
   }
   f <- strsplit(out, "\t", fixed = TRUE)
-  f <- f[lengths(f) >= 12L]
+  f <- f[lengths(f) >= 14L]
   if (!length(f)) {
     return(empty_homologs())
   }
   sstart <- as.integer(vapply(f, `[[`, character(1), 9L))
   send <- as.integer(vapply(f, `[[`, character(1), 10L))
+  ops <- lapply(f, function(row) blast_gap_ops(row[[13L]], row[[14L]]))
   tibble::tibble(
     homolog_id = NA_character_,
     chrom = vapply(f, `[[`, character(1), 2L),
@@ -348,8 +352,43 @@ homolog_blast <- function(target, genome, max_homologs) {
     strand = ifelse(sstart <= send, "+", "-"),
     identity = as.numeric(vapply(f, `[[`, character(1), 3L)) / 100,
     source = "blast", build = index_genome_build(genome),
-    sequence = NA_character_
+    sequence = NA_character_,
+    n_ins = vapply(ops, `[[`, integer(1), "n_ins"),
+    n_del = vapply(ops, `[[`, integer(1), "n_del"),
+    indel_positions = lapply(ops, `[[`, "positions")
   )
+}
+
+#' Gaps of one BLAST alignment, relative to the subject sequence
+#'
+#' T17b: qseq/sseq (outfmt fields 13/14) carry the local alignment ops.  A gap
+#' in qseq is an insertion in the subject homolog; a gap in sseq is a deletion.
+#' Positions are 1-based subject coordinates (the gap sits after that base for
+#' a deletion, at the next base for an insertion).
+#' @keywords internal
+#' @noRd
+blast_gap_ops <- function(qseq, sseq) {
+  q <- strsplit(toupper(as.character(qseq)), "", fixed = TRUE)[[1L]]
+  s <- strsplit(toupper(as.character(sseq)), "", fixed = TRUE)[[1L]]
+  if (!length(q) || length(q) != length(s)) {
+    return(list(n_ins = 0L, n_del = 0L, positions = integer()))
+  }
+  subj <- 0L
+  pos <- integer()
+  n_ins <- 0L
+  n_del <- 0L
+  for (i in seq_along(q)) {
+    if (q[[i]] == "-") {
+      n_ins <- n_ins + 1L
+      pos <- c(pos, subj + 1L)
+    } else if (s[[i]] == "-") {
+      n_del <- n_del + 1L
+      pos <- c(pos, subj)
+    } else {
+      subj <- subj + 1L
+    }
+  }
+  list(n_ins = n_ins, n_del = n_del, positions = unique(pos))
 }
 
 # ---------------------------------------------------------------------------
@@ -359,7 +398,8 @@ empty_homologs <- function() {
   tibble::tibble(
     homolog_id = character(0), chrom = character(0), start = integer(0),
     end = integer(0), strand = character(0), identity = numeric(0),
-    source = character(0), build = character(0), sequence = character(0)
+    source = character(0), build = character(0), sequence = character(0),
+    n_ins = integer(0), n_del = integer(0), indel_positions = list()
   )
 }
 
@@ -367,6 +407,9 @@ homolog_dedup <- function(fit, target, genome, min_identity, max_homologs) {
   if (!nrow(fit)) {
     return(empty_homologs())
   }
+  if (!"n_ins" %in% names(fit)) fit$n_ins <- 0L
+  if (!"n_del" %in% names(fit)) fit$n_del <- 0L
+  if (!"indel_positions" %in% names(fit)) fit$indel_positions <- rep(list(integer()), nrow(fit))
   fit <- fit[!is.na(fit$identity) & fit$identity >= min_identity, , drop = FALSE]
   self <- fit$chrom == target$chrom &
     fit$start <= target$end & fit$end >= target$start
@@ -437,6 +480,83 @@ trap_screen_primers <- function(assay) {
   if (!length(out)) NULL else out
 }
 
+#' Local alignment of one primer against one trap sequence (T17b)
+#'
+#' A small Smith-Waterman pass (match +2, mismatch -3, gap -4) used only when
+#' the exact/1-mismatch scan finds nothing, to tell a gapped footprint (an
+#' indel inside the primer site: the primer does not bind) from a real site.
+#' @keywords internal
+#' @noRd
+trap_local_align <- function(pattern, seq, match = 2L, mismatch = -3L, gap = -4L) {
+  a <- strsplit(toupper(as.character(pattern)), "", fixed = TRUE)[[1L]]
+  b <- strsplit(toupper(as.character(seq)), "", fixed = TRUE)[[1L]]
+  n <- length(a)
+  m <- length(b)
+  # semi-global: the whole primer is aligned (first column gap*i), the trap
+  # sequence may start anywhere (first row 0), and the best end is in the last
+  # primer row - so a deletion inside the footprint is one gapped alignment
+  dp <- matrix(0L, n + 1L, m + 1L)
+  for (i in seq_len(n)) dp[i + 1L, 1L] <- gap * i
+  for (i in seq_len(n)) {
+    for (j in seq_len(m)) {
+      score <- if (identical(a[[i]], b[[j]])) match else mismatch
+      dp[i + 1L, j + 1L] <- max(
+        dp[i, j] + score,
+        dp[i, j + 1L] + gap, dp[i + 1L, j] + gap
+      )
+    }
+  }
+  last <- dp[n + 1L, -1L]
+  jj <- which.max(last)
+  if (!length(jj) || last[[jj]] < gap * n) {
+    return(list(gaps = 0L, coverage = 0, mismatches = n, positions = integer(), j = NA_integer_))
+  }
+  ii <- n
+  ra <- character()
+  rb <- character()
+  pos <- integer()
+  gaps <- 0L
+  mismatches <- 0L
+  while (ii > 0L) {
+    if (jj > 0L) {
+      score <- if (identical(a[[ii]], b[[jj]])) match else mismatch
+      if (dp[ii + 1L, jj + 1L] == dp[ii, jj] + score) {
+        ra <- c(a[[ii]], ra)
+        rb <- c(b[[jj]], rb)
+        if (!identical(a[[ii]], b[[jj]])) mismatches <- mismatches + 1L
+        ii <- ii - 1L
+        jj <- jj - 1L
+        next
+      }
+    }
+    if (jj > 0L && dp[ii + 1L, jj + 1L] == dp[ii + 1L, jj] + gap) {
+      ra <- c(a[[ii]], ra)
+      rb <- c("-", rb)
+      gaps <- gaps + 1L
+      pos <- c(jj + 1L, pos)
+      ii <- ii - 1L
+    } else if (jj > 0L) {
+      ra <- c("-", ra)
+      rb <- c(b[[jj]], rb)
+      gaps <- gaps + 1L
+      pos <- c(jj, pos)
+      jj <- jj - 1L
+    } else {
+      ra <- c(a[[ii]], ra)
+      rb <- c("-", rb)
+      gaps <- gaps + 1L
+      pos <- c(1L, pos)
+      ii <- ii - 1L
+    }
+  }
+  list(
+    gaps = gaps,
+    coverage = nchar(gsub("-", "", paste0(ra, collapse = ""))),
+    mismatches = mismatches, positions = unique(pos),
+    j = if (jj + 1L >= 1L) as.integer(jj + 1L) else NA_integer_
+  )
+}
+
 #' Which assay primers land on a homolog trap (internal)
 #'
 #' Searches each of the three KASP primers, and its reverse complement, in every
@@ -465,9 +585,15 @@ homolog_trap_hits <- function(assay, traps, max_mismatch = 1L) {
     return(homolog_hit_table())
   }
   out <- list()
+  n_ins_t <- if ("n_ins" %in% names(traps)) as.integer(traps$n_ins) else rep(0L, nrow(traps))
+  n_del_t <- if ("n_del" %in% names(traps)) as.integer(traps$n_del) else rep(0L, nrow(traps))
   for (t in seq_len(nrow(traps))) {
     seq <- Biostrings::DNAString(traps$sequence[[t]])
-    if (length(seq) == 0L) next
+    seq_chr <- as.character(seq)
+    if (nchar(seq_chr) == 0L) next
+    chr <- if ("chrom" %in% names(traps)) as.character(traps$chrom[[t]]) else NA_character_
+    hid <- if ("homolog_id" %in% names(traps)) as.character(traps$homolog_id[[t]]) else NA_character_
+    trap_start <- if ("start" %in% names(traps)) as.integer(traps$start[[t]]) else NA_integer_
     for (nm in names(primers)) {
       primer <- primers[[nm]]
       for (strand in c("+", "-")) {
@@ -480,43 +606,71 @@ homolog_trap_hits <- function(assay, traps, max_mismatch = 1L) {
           Biostrings::DNAString(pattern), Biostrings::DNAStringSet(seq),
           max.mismatch = max_mismatch, fixed = TRUE
         )[[1L]]
-        if (!length(hits)) next
-        window <- vapply(seq_along(hits), function(i) {
-          as.character(Biostrings::subseq(seq, IRanges::start(hits)[[i]], IRanges::end(hits)[[i]]))
-        }, character(1))
-        mismatches <- vapply(seq_along(hits), function(i) {
-          sum(strsplit(window[[i]], "")[[1L]] != strsplit(pattern, "")[[1L]])
-        }, integer(1))
-        hit_start <- IRanges::start(hits)
-        hit_end <- IRanges::end(hits)
-        chr <- if ("chrom" %in% names(traps)) as.character(traps$chrom[[t]]) else NA_character_
-        start <- if ("start" %in% names(traps)) as.integer(traps$start[[t]] + hit_start - 1L) else NA_integer_
-        end <- if ("end" %in% names(traps)) as.integer(traps$start[[t]] + hit_end - 1L) else NA_integer_
-        out[[length(out) + 1L]] <- tibble::tibble(
-          primer = nm,
-          homolog_id = if ("homolog_id" %in% names(traps)) as.character(traps$homolog_id[[t]]) else NA_character_,
-          chrom = chr,
-          start = start,
-          end = end,
-          strand = strand,
-          mismatches = mismatches
-        )
+        if (length(hits)) {
+          hit_start <- IRanges::start(hits)
+          hit_end <- IRanges::end(hits)
+          window <- vapply(seq_along(hits), function(i) {
+            as.character(Biostrings::subseq(seq, hit_start[[i]], hit_end[[i]]))
+          }, character(1))
+          mismatches <- vapply(seq_along(hits), function(i) {
+            sum(strsplit(window[[i]], "")[[1L]] != strsplit(pattern, "")[[1L]])
+          }, integer(1))
+          out[[length(out) + 1L]] <- tibble::tibble(
+            primer = nm, homolog_id = hid, chrom = chr,
+            start = if (!is.na(trap_start)) as.integer(trap_start + hit_start - 1L) else NA_integer_,
+            end = if (!is.na(trap_start)) as.integer(trap_start + hit_end - 1L) else NA_integer_,
+            strand = strand, mismatches = mismatches,
+            class = ifelse(mismatches == 0L, "exact", "mismatch"),
+            cause = NA_character_, bind = TRUE, gap_position = NA_integer_,
+            n_ins = n_ins_t[[t]], n_del = n_del_t[[t]],
+            amplicon_delta_bp = n_ins_t[[t]] - n_del_t[[t]]
+          )
+          next
+        }
+        # no exact/1-mismatch site: a gapped footprint alignment is a trap
+        # that does not bind; report it with cause "indel", never as a mismatch
+        la <- trap_local_align(pattern, seq_chr)
+        ok_gapped <- la$gaps > 0L && la$mismatches <= max_mismatch &&
+          la$coverage >= 0.7 * nchar(pattern)
+        if (ok_gapped) {
+          out[[length(out) + 1L]] <- tibble::tibble(
+            primer = nm, homolog_id = hid, chrom = chr,
+            start = if (!is.na(trap_start) && !is.na(la$j)) {
+              as.integer(trap_start + la$j - 1L)
+            } else {
+              NA_integer_
+            },
+            end = if (!is.na(trap_start) && !is.na(la$j)) {
+              as.integer(trap_start + la$j + nchar(pattern) - 1L)
+            } else {
+              NA_integer_
+            },
+            strand = strand, mismatches = NA_integer_,
+            class = "gapped", cause = "indel", bind = FALSE,
+            gap_position = if (length(la$positions)) as.integer(la$positions[[1L]]) else NA_integer_,
+            n_ins = n_ins_t[[t]], n_del = n_del_t[[t]],
+            amplicon_delta_bp = n_ins_t[[t]] - n_del_t[[t]]
+          )
+        }
       }
     }
   }
   if (!length(out)) {
     return(homolog_hit_table())
   }
-  unique(do.call(rbind, out))
+  dplyr::distinct(dplyr::bind_rows(out))
 }
 
 homolog_hit_table <- function() {
   tibble::tibble(
     primer = character(0), homolog_id = character(0), chrom = character(0),
     start = integer(0), end = integer(0), strand = character(0),
-    mismatches = integer(0)
+    mismatches = integer(0), class = character(0), cause = character(0),
+    bind = logical(0), gap_position = integer(0), n_ins = integer(0),
+    n_del = integer(0), amplicon_delta_bp = integer(0)
   )
 }
+
 
 # The verdict side of a trap hit, split out so each policy is unit-testable.
 # One short English reason for the verdict note.
