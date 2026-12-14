@@ -294,21 +294,26 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   shared_com <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$shared_com, logical(1)), chem
   )
-  allele_matrix <- lapply(scheme_info, `[[`, "matrix")
+  # one block per accepted marker (T2): the marker's own REF and ALT at its
+  # own site, plus the summary of which alleles it separates
+  marker_blocks <- lapply(scheme_info, `[[`, "blocks")
+  separation <- dplyr::bind_rows(lapply(scheme_info, `[[`, "separation"))
+  # the old field name stays an alias of the blocks
+  allele_matrix <- marker_blocks
   matrix_notes <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$note, character(1)), chem
   )
   # a designed marker that products nothing on its own allele cannot be used;
   # the measurement is the cause, and the row keeps it instead of reading ok
-  for (sc in names(allele_matrix)) {
-    mm <- allele_matrix[[sc]]
+  for (sc in names(marker_blocks)) {
     for (i in seq_len(nrow(designs_info))) {
       if (!designs_info$designed[[i]] || designs_info$scheme[[i]] != sc) next
       if (!designs_info$ok[[i]]) next
       a <- designs_info$allele[[i]]
-      col <- paste0("ALT_", a)
-      if (!a %in% rownames(mm) || !col %in% colnames(mm)) next
-      if (!is.na(mm[a, col])) next
+      block <- marker_blocks[[sc]][[a]]
+      if (is.null(block) || !a %in% rownames(block)) next
+      col <- if ("ALT" %in% colnames(block)) "ALT" else "PRODUCT"
+      if (!is.na(block[a, col])) next
       designs_info$ok[[i]] <- FALSE
       designs_info$verdict[[i]] <- "fail"
       designs_info$cause[[i]] <- gettextf(
@@ -558,44 +563,31 @@ summary.marker_system <- function(object, ...) {
 #' @export
 plot.marker_system <- function(x, ...) {
   chain_require("plot.marker_system", x$chain)
-  mats <- x$allele_matrix
-  rows <- lapply(names(mats), function(sc) {
-    m <- mats[[sc]]
-    if (!ncol(m)) {
-      return(NULL)
+  blocks <- x$marker_blocks %||% x$allele_matrix
+  rows <- list()
+  for (sc in names(blocks)) {
+    for (marker in names(blocks[[sc]])) {
+      b <- blocks[[sc]][[marker]]
+      if (is.null(b) || !nrow(b)) next
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        allele = rep(rownames(b), times = ncol(b)),
+        arm = rep(colnames(b), each = nrow(b)),
+        width = as.vector(b), scheme = sc, marker = marker
+      )
     }
-    tibble::tibble(
-      allele = rep(rownames(m), times = ncol(m)),
-      arm = rep(colnames(m), each = nrow(m)),
-      width = as.vector(m), scheme = sc
-    )
-  })
+  }
   d <- dplyr::bind_rows(rows)
   if (!nrow(d)) {
     d <- tibble::tibble(
-      allele = rep(x$system$allele, length(mats)),
-      arm = NA_character_, width = NA_integer_,
-      scheme = rep(names(mats), each = nrow(x$system))
+      allele = x$system$allele, arm = NA_character_, width = NA_integer_,
+      scheme = NA_character_, marker = NA_character_
     )
   }
-  caption <- if (length(x$chain)) {
-    paste("inputs:", paste(names(x$chain), collapse = ", "))
-  } else {
-    NULL
-  }
-  p <- ggplot2::ggplot(d, ggplot2::aes(.data$arm, .data$allele, fill = .data$width)) +
-    ggplot2::geom_tile(colour = "white") +
-    ggplot2::scale_fill_gradient(
-      low = "#e8f3ff", high = "#2c7fb8", na.value = "grey90"
-    ) +
-    ggplot2::labs(
-      x = "arm", y = "allele", fill = "product (bp)", caption = caption
-    ) +
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$allele, y = .data$width, fill = .data$arm)) +
+    ggplot2::geom_col(position = "dodge") +
+    ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
+    ggplot2::labs(x = NULL, y = "product (bp)", fill = "arm") +
     ggplot2::theme_minimal()
-  if (length(mats) > 1L) {
-    p <- p + ggplot2::facet_wrap(~scheme, scales = "free_x")
-  }
-  p
 }
 
 #' The meta-level decision graph of a marker system

@@ -82,6 +82,119 @@ system_primer_pair <- function(marker) {
   NULL
 }
 
+#' One accepted marker's own REF/ALT block
+#'
+#' The system's single REF column belonged to the first design. Each accepted
+#' marker now shows its own site: the REF arm carries the reference base there
+#' and the ALT arm the marker's alt base, both tested on every allele's
+#' haplotype. A pair scheme contributes its product width and digest instead.
+#' @keywords internal
+#' @noRd
+system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank = 150L) {
+  chrom <- as.character(d$snp$chrom[[1L]])
+  pos <- as.integer(d$snp$pos[[1L]])
+  key <- paste(chrom, pos, sep = ":")
+  win <- system_haplotype_windows(
+    genome, al, tibble::tibble(chrom = chrom, pos = pos), flank, haplotypes
+  )[[key]]
+  ref_row <- which(as.character(al$role) == "ref")
+  ref_row <- if (length(ref_row)) ref_row[[1L]] else 1L
+  own_row <- match(allele, as.character(al$allele))
+  own_row <- if (is.na(own_row)) ref_row else own_row
+  kasp_like <- is.list(d$assay) &&
+    all(c("as_len", "strand", "com") %in% names(d$assay))
+  if (kasp_like) {
+    len <- as.integer(d$assay$as_len[[1L]])
+    strand <- as.character(d$assay$strand[[1L]])
+    voff <- as.integer(d$as_variant_offset %||% 0L)
+    com <- as.character(d$assay$com[[1L]])
+    anchor <- as_anchor(win$snp_i[[own_row]], nchar(as.character(d$snp$ref[[1L]])), strand, voff)
+    arm <- function(row, base) {
+      make_as_primer(
+        win$seq[[row]], anchor, len, base,
+        strand = strand, variant_offset = voff
+      )
+    }
+    ref_arm <- arm(ref_row, as.character(d$snp$ref[[1L]]))
+    alt_arm <- arm(own_row, as.character(d$snp$alt[[1L]]))
+    width <- function(primer, i) {
+      pair <- if (identical(strand, "-")) c(F = com, R = primer) else c(F = primer, R = com)
+      res <- tryCatch(
+        suppressWarnings(
+          in_silico_pcr(pair[["F"]], pair[["R"]], Biostrings::DNAStringSet(win$seq[i]))
+        ),
+        error = function(e) NULL
+      )
+      if (!is.null(res) && nrow(res)) {
+        res <- res[res$n_mismatch == 0L, , drop = FALSE]
+      }
+      if (is.null(res) || !nrow(res)) NA_integer_ else as.integer(res$width[[1L]])
+    }
+    out <- matrix(
+      NA_integer_,
+      nrow = nrow(al), ncol = 2L,
+      dimnames = list(al$allele, c("REF", "ALT"))
+    )
+    out[, "REF"] <- vapply(seq_along(win$seq), function(i) width(ref_arm, i), integer(1))
+    out[, "ALT"] <- vapply(seq_along(win$seq), function(i) width(alt_arm, i), integer(1))
+    return(out)
+  }
+  p <- system_primer_pair(d)
+  if (is.null(p)) {
+    return(NULL)
+  }
+  radius <- if (isTRUE(d$dcaps)) 1L else 0L
+  out <- matrix(
+    NA_integer_,
+    nrow = nrow(al), ncol = 1L,
+    dimnames = list(al$allele, "PRODUCT")
+  )
+  for (i in seq_along(win$seq)) {
+    res <- tryCatch(
+      suppressWarnings(
+        in_silico_pcr(
+          p[["F"]], p[["R"]], Biostrings::DNAStringSet(win$seq[i]),
+          max_mismatch = radius
+        )
+      ),
+      error = function(e) NULL
+    )
+    if (!is.null(res) && nrow(res)) {
+      res <- res[res$n_mismatch <= radius, , drop = FALSE]
+    }
+    if (!is.null(res) && nrow(res)) {
+      out[i, "PRODUCT"] <- as.integer(res$width[[1L]])
+    }
+  }
+  out
+}
+
+#' Which alleles one marker's block separates
+#' @keywords internal
+#' @noRd
+system_block_separation <- function(block, allele, scheme) {
+  if (is.null(block)) {
+    return(tibble::tibble(
+      marker = allele, scheme = scheme, ref_on = NA_character_,
+      alt_on = NA_character_, separates = FALSE
+    ))
+  }
+  alt_col <- if ("ALT" %in% colnames(block)) "ALT" else "PRODUCT"
+  ref_on <- if ("REF" %in% colnames(block)) {
+    rownames(block)[!is.na(block[, "REF"])]
+  } else {
+    character()
+  }
+  tibble::tibble(
+    marker = allele, scheme = scheme,
+    ref_on = if (length(ref_on)) paste(ref_on, collapse = ", ") else NA_character_,
+    alt_on = paste(rownames(block)[!is.na(block[, alt_col])], collapse = ", "),
+    separates = identical(
+      rownames(block)[!is.na(block[, alt_col])], allele
+    )
+  )
+}
+
 #' The rejected designs, one row each, with the cause that refused them
 #'
 #' A design that was built but not accepted (a screen drop or a refused
@@ -117,26 +230,33 @@ system_scheme_info <- function(genome, al, scheme, designs_info,
   dr <- dr[!vapply(dr$design, is.null, logical(1)), , drop = FALSE]
   dr <- dr[match(intersect(al$allele, dr$allele), dr$allele), , drop = FALSE]
   by_allele <- stats::setNames(dr$design, dr$allele)
-  empty <- matrix(
-    NA_integer_,
-    nrow = nrow(al), ncol = 0L,
-    dimnames = list(al$allele, character())
-  )
   if (!length(by_allele)) {
     return(list(
-      matrix = empty, arms = empty_system_arms(),
+      blocks = list(), separation = tibble::tibble(
+        marker = character(), scheme = character(), ref_on = character(),
+        alt_on = character(), separates = logical()
+      ),
+      arms = empty_system_arms(),
       ref_arm = NA_character_, com = NA_character_, shared_com = NA,
       note = gettextf("no allele was designed with `%s`", scheme)
     ))
   }
   flank <- system_matrix_flank(by_allele)
   first <- by_allele[[1L]]
-  if (system_kasp_like(first)) {
+  kasp <- system_kasp_like(first)
+  blocks <- lapply(names(by_allele), function(nm) {
+    system_marker_block(genome, al, nm, by_allele[[nm]], haplotypes, flank)
+  })
+  names(blocks) <- names(by_allele)
+  separation <- dplyr::bind_rows(lapply(names(by_allele), function(nm) {
+    system_block_separation(blocks[[nm]], nm, scheme)
+  }))
+  if (kasp) {
     ref_arm <- as.character(first$assay$as_ref[[1L]])
     com <- as.character(first$assay$com[[1L]])
     coms <- vapply(by_allele, function(m) as.character(m$assay$com[[1L]]), character(1))
     list(
-      matrix = system_kasp_matrix(genome, al, by_allele, com, flank, haplotypes),
+      blocks = blocks, separation = separation,
       arms = system_kasp_arms(by_allele, scheme),
       ref_arm = ref_arm, com = com,
       shared_com = length(unique(coms)) == 1L,
@@ -147,7 +267,8 @@ system_scheme_info <- function(genome, al, scheme, designs_info,
     keep <- !vapply(pairs, is.null, logical(1))
     if (!any(keep)) {
       return(list(
-        matrix = empty, arms = empty_system_arms(),
+        blocks = list(), separation = dplyr::filter(separation, FALSE),
+        arms = empty_system_arms(),
         ref_arm = NA_character_, com = NA_character_, shared_com = NA,
         note = gettextf(
           "no arm matrix for marker class %s", class(first)[[1L]]
@@ -155,7 +276,7 @@ system_scheme_info <- function(genome, al, scheme, designs_info,
       ))
     }
     list(
-      matrix = system_pair_matrix(genome, al, by_allele[keep], flank, haplotypes),
+      blocks = blocks, separation = separation,
       arms = system_pair_arms(by_allele[keep], scheme),
       ref_arm = NA_character_, com = NA_character_, shared_com = NA,
       note = NA_character_

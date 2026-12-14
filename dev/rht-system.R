@@ -91,8 +91,12 @@ cat(
 )
 cat("uncovered:", if (length(sys$uncovered)) paste(sys$uncovered, collapse = ", ") else "none", "\n")
 cat("avoid unread by:", if (length(sys$avoid_unread)) paste(sys$avoid_unread, collapse = ", ") else "none", "\n")
-cat("\n== allele x arm (one matrix per chemistry)\n")
-print(sys$allele_matrix)
+cat("\n== marker blocks (REF and ALT at each marker's own site)\n")
+print(sys$marker_blocks)
+cat("\n== separation (which alleles each marker separates)\n")
+print(as.data.frame(sys$separation))
+cat("rejected designs:\n")
+print(as.data.frame(sys$rejected_designs))
 cat("matrix notes:", paste(names(sys$matrix_notes), sys$matrix_notes, sep = "="), "\n")
 cat("\n== suite\n")
 print(sys$suite$table[, c("allele", "scheme", "candidate", "rank", "com", "gate_status", "reason")])
@@ -124,12 +128,19 @@ dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 profile_stage(prof, "write", {
   saveRDS(sys, file.path(OUT_DIR, "rht-system.rds"))
   utils::write.csv(as.data.frame(sys$system), file.path(OUT_DIR, "rht-system.csv"), row.names = FALSE)
-  for (sc in names(sys$allele_matrix)) {
-    utils::write.csv(
-      as.data.frame(sys$allele_matrix[[sc]]),
-      file.path(OUT_DIR, paste0("rht-system-arms-", sc, ".csv"))
-    )
+  for (sc in names(sys$marker_blocks)) {
+    for (marker in names(sys$marker_blocks[[sc]])) {
+      utils::write.csv(
+        as.data.frame(sys$marker_blocks[[sc]][[marker]]),
+        file.path(OUT_DIR, paste0("rht-system-block-", sc, "-", marker, ".csv"))
+      )
+    }
   }
+  utils::write.csv(
+    as.data.frame(sys$separation),
+    file.path(OUT_DIR, "rht-system-separation.csv"),
+    row.names = FALSE
+  )
   utils::write.csv(as.data.frame(sys$compatibility), file.path(OUT_DIR, "rht-system-dimers.csv"), row.names = FALSE)
   ggplot2::ggsave(file.path(OUT_DIR, "rht-system.png"), plot(sys), width = 12, height = 8, dpi = 110)
   b1p <- sys$markers[["Rht-B1p|kasp"]]

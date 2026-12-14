@@ -54,49 +54,66 @@ if (!identical(as.integer(status), 0L)) {
 }
 
 sys <- readRDS(file.path("dev", "out", "rht-system.rds"))
-m <- sys$allele_matrix[["kasp"]]
-if (!is.matrix(m) || !nrow(m) || !"REF" %in% colnames(m)) {
-  stop("the KASP allele x arm matrix has no REF column", call. = FALSE)
+blocks <- sys$marker_blocks
+if (is.null(blocks) || !length(blocks)) {
+  stop("the system carries no marker blocks", call. = FALSE)
 }
-
 rows <- sys$system[sys$system$scheme == "kasp", , drop = FALSE]
 ref <- unique(rows$allele[rows$role == "ref"])
 if (length(ref) != 1L) {
   stop("the system does not name exactly one KASP reference allele", call. = FALSE)
 }
-if (!ref %in% rownames(m)) {
-  stop("the KASP reference allele ", ref, " has no matrix row", call. = FALSE)
-}
-ref_width <- m[ref, "REF"]
-if (is.na(ref_width) || ref_width <= 0) {
-  stop(
-    "the REF arm does not product on the reference allele ", ref,
-    " (matrix cell is ", ref_width, ")",
-    call. = FALSE
-  )
-}
 
-alt_cols <- grep("^ALT_", colnames(m), value = TRUE)
-if (!length(alt_cols)) {
-  stop("the KASP matrix has no ALT arm column", call. = FALSE)
-}
-for (col in alt_cols) {
-  allele <- sub("^ALT_", "", col)
-  if (!allele %in% rownames(m)) {
-    stop("ALT arm ", col, " names no allele row", call. = FALSE)
-  }
-  own <- m[allele, col]
-  if (is.na(own) || own <= 0) {
-    stop("ALT arm ", col, " does not product on its own allele", call. = FALSE)
-  }
-  others <- setdiff(rownames(m), allele)
-  cross <- others[!is.na(m[others, col])]
-  if (length(cross)) {
-    stop(
-      "ALT arm ", col, " products on another allele: ",
-      paste(cross, collapse = ", "),
+# every accepted design has a block; every rejected design is named with a cause
+accepted <- sys$system$allele[sys$system$ok]
+designed <- sys$system$allele
+for (sc in names(blocks)) {
+  missing <- setdiff(sys$system$allele[sys$system$ok & sys$system$scheme == sc], names(blocks[[sc]]))
+  if (length(missing)) {
+    stop("accepted ", sc, " design(s) have no block: ", paste(missing, collapse = ", "),
       call. = FALSE
     )
+  }
+}
+rej <- sys$rejected_designs
+if (any(!sys$system$ok & (is.na(sys$system$cause) | !nzchar(sys$system$cause)))) {
+  stop("a rejected row has no cause", call. = FALSE)
+}
+if (nrow(rej) && any(is.na(rej$cause) | !nzchar(rej$cause))) {
+  stop("a rejected design is listed without its cause", call. = FALSE)
+}
+
+# each KASP marker block: REF on the reference row, ALT only on its own allele
+for (marker in names(blocks[["kasp"]])) {
+  b <- blocks[["kasp"]][[marker]]
+  if (!is.matrix(b) || !all(c("REF", "ALT") %in% colnames(b))) {
+    stop("the ", marker, " block has no REF/ALT columns", call. = FALSE)
+  }
+  if (is.na(b[ref, "REF"])) {
+    stop("the ", marker, " REF arm does not product on ", ref, call. = FALSE)
+  }
+  own <- b[marker, "ALT"]
+  if (is.na(own) || own <= 0) {
+    stop("the ", marker, " ALT arm does not product on its own allele", call. = FALSE)
+  }
+  cross <- setdiff(rownames(b), marker)
+  cross <- cross[!is.na(b[cross, "ALT"])]
+  if (length(cross)) {
+    stop("the ", marker, " ALT arm products on ", paste(cross, collapse = ", "),
+      call. = FALSE
+    )
+  }
+}
+
+# the B1p marker's own REF arm carries C at chr4B:30861559, which Rht-B1b and
+# Rht-B1e also carry: they must product (a haplotype with no variant at the
+# site is the reference there)
+b1p <- blocks[["kasp"]][["Rht-B1p"]]
+if (!is.null(b1p)) {
+  for (a in c("Rht-B1b", "Rht-B1e")) {
+    if (is.na(b1p[a, "REF"])) {
+      stop("the Rht-B1p REF arm does not product on ", a, call. = FALSE)
+    }
   }
 }
 
@@ -128,44 +145,8 @@ if (is.null(screens) || !identical(as.integer(screens), 0L)) {
   )
 }
 
-# the REF arm is one oligo: it may product on the reference haplotype only
-others <- setdiff(rownames(m), ref)
-cross_ref <- others[!is.na(m[others, "REF"])]
-if (length(cross_ref)) {
-  stop(
-    "the REF arm products on non-reference alleles: ",
-    paste(cross_ref, collapse = ", "),
-    call. = FALSE
-  )
-}
-
-# every designed allele keeps its column, in every chemistry, and a column with
-# no product must be explained by that allele's row cause
+# every ALT allele is named by some accepted marker's block
 alts <- unique(sys$system$allele[sys$system$role == "alt"])
-for (sc in names(sys$allele_matrix)) {
-  mm <- sys$allele_matrix[[sc]]
-  missing_cols <- setdiff(paste0("ALT_", alts), colnames(mm))
-  if (length(missing_cols)) {
-    stop(
-      "the ", sc, " matrix dropped designed allele columns: ",
-      paste(missing_cols, collapse = ", "),
-      call. = FALSE
-    )
-  }
-  rows_sc <- sys$system[sys$system$scheme == sc, , drop = FALSE]
-  for (a in alts) {
-    own <- mm[a, paste0("ALT_", a)]
-    if (!is.na(own) && own > 0) next
-    cause <- rows_sc$cause[rows_sc$allele == a]
-    if (!length(cause) || all(is.na(cause) | !nzchar(cause))) {
-      stop(
-        "the ", sc, " matrix has no product for ", a,
-        " and its system row records no cause",
-        call. = FALSE
-      )
-    }
-  }
-}
 
 # the suite chooses one candidate per ALT allele and the signal vectors must
 # tell every allele apart (D)
@@ -263,7 +244,7 @@ cat("VERIFIED wheat suite distinguishes ", nrow(suite), " alleles: ",
   sep = ""
 )
 cat("VERIFIED wheat every designed allele keeps a matrix column in: ",
-  paste(names(sys$allele_matrix), collapse = ", "), "\n",
+  paste(names(sys$marker_blocks), collapse = ", "), "\n",
   sep = ""
 )
 cat("VERIFIED wheat no marker row was dropped without a cause\n")

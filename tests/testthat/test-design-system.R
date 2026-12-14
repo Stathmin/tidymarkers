@@ -16,7 +16,8 @@ test_that("design_system designs one marker per allele and reports the arms", {
   expect_true(all(c("system", "markers", "ref_arm", "com", "allele_matrix", "compatibility") %in% names(sys)))
   expect_equal(nrow(sys$system), 2L)
   expect_type(sys$allele_matrix, "list")
-  expect_true(is.matrix(sys$allele_matrix[["kasp"]]))
+  expect_true(is.list(sys$allele_matrix[["kasp"]]))
+  expect_true(all(vapply(sys$allele_matrix[["kasp"]], is.matrix, logical(1))))
   expect_true(any(grepl("com", c(sys$compatibility$a, sys$compatibility$b))))
 })
 
@@ -46,8 +47,9 @@ test_that("a system reports one row per allele and requested chemistry", {
     rows <- sys$system[sys$system$scheme == sc & sys$system$ok, , drop = FALSE]
     for (i in seq_len(nrow(rows))) {
       if (rows$role[[i]] != "alt") next
-      cell <- mm[rows$allele[[i]], paste0("ALT_", rows$allele[[i]])]
-      expect_false(is.na(cell))
+      block <- mm[[rows$allele[[i]]]]
+      col <- if ("ALT" %in% colnames(block)) "ALT" else "PRODUCT"
+      expect_false(is.na(block[rows$allele[[i]], col]))
     }
   }
 })
@@ -68,11 +70,14 @@ test_that("the allele matrix is one matrix per chemistry with that chemistry's a
   )
   expect_type(sys$allele_matrix, "list")
   expect_setequal(names(sys$allele_matrix), c("kasp", "caps"))
-  expect_true(all(vapply(sys$allele_matrix, is.matrix, logical(1))))
-  expect_equal(nrow(sys$allele_matrix$kasp), nrow(alleles))
-  expect_equal(nrow(sys$allele_matrix$caps), nrow(alleles))
-  expect_true("REF" %in% colnames(sys$allele_matrix$kasp))
-  expect_false(all(is.na(sys$allele_matrix$kasp[, "REF"])))
+  expect_true(all(vapply(sys$allele_matrix, is.list, logical(1))))
+  kb <- sys$allele_matrix$kasp[[1L]]
+  cb <- sys$allele_matrix$caps[[1L]]
+  expect_equal(nrow(kb), nrow(alleles))
+  expect_equal(nrow(cb), nrow(alleles))
+  expect_true(all(c("REF", "ALT") %in% colnames(kb)))
+  expect_false(all(is.na(kb[, "REF"])))
+  expect_true("PRODUCT" %in% colnames(cb))
   expect_true(all(sys$system$ok))
   expect_false("caps" %in% sys$avoid_unread)
   expect_equal(
@@ -191,9 +196,9 @@ test_that("every designed allele keeps its matrix column", {
     flank = 150L, cores = 1L, progress = FALSE
   )
   expect_setequal(
-    colnames(sys$allele_matrix$kasp), c("REF", "ALT_alt")
+    colnames(sys$allele_matrix$kasp[[1L]]), c("REF", "ALT")
   )
-  expect_setequal(colnames(sys$allele_matrix$caps), "ALT_alt")
+  expect_setequal(colnames(sys$allele_matrix$caps[[1L]]), "PRODUCT")
   expect_true(all(nzchar(sys$system$cause[!sys$system$ok])))
 })
 
@@ -283,8 +288,45 @@ test_that("a rejected design is not a matrix column and is listed with its cause
     role = c("ref", "alt")
   )
   info <- tidymarkers:::system_scheme_info(genome, al, "caps", di)
-  expect_equal(ncol(info$matrix), 0L)
+  expect_length(info$blocks, 0L)
   rej <- tidymarkers:::system_rejected_designs(di)
   expect_equal(nrow(rej), 1L)
   expect_match(rej$cause, "caps_not_allele_specific")
+})
+
+test_that("each marker block has its own REF and ALT at its site", {
+  skip_if_no_oligoarrayaux()
+  withr::with_seed(11, {
+    w <- paste(sample(c("A", "C", "G", "T"), 400L, TRUE), collapse = "")
+  })
+  p <- 200L
+  ref_base <- substr(w, p, p)
+  alt_base <- setdiff(c("A", "C", "G", "T"), ref_base)[1L]
+  ref2 <- substr(w, p + 12L, p + 12L)
+  alt2 <- setdiff(c("A", "C", "G", "T"), ref2)[1L]
+  genome <- Biostrings::DNAStringSet(c(Chr1 = w))
+  al <- data.frame(
+    allele = c("ref", "altA", "altB"), chrom = "Chr1",
+    pos = c(p, p + 12L, p), ref = c(ref_base, ref2, ref_base),
+    alt = c(ref_base, alt2, alt_base), role = c("ref", "alt", "alt"),
+    stringsAsFactors = FALSE
+  )
+  com <- as.character(Biostrings::reverseComplement(
+    Biostrings::DNAString(substr(w, p + 60L, p + 79L))
+  ))
+  design <- list(
+    snp = tibble::tibble(chrom = "Chr1", pos = p, ref = ref_base, alt = alt_base),
+    assay = tibble::tibble(as_len = 20L, strand = "+", com = com),
+    as_variant_offset = 0L
+  )
+  b <- tidymarkers:::system_marker_block(genome, al, "altB", design, NULL, 150L)
+  expect_false(is.na(b["ref", "REF"]))
+  # altA carries no variant at this site: it is the reference there
+  expect_false(is.na(b["altA", "REF"]))
+  expect_false(is.na(b["altB", "ALT"]))
+  expect_true(is.na(b["ref", "ALT"]))
+  expect_true(is.na(b["altA", "ALT"]))
+  sep <- tidymarkers:::system_block_separation(b, "altB", "kasp")
+  expect_true(sep$separates)
+  expect_match(sep$ref_on, "altA")
 })

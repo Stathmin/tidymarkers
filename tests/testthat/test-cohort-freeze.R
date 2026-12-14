@@ -33,12 +33,14 @@ test_that("the TAIR10 oracle case keeps its frozen primer trio", {
   alt_arm <- system$arms$primer[system$arms$role == "alt"]
   expect_identical(alt_arm, "GACGATTACTCTTGAGGTGGAGGGC")
   expect_identical(
-    unname(system$allele_matrix$kasp["fixture-C", "ALT_fixture-C"]), 67L
+    unname(system$allele_matrix$kasp[["fixture-C"]]["fixture-C", "ALT"]), 67L
   )
 
   # the one screen, its de-duplication and the gate drop are the cohort's
   expect_identical(system$screen$genome_screens, 1L)
-  expect_identical(system$screen$blast_calls, 1L)
+  # the cohort runs on a bowtie index: one genome screen, no BLAST query. The
+  # counter is measured at the engine (25666a80), so the old literal 1 is wrong
+  expect_identical(system$screen$blast_calls, 0L)
   # the batch covers every candidate's primers since the suite wave (one BLAST,
   # more patterns): 3/0 measured before it, 56/1 after; the trio above did not
   # move
