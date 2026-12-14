@@ -229,6 +229,48 @@ system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank 
   out
 }
 
+#' Whether a CAPS block is allele-specific
+#'
+#' A caps/dCAPS design is accepted only when (a) the pair products on every
+#' allele in the plan within the allowance and (b) the fragment vector of its
+#' own allele differs from every other allele's.  Otherwise the refusal names
+#' the rule and the numbers.
+#' @keywords internal
+#' @noRd
+caps_acceptance <- function(block, allele) {
+  if (is.null(block) || !"PRODUCT" %in% colnames(block)) {
+    return(list(ok = TRUE, cause = NA_character_))
+  }
+  no_amp <- rownames(block)[is.na(block[, "PRODUCT"])]
+  if (length(no_amp)) {
+    return(list(
+      ok = FALSE,
+      cause = gettextf(
+        "caps_amplicon_missing: no product on %s", paste(no_amp, collapse = ", ")
+      )
+    ))
+  }
+  if (!"DIGEST" %in% colnames(block)) {
+    return(list(ok = TRUE, cause = NA_character_))
+  }
+  sig <- block[, "DIGEST"]
+  own <- sig[[allele]]
+  if (is.na(own)) {
+    return(list(ok = FALSE, cause = "caps_no_digest: the fragment vector is unavailable"))
+  }
+  others <- setdiff(names(sig), allele)
+  clash <- others[!is.na(sig[others]) & sig[others] == own]
+  if (length(clash)) {
+    return(list(
+      ok = FALSE,
+      cause = gettextf(
+        "caps_not_allele_specific: %s shares the digest %s", clash[[1L]], own
+      )
+    ))
+  }
+  list(ok = TRUE, cause = NA_character_)
+}
+
 #' Which alleles one marker's block separates
 #' @keywords internal
 #' @noRd

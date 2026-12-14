@@ -382,3 +382,30 @@ test_that("a dCAPS primer's introduced base is not counted as a mismatch", {
   # two real mismatches under the primer: no product on the other allele
   expect_true(is.na(b["other", "PRODUCT"]))
 })
+
+test_that("a CAPS design is accepted only when its digest separates the alleles", {
+  alleles <- c("a", "b", "c")
+  monomorphic <- matrix(
+    c(272L, 272L, 272L, "272", "272", "272"),
+    nrow = 3L,
+    dimnames = list(alleles, c("PRODUCT", "DIGEST"))
+  )
+  got <- tidymarkers:::caps_acceptance(monomorphic, "b")
+  expect_false(got$ok)
+  expect_match(got$cause, "caps_not_allele_specific")
+  expect_match(got$cause, "272")
+
+  missing <- monomorphic
+  missing["c", "PRODUCT"] <- NA_integer_
+  got <- tidymarkers:::caps_acceptance(missing, "b")
+  expect_false(got$ok)
+  expect_match(got$cause, "caps_amplicon_missing")
+
+  specific <- monomorphic
+  specific["b", "DIGEST"] <- "149"
+  specific["a", "DIGEST"] <- "126+23"
+  specific["c", "DIGEST"] <- "270"
+  got <- tidymarkers:::caps_acceptance(specific, "b")
+  expect_true(got$ok)
+  expect_true(is.na(got$cause))
+})

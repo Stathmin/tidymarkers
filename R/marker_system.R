@@ -303,6 +303,20 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   matrix_notes <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$note, character(1)), chem
   )
+  # CAPS acceptance (T4): the pair must form on every allele in the plan and
+  # its own fragment vector must differ from every other allele's
+  for (sc in names(marker_blocks)) {
+    for (i in seq_len(nrow(designs_info))) {
+      if (!designs_info$designed[[i]] || designs_info$scheme[[i]] != sc) next
+      if (!designs_info$ok[[i]]) next
+      a <- designs_info$allele[[i]]
+      acc <- caps_acceptance(marker_blocks[[sc]][[a]], a)
+      if (isTRUE(acc$ok)) next
+      designs_info$ok[[i]] <- FALSE
+      designs_info$verdict[[i]] <- "fail"
+      designs_info$cause[[i]] <- acc$cause
+    }
+  }
   # a designed marker that products nothing on its own allele cannot be used;
   # the measurement is the cause, and the row keeps it instead of reading ok
   for (sc in names(marker_blocks)) {
