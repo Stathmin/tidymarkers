@@ -612,7 +612,7 @@ plot.marker_system <- function(x, ...) {
     ggplot2::geom_text(
       ggplot2::aes(label = .data$label),
       position = ggplot2::position_dodge(width = 0.9),
-      vjust = -0.3, size = 2.6, na.rm = TRUE
+      vjust = -0.3, size = 2.6
     ) +
     ggplot2::facet_wrap(~ .data$scheme + .data$marker, scales = "free_y") +
     ggplot2::labs(x = NULL, y = "product (bp)", fill = "arm") +
