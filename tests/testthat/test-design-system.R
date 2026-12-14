@@ -449,3 +449,15 @@ test_that("an off-target count excludes the intended site, even when absent", {
   expect_identical(none$count, 2L)
   expect_false(none$intended)
 })
+
+
+test_that("haplotype_label takes one frequency per haplotype, or recycles one", {
+  labs <- as.character(tidymarkers:::haplotype_label(
+    c("Rht-B1a", "Rht-B1b"), c("C", "T"), c(0.25, NA_real_), c("REF", "ALT")
+  ))
+  expect_identical(labs, c("Rht-B1a C (0.25) -> REF", "Rht-B1b T -> ALT"))
+  one <- as.character(tidymarkers:::haplotype_label(
+    c("Rht-B1a", "Rht-B1b"), c("C", "T"), 0.25, c("REF", "ALT")
+  ))
+  expect_identical(one, c("Rht-B1a C (0.25) -> REF", "Rht-B1b T (0.25) -> ALT"))
+})

@@ -144,7 +144,17 @@ plot_doomed_target <- function(assay, variants, snp, features = NULL) {
 #' @keywords internal
 #' @noRd
 haplotype_label <- function(haplotype, base, freq, arm) {
-  extra <- if (length(freq) && is.finite(freq)) paste0(" (", round(freq, 2), ")") else ""
+  n <- length(haplotype)
+  if (is.list(freq)) {
+    freq <- vapply(freq, function(v) if (length(v)) as.numeric(v[[1L]]) else NA_real_, numeric(1))
+  }
+  if (length(freq) != n) {
+    freq <- rep_len(freq, n)
+  }
+  extra <- vapply(seq_len(n), function(i) {
+    f <- freq[[i]]
+    if (is.na(f) || !is.finite(f)) "" else paste0(" (", round(f, 2), ")")
+  }, character(1))
   glue::glue("{haplotype} {base}{extra} -> {arm}")
 }
 
