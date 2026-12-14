@@ -281,7 +281,9 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
   )
   # one matrix and one arm set per chemistry: a REF arm or COM from one
   # chemistry never appears in another chemistry's matrix
-  scheme_info <- lapply(chem, function(sc) system_scheme_info(genome, al, sc, designs_info))
+  scheme_info <- lapply(chem, function(sc) {
+    system_scheme_info(genome, al, sc, designs_info, haplotypes = context$haplotypes)
+  })
   names(scheme_info) <- chem
   ref_arm <- stats::setNames(
     vapply(chem, function(sc) scheme_info[[sc]]$ref_arm, character(1)), chem

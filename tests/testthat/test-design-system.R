@@ -161,7 +161,9 @@ test_that("the batched specificity screen fills every marker", {
   expect_setequal(spec$primer, c("AS_ref", "AS_alt", "COM"))
   expect_true(all(nzchar(spec$seed)))
   expect_equal(sys$screen$genome_screens, 1L)
-  expect_equal(sys$screen$blast_calls, 1L)
+  # the in-memory engine scans once and makes no BLAST call; the counter is
+  # measured at the engine (25666a80), so the old literal 1 is wrong here
+  expect_equal(sys$screen$blast_calls, 0L)
   expect_gt(sys$screen$unique_primers, 0L)
 })
 
@@ -216,4 +218,41 @@ test_that("a marker the whole-primer screen rejects keeps its recorded cause", {
   expect_null(screened$markers$a)
   expect_identical(screened$rejected$a$cause, "marker_screened_out")
   expect_true(nzchar(screened$rejected$a$gate))
+})
+
+test_that("an allele with no variant at the marker's site is the reference there", {
+  skip_if_no_oligoarrayaux()
+  withr::with_seed(7, {
+    w <- paste(sample(c("A", "C", "G", "T"), 400L, TRUE), collapse = "")
+  })
+  p <- 200L
+  base1 <- substr(w, p, p)
+  base2 <- substr(w, p + 12L, p + 12L)
+  alt1 <- setdiff(c("A", "C", "G", "T"), base1)[1L]
+  alt2 <- setdiff(c("A", "C", "G", "T"), base2)[1L]
+  genome <- Biostrings::DNAStringSet(c(Chr1 = w))
+  al <- data.frame(
+    allele = c("ref", "alt1", "alt2"), chrom = "Chr1",
+    pos = c(p, p, p + 12L), ref = c(base1, base1, base2),
+    alt = c(base1, alt1, alt2), role = c("ref", "alt", "alt"),
+    stringsAsFactors = FALSE
+  )
+  # the reverse primer binds the minus strand: its plus-strand footprint is the
+  # reverse complement of the stretch downstream of the marker
+  com <- as.character(Biostrings::reverseComplement(
+    Biostrings::DNAString(substr(w, p + 60L, p + 79L))
+  ))
+  design <- list(
+    snp = tibble::tibble(chrom = "Chr1", pos = p, ref = base1, alt = alt1),
+    assay = tibble::tibble(as_len = 20L, strand = "+", com = com),
+    as_variant_offset = 0L
+  )
+  m <- tidymarkers:::system_kasp_matrix(
+    genome, al, list(alt1 = design), com, 150L
+  )
+  # alt2's only variant is 12 bp past the marker; the REF arm does not cover
+  # it, so alt2 is the reference there and the REF cell is a product
+  expect_false(is.na(m["ref", "REF"]))
+  expect_false(is.na(m["alt2", "REF"]))
+  expect_true(is.na(m["alt1", "REF"]))
 })

@@ -85,7 +85,8 @@ system_primer_pair <- function(marker) {
 #' One scheme's matrix, arms and its own REF arm and COM
 #' @keywords internal
 #' @noRd
-system_scheme_info <- function(genome, al, scheme, designs_info) {
+system_scheme_info <- function(genome, al, scheme, designs_info,
+                               haplotypes = NULL) {
   # a screened-out design still has arms to report and a matrix column to fill
   dr <- designs_info[designs_info$scheme == scheme & designs_info$designed, , drop = FALSE]
   dr <- dr[!vapply(dr$design, is.null, logical(1)), , drop = FALSE]
@@ -110,7 +111,7 @@ system_scheme_info <- function(genome, al, scheme, designs_info) {
     com <- as.character(first$assay$com[[1L]])
     coms <- vapply(by_allele, function(m) as.character(m$assay$com[[1L]]), character(1))
     list(
-      matrix = system_kasp_matrix(genome, al, by_allele, com, flank),
+      matrix = system_kasp_matrix(genome, al, by_allele, com, flank, haplotypes),
       arms = system_kasp_arms(by_allele, scheme),
       ref_arm = ref_arm, com = com,
       shared_com = length(unique(coms)) == 1L,
@@ -129,7 +130,7 @@ system_scheme_info <- function(genome, al, scheme, designs_info) {
       ))
     }
     list(
-      matrix = system_pair_matrix(genome, al, by_allele[keep], flank),
+      matrix = system_pair_matrix(genome, al, by_allele[keep], flank, haplotypes),
       arms = system_pair_arms(by_allele[keep], scheme),
       ref_arm = NA_character_, com = NA_character_, shared_com = NA,
       note = NA_character_
@@ -146,7 +147,8 @@ system_scheme_info <- function(genome, al, scheme, designs_info) {
 #' staying NA when the alleles sit at different positions.
 #' @keywords internal
 #' @noRd
-system_haplotype_windows <- function(genome, al, positions, flank) {
+system_haplotype_windows <- function(genome, al, positions, flank,
+                                     haplotypes = NULL) {
   cache <- new.env(parent = emptyenv())
   out <- list()
   for (k in seq_len(nrow(positions))) {
@@ -162,6 +164,11 @@ system_haplotype_windows <- function(genome, al, positions, flank) {
     window_start <- pos - (as.integer(tmpl$snp_i) - 1L)
     seqs <- character(nrow(al))
     snp_i <- integer(nrow(al))
+    # the plan's haplotype panel: an allele carries every variant its own
+    # haplotype rows name, not only the one row the allele table keeps.  An
+    # allele with no row at the marker's position is the reference there and
+    # is evaluated as such.
+    hap <- if (is.null(haplotypes)) NULL else normalise_haplotypes(haplotypes)
     for (i in seq_len(nrow(al))) {
       s <- base
       at <- as.integer(tmpl$snp_i)
@@ -178,6 +185,30 @@ system_haplotype_windows <- function(genome, al, positions, flank) {
           )
           if (as.integer(al$pos[[i]]) < pos) {
             at <- at + nchar(alt) - nchar(ref)
+          }
+        }
+      }
+      if (!is.null(hap)) {
+        extra <- hap[
+          hap$haplotype == al$allele[[i]] &
+            hap$chrom == chrom &
+            !(hap$pos == as.integer(al$pos[[i]]) &
+              hap$alt == alt), ,
+          drop = FALSE
+        ]
+        if (nrow(extra)) {
+          extra <- extra[order(extra$pos), , drop = FALSE]
+          for (e in seq_len(nrow(extra))) {
+            j <- as.integer(extra$pos[[e]]) - window_start + 1L
+            n <- nchar(as.character(extra$ref[[e]]))
+            if (j >= 1L && j + n - 1L <= nchar(s)) {
+              right_from <- j + n
+              s <- paste0(
+                if (j > 1L) substr(s, 1L, j - 1L) else "",
+                as.character(extra$alt[[e]]),
+                if (right_from <= nchar(s)) substr(s, right_from, nchar(s)) else ""
+              )
+            }
           }
         }
       }
@@ -215,7 +246,7 @@ system_matrix_flank <- function(designs) {
 #' KASP matrix: REF and each ALT arm against the scheme's COM
 #' @keywords internal
 #' @noRd
-system_kasp_matrix <- function(genome, al, designs, com, flank) {
+system_kasp_matrix <- function(genome, al, designs, com, flank, haplotypes = NULL) {
   anchor <- designs[[1L]]
   spec <- function(d, base, row) {
     list(
@@ -244,7 +275,7 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
     chrom = vapply(specs, `[[`, character(1), "chrom"),
     pos = vapply(specs, `[[`, integer(1), "pos")
   ))
-  windows <- system_haplotype_windows(genome, al, positions, flank)
+  windows <- system_haplotype_windows(genome, al, positions, flank, haplotypes)
   out <- matrix(
     NA_integer_,
     nrow = nrow(al), ncol = length(specs),
@@ -290,7 +321,7 @@ system_kasp_matrix <- function(genome, al, designs, com, flank) {
 #' Pair matrix for a chemistry whose arms are a plain primer pair
 #' @keywords internal
 #' @noRd
-system_pair_matrix <- function(genome, al, designs, flank) {
+system_pair_matrix <- function(genome, al, designs, flank, haplotypes = NULL) {
   pairs <- lapply(designs, system_primer_pair)
   positions <- unique(tibble::tibble(
     chrom = vapply(designs, function(d) as.character(d$snp$chrom[[1L]]), character(1)),

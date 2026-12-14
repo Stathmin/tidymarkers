@@ -104,7 +104,7 @@ suite_candidate_signal <- function(genome, al, design, cand, flank) {
       variant_offset = as.integer(d$as_variant_offset %||% 0L)
     )
   }
-  mm <- if (isTRUE(d$dcaps) || isTRUE(cand$dcaps)) 1L else 0L
+  mm <- if (isTRUE(d$dcaps) || ("dcaps" %in% names(cand) && isTRUE(cand$dcaps))) 1L else 0L
   parts <- lapply(win$seq, function(s) suite_signal_row(s, probe, strand, mm))
   names(parts) <- al$allele
   unlist(parts, use.names = TRUE)
