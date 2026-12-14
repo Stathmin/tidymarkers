@@ -133,8 +133,111 @@ screen_blast_query <- function(patterns, ids, db) {
   with_blast(stats::predict(
     open,
     newdata = Biostrings::DNAStringSet(stats::setNames(patterns, ids)),
-    BLAST_args = c("-task", "blastn-short", "-word_size", "7", "-dust", "no")
+    BLAST_args = c("-task", "blastn-short", "-word_size", "7", "-dust", "no"),
+    # T16: the alignment strings carry WHERE a mismatch sits, so the site
+    # class (exact / body / seed) is read from the alignment, not guessed
+    custom_format = paste(
+      "qseqid sseqid pident length mismatch gapopen qstart qend sstart send",
+      "evalue bitscore qseq sseq"
+    )
   ))
+}
+
+#' Mismatch positions between the query and subject strings of one alignment
+#' @keywords internal
+#' @noRd
+blast_mismatch_positions <- function(qseq, sseq) {
+  q <- strsplit(toupper(as.character(qseq)), "")[[1L]]
+  s <- strsplit(toupper(as.character(sseq)), "")[[1L]]
+  n <- min(length(q), length(s))
+  if (!n) {
+    return(integer())
+  }
+  which(q[seq_len(n)] != s[seq_len(n)])
+}
+
+#' Classify one full-length ungapped alignment site
+#'
+#' T16 site classes: `exact` (0 mismatches), `seed` (a mismatch inside the 3'
+#' seed of SEED_K bases at the query 3' end), `body` (1..PRIMER_BLAST_BODY_K
+#' mismatches outside the seed), else `other` (too many mismatches to be a
+#' tolerant site).  `gapped` is a separate class, never a mismatch count.
+#' @keywords internal
+#' @noRd
+blast_site_class <- function(mismatches, positions, query_len) {
+  if (mismatches == 0L) {
+    return("exact")
+  }
+  seed_from <- query_len - SEED_K + 1L
+  if (length(positions) && any(positions >= seed_from)) {
+    return("seed")
+  }
+  if (mismatches <= PRIMER_BLAST_BODY_K) "body" else "other"
+}
+
+#' Alignment sites from an rBLAST table, with class and positions
+#'
+#' Keeps every full-length ungapped alignment on the query's plus strand,
+#' normalises the subject interval to plus coordinates, deduplicates by
+#' (query, chrom, start, end) keeping the fewest mismatches, and attaches the
+#' mismatch positions and site class (T16).  Minus-strand alignments are
+#' skipped because the pool also carries each primer's reverse complement, so
+#' one genomic site is one (query, chrom, start, end) row.
+#' @keywords internal
+#' @noRd
+screen_blast_alignments <- function(bl, patterns, ids, chroms) {
+  empty <- tibble::tibble(
+    pattern = character(), chrom = character(), start = integer(),
+    end = integer(), mismatches = integer(), mismatch_positions = list(integer()),
+    class = character()
+  )
+  if (is.null(bl) || !nrow(bl)) {
+    return(empty)
+  }
+  chr <- function(v) as.character(v)
+  int <- function(v) suppressWarnings(as.integer(v))
+  k <- match(chr(bl$qseqid), ids)
+  pat <- patterns[k]
+  len <- int(bl$length)
+  mism <- int(bl$mismatch)
+  gaps <- int(bl$gapopen)
+  qs <- int(bl$qstart)
+  qe <- int(bl$qend)
+  a <- int(bl$sstart)
+  b <- int(bl$send)
+  chrom <- chr(bl$sseqid)
+  full <- !is.na(k) & !is.na(len) & !is.na(mism) & !is.na(gaps) &
+    !is.na(qs) & !is.na(qe) & !is.na(a) & !is.na(b) &
+    gaps == 0L & len == nchar(pat) & qs == 1L & qe == len &
+    a <= b & !is.na(chrom) & chrom %in% chroms
+  if (!any(full)) {
+    return(empty)
+  }
+  idx <- which(full)
+  has_qs <- all(c("qseq", "sseq") %in% names(bl))
+  pos <- lapply(idx, function(i) {
+    if (has_qs) {
+      blast_mismatch_positions(bl$qseq[[i]], bl$sseq[[i]])
+    } else {
+      integer()
+    }
+  })
+  d <- tibble::tibble(
+    pattern = pat[idx], chrom = chrom[idx],
+    start = a[idx], end = b[idx], mismatches = mism[idx],
+    mismatch_positions = pos
+  )
+  d$class <- vapply(seq_len(nrow(d)), function(i) {
+    blast_site_class(
+      d$mismatches[[i]],
+      if (has_qs) d$mismatch_positions[[i]] else integer(),
+      nchar(d$pattern[[i]])
+    )
+  }, character(1))
+  # a gapped HSP is a separate class, never counted as a substitution site
+  d <- d[d$class != "other", , drop = FALSE]
+  d[order(d$pattern, d$chrom, d$start, d$end, d$mismatches), , drop = FALSE] |>
+    dplyr::distinct(.data$pattern, .data$chrom, .data$start, .data$end, .keep_all = TRUE)
 }
 
 #' Parse an rBLAST alignment table into per-pattern per-chromosome ranges
@@ -170,30 +273,31 @@ screen_blast_sites <- function(bl, patterns, ids, seeds, chroms) {
   if (is.null(bl) || !nrow(bl)) {
     return(fill_empty(out))
   }
-  chr <- function(v) as.character(v)
-  int <- function(v) suppressWarnings(as.integer(v))
-  k <- match(chr(bl$qseqid), ids)
-  pat <- patterns[k]
-  len <- int(bl$length)
-  mism <- int(bl$mismatch)
-  gaps <- int(bl$gapopen)
-  qs <- int(bl$qstart)
-  qe <- int(bl$qend)
-  a <- int(bl$sstart)
-  b <- int(bl$send)
-  chrom <- chr(bl$sseqid)
-  keep <- !is.na(k) & !is.na(len) & !is.na(mism) & !is.na(gaps) &
-    !is.na(qs) & !is.na(qe) & !is.na(a) & !is.na(b) &
-    mism == 0L & gaps == 0L & len == nchar(pat) & qs == 1L & qe == len &
-    (pat %in% seeds | a <= b) & !is.na(chrom) & chrom %in% chroms
+  # the T16 site parser keeps plus-strand rows; a legacy seed pattern keeps
+  # both strands (T15 parser contract)
+  d <- screen_blast_alignments(bl, patterns, ids, chroms)
+  if (length(seeds)) {
+    # seed patterns count both strands: add the minus-strand rows the
+    # alignments parser skipped, normalised to plus intervals
+    idx <- match(as.character(bl$qseqid), ids)
+    pat <- patterns[idx]
+    a <- suppressWarnings(as.integer(bl$sstart))
+    b <- suppressWarnings(as.integer(bl$send))
+    keep <- !is.na(idx) & pat %in% seeds & !is.na(a) & !is.na(b) & a > b
+    if (any(keep)) {
+      extra <- tibble::tibble(
+        pattern = pat[keep], chrom = as.character(bl$sseqid)[keep],
+        start = pmin(a[keep], b[keep]), end = pmax(a[keep], b[keep]),
+        mismatches = 0L, mismatch_positions = list(integer()), class = "exact"
+      )
+      extra <- extra[extra$chrom %in% chroms, , drop = FALSE]
+      d <- dplyr::bind_rows(d, extra)
+    }
+  }
   out <- fill_empty(out)
-  if (!any(keep)) {
+  if (!nrow(d)) {
     return(out)
   }
-  d <- tibble::tibble(
-    pattern = pat[keep], chrom = chrom[keep],
-    start = pmin(a[keep], b[keep]), end = pmax(a[keep], b[keep])
-  )
   groups <- split(seq_len(nrow(d)), paste(d$pattern, d$chrom, sep = "\r"))
   for (idx in groups) {
     i <- idx[[1L]]
@@ -226,6 +330,23 @@ screen_blast_hits <- function(patterns, seeds, genome) {
   count_genome_blast(genome)
   bl <- tryCatch(screen_blast_query(patterns, ids, db), error = function(e) NULL)
   if (is.null(bl) || !nrow(bl)) {
+    return(out)
+  }
+  raw_n <- table(as.character(bl$qseqid))
+  hit_caps <- names(raw_n)[raw_n >= 500L]
+  if (length(hit_caps)) {
+    signal_screen_saturated(
+      "blastn -max_target_seqs (rBLAST default)", 500L,
+      paste0(length(hit_caps), " primer(s)")
+    )
+    out <- screen_blast_sites(bl, patterns, ids, seeds, chroms)
+    attr(out, "saturated") <- gettextf(
+      paste0(
+        "blastn -max_target_seqs (rBLAST default) reached its limit (500) ",
+        "for %d primer(s): the screen is saturated, not clean."
+      ),
+      length(hit_caps)
+    )
     return(out)
   }
   screen_blast_sites(bl, patterns, ids, seeds, chroms)
@@ -370,37 +491,39 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     genome_screens = 0L, blast_calls = 0L, design_screens = design_screens,
     unique_primers = length(used),
     duplicates = sum(!is.na(primer_pool) & nzchar(primer_pool)) - length(used),
-    dropped = dropped, dropped_primers = dropped_primers
+    dropped = dropped, dropped_primers = dropped_primers,
+    saturated = character()
   )
   if (!length(used)) {
     return(list(markers = markers, counters = counters, rejected = rejected))
   }
 
   scanning <- screen_engine(genome)
+  # T16: full primers only (plus their reverse complements, one per strand);
+  # the 15-mer seed patterns are no longer sent to BLAST - a capped seed search
+  # saturated the report and produced partial HSPs, and the seed class is read
+  # from the full-primer alignment instead
   rc <- vapply(used, screen_rc, character(1))
-  seeds <- unname(substr(used, nchar(used) - SEED_K + 1L, nchar(used)))
-  # a plus-only engine needs the reverse complement as its own pattern; BLAST
-  # already searches both strands, so adding it there would count every seed
-  # twice
-  seed_rc <- if (isTRUE(scanning$both_strands)) character(0) else vapply(seeds, screen_rc, character(1))
-  patterns <- unique(c(used, rc, seeds, seed_rc))
-  # BLAST and bowtie answer the shipped screen exactly; the in-memory seed tier
-  # counts one-mismatch hits, so only that engine takes the wider radius (its
-  # exact products are filtered back out below)
-  radius <- if (isTRUE(scanning$both_strands) || identical(scanning$scan, "whole-primer")) {
+  patterns <- unique(c(used, rc))
+  # one site model for both engines: sites within PRIMER_BLAST_BODY_K
+  # substitutions on either strand are classified exact / body / seed from the
+  # primer alignment (a whole-primer index engine stays exact)
+  radius <- if (identical(scanning$scan, "whole-primer")) {
     0L
   } else {
-    max(1L, as.integer(SEED_MISMATCH))
+    max(1L, as.integer(PRIMER_BLAST_BODY_K))
   }
   hits <- if (identical(scanning$engine, "BLAST+")) {
-    screen_blast_hits(patterns, seeds, genome)
+    screen_blast_hits(patterns, character(0), genome)
   } else {
     NULL
   }
   if (is.null(hits)) {
     hits <- pattern_hits_batch(patterns, genome, radius, BPPARAM = BPPARAM)
   }
+  sat_msg <- attr(hits, "saturated")
   counters$genome_screens <- 1L
+  if (length(sat_msg)) counters$saturated <- sat_msg
   # measured, not declared: the engine bumps the genome's counter where the
   # query happens, so a second pass cannot hide behind this line
   counters$blast_calls <- genome_blast_count(genome) - blasts_before
@@ -421,17 +544,31 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     }
     get(key, envir = tables, inherits = FALSE)
   }
-  exact <- function(tbl) tbl[tbl$n_mismatch == 0L, , drop = FALSE]
-
   # A count is a count of occurrences, so it reads the ranges the search
-  # returned.  Profiling them against the plus footprint would score a
-  # minus-strand hit as a mismatch and answer zero on BLAST.
+  # returned.
   hits_n <- function(pattern) {
     sum(vapply(hits[[pattern]], length, integer(1)))
   }
-  seed_counts <- function(seed) {
-    n <- hits_n(seed)
-    if (!isTRUE(scanning$both_strands)) n <- n + hits_n(screen_rc(seed))
+  # T16: a site is one row with a class from the alignment (exact / body /
+  # seed).  The specificity count asks how many sites leave the 3' seed intact,
+  # on either strand, read from the same full-primer tables - no separate seed
+  # BLAST.
+  site_class <- function(tbl) {
+    if (is.null(tbl) || !nrow(tbl)) {
+      return(character())
+    }
+    ifelse(
+      tbl$seed_mismatch > 0L, "seed",
+      ifelse(tbl$n_mismatch == 0L, "exact",
+        ifelse(tbl$n_mismatch <= PRIMER_BLAST_BODY_K, "body", "other")
+      )
+    )
+  }
+  seed_intact_counts <- function(pattern) {
+    plus <- hit_table(pattern, "f")
+    n <- sum(site_class(plus) %in% c("exact", "body"))
+    minus <- hit_table(screen_rc(pattern), "r")
+    n <- n + sum(site_class(minus) %in% c("exact", "body"))
     as.integer(n)
   }
 
@@ -446,18 +583,38 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     products <- lapply(pairs, function(pr) {
       f <- pr[["F"]]
       r <- pr[["R"]]
-      fh <- exact(hit_table(f, "f"))
-      rh <- exact(hit_table(screen_rc(r), "r"))
+      # T16: feed the same hit table shape (mismatch count + positions) for
+      # every site; the product carries the worst class of its two primers
+      fh <- hit_table(f, "f")
+      rh <- hit_table(screen_rc(r), "r")
       out <- pcr_products_from_hits(
         fh, rh, genome_chroms(genome), f, r, BPPARAM
       )
-      finish_pcr_products(out, specificity_policy("pcr"))
+      out <- finish_pcr_products(out, specificity_policy("pcr"))
+      if (nrow(out)) {
+        out$product_class <- ifelse(
+          out$seed_mismatch > 0L, "seed",
+          ifelse(out$n_mismatch == 0L, "exact",
+            ifelse(out$n_mismatch <= PRIMER_BLAST_BODY_K, "tolerant", "other")
+          )
+        )
+      } else if ("seed_mismatch" %in% names(out)) {
+        out$product_class <- character()
+      }
+      out
     })
     off <- stats::setNames(
-      lapply(p, function(one) exact(hit_table(one, "f"))),
+      lapply(p, function(one) hit_table(one, "f")),
       names(p)
     )
     m$products <- products
+    if (length(sat_msg)) {
+      m$screens$saturated <- unique(c(m$screens$saturated, sat_msg))
+      m$chain$bounded <- list(
+        cut = TRUE,
+        reasons = unique(c(m$chain$bounded$reasons, sat_msg))
+      )
+    }
     # an off-target is a site beyond the intended one (T8)
     strand_m <- as.character((m$assay$strand %||% "+")[[1L]])
     com_span <- if (!is.null(m$assay$com_start) && !is.na(m$assay$com_start[[1L]])) {
@@ -466,14 +623,29 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       NULL
     }
     ot <- lapply(names(off), function(nm) {
-      exact_off_targets(
-        off[[nm]], intended_site_mask(off[[nm]], nm, m$snp, strand_m, com_span)
-      )
+      tbl <- off[[nm]]
+      exact_tbl <- tbl[site_class(tbl) == "exact", , drop = FALSE]
+      mask <- intended_site_mask(exact_tbl, nm, m$snp, strand_m, com_span)
+      exact_off_targets(exact_tbl, mask)
     })
     names(ot) <- names(off)
     m$off_targets <- off
     m$off_target_counts <- vapply(ot, `[[`, integer(1), "count")
     m$intended_sites <- vapply(ot, `[[`, logical(1), "intended")
+    # T16 class counts of off-target sites (beyond the intended site), per
+    # primer: exact, body (<= k outside the seed), seed-mismatch
+    class_counts <- lapply(names(off), function(nm) {
+      tbl <- off[[nm]]
+      cls <- site_class(tbl)
+      mask <- intended_site_mask(tbl, nm, m$snp, strand_m, com_span)
+      list(
+        exact = as.integer(sum(cls == "exact" & !mask)),
+        body = as.integer(sum(cls == "body" & !mask)),
+        seed = as.integer(sum(cls == "seed" & !mask))
+      )
+    })
+    names(class_counts) <- names(off)
+    m$off_target_classes <- class_counts
     # A design that deferred its genome confirmation is judged here, from the
     # products the one batch already paired: the same rule the designer used
     # (`caps_marker()$confirm()`: exactly one product for the pair), without a
@@ -500,7 +672,8 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
           integer(1)
         )
       } else {
-        counts <- vapply(unname(substr(p, nchar(p) - SEED_K + 1L, nchar(p))), seed_counts, integer(1))
+        # T16: seed-intact sites from the full-primer alignment classes
+        counts <- vapply(p, seed_intact_counts, integer(1))
       }
       sel <- tibble::tibble(
         primer = names(p),
@@ -520,7 +693,7 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
           if (identical(scanning$scan, "whole-primer")) {
             hits_n(one) + hits_n(screen_rc(one))
           } else {
-            seed_counts(unname(substr(one, nchar(one) - SEED_K + 1L, nchar(one))))
+            seed_intact_counts(one)
           }
         }, integer(1)))
       )

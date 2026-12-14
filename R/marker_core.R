@@ -136,6 +136,9 @@ ATH_CHROM_MAP <- c(
 AS_TM_TARGET <- 58 # preferred AS-primer Tm (C); kept below the common primer
 COM_TM_TARGET <- 60 # preferred common-primer Tm (C); KASP wants COM Tm >= AS Tm
 SEED_K <- 15L # 3'-seed length for the fast specificity screen
+# T16 (primer-BLAST model): mismatches in the body outside the 3' seed that a
+# site may carry and still count as a tolerant (body) site/product.
+PRIMER_BLAST_BODY_K <- 1L
 SEED_MISMATCH <- 1L
 # Largest pattern-hit set worth keeping in the per-session scan cache: a result
 # bigger than this costs more memory than the rescan it would save.
