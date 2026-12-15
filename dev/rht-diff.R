@@ -12,7 +12,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1L) stop("usage: Rscript dev/rht-diff.R <new.rds> [golden.rds]")
 new_path <- args[[1L]]
-old_path <- if (length(args) >= 2L) args[[2L]] else "/root/development/golden/rht-system-287d3927.rds"
+old_path <- if (length(args) >= 2L) args[[2L]] else "/root/development/golden/rht-system-cb8278e8.rds"
 if (!file.exists(new_path)) stop("missing new rds: ", new_path)
 if (!file.exists(old_path)) stop("missing golden rds: ", old_path)
 suppressPackageStartupMessages(pkgload::load_all(".", quiet = TRUE))
