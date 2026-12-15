@@ -118,7 +118,10 @@ test_that("a scheme with its own stage carries it, not the KASP core", {
   pri <- marker_decision_schema("primer")
   expect_false(any(c("as", "pair") %in% pri$nodes$stage))
   expect_false("doomed" %in% pri$nodes$name)
-  expect_setequal(pri$nodes$label[pri$nodes$kind == "check"], KASP_CHECK_PRIMER)
+  expect_setequal(
+    pri$nodes$label[pri$nodes$kind == "check"],
+    c(KASP_CHECK_PRIMER, names(MARKER_CHECK_ADVERSE))
+  )
 })
 
 test_that("an unknown scheme is rejected by name", {
@@ -556,6 +559,7 @@ test_that("the printed label of every family id is unchanged (no figure drift)",
   # the committed figures and `dev/check.R` pin this text: a criterion's display
   # label must still be the one the family list used to carry, byte for byte
   labels <- c(
+    names(MARKER_CHECK_ADVERSE),
     "restriction site defined", "restriction site separates alleles",
     "band gap (bp)", "digest sums to amplicon",
     "restriction site conserved (population)",

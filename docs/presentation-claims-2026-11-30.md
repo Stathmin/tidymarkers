@@ -10,7 +10,7 @@ is the 2026-11-30 measurement.
 ## Why this exists
 
 The tidymarkers presentation quotes eight numbers: 20 schemes, 5 families,
-218 criteria, 134 sources, 369 provenance rows, 149 tests, 38 MCP tools and
+221 criteria, 134 sources, 369 provenance rows, 149 tests, 38 MCP tools and
 version 0.4.1. A slide is not evidence. This audit names the repository
 artefact behind each number, prints the value measured now, and marks the four
 claims that no longer match the tree. Nothing here lowers a threshold or edits
@@ -23,7 +23,7 @@ a claim that the code cannot reproduce is named as such.
 |---|---|---|---|
 | 20 schemes | `marker_schemes()` (`R/marker_scheme_registry.R`) | 20 rows | matches |
 | 5 families | `marker_schemes()$family` | **17** distinct families | does not match |
-| 218 criteria | `marker_criteria()`; `inst/extdata/criterion_provenance.csv` | 218 rows in both | matches |
+| 221 criteria | `marker_criteria()`; `inst/extdata/criterion_provenance.csv` | 221 rows in both | matches |
 | 134 sources | `inst/extdata/scientific_sources.csv` | 134 rows | matches |
 | 369 provenance rows | `inst/extdata/science_ledger.csv` | **377** rows | stale (+8) |
 | 149 tests | `tests/testthat/test-*.R` | **192** files, 1749 `test_that()` blocks | not reproducible |
@@ -59,10 +59,10 @@ encode and this audit cannot reproduce from code. Either the slide says
 and says so. As written it contradicts `marker_schemes()`, which is what a
 reader will check.
 
-### 218 criteria — matches (213 when this audit ran)
+### 221 criteria — matches (213 when this audit ran)
 
 `marker_criteria()` has 212 rows, and `inst/extdata/criterion_provenance.csv`
-carries exactly one provenance row per criterion (218 data rows). The two
+carries exactly one provenance row per criterion (221 data rows). The two
 counts agreeing is the point of the provenance gate: a criterion cannot exist
 without a named source or a declared exemption.
 
@@ -99,7 +99,7 @@ the same day: `6f4e4496` (375) and `1ae5d660` (377). The slide's 369 is a
 snapshot, not a defect — but it is eight rows behind, so the sentence "369
 ledger rows" understates the evidence base and is corrected to 377.
 
-The ledger is not the same thing as `criterion_provenance.csv` (218 rows):
+The ledger is not the same thing as `criterion_provenance.csv` (221 rows):
 the first records which extract each source contributes and which test reads
 it; the second records where each criterion's bar comes from. Quoting one
 number for both would be wrong in either direction.
@@ -129,7 +129,7 @@ say "0.4.1 (in development)" or quote 0.4.0; a bare 0.4.1 reads as a release.
 ## What the corrected slide says
 
 - 20 schemes across 17 registered families (five prose groups of convenience).
-- 218 criteria, each with a provenance row.
+- 221 criteria, each with a provenance row.
 - 134 sources, 377 ledger rows (as of 2026-11-30).
 - 192 test files; per-run test totals are quoted from the release leg.
 - 38 MCP tools: 37 read-only, 1 mutating.

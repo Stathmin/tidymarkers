@@ -91,6 +91,14 @@ MARKER_CHECK_CAPS <- c(
   "off-target amplicon band collision with ALT" = "family_caps_collision_alt",
   "trap diagnostic band collision" = "family_caps_trap_collision"
 )
+# Shared adverse-amplicon checks: registered once, added to every off-target-
+# capable family except the frozen KASP/CAPS sets (CAPS has its band-specific
+# rows; KASP keeps its frozen evaluation shape).
+MARKER_CHECK_ADVERSE <- c(
+  "off-target amplicon adverse class collision with REF" = "family_adverse_collision_ref",
+  "off-target amplicon adverse class collision with ALT" = "family_adverse_collision_alt",
+  "trap amplicon adverse class collision" = "family_adverse_trap_collision"
+)
 MARKER_CHECK_LAMP <- c(
   "FIP 3' ALT" = "family_lamp_fip_alt",
   "inner arm Tm balance (C)" = "family_lamp_inner_tm_balance",
@@ -135,18 +143,22 @@ MARKER_CHECK_SINGLE_BASE <- c(
 )
 
 MARKER_FAMILY_CHECKS <- list(
+  primer = MARKER_CHECK_ADVERSE,
+  multiplex = MARKER_CHECK_ADVERSE,
+  asq = MARKER_CHECK_ADVERSE,
+  hrm = MARKER_CHECK_ADVERSE,
   caps = c(MARKER_CHECK_CAPS, MARKER_CHECK_SINGLE_BASE),
-  arms = MARKER_CHECK_SINGLE_BASE,
-  lamp = MARKER_CHECK_LAMP,
-  rpa = c(MARKER_CHECK_RPA, MARKER_CHECK_SINGLE_BASE),
-  crispr = MARKER_CHECK_CRISPR,
-  taqman = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE),
-  dpcr = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE),
-  snapshot = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE),
-  castpcr = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE),
-  sanger = MARKER_CHECK_SANGER,
-  ssr = MARKER_CHECK_SIZE,
-  indel_size = MARKER_CHECK_SIZE
+  arms = c(MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  lamp = c(MARKER_CHECK_LAMP, MARKER_CHECK_ADVERSE),
+  rpa = c(MARKER_CHECK_RPA, MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  crispr = c(MARKER_CHECK_CRISPR, MARKER_CHECK_ADVERSE),
+  taqman = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  dpcr = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  snapshot = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  castpcr = c(MARKER_CHECK_PROBE, MARKER_CHECK_SINGLE_BASE, MARKER_CHECK_ADVERSE),
+  sanger = c(MARKER_CHECK_SANGER, MARKER_CHECK_ADVERSE),
+  ssr = c(MARKER_CHECK_SIZE, MARKER_CHECK_ADVERSE),
+  indel_size = c(MARKER_CHECK_SIZE, MARKER_CHECK_ADVERSE)
 )
 
 #' The display labels of a family's checks

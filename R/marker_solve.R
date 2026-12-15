@@ -194,10 +194,15 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   m$trap_hits <- hits
   m$trap_note <- paste0(homolog_trap_note(hits), "; trap_scope = ", st$scope)
   m$trap_policy <- policy
-  if (inherits(m, "marker_caps")) {
-    m$trap_bands <- adverse_trap_bands(m, plan$genome)
-    if (!is.null(m$evaluation)) {
-      m$evaluation <- tryCatch(marker_design_checks(m), error = function(e) m$evaluation)
+  # KASP keeps its frozen marker shape; every other screened chemistry records
+  # the shared trap adverse classes on the marker.
+  if (inherits(m, "marker_caps") || !identical(marker_scheme_of(m), "kasp")) {
+    mb <- tryCatch(adverse_trap_bands(m, plan$genome), error = function(e) NULL)
+    if (!is.null(mb)) {
+      m$trap_bands <- mb
+      if (!is.null(m$evaluation)) {
+        m$evaluation <- tryCatch(marker_design_checks(m), error = function(e) m$evaluation)
+      }
     }
   }
   if (identical(policy, "reject")) {

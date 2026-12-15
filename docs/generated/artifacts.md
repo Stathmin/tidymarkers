@@ -49,7 +49,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_duplex.R](../../R/marker_duplex.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [README.md](../../README.md)
-- output_hash: `6ad3b3cab298d92f5b5a46ad57b7d46d`
+- output_hash: `a5ac66c1d9ebd8103f895f398836ca33`
 
 ## vignettes/figures/decision-kasp.svg
 
@@ -71,7 +71,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_duplex.R](../../R/marker_duplex.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `6ad3b3cab298d92f5b5a46ad57b7d46d`
+- output_hash: `a5ac66c1d9ebd8103f895f398836ca33`
 
 ## vignettes/figures/decision-asq.svg
 
@@ -82,7 +82,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_asq.R](../../R/marker_asq.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `05e1966e4e16841c32d8ce8f2b4744bf`
+- output_hash: `65c7409899854d28fb154b407346e6a1`
 
 ## vignettes/figures/decision-primer.svg
 
@@ -93,7 +93,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `5172be1a4f87acf14a660d23b3a46931`
+- output_hash: `a991a7e43815a439ae97ea3f0ca9f166`
 
 ## vignettes/figures/decision-caps.svg
 
@@ -115,7 +115,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_arms.R](../../R/marker_arms.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-gel.Rmd](../../vignettes/markers-gel.Rmd)
-- output_hash: `e4fc04e18dbde6f092670c1514c19544`
+- output_hash: `734891ea7b7340e2ee443d4fd63b2a20`
 
 ## vignettes/figures/decision-hrm.svg
 
@@ -126,7 +126,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_hrm.R](../../R/marker_hrm.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-gel.Rmd](../../vignettes/markers-gel.Rmd)
-- output_hash: `7a37d86674e603337bd6348bde4c893f`
+- output_hash: `42794e65251d861394115cd409ae8b3a`
 
 ## vignettes/figures/decision-ssr.svg
 
@@ -137,7 +137,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_ssr.R](../../R/marker_ssr.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-gel.Rmd](../../vignettes/markers-gel.Rmd)
-- output_hash: `efe603aa0f2820865aa2432754f6bdc8`
+- output_hash: `b06333b1c4a24cc450fd730dfbab619e`
 
 ## vignettes/figures/decision-indel_size.svg
 
@@ -148,7 +148,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_indel_size.R](../../R/marker_indel_size.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-gel.Rmd](../../vignettes/markers-gel.Rmd)
-- output_hash: `8927a4ddcc354718bad9295068540e3e`
+- output_hash: `223847d01050b6a12fddcbd32cd809f4`
 
 ## vignettes/figures/decision-taqman.svg
 
@@ -159,7 +159,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_taqman.R](../../R/marker_taqman.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-probe.Rmd](../../vignettes/markers-probe.Rmd)
-- output_hash: `3ceaabc1c4d402d21754dc733dcea070`
+- output_hash: `5ad6c7a807342f7cff37ffb506314a58`
 
 ## vignettes/figures/decision-dpcr.svg
 
@@ -170,7 +170,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_dpcr.R](../../R/marker_dpcr.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-probe.Rmd](../../vignettes/markers-probe.Rmd)
-- output_hash: `90071da25e3ff0a40e5f14519f08c18d`
+- output_hash: `111f91d88c5d86fa732c747f6e9c7eaa`
 
 ## vignettes/figures/decision-snapshot.svg
 
@@ -181,7 +181,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_snapshot.R](../../R/marker_snapshot.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-probe.Rmd](../../vignettes/markers-probe.Rmd)
-- output_hash: `063287d716ab4ee380ed51f60caa4516`
+- output_hash: `5f68b11501045ab0d3514c987c1a6dc4`
 
 ## vignettes/figures/decision-castpcr.svg
 
@@ -192,7 +192,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_castpcr.R](../../R/marker_castpcr.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-probe.Rmd](../../vignettes/markers-probe.Rmd)
-- output_hash: `336a39458df36b0dac6a451d69c36b65`
+- output_hash: `903dabe31ba9180ef42baca3199c4bd0`
 
 ## vignettes/figures/decision-lamp.svg
 
@@ -203,7 +203,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_lamp.R](../../R/marker_lamp.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-isothermal.Rmd](../../vignettes/markers-isothermal.Rmd)
-- output_hash: `d3e8cff6711f252e7cc9e9bacf5fd8d5`
+- output_hash: `fa02a479a1fc13635f4a548c758917fe`
 
 ## vignettes/figures/decision-rpa.svg
 
@@ -214,7 +214,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_rpa.R](../../R/marker_rpa.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-isothermal.Rmd](../../vignettes/markers-isothermal.Rmd)
-- output_hash: `7e9c72f89a2b0b6c2e2d6dd6bc7d93ae`
+- output_hash: `2a77bbf96981a852ce7e1b4f73bf9f80`
 
 ## vignettes/figures/decision-crispr.svg
 
@@ -225,7 +225,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_crispr.R](../../R/marker_crispr.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-crispr-sequencing.Rmd](../../vignettes/markers-crispr-sequencing.Rmd)
-- output_hash: `8fe0982a49355a88ea838f4b6a83c32c`
+- output_hash: `a97ca5fad2b27e4d10bd9639044ae463`
 
 ## vignettes/figures/decision-sanger.svg
 
@@ -236,7 +236,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_sanger.R](../../R/marker_sanger.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-crispr-sequencing.Rmd](../../vignettes/markers-crispr-sequencing.Rmd)
-- output_hash: `be34cc0824c96e6ce4ee297c39dca1f1`
+- output_hash: `8cc2fb88cc461ec091a5fc2b6683733f`
 
 ## vignettes/figures/arms.svg
 

@@ -786,7 +786,10 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       names(p)
     )
     m$products <- products
-    if (inherits(m, "marker_caps")) {
+    # Caps keep their original contract; every other screened chemistry reads
+    # the same product tables through the shared adverse layer.  KASP is left
+    # untouched here so its frozen whole-system RDS stays byte-identical.
+    if (inherits(m, "marker_caps") || !identical(marker_scheme_of(m), "kasp")) {
       m <- adverse_attach_products(m, genome)
     }
     if (length(sat_msg)) {

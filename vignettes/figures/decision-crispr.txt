@@ -45,6 +45,9 @@ edges:
   check   off-target body sites (n)          <= 0
   check   off-target seed-mismatch sites (n) <= 0
   check   tolerant in-silico PCR products (n) <= 0
+  check   off-target amplicon adverse class collision with REF <= 0
+  check   off-target amplicon adverse class collision with ALT <= 0
+  check   trap amplicon adverse class collision <= 0
   check   PAM valid                          TTTV
   check   variant in seed                    yes
   check   guide spans variant                yes
@@ -64,7 +67,10 @@ edges:
   in-silico PCR products (n) -check -> off-target body sites (n)
   off-target body sites (n) -check -> off-target seed-mismatch sites (n)
   off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
-  tolerant in-silico PCR products (n) -check -> PAM valid
+  tolerant in-silico PCR products (n) -check -> off-target amplicon adverse class collision with REF
+  off-target amplicon adverse class collision with REF -check -> off-target amplicon adverse class collision with ALT
+  off-target amplicon adverse class collision with ALT -check -> trap amplicon adverse class collision
+  trap amplicon adverse class collision -check -> PAM valid
   PAM valid                -check -> variant in seed
   variant in seed          -check -> guide spans variant
   guide spans variant      -check -> guide/PAM conserved (population)

@@ -656,6 +656,26 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     "tolerant in-silico PCR products (n)" = function() {
       o <- tolerant_products()
       list(observed = o, pass = o <= PRIMER_BLAST_PRODUCT_LIMIT)
+    },
+    "off-target amplicon adverse class collision with REF" = function() {
+      o <- adverse_collision_count(assay, "REF")
+      list(observed = o, pass = if (is.na(o)) NA else o == 0)
+    },
+    "off-target amplicon adverse class collision with ALT" = function() {
+      o <- adverse_collision_count(assay, "ALT")
+      list(observed = o, pass = if (is.na(o)) NA else o == 0)
+    },
+    "trap amplicon adverse class collision" = function() {
+      tb <- assay$trap_bands
+      if (is.null(tb) || !nrow(tb)) {
+        return(list(observed = 0, pass = TRUE))
+      }
+      hit <- (!is.na(tb$adverse_ref) & tb$adverse_ref == "collision") |
+        (!is.na(tb$adverse_alt) & tb$adverse_alt == "collision")
+      list(
+        observed = length(unique(as.character(tb$homolog_id[hit]))),
+        pass = !any(hit)
+      )
     }
   )
 
@@ -695,8 +715,14 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # The KASP path is reached by a `marker_assay` (or an unclassed mock): family
   # checks that belong to another marker class do not apply here rather than
   # being silently unknown.
-  native <- identical(class(assay)[1L], paste0("marker_", scheme))
+  assay_native <- inherits(assay, "marker_assay") &&
+    identical(scheme, as.character(assay$scheme %||% "kasp"))
+  native <- identical(class(assay)[1L], paste0("marker_", scheme)) || assay_native
   fam_labs <- marker_family_check_labels(marker_scheme(scheme)$family)
+  adv_labs <- names(MARKER_CHECK_ADVERSE)
+  no_prod <- is.null(assay$products) || !length(assay$products)
+  no_trap <- is.null(assay$traps) && is.null(assay$trap_hits) &&
+    is.null(assay$trap_bands)
   out <- marker_evaluation_table(
     stage = crit$stage,
     criterion = crit$label,
@@ -705,7 +731,9 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     pass = pass,
     detail = vapply(rows, function(r) r$detail %||% NA_character_, character(1)),
     level = crit$level,
-    not_applicable = crit$label %in% fam_labs & !native,
+    not_applicable = (crit$label %in% fam_labs & !native) |
+      (crit$label %in% adv_labs[1:2] & no_prod) |
+      (crit$label == adv_labs[[3L]] & no_trap),
     # checks whose value is deliberately textual: a missing numeric observation
     # is the absence of a number, not the absence of data
     textual = c("target site class", "AS 3' mismatch base pair")

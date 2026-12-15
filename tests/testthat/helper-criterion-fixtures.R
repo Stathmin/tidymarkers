@@ -269,6 +269,18 @@ zw1_fail_fixtures <- function() {
       "::trap bands digest products and collisions name the trap"
     ),
     zw1_fixture(
+      "family_adverse_collision_ref", "test-adverse-readout.R",
+      "::shared adverse criteria fail on colliding observations across readout groups"
+    ),
+    zw1_fixture(
+      "family_adverse_collision_alt", "test-adverse-readout.R",
+      "::shared adverse criteria fail on colliding observations across readout groups"
+    ),
+    zw1_fixture(
+      "family_adverse_trap_collision", "test-adverse-readout.R",
+      "::shared adverse criteria fail on colliding observations across readout groups"
+    ),
+    zw1_fixture(
       "family_lamp_fip_alt", lamp,
       "::B3 is a minus-strand oligo and FIP carries the ALT base at its 3' end"
     ),

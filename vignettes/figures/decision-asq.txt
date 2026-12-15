@@ -103,6 +103,9 @@ edges:
   check   off-target body sites (n)          <= 0
   check   off-target seed-mismatch sites (n) <= 0
   check   tolerant in-silico PCR products (n) <= 0
+  check   off-target amplicon adverse class collision with REF <= 0
+  check   off-target amplicon adverse class collision with ALT <= 0
+  check   trap amplicon adverse class collision <= 0
   (reported, not re-selecting: a failed check flags the chosen marker)
 
 edges:
@@ -131,7 +134,10 @@ edges:
   in-silico PCR products (n) -check -> off-target body sites (n)
   off-target body sites (n) -check -> off-target seed-mismatch sites (n)
   off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
-  tolerant in-silico PCR products (n) -check -> all checks pass?
+  tolerant in-silico PCR products (n) -check -> off-target amplicon adverse class collision with REF
+  off-target amplicon adverse class collision with REF -check -> off-target amplicon adverse class collision with ALT
+  off-target amplicon adverse class collision with ALT -check -> trap amplicon adverse class collision
+  trap amplicon adverse class collision -check -> all checks pass?
   all checks pass?         -pass  -> usable ASQ assay
   all checks pass?         -fail  -> DOOMED
 

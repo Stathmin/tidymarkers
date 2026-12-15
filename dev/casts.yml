@@ -5,8 +5,6 @@ entries:
     reason: "the product interval comes from the screen's product table, whose coordinates are whole genome positions."
   - symbol: adverse_diagnostic_amplicon
     reason: "the diagnostic interval and SNP position are the validated design coordinates on the marker."
-  - symbol: adverse_attach_products/
-    reason: "the intended-amplicon overlap compares the product interval with the design's whole-number amplicon bounds."
   - symbol: adverse_trap_bands
     reason: "trap coordinates come from the homolog_trap_hits() table built from the trap's validated interval."
   - symbol: marker_map_caps

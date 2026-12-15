@@ -175,8 +175,8 @@ test_that("the check classes partition the registered checks", {
   expect_length(KASP_CHECK_PRIMER, 12L)
   expect_length(KASP_CHECK_SITE, 5L)
   expect_length(KASP_CHECK_AS, 14L)
-  expect_length(family_labels, 33L)
-  expect_length(labels, 64L)
+  expect_length(family_labels, 36L)
+  expect_length(labels, 67L)
   # distinct classes: a base check is never also family-specific
   expect_length(intersect(c(KASP_CHECK_PRIMER, KASP_CHECK_SITE, KASP_CHECK_AS), family_labels), 0L)
   expect_length(intersect(KASP_CHECK_PRIMER, KASP_CHECK_SITE), 0L)

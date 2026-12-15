@@ -42,6 +42,9 @@ edges:
   check   off-target body sites (n)          <= 0
   check   off-target seed-mismatch sites (n) <= 0
   check   tolerant in-silico PCR products (n) <= 0
+  check   off-target amplicon adverse class collision with REF <= 0
+  check   off-target amplicon adverse class collision with ALT <= 0
+  check   trap amplicon adverse class collision <= 0
   check   repeat unit (nt)                   2-4 nt
   check   repeat copies                      >= 5
   check   REF/ALT size difference (bp)       >= 3 bp
@@ -60,7 +63,10 @@ edges:
   in-silico PCR products (n) -check -> off-target body sites (n)
   off-target body sites (n) -check -> off-target seed-mismatch sites (n)
   off-target seed-mismatch sites (n) -check -> tolerant in-silico PCR products (n)
-  tolerant in-silico PCR products (n) -check -> repeat unit (nt)
+  tolerant in-silico PCR products (n) -check -> off-target amplicon adverse class collision with REF
+  off-target amplicon adverse class collision with REF -check -> off-target amplicon adverse class collision with ALT
+  off-target amplicon adverse class collision with ALT -check -> trap amplicon adverse class collision
+  trap amplicon adverse class collision -check -> repeat unit (nt)
   repeat unit (nt)         -check -> repeat copies
   repeat copies            -check -> REF/ALT size difference (bp)
   REF/ALT size difference (bp) -check -> fragment size (bp)

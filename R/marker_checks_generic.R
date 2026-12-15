@@ -170,6 +170,31 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
         observed[i] <- 0
         pass[i] <- TRUE
       }
+    } else if (identical(lab, names(MARKER_CHECK_ADVERSE)[[1L]])) {
+      o <- adverse_collision_count(marker, "REF")
+      observed[i] <- o
+      pass[i] <- if (is.na(o)) NA else o == 0
+    } else if (identical(lab, names(MARKER_CHECK_ADVERSE)[[2L]])) {
+      o <- adverse_collision_count(marker, "ALT")
+      observed[i] <- o
+      pass[i] <- if (is.na(o)) NA else o == 0
+    } else if (identical(lab, names(MARKER_CHECK_ADVERSE)[[3L]])) {
+      tb <- marker$trap_bands
+      if (!is.null(tb) && nrow(tb)) {
+        hit <- (!is.na(tb$adverse_ref) & tb$adverse_ref == "collision") |
+          (!is.na(tb$adverse_alt) & tb$adverse_alt == "collision")
+        ids <- unique(as.character(tb$homolog_id[hit]))
+        observed[i] <- length(ids)
+        pass[i] <- length(ids) == 0L
+        detail[i] <- if (length(ids)) {
+          paste0("colliding trap(s): ", paste(ids, collapse = ", "))
+        } else {
+          NA_character_
+        }
+      } else {
+        observed[i] <- 0
+        pass[i] <- TRUE
+      }
     } else if (identical(lab, "off-target body sites (n)")) {
       oc <- marker$off_target_classes
       o <- if (is.null(oc)) 0 else sum(vapply(oc, function(x) as.numeric(x$body %||% 0), numeric(1)))
@@ -434,7 +459,9 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
     limit = checks$limit, pass = pass, detail = detail, level = checks$level,
     not_applicable = (checks$label %in% fam_labs & !native) |
       (checks$label == "in-silico PCR products (n)" & !is.finite(prod)) |
-      (checks$label == "trap diagnostic band collision" & no_trap_layer)
+      (checks$label == "trap diagnostic band collision" & no_trap_layer) |
+      (checks$label %in% names(MARKER_CHECK_ADVERSE)[1:2] & is.null(marker$products)) |
+      (checks$label == names(MARKER_CHECK_ADVERSE)[[3L]] & no_trap_layer)
   )
   # internal hand-off for the display adapter; not part of the public table
   attr(out, "thermo") <- thermo
