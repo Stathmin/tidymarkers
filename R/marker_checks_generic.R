@@ -70,7 +70,9 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
   } else {
     NULL
   }
-  hits <- if (!is.null(genome)) {
+  hits <- if (!is.null(marker$off_target_counts) && length(marker$off_target_counts)) {
+    NULL
+  } else if (!is.null(genome)) {
     tryCatch(primer_hits(dna, genome), error = function(e) NULL)
   } else if (!is.null(marker$ideogram$hits)) {
     marker$ideogram$hits

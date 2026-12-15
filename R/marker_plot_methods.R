@@ -397,6 +397,40 @@ marker_ideogram <- function(marker, genome = NULL) {
     length = vapply(chroms, function(ch) genome_length(genome, ch), numeric(1))
   )
   marker_ideogram_cache_bars(marker, bars)
+  stored <- marker$ideogram
+  stored_hits <- if (is.list(stored) && "hits" %in% names(stored)) {
+    stored$hits
+  } else {
+    marker_stored_ideogram_hits(marker)
+  }
+  stored_prods <- if (is.list(stored) && "products" %in% names(stored)) {
+    stored$products
+  } else {
+    marker_stored_products(marker)
+  }
+  if (!is.null(stored_hits) || !is.null(stored_prods)) {
+    if (is.null(stored_hits)) {
+      stored_hits <- tibble::tibble(
+        primer = character(), chrom = character(), pos = integer(),
+        signal = character()
+      )
+    }
+    roles <- c(AS_ref = "AS-ref", AS_alt = "AS-alt", COM = "COM")
+    if (!"signal" %in% names(stored_hits)) {
+      sig <- unname(roles[stored_hits$primer])
+      sig[is.na(sig)] <- stored_hits$primer[is.na(sig)]
+      stored_hits$signal <- sig
+    }
+    if (is.null(stored_prods)) {
+      stored_prods <- tibble::tibble(start = integer(), end = integer(), signal = character())
+    }
+    p <- assay_ideogram(
+      list(ideogram = list(bars = bars, hits = stored_hits, products = stored_prods), snp = snp),
+      snp
+    )
+    attr(p, "tidymarkers_ideogram") <- TRUE
+    return(p)
+  }
   hits <- tryCatch(primer_hits(primers, genome), error = function(e) NULL)
   if (is.null(hits)) {
     return(NULL)
@@ -520,9 +554,17 @@ marker_composite <- function(primary, marker, scheme, title = NULL, genome = NUL
   # the off-site ideogram goes BELOW the map, not beside it: the map keeps its
   # full width for sequence letters
   if (!is.null(off)) {
-    primary <- patchwork::wrap_plots(primary, off, ncol = 1, heights = c(1, 0.22))
+    primary <- patchwork::wrap_plots(
+      primary, off,
+      ncol = 1,
+      heights = c(MARKER_BODY_PANEL_HEIGHT, MARKER_IDEOGRAM_PANEL_HEIGHT)
+    )
   }
-  p <- if (is.null(checks)) primary else patchwork::wrap_plots(primary, checks, widths = c(1, 0.2))
+  p <- if (is.null(checks)) {
+    primary
+  } else {
+    patchwork::wrap_plots(primary, checks, widths = c(1, MARKER_CHECK_COLUMN_WIDTH))
+  }
   if (!is.null(title)) {
     p <- p + patchwork::plot_annotation(title = title)
   }
@@ -743,7 +785,7 @@ primer_nose_spec <- function(spec, scheme, span = range(c(spec$start, spec$end))
   }
   forward <- primers$strand == "+"
   tip <- ifelse(forward, primers$end, primers$start)
-  off <- max(1L, round(diff(span) * 0.008))
+  off <- max(2L, round(diff(span) * 0.02))
   status <- vapply(seq_len(nrow(primers)), function(i) {
     win <- marker_tm_window(scheme, as.character(primers$feature[i]))
     if (is.null(win)) "neutral" else if (dplyr::between(tm[i], win[1L], win[2L])) "ok" else "broken"
@@ -754,7 +796,7 @@ primer_nose_spec <- function(spec, scheme, span = range(c(spec$start, spec$end))
     tm = tm,
     label = paste0(round(tm), "\u00b0C"),
     label_x = ifelse(forward, tip + off, tip - off),
-    dot_x = ifelse(forward, tip + 3L * off, tip - 3L * off),
+    dot_x = ifelse(forward, tip + 2L * off, tip - 2L * off),
     hjust = ifelse(forward, 0, 1),
     status = status,
     off = off
@@ -862,7 +904,7 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   spec$forward <- spec$strand == "+"
   nose <- primer_nose_spec(spec, scheme, span)
   if (!is.null(nose)) {
-    pad <- max(pad, 4L * nose$off[1L])
+    pad <- max(pad, max(abs(nose$dot_x - nose$x), 1L) + 2L)
   }
   # Primers (and sequencing primers) are the only arrowheads.  Every other
   # marker element is the same neutral block: same fill, same outline, same

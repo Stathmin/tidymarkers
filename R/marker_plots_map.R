@@ -669,7 +669,7 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
 
   # primer rows are packed tight; the feature row sits at the bottom
   parts <- list(p_map, p_var)
-  heights <- c(2.3, 0.4)
+  heights <- c(MARKER_MAP_PANEL_HEIGHT, MARKER_VARIANT_PANEL_HEIGHT)
   if (!is.null(p_hap)) {
     parts <- c(parts, list(p_hap))
     heights <- c(heights, 0.22 * length(unique(assay$haplotypes$haplotype)))
@@ -680,13 +680,16 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
   }
   if (!is.null(p_ideo)) {
     parts <- c(parts, list(p_ideo))
-    heights <- c(heights, 3)
+    heights <- c(heights, MARKER_IDEOGRAM_PANEL_HEIGHT)
   }
   panels <- patchwork::wrap_plots(parts, ncol = 1, heights = heights)
 
   # the tumbler needs room for its criterion labels and observed values; a
   # width below ~0.2 clips them into the map panel on the left
-  patchwork::wrap_plots(panels, plot_checks(assay), widths = c(1, 0.22)) +
+  patchwork::wrap_plots(
+    panels, plot_checks(assay),
+    widths = c(1, MARKER_CHECK_COLUMN_WIDTH)
+  ) +
     patchwork::plot_annotation(
       title = "KASP assay: local map + acceptance checks",
       subtitle = glue::glue(

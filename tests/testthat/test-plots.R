@@ -188,15 +188,78 @@ test_that("generic ideogram draws from stored screen data without a genome", {
   b <- ggplot2::ggplot_build(io)
   chroms <- as.character(b$layout$layout$chrom)
   expect_true(all(c("Chr1", "Chr2") %in% chroms))
-  expect_s3_class(marker_ideogram(x, Biostrings::DNAStringSet(
-    c(Chr1 = seq, Chr2 = seq)
-  )), "ggplot")
+  io_genome <- marker_ideogram(x, Biostrings::DNAStringSet(
+    c(Chr1 = seq, Chr2 = seq, Chr3 = seq)
+  ))
+  expect_s3_class(io_genome, "ggplot")
+  b_genome <- ggplot2::ggplot_build(io_genome)
+  expect_true("Chr3" %in% as.character(b_genome$layout$layout$chrom))
 
   # idempotent: a primary figure already carrying the panel is not wrapped again
   primary <- patchwork::wrap_plots(plot_marker_map(x, "caps"), io, ncol = 1)
   expect_true(tidymarkers:::figure_has_ideogram(primary))
   wrapped <- marker_composite(primary, x, "caps", "caps")
   expect_identical(length(wrapped$patches$plots), 1L)
+})
+
+test_that("ideogram height is one shared KASP layout rule", {
+  expect_equal(tidymarkers:::MARKER_IDEOGRAM_PANEL_HEIGHT, 3)
+  expect_equal(
+    tidymarkers:::MARKER_BODY_PANEL_HEIGHT,
+    tidymarkers:::MARKER_MAP_PANEL_HEIGHT + tidymarkers:::MARKER_VARIANT_PANEL_HEIGHT
+  )
+  seq <- strrep("ACGT", 30L)
+  x <- structure(
+    list(
+      snp = tibble::tibble(chrom = "Chr1", pos = 30L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 1L, end = 120L),
+      primers = list(
+        forward = substr(seq, 1L, 20L),
+        reverse = as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(seq, 101L, 120L))
+        ))
+      ),
+      off_targets = list(
+        forward = tibble::tibble(chrom = "Chr1", start = 10L, end = 29L)
+      )
+    ),
+    class = c("marker_caps", "marker")
+  )
+  w <- marker_composite(plot_marker_map(x, "caps"), x, "caps", "caps")
+  inner <- w$patches$plots[[1L]]
+  expect_equal(
+    inner$patches$layout$heights,
+    c(tidymarkers:::MARKER_BODY_PANEL_HEIGHT, tidymarkers:::MARKER_IDEOGRAM_PANEL_HEIGHT)
+  )
+})
+
+test_that("map Tm nose sits outside the primer arrows", {
+  seq <- paste0(strrep("A", 10L), "GAATTC", strrep("C", 256L))
+  x <- structure(
+    list(
+      snp = tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 1L, end = 272L),
+      primers = list(
+        forward = substr(seq, 1L, 24L),
+        reverse = as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(seq, 249L, 272L))
+        ))
+      )
+    ),
+    class = c("marker_caps", "marker")
+  )
+  spec <- marker_map_spec(x, "caps")
+  spec$feature <- factor(spec$feature, levels = rev(unique(spec$feature)))
+  spec$y <- as.integer(spec$feature)
+  spec$forward <- spec$strand == "+"
+  nose <- primer_nose_spec(spec, "caps", span = c(1L, 272L))
+  fwd <- nose[nose$y == spec$y[spec$feature == "forward"], , drop = FALSE]
+  rev <- nose[nose$y == spec$y[spec$feature == "reverse"], , drop = FALSE]
+  expect_gt(fwd$label_x, 24)
+  expect_lt(rev$label_x, 249)
+  expect_gt(abs(fwd$dot_x - fwd$x), abs(fwd$label_x - fwd$x))
+  expect_gt(abs(rev$dot_x - rev$x), abs(rev$label_x - rev$x))
+  expect_gte(abs(fwd$label_x - fwd$x), 5)
 })
 
 test_that("gel_spec owns band colour and Poisson width", {

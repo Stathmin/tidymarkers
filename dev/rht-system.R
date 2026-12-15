@@ -166,7 +166,7 @@ profile_stage(prof, "write", {
   if (!is.null(b1p)) {
     ggplot2::ggsave(
       file.path(OUT_DIR, "rht-b1p-kasp.png"),
-      plot(b1p, features = features),
+      plot(b1p, genome = genome, features = features),
       width = 10, height = 6, dpi = 110
     )
   }
@@ -179,8 +179,8 @@ profile_stage(prof, "write", {
     if (!is.null(m)) {
       ggplot2::ggsave(
         file.path(OUT_DIR, caps_plots[[key]]),
-        plot(m, features = features),
-        width = 10, height = 6, dpi = 110
+        plot(m, genome = genome, features = features),
+        width = 20, height = 12, dpi = 150
       )
     }
   }

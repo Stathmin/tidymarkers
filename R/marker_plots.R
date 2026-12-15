@@ -96,6 +96,14 @@ variants_in_window <- function(variants, chrom, win) {
 #    discrimination the placement buys, the in-silico PCR products.
 #  Both levels are coloured the same way: ok (green) vs broken (red).
 
+# One layout rule for every chemistry: the local map and variant track sit above
+# the ideogram, whose height is shared with the KASP plot layout.
+MARKER_MAP_PANEL_HEIGHT <- 2.3
+MARKER_VARIANT_PANEL_HEIGHT <- 0.4
+MARKER_IDEOGRAM_PANEL_HEIGHT <- 3
+MARKER_BODY_PANEL_HEIGHT <- MARKER_MAP_PANEL_HEIGHT + MARKER_VARIANT_PANEL_HEIGHT
+MARKER_CHECK_COLUMN_WIDTH <- 0.22
+
 MARKER_STATUS <- c(ok = "#1b7837", broken = "#d7301f", neutral = "#4477aa")
 # historical internal name; all schemes now share the same palette
 KASP_STATUS <- MARKER_STATUS
