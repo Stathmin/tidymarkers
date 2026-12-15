@@ -79,6 +79,7 @@
 "family_caps_site_conserved","vcf2caps2021","named_source","source states the bar."
 "family_caps_site_defined","liu2016_caps","named_source","source states the bar."
 "family_caps_site_separates","liu2016_caps","named_source","source states the bar."
+"family_caps_trap_collision","package assumption","conditions_unstated","no cited source states the trap diagnostic band collision bar under these reaction conditions."
 "family_crispr_conserved","package assumption","conditions_unstated","no cited source states the guide/PAM conserved (population) bar under these reaction conditions."
 "family_crispr_guide_spans","package assumption","inherited_geometry","the bar is the definition of the scheme's own chemistry, whose key already sits on the assay row."
 "family_crispr_offtarget","package assumption","simulator_threshold","the off-target protospacers (n) tolerance thresholds a number the package simulates, so no wet-lab paper can state it."

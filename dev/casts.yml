@@ -7,6 +7,8 @@ entries:
     reason: "the diagnostic interval and SNP position are the validated design coordinates on the marker."
   - symbol: adverse_attach_products/
     reason: "the intended-amplicon overlap compares the product interval with the design's whole-number amplicon bounds."
+  - symbol: adverse_trap_bands
+    reason: "trap coordinates come from the homolog_trap_hits() table built from the trap's validated interval."
   - symbol: screen_system
     reason: "`m$amplicon$start/end` are whole numbers of the caps design (checked by check_coord when the design was built); the cast only canonicalises them."
   - symbol: haplotypes_star_msa

@@ -265,6 +265,10 @@ zw1_fail_fixtures <- function() {
       "::caps evaluation counts amplicons and fails off-target band collisions"
     ),
     zw1_fixture(
+      "family_caps_trap_collision", "test-caps-adverse.R",
+      "::trap bands digest products and collisions name the trap"
+    ),
+    zw1_fixture(
       "family_lamp_fip_alt", lamp,
       "::B3 is a minus-strand oligo and FIP carries the ALT base at its 3' end"
     ),

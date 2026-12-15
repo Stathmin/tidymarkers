@@ -37,3 +37,5 @@ entries:
     reason: "an amplicon endpoint that is `NA` is an absent coordinate, not a measured zero; the window falls back to the target plus the caller's flank."
   - symbol: layer_products
     reason: "the same absent amplicon endpoint: an `NA` range cannot be copied, so virtual PCR is the documented fallback."
+  - symbol: adverse_trap_bands
+    reason: "the paired trap hits are bind=TRUE rows with whole coordinates; a missing mismatch count defaults to zero before the digest, and a trap with no product stays a no_product report row."

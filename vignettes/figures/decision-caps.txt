@@ -49,6 +49,7 @@ edges:
   check   restriction site conserved (population) yes
   check   off-target amplicon band collision with REF <= 0
   check   off-target amplicon band collision with ALT <= 0
+  check   trap diagnostic band collision     <= 0
   check   target is a single-base substitution REF/ALT 1 nt each
   (reported, not re-selecting: a failed check flags the chosen marker)
 
@@ -71,7 +72,8 @@ edges:
   digest sums to amplicon  -check -> restriction site conserved (population)
   restriction site conserved (population) -check -> off-target amplicon band collision with REF
   off-target amplicon band collision with REF -check -> off-target amplicon band collision with ALT
-  off-target amplicon band collision with ALT -check -> target is a single-base substitution
+  off-target amplicon band collision with ALT -check -> trap diagnostic band collision
+  trap diagnostic band collision -check -> target is a single-base substitution
   target is a single-base substitution -check -> all checks pass?
   all checks pass?         -pass  -> usable CAPS marker
   all checks pass?         -fail  -> DOOMED

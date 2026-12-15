@@ -209,6 +209,7 @@ CHECK_SHORT_MAP <- c(
   "restriction site conserved (population)" = "site conserv.",
   "off-target amplicon band collision with REF" = "collide REF",
   "off-target amplicon band collision with ALT" = "collide ALT",
+  "trap diagnostic band collision" = "trap collision",
   "FIP 3' ALT" = "FIP 3' ALT",
   "inner arm Tm balance (C)" = "arm Tm bal.",
   "inner arms inside amplicon" = "arms inside",

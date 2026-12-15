@@ -69,6 +69,8 @@ marker_family_check_ways <- function() {
     "c(NA, 0)", "count", "<= 0", "package assumption", "caps_collision_ref",
     "caps", "off-target amplicon band collision with ALT", "specificity", "numeric",
     "c(NA, 0)", "count", "<= 0", "package assumption", "caps_collision_alt",
+    "caps", "trap diagnostic band collision", "specificity", "numeric",
+    "c(NA, 0)", "count", "<= 0", "package assumption", "caps_trap_collision",
     "lamp", "FIP 3' ALT", "feature", "categorical", "ALT at FIP 3'", NA,
     "ALT at FIP 3'", "package assumption", "lamp_fip_alt",
     "lamp", "inner arm Tm balance (C)", "feature", "numeric", "c(NA, 5)", "C",

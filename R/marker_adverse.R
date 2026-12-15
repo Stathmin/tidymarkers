@@ -251,3 +251,90 @@ adverse_collision_count <- function(marker, allele = c("REF", "ALT")) {
   off <- rows[!rows$intended, , drop = FALSE]
   as.numeric(sum(!is.na(off[[col]]) & off[[col]] == "collision"))
 }
+
+#' Per-trap band table of a CAPS marker
+#'
+#' Every trap with a primer hit gets one row: traps whose two primers form a
+#' product carry the digested trap amplicon and its adverse class against the
+#' REF and ALT diagnostic observations; a trap without a product stays a row
+#' with `product = FALSE` and `no_product` classes so it is reported, not failed.
+#' @param marker a marker with `$trap_hits` and `$traps`.
+#' @param genome optional genome for rebuilding the diagnostic amplicons.
+#' @return a tibble, one or more rows per trap.
+#' @keywords internal
+#' @noRd
+adverse_trap_bands <- function(marker, genome = NULL) {
+  h <- marker$trap_hits
+  traps <- marker$traps
+  if (is.null(h) || !nrow(h) || is.null(traps) || !nrow(traps)) {
+    return(NULL)
+  }
+  diag <- adverse_diagnostic_signals(marker, genome)
+  p <- tryCatch(marker_primers(marker), error = function(e) character(0))
+  fwd <- if (length(p) && "forward" %in% names(p)) p[["forward"]] else NA_character_
+  rev <- if (length(p) && "reverse" %in% names(p)) p[["reverse"]] else NA_character_
+  rows <- list()
+  for (hid in unique(as.character(h$homolog_id))) {
+    hh <- h[!is.na(h$homolog_id) & as.character(h$homolog_id) == hid, , drop = FALSE]
+    tr <- traps[as.character(traps$homolog_id) == hid, , drop = FALSE]
+    if (!nrow(tr)) next
+    tr <- tr[1L, , drop = FALSE]
+    seq <- as.character(tr$sequence[[1L]])
+    ts <- suppressWarnings(as.integer(tr$start[[1L]]))
+    f_rows <- hh[hh$primer %in% c("F", "forward"), , drop = FALSE]
+    r_rows <- hh[hh$primer %in% c("R", "reverse"), , drop = FALSE]
+    found <- FALSE
+    if (nrow(f_rows) && nrow(r_rows) && is.finite(ts) && nzchar(seq)) {
+      for (i in seq_len(nrow(f_rows))) {
+        for (j in seq_len(nrow(r_rows))) {
+          fi <- f_rows[i, , drop = FALSE]
+          rj <- r_rows[j, , drop = FALSE]
+          if (identical(as.character(fi$strand[[1L]]), as.character(rj$strand[[1L]]))) next
+          lo <- min(c(fi$start, fi$end, rj$start, rj$end), na.rm = TRUE)
+          hi <- max(c(fi$start, fi$end, rj$start, rj$end), na.rm = TRUE)
+          if (!is.finite(lo) || !is.finite(hi) || lo > hi) next
+          rel_lo <- as.integer(lo) - ts + 1L
+          rel_hi <- as.integer(hi) - ts + 1L
+          if (rel_lo < 1L || rel_hi > nchar(seq) || rel_hi <= rel_lo) next
+          amp <- substr(seq, rel_lo, rel_hi)
+          mis <- c(fi$mismatches[[1L]], rj$mismatches[[1L]])
+          mis <- suppressWarnings(max(as.integer(mis), na.rm = TRUE))
+          if (!is.finite(mis)) mis <- 0L
+          max_mm <- max(2L, mis)
+          if (!is.na(fwd)) {
+            amp <- adverse_write_primer(amp, fwd, as.character(fi$strand[[1L]]), max_mm)
+          }
+          if (!is.na(rev)) {
+            amp <- adverse_write_primer(amp, rev, as.character(rj$strand[[1L]]), max_mm)
+          }
+          obs <- readout_signal(amp, marker)
+          rows[[length(rows) + 1L]] <- tibble::tibble(
+            homolog_id = hid, chrom = as.character(tr$chrom[[1L]]),
+            start = as.integer(lo), end = as.integer(hi),
+            width = nchar(amp), mismatches = as.integer(mis),
+            amplicon = amp, observation = list(obs),
+            adverse_ref = adverse_effect(obs, diag$REF),
+            adverse_alt = adverse_effect(obs, diag$ALT),
+            product = TRUE
+          )
+          found <- TRUE
+        }
+      }
+    }
+    if (!found) {
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        homolog_id = hid, chrom = as.character(tr$chrom[[1L]]),
+        start = NA_integer_, end = NA_integer_, width = NA_integer_,
+        mismatches = NA_integer_, amplicon = NA_character_,
+        observation = list(NA_real_),
+        adverse_ref = adverse_effect(NA_real_, diag$REF),
+        adverse_alt = adverse_effect(NA_real_, diag$ALT),
+        product = FALSE
+      )
+    }
+  }
+  if (!length(rows)) {
+    return(NULL)
+  }
+  dplyr::bind_rows(rows)
+}

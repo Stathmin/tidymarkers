@@ -194,6 +194,12 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
   m$trap_hits <- hits
   m$trap_note <- paste0(homolog_trap_note(hits), "; trap_scope = ", st$scope)
   m$trap_policy <- policy
+  if (inherits(m, "marker_caps")) {
+    m$trap_bands <- adverse_trap_bands(m, plan$genome)
+    if (!is.null(m$evaluation)) {
+      m$evaluation <- tryCatch(marker_design_checks(m), error = function(e) m$evaluation)
+    }
+  }
   if (identical(policy, "reject")) {
     m$verdict <- "fail"
   } else if (identical(policy, "penalise") && !identical(m$verdict, "fail")) {

@@ -168,15 +168,15 @@ test_that("the check classes partition the registered checks", {
     c(KASP_CHECK_PRIMER, KASP_CHECK_SITE, KASP_CHECK_AS, family_labels), labels
   )
   # 12 marker-agnostic (T16 adds body sites, seed sites and tolerant products)
-  # + 5 site + 14 allele-specific + 32 family-specific = 63
+  # + 5 site + 14 allele-specific + 33 family-specific = 64
   # (the 14th is `as_mismatch_type`, Z0.4: the terminal mismatch's Kwok class;
-  # the 30th family check is `family_single_base`, §W; the two collision rows
-  # are the caps adverse-band criteria)
+  # the 30th family check is `family_single_base`, §W; the collision rows
+  # are the caps adverse-band and trap-band criteria)
   expect_length(KASP_CHECK_PRIMER, 12L)
   expect_length(KASP_CHECK_SITE, 5L)
   expect_length(KASP_CHECK_AS, 14L)
-  expect_length(family_labels, 32L)
-  expect_length(labels, 63L)
+  expect_length(family_labels, 33L)
+  expect_length(labels, 64L)
   # distinct classes: a base check is never also family-specific
   expect_length(intersect(c(KASP_CHECK_PRIMER, KASP_CHECK_SITE, KASP_CHECK_AS), family_labels), 0L)
   expect_length(intersect(KASP_CHECK_PRIMER, KASP_CHECK_SITE), 0L)

@@ -83,6 +83,7 @@ layers:
     - freq
     - haplotypes
     - kind
+    - traps
     writes: []
   screens:
     files:
@@ -528,12 +529,15 @@ fields:
 - field: traps
   writer_layer: targets
   readers:
+  - marker_adverse.R
   - marker_chain.R
+  - marker_checks_generic.R
   - marker_plots_map.R
   - marker_solve.R
   - marker_system.R
   layers:
   - product
+  - gates
   - candidates
   report_only: no
   reason: .na.character

@@ -201,6 +201,11 @@ zw1_family_drivers <- function() {
         intended = FALSE, adverse_ref = "distinct", adverse_alt = "collision"
       ))
     )),
+    family_caps_trap_collision = list("caps", list(
+      trap_bands = tibble::tibble(
+        homolog_id = "H1", adverse_ref = "collision", adverse_alt = "distinct"
+      )
+    )),
     family_lamp_fip_alt = list("lamp", list(
       primers = list(F3 = "GGGG", B3 = "CCCC", FIP = "ACGTACGTAC", BIP = "TTTT"),
       tm = c(F3 = 57, B3 = 58, FIP = 60, BIP = 60)

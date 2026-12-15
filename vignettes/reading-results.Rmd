@@ -197,7 +197,7 @@ design passed the package's own heuristics", not "these thresholds are validated
 
 Two things are worth reading plainly:
 
-- **No criterion is fitted to wet-lab data yet.** Of the 217 criterion rows,
+- **No criterion is fitted to wet-lab data yet.** Of the 218 criterion rows,
   `rule_of_thumb` covers 68, `vendor_guideline` 13 and `primary_literature` 131;
   none is calibrated.
 - **A named source does not, by itself, raise the rung.** The 3′-terminal
