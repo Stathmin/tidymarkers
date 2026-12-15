@@ -777,6 +777,9 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
       names(p)
     )
     m$products <- products
+    if (inherits(m, "marker_caps")) {
+      m <- adverse_attach_products(m, genome)
+    }
     if (length(sat_msg)) {
       m$screens$saturated <- unique(c(m$screens$saturated, sat_msg))
       m$chain$bounded <- list(

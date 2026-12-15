@@ -65,6 +65,10 @@ marker_family_check_ways <- function() {
     "REF/ALT = product", "package assumption", "caps_digest_spans",
     "caps", "restriction site conserved (population)", "specificity", "categorical",
     "yes", NA, "yes", "package assumption", "caps_site_conserved",
+    "caps", "off-target amplicon band collision with REF", "specificity", "numeric",
+    "c(NA, 0)", "count", "<= 0", "package assumption", "caps_collision_ref",
+    "caps", "off-target amplicon band collision with ALT", "specificity", "numeric",
+    "c(NA, 0)", "count", "<= 0", "package assumption", "caps_collision_alt",
     "lamp", "FIP 3' ALT", "feature", "categorical", "ALT at FIP 3'", NA,
     "ALT at FIP 3'", "package assumption", "lamp_fip_alt",
     "lamp", "inner arm Tm balance (C)", "feature", "numeric", "c(NA, 5)", "C",
@@ -172,6 +176,7 @@ marker_family_check_spec <- function() {
     evidence = "rule_of_thumb",
     evaluator = ways$evaluator,
     hard = FALSE,
+    severity = "blocking",
     limit = ways$limit
   )
 }

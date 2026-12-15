@@ -67,11 +67,6 @@ suite_caps_signal <- function(d, win, cand) {
   f <- as.character(cand$forward[[1L]])
   r <- as.character(cand$reverse[[1L]])
   radius <- if (isTRUE(d$dcaps)) 1L else 0L
-  en <- tibble::tibble(
-    enzyme = as.character(d$enzyme),
-    site = as.character(d$site$motif[[1L]]),
-    cut = as.integer(d$site$cut[[1L]])
-  )
   vapply(seq_along(win$seq), function(i) {
     s <- as.character(win$seq[[i]])
     res <- tryCatch(
@@ -95,8 +90,8 @@ suite_caps_signal <- function(d, win, cand) {
       amp <- caps_write_primer(amp, f, "+")
       amp <- caps_write_primer(amp, r, "-")
     }
-    fr <- caps_fragments(amp, en)$fragments[[1L]]
-    if (!length(fr)) NA_character_ else paste(sort(as.integer(fr)), collapse = "+")
+    sig <- readout_signal(amp, d)
+    if (all(is.na(sig))) NA_character_ else paste(sort(as.integer(sig)), collapse = "+")
   }, character(1))
 }
 

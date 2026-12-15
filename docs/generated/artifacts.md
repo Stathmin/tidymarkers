@@ -104,7 +104,7 @@ consumers.
 - code: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_caps.R](../../R/marker_caps.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - inputs: [R/marker_decision.R](../../R/marker_decision.R), [R/marker_select.R](../../R/marker_select.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_schemes.R](../../R/marker_schemes.R), [R/marker_scheme_registry.R](../../R/marker_scheme_registry.R)
 - docs: [vignettes/markers-gel.Rmd](../../vignettes/markers-gel.Rmd)
-- output_hash: `c2047c575bd32d6d63397615ffe00745`
+- output_hash: `5991252a98aefb57c8d03c468e542968`
 
 ## vignettes/figures/decision-arms.svg
 

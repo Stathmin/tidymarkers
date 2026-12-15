@@ -86,7 +86,9 @@ MARKER_CHECK_CAPS <- c(
   "restriction site separates alleles" = "family_caps_site_separates",
   "band gap (bp)" = "family_caps_band_gap",
   "digest sums to amplicon" = "family_caps_digest_spans",
-  "restriction site conserved (population)" = "family_caps_site_conserved"
+  "restriction site conserved (population)" = "family_caps_site_conserved",
+  "off-target amplicon band collision with REF" = "family_caps_collision_ref",
+  "off-target amplicon band collision with ALT" = "family_caps_collision_alt"
 )
 MARKER_CHECK_LAMP <- c(
   "FIP 3' ALT" = "family_lamp_fip_alt",

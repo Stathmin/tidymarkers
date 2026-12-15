@@ -191,6 +191,16 @@ zw1_family_drivers <- function() {
     family_caps_site_conserved = list("caps", list(
       site = list(start = 290L, end = 310L), haplotypes = tibble::tibble(pos = 295L)
     )),
+    family_caps_collision_ref = list("caps", list(
+      products = list(pair = tibble::tibble(
+        intended = FALSE, adverse_ref = "collision", adverse_alt = "distinct"
+      ))
+    )),
+    family_caps_collision_alt = list("caps", list(
+      products = list(pair = tibble::tibble(
+        intended = FALSE, adverse_ref = "distinct", adverse_alt = "collision"
+      ))
+    )),
     family_lamp_fip_alt = list("lamp", list(
       primers = list(F3 = "GGGG", B3 = "CCCC", FIP = "ACGTACGTAC", BIP = "TTTT"),
       tm = c(F3 = 57, B3 = 58, FIP = 60, BIP = 60)

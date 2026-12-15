@@ -219,9 +219,9 @@ system_marker_block <- function(genome, al, allele, d, haplotypes = NULL, flank 
       out[i, "PRODUCT"] <- as.integer(res$width[[1L]])
       if (!is.null(en)) {
         amp <- substr(s, res$start[[1L]], res$end[[1L]])
-        fr <- caps_fragments(amp, en)$fragments[[1L]]
-        if (length(fr)) {
-          out[i, "DIGEST"] <- paste(sort(as.integer(fr)), collapse = "+")
+        sig <- readout_signal(amp, d)
+        if (!all(is.na(sig))) {
+          out[i, "DIGEST"] <- paste(sort(as.integer(sig)), collapse = "+")
         }
       }
     }
@@ -565,22 +565,7 @@ system_matrix_flank <- function(designs) {
 #' @keywords internal
 #' @noRd
 caps_write_primer <- function(amp, primer, side = "+", max_mismatch = 2L) {
-  pat <- if (identical(side, "+")) {
-    as.character(primer)
-  } else {
-    as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer)))
-  }
-  hit <- Biostrings::vmatchPattern(
-    pat, Biostrings::DNAStringSet(amp),
-    max.mismatch = max_mismatch
-  )
-  # a one-sequence subject answers an IRanges, several answer a list of them
-  h <- if (inherits(hit, "IRanges")) hit else hit[[1L]]
-  if (!length(h)) {
-    return(amp)
-  }
-  substr(amp, IRanges::start(h)[[1L]], IRanges::end(h)[[1L]]) <- pat
-  amp
+  adverse_write_primer(amp, primer, side, max_mismatch)
 }
 
 #' The first allele whose CAPS digest equals the target's

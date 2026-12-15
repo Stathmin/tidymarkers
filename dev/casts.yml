@@ -1,13 +1,17 @@
 entries:
   - symbol: readout_signal
     reason: "the caps enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
+  - symbol: adverse_product_amplicon
+    reason: "the product interval comes from the screen's product table, whose coordinates are whole genome positions."
+  - symbol: adverse_diagnostic_amplicon
+    reason: "the diagnostic interval and SNP position are the validated design coordinates on the marker."
+  - symbol: adverse_attach_products/
+    reason: "the intended-amplicon overlap compares the product interval with the design's whole-number amplicon bounds."
   - symbol: screen_system
     reason: "`m$amplicon$start/end` are whole numbers of the caps design (checked by check_coord when the design was built); the cast only canonicalises them."
   - symbol: haplotypes_star_msa
     reason: "`variants$pos` is the integer reference position written by call_haplotype_variants()."
 
-  - symbol: suite_caps_signal
-    reason: "the enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
 
 
   - symbol: design_system/#4

@@ -12,11 +12,11 @@ Every criterion row carries two different things: where the number comes from
 `CRITERION_EVIDENCE`). Counted through `criterion_spec()`, never by `grep` (the
 string is recycled by `criterion_tbl()`):
 
-| column             | value                                         | rows of 215 |
+| column             | value                                         | rows of 217 |
 | ------------------ | --------------------------------------------- | ----------- |
-| `source`           | `package assumption` — no printed source      | 60          |
+| `source`           | `package assumption` — no printed source      | 65          |
 | `source`           | a named key of the source registry (134 rows) | 152         |
-| `evidence`         | `rule_of_thumb` (weakest rung)                | 68          |
+| `evidence`         | `rule_of_thumb` (weakest rung)                | 73          |
 | `evidence`         | `vendor_guideline`                            | 13          |
 | `evidence`         | `primary_literature`                          | 131         |
 | `evidence`         | `fitted_here`                                 | 0           |
@@ -25,7 +25,7 @@ string is recycled by `criterion_tbl()`):
 ### Reading the flags
 
 - **`source = package assumption`** — the bar is what this package chose. It is
-  not wrong, but it is not cited, and no paper should be implied. 63 of 215 rows
+  not wrong, but it is not cited, and no paper should be implied. 65 of 217 rows
   are in this class.
 - **A `*:tier:*` row carries two quantities, and only one is citable.** The
   `target` column is the reference point the tier ranks toward (an amplicon

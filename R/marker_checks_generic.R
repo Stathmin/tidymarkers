@@ -54,6 +54,11 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
   prod <- first_num(
     field(marker$amplicons, "n_products"), field(a1$amplicons, "n_products")
   )
+  if (!is.finite(prod) && !is.null(marker$products)) {
+    prod <- sum(vapply(
+      marker$products, function(d) if (is.null(d)) 0L else nrow(d), integer(1)
+    ))
+  }
   win <- marker_amplicon_window(marker_scheme(scheme)$family, limits)
   thermo <- if (length(dna) && engine_has("hairpin_dg", engines)) {
     tryCatch(primer_thermo(dna), error = function(e) NULL)
@@ -74,6 +79,7 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
   }
   observed <- rep(NA_real_, nrow(checks))
   pass <- rep(NA, nrow(checks))
+  detail <- rep(NA_character_, nrow(checks))
   family <- marker_scheme(scheme)$family
   native <- identical(class(marker)[1L], paste0("marker_", scheme))
   # asked once, not once per check row: the labels are a property of the family
@@ -137,6 +143,14 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
       }
       observed[i] <- as.numeric(o)
       pass[i] <- is.na(o) || o <= 1
+    } else if (identical(lab, "off-target amplicon band collision with REF")) {
+      o <- adverse_collision_count(marker, "REF")
+      observed[i] <- o
+      pass[i] <- if (is.na(o)) NA else o == 0
+    } else if (identical(lab, "off-target amplicon band collision with ALT")) {
+      o <- adverse_collision_count(marker, "ALT")
+      observed[i] <- o
+      pass[i] <- if (is.na(o)) NA else o == 0
     } else if (identical(lab, "off-target body sites (n)")) {
       oc <- marker$off_target_classes
       o <- if (is.null(oc)) 0 else sum(vapply(oc, function(x) as.numeric(x$body %||% 0), numeric(1)))
@@ -396,7 +410,7 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
   fam_labs <- marker_family_check_labels(family)
   out <- marker_evaluation_table(
     stage = checks$stage, criterion = checks$label, observed = observed,
-    limit = checks$limit, pass = pass, level = checks$level,
+    limit = checks$limit, pass = pass, detail = detail, level = checks$level,
     not_applicable = (checks$label %in% fam_labs & !native) |
       (checks$label == "in-silico PCR products (n)" & !is.finite(prod))
   )

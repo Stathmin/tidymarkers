@@ -182,16 +182,8 @@ layer_arms_bands <- function(marker, template, start) {
 #' @keywords internal
 #' @noRd
 layer_caps_fragments <- function(marker, product) {
-  enzyme <- as.character(marker$enzyme %||% NA_character_)
-  if (is.na(enzyme) || !nzchar(enzyme)) {
-    return(NULL)
-  }
-  tab <- restriction_enzymes()
-  row <- tab[tab$enzyme == enzyme, , drop = FALSE]
-  if (!nrow(row)) {
-    return(NULL)
-  }
-  caps_fragments(product, row)$fragments[[1L]]
+  sig <- readout_signal(product, marker)
+  if (all(is.na(sig))) NULL else sig
 }
 
 #' Does a presence chemistry light on these products?

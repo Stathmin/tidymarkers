@@ -257,6 +257,14 @@ zw1_fail_fixtures <- function() {
       "::a monomorphic site fails, whatever the marker's schema"
     ),
     zw1_fixture(
+      "family_caps_collision_ref", "test-caps-adverse.R",
+      "::caps evaluation counts amplicons and fails off-target band collisions"
+    ),
+    zw1_fixture(
+      "family_caps_collision_alt", "test-caps-adverse.R",
+      "::caps evaluation counts amplicons and fails off-target band collisions"
+    ),
+    zw1_fixture(
       "family_lamp_fip_alt", lamp,
       "::B3 is a minus-strand oligo and FIP carries the ALT base at its 3' end"
     ),
