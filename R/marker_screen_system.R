@@ -32,6 +32,11 @@ intended_site_mask <- function(hits, primer, snp, strand, com_span = NULL) {
     return(logical(0))
   }
   same <- as.character(hits$chrom) == as.character(snp$chrom[[1L]])
+  if (primer %in% c("COM", "forward", "reverse") && !is.null(com_span)) {
+    return(
+      same & hits$start <= com_span[[2L]] & hits$end >= com_span[[1L]]
+    )
+  }
   if (identical(primer, "COM")) {
     if (is.null(com_span)) {
       return(rep(FALSE, nrow(hits)))
@@ -77,7 +82,11 @@ system_seed_primers <- function(m) {
       COM = as.character(best$com)
     ))
   }
-  unname(marker_primers(m))
+  p <- unname(marker_primers(m))
+  if (is.null(names(p)) && length(p)) {
+    names(p) <- c("forward", "reverse")[seq_along(p)]
+  }
+  p
 }
 
 #' Every primer in a marker's persisted candidate tables
@@ -779,6 +788,8 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
     strand_m <- as.character((m$assay$strand %||% "+")[[1L]])
     com_span <- if (!is.null(m$assay$com_start) && !is.na(m$assay$com_start[[1L]])) {
       c(as.integer(m$assay$com_start[[1L]]), as.integer(m$assay$com_end[[1L]]))
+    } else if (!is.null(m$amplicon) && all(c("start", "end") %in% names(m$amplicon))) {
+      c(as.integer(m$amplicon$start[[1L]]), as.integer(m$amplicon$end[[1L]]))
     } else {
       NULL
     }

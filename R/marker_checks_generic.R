@@ -117,9 +117,26 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
         observed[i] <- min(dg)
         pass[i] <- observed[i] >= limits$homodimer_dg
       }
-    } else if (!is.null(hits) && identical(lab, "off-target exact primer hits (n)")) {
-      observed[i] <- if (nrow(hits)) max(table(hits$primer)) else 0
-      pass[i] <- observed[i] <= 1
+    } else if (identical(lab, "off-target exact primer hits (n)")) {
+      # T23: the screen's per-primer exact count (beyond the intended site) is
+      # the same measurement KASP reads; ideogram hits are the fallback
+      if (!is.null(marker$off_target_counts) && length(marker$off_target_counts)) {
+        observed[i] <- as.numeric(max(marker$off_target_counts))
+      } else if (!is.null(hits)) {
+        observed[i] <- if (nrow(hits)) max(table(hits$primer)) else 0
+      } else {
+        observed[i] <- NA_real_
+      }
+      pass[i] <- is.na(observed[i]) || observed[i] <= 1
+    } else if (identical(lab, "in-silico PCR products (n)")) {
+      pr <- marker$products
+      o <- if (is.null(pr)) {
+        NA_real_
+      } else {
+        sum(vapply(pr, function(d) if (is.null(d)) 0L else nrow(d), integer(1)))
+      }
+      observed[i] <- as.numeric(o)
+      pass[i] <- is.na(o) || o <= 1
     } else if (identical(lab, "off-target body sites (n)")) {
       oc <- marker$off_target_classes
       o <- if (is.null(oc)) 0 else sum(vapply(oc, function(x) as.numeric(x$body %||% 0), numeric(1)))
