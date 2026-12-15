@@ -361,10 +361,16 @@ marker_map_ssr <- function(marker, scheme = NULL, ...) {
   } else {
     list()
   }
+  seqs <- list(forward = marker$primers$forward, reverse = marker$primers$reverse)
+  if (!is.null(marker[["repeat"]]) && "motif" %in% names(marker[["repeat"]])) {
+    seqs[["repeat tract"]] <- as.character(marker[["repeat"]]$motif[1L])
+  } else if (!is.null(marker[["repeat"]]) && "unit_seq" %in% names(marker[["repeat"]])) {
+    seqs[["repeat tract"]] <- as.character(marker[["repeat"]]$unit_seq[1L])
+  }
   map_spec(
     marker,
     features = c(map_pair_rows(marker, sp[["start"]], sp[["end"]]), tract),
-    sequences = list(forward = marker$primers$forward, reverse = marker$primers$reverse)
+    sequences = seqs
   )
 }
 

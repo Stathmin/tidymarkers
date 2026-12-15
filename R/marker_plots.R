@@ -392,6 +392,14 @@ CHECK_SHORT_MAP <- c(
   "Tm LF" = "Tm LF",
   "Tm LB" = "Tm LB",
   "Tm P" = "Tm P",
+  "Tm guide" = "Tm guide",
+  "Tm forward_1" = "Tm forward_1",
+  "Tm reverse_1" = "Tm reverse_1",
+  "Tm forward_2" = "Tm forward_2",
+  "Tm reverse_2" = "Tm reverse_2",
+  "Tm AS_ref_1" = "Tm AS_ref_1", "Tm AS_alt_1" = "Tm AS_alt_1",
+  "Tm COM_1" = "Tm COM_1", "Tm AS_ref_2" = "Tm AS_ref_2",
+  "Tm AS_alt_2" = "Tm AS_alt_2", "Tm COM_2" = "Tm COM_2",
   "Tm PREF" = "Tm PREF",
   "Tm PALT" = "Tm PALT",
   "Tm ext" = "Tm ext",
@@ -573,6 +581,14 @@ oligo_letters <- function(seq, start, end, forward, role, seq_disp = seq, clamp_
     role = rep(as.character(role), L), x = xs, letter = strsplit(s_disp, "")[[1L]],
     face = face, colour = colour
   )
+}
+
+# Paired-primer rows, tolerating a marker whose pair lives on `$amplicon`
+# (CRISPR pre-amplification) instead of `$primers`.
+map_pair_rows <- function(marker, start, end) {
+  pr <- marker$primers
+  amp <- marker$amplicon
+  map_pair_spec(pr$forward %||% amp$forward, pr$reverse %||% amp$reverse, start, end)
 }
 
 letter_size_for_feature <- function(width, max_size = LETTER_SIZE_DEFAULT) {
@@ -813,7 +829,7 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
       shape = 124, size = 2.6
     )
   }
-  p +
+  p <- p +
     ggplot2::scale_colour_manual(values = sig_cols, name = NULL, drop = TRUE) +
     ggplot2::scale_x_continuous(labels = function(x) paste0(round(x / div, 1), suf)) +
     ggplot2::scale_y_continuous(limits = c(0.6, 1.4)) +
@@ -831,4 +847,6 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
       legend.key.size = ggplot2::unit(6, "pt"),
       legend.text = ggplot2::element_text(size = 6)
     )
+  attr(p, "tidymarkers_ideogram") <- TRUE
+  p
 }

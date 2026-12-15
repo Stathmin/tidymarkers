@@ -454,10 +454,16 @@ marker_map_castpcr <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)
   start <- sp[["start"]]
   end <- sp[["end"]]
-  probe <- if (!is.null(marker$probe)) {
+  has_probe <- !is.null(marker$probe) && !is.null(marker$probe$start) &&
+    !is.null(marker$probe$end)
+  probe <- if (has_probe) {
+    pos <- marker$snp$pos[1L]
+    hit <- !is.null(marker$snp) && marker$probe$start[1L] <= pos &&
+      marker$probe$end[1L] >= pos
+    pcut <- if (hit) pos - marker$probe$start[1L] + 1L else NA_integer_
     list(spec_row(
       "probe", marker$probe$start[1L], marker$probe$end[1L], "+", "probe",
-      label = "probe"
+      label = "probe", cut = pcut
     ))
   } else {
     list()

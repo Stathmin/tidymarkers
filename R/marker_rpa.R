@@ -736,9 +736,14 @@ marker_print_rpa <- function(x, ...) {
 marker_map_rpa <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)
   probe <- if (!is.null(marker$probe)) {
+    has_span <- !is.null(marker$probe$start) && !is.null(marker$probe$end)
+    pos <- if (!is.null(marker$snp)) marker$snp$pos[1L] else NA_real_
+    hit <- has_span && !is.na(pos) && marker$probe$start[1L] <= pos &&
+      marker$probe$end[1L] >= pos
+    pcut <- if (hit) pos - marker$probe$start[1L] + 1L else NA_integer_
     list(spec_row(
       "exo probe", marker$probe$start[1L], marker$probe$end[1L], "+", "probe",
-      label = "exo probe"
+      label = "exo probe", cut = pcut
     ))
   } else {
     list()

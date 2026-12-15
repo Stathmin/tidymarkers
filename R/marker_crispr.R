@@ -600,24 +600,48 @@ marker_print_crispr <- function(x, ...) {
 #' @noRd
 marker_map_crispr <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)
+  strand <- as.character(marker$strand[1L] %||% "+")
+  gs <- marker$guide_start[1L]
+  ge <- marker$guide_end[1L]
+  guide_cut <- if (is.finite(gs) && is.finite(ge) && !is.null(marker$snp)) {
+    pos <- marker$snp$pos[[1L]]
+    if (strand == "-") ge - pos else pos - gs
+  } else {
+    NA_integer_
+  }
   guide <- list(spec_row(
-    "guide", marker$guide_start[1L], marker$guide_end[1L], marker$strand[1L], "guide",
-    label = "guide"
+    "guide", gs, ge, strand, "guide",
+    label = "guide", cut = guide_cut
   ))
-  pam <- if (!is.na(marker$pam[1L])) {
-    list(spec_row(
-      "PAM", marker$guide_start[1L] - 4L, marker$guide_start[1L] - 1L, "+", "site",
+  pam <- list()
+  if (!is.null(marker$pam) && !is.na(marker$pam[1L]) && nzchar(as.character(marker$pam[1L]))) {
+    pstart <- if (strand == "-") ge + 1L else gs - 4L
+    pend <- if (strand == "-") ge + 4L else gs - 1L
+    pam <- list(spec_row(
+      "PAM", pstart, pend, strand, "site",
       label = "PAM"
     ))
-  } else {
-    list()
+  }
+  pfs <- list()
+  has_pfs <- !is.null(marker$pfs) && !is.na(marker$pfs[1L]) &&
+    nzchar(as.character(marker$pfs[1L]))
+  if (has_pfs) {
+    side <- as.character(marker$pfs_side[1L] %||% "3'")
+    px <- if (strand == "+") {
+      if (identical(side, "3'")) ge + 1L else gs - 1L
+    } else {
+      if (identical(side, "3'")) gs - 1L else ge + 1L
+    }
+    pfs <- list(spec_row("PFS", px, px, strand, "site", label = "PFS"))
   }
   map_spec(
     marker,
-    features = c(map_pair_rows(marker, sp[["start"]], sp[["end"]]), guide, pam),
+    features = c(map_pair_rows(marker, sp[["start"]], sp[["end"]]), guide, pam, pfs),
     sequences = list(
-      forward = marker$primers$forward, reverse = marker$primers$reverse,
-      guide = marker$guide, PAM = marker$pam
+      forward = marker$amplicon$forward, reverse = marker$amplicon$reverse,
+      guide = marker$guide,
+      PAM = if (length(pam)) marker$pam else NULL,
+      PFS = if (length(pfs)) marker$pfs else NULL
     )
   )
 }

@@ -725,10 +725,6 @@ map_pair_spec <- function(forward, reverse, start, end) {
   )
 }
 
-map_pair_rows <- function(marker, start, end) {
-  map_pair_spec(marker$primers$forward, marker$primers$reverse, start, end)
-}
-
 # One constructor for every scheme map.  A scheme supplies feature rows and the
 # sequence of each row; the renderer supplies geometry, colour, letter size and
 # labels.  No scheme method should rebuild the amplicon row itself.
@@ -807,15 +803,22 @@ map_probe_rows <- function(probes, prefix = "probe") {
   if (is.null(probes) || !nrow(probes) || !all(c("start", "end") %in% names(probes))) {
     return(list())
   }
+  cut_of <- function(i) {
+    if (!"variant_pos" %in% names(probes)) {
+      return(NA_integer_)
+    }
+    vp <- suppressWarnings(as.integer(probes$variant_pos[i]))
+    if (is.na(vp)) NA_integer_ else vp - 1L
+  }
   if ("allele" %in% names(probes)) {
     return(lapply(seq_len(nrow(probes)), function(i) {
       spec_row(
         paste(prefix, probes$allele[i]), probes$start[i], probes$end[i], "+", "probe",
-        label = paste(prefix, probes$allele[i])
+        label = paste(prefix, probes$allele[i]), cut = cut_of(i)
       )
     }))
   }
-  list(spec_row(prefix, probes$start[1L], probes$end[1L], "+", "probe", label = prefix))
+  list(spec_row(prefix, probes$start[1L], probes$end[1L], "+", "probe", label = prefix, cut = cut_of(1L)))
 }
 
 # The hydrolysis-probe schemes (TaqMan, dPCR) share one map: paired primers plus

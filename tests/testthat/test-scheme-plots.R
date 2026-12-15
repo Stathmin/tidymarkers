@@ -1,0 +1,317 @@
+# The generic plot bricks are shared by every chemistry: the map carries the
+# amplicon letters and the scheme's own oligo/motif letters, the check column
+# uses the one short-label map, and the genome ideogram sits under every
+# off-target-capable scheme.
+
+scheme_plot_fixture <- function(scheme) {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+  amp_seq <- as.character(genome[["Chr1"]])
+  snp <- tibble::tibble(chrom = "Chr1", pos = 500L, ref = "A", alt = "G")
+  amp <- tibble::tibble(start = 450L, end = 550L, product = 101L)
+  fwd <- substr(amp_seq, 450L, 469L)
+  rev <- as.character(Biostrings::reverseComplement(
+    Biostrings::DNAString(substr(amp_seq, 531L, 550L))
+  ))
+  base <- list(
+    scheme = scheme, snp = snp, amplicon = amp,
+    primers = list(
+      forward = fwd, reverse = rev, start = 450L, end = 550L, product = 101L
+    ),
+    ideogram = list(
+      bars = tibble::tibble(chrom = "Chr1", length = 1200),
+      hits = tibble::tibble(
+        primer = character(), chrom = character(), pos = integer(),
+        signal = character()
+      ),
+      products = tibble::tibble(
+        start = integer(), end = integer(), signal = character(),
+        chrom = character()
+      )
+    ),
+    selection = list(relaxed = character(), violated = character())
+  )
+  m <- base
+  if (scheme %in% c("primer", "kasp", "asq")) {
+    m$assay <- tibble::tibble(
+      as_ref = paste0(substr(amp_seq, 450L, 468L), "A"),
+      as_alt = paste0(substr(amp_seq, 450L, 468L), "G"),
+      com = rev, strand = "+",
+      as_start = 450L, as_end = 469L,
+      as_alt_start = 450L, as_alt_end = 469L,
+      com_start = 531L, com_end = 550L,
+      amplicon = 101L
+    )
+    m$primers <- NULL
+    m$amplicon <- NULL
+  }
+  if (identical(scheme, "caps")) {
+    m$enzyme <- "EcoRI"
+    m$site <- tibble::tibble(
+      start = 480L, end = 485L, motif = "GAATTC", cut = 1L, enzyme = "EcoRI",
+      dcaps = FALSE
+    )
+    m$dcaps <- FALSE
+  }
+  if (identical(scheme, "arms")) {
+    m$outer <- list(
+      forward = fwd, reverse = rev, start = 450L, end = 550L, product = 101L
+    )
+    m$inner <- list(
+      ref = list(
+        primer = substr(amp_seq, 470L, 489L),
+        start = 470L, end = 489L, strand = "+"
+      ),
+      alt = list(
+        primer = as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(amp_seq, 510L, 529L))
+        )),
+        start = 510L, end = 529L, strand = "-"
+      )
+    )
+    m$primers <- list(forward = fwd, reverse = rev, start = 450L, end = 550L)
+    m$bands <- tibble::tibble(
+      band = c("control", "REF", "ALT"), size = c(101L, 61L, 71L)
+    )
+  }
+  if (identical(scheme, "castpcr")) {
+    m$primers <- list(
+      forward = fwd, reverse = rev,
+      as_primer = paste0(substr(amp_seq, 450L, 468L), "G"),
+      as_role = "forward", start = 450L, end = 550L
+    )
+    m$blocker <- list(sequence = substr(amp_seq, 470L, 489L), allele = "WT")
+    m$probe <- list(
+      sequence = substr(amp_seq, 495L, 514L),
+      start = 495L, end = 514L
+    )
+  }
+  if (identical(scheme, "crispr")) {
+    m$cas <- "cas12a"
+    m$strand <- "+"
+    m$guide <- substr(amp_seq, 490L, 509L)
+    m$guide_start <- 490L
+    m$guide_end <- 509L
+    m$pam <- substr(amp_seq, 486L, 489L)
+    m$pfs <- NA_character_
+    m$pfs_side <- NA_character_
+    m$amplicon <- list(
+      start = 450L, end = 550L, product = 101L,
+      forward = fwd, reverse = rev
+    )
+    m$primers <- NULL
+  }
+  if (scheme %in% c("dpcr", "taqman")) {
+    pr <- tibble::tibble(
+      allele = c("REF", "ALT"),
+      probe = c(substr(amp_seq, 490L, 509L), substr(amp_seq, 490L, 509L)),
+      start = 490L, end = 509L, variant_pos = 11L
+    )
+    m$probes <- pr
+  }
+  if (identical(scheme, "snapshot")) {
+    m$amplification <- list(
+      forward = fwd, reverse = rev, start = 450L, end = 550L, product = 101L
+    )
+    m$extension <- list(
+      primer = substr(amp_seq, 480L, 499L), strand = "+",
+      start = 480L, end = 499L
+    )
+    m$primers <- NULL
+  }
+  if (identical(scheme, "sanger")) {
+    m$seq_primers <- list(
+      forward = substr(amp_seq, 460L, 479L),
+      reverse = as.character(Biostrings::reverseComplement(
+        Biostrings::DNAString(substr(amp_seq, 521L, 540L))
+      )),
+      nested = TRUE,
+      forward_start = 460L, forward_end = 479L,
+      reverse_start = 521L, reverse_end = 540L
+    )
+  }
+  if (identical(scheme, "ssr")) {
+    m[["repeat"]] <- tibble::tibble(
+      start = 490L, end = 509L, unit = 2L, copies = 5L,
+      motif = "ACACACACAC", unit_seq = "AC"
+    )
+  }
+  if (identical(scheme, "indel_size")) {
+    m$gap <- 10L
+    m$amplicon <- tibble::tibble(
+      start = 450L, end = 550L, product = 101L, ref_size = 101L, alt_size = 111L
+    )
+  }
+  if (identical(scheme, "lamp")) {
+    m$primers <- list(
+      F3 = fwd, B3 = rev,
+      FIP = paste0(
+        as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(amp_seq, 450L, 469L))
+        )),
+        substr(amp_seq, 480L, 499L)
+      ),
+      BIP = paste0(
+        as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(amp_seq, 531L, 550L))
+        )),
+        as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(amp_seq, 500L, 519L))
+        ))
+      )
+    )
+    m$loop <- tibble::tibble(start = 500L, end = 530L)
+    m$lamp_arms <- list(
+      FIP = list(arm5 = c(450L, 469L), arm3 = c(480L, 499L)),
+      BIP = list(arm5 = c(531L, 550L), arm3 = c(500L, 519L))
+    )
+  }
+  if (identical(scheme, "rpa")) {
+    m$probe <- list(
+      sequence = substr(amp_seq, 490L, 509L),
+      start = 490L, end = 509L
+    )
+  }
+  if (identical(scheme, "hrm")) {
+    m$primers <- list(
+      forward = fwd, reverse = rev, start = 450L, end = 550L, product = 101L
+    )
+  }
+  if (identical(scheme, "duplex")) {
+    assay_one <- function(start, end) {
+      a <- list(
+        scheme = "kasp", snp = snp,
+        amplicon = tibble::tibble(start = start, end = end),
+        assay = tibble::tibble(
+          as_ref = substr(amp_seq, start, start + 19L),
+          as_alt = substr(amp_seq, start, start + 19L),
+          com = as.character(Biostrings::reverseComplement(
+            Biostrings::DNAString(substr(amp_seq, end - 19L, end))
+          )),
+          strand = "+", start = start, end = end,
+          as_start = start, as_end = start + 19L,
+          as_alt_start = start, as_alt_end = start + 19L,
+          com_start = end - 19L, com_end = end,
+          amplicon = end - start + 1L
+        )
+      )
+      structure(a, class = c("marker_assay", "marker"))
+    }
+    m$assays <- list(assay_one(450L, 550L), assay_one(460L, 560L))
+    m$compatibility <- tibble::tibble(kind = "cross", pass = TRUE)
+    m$amplicon <- NULL
+    m$primers <- NULL
+    m$evaluation <- tibble::tibble(
+      stage = "assay", criterion = "amplicon length (bp)", observed = 101,
+      limit = "50-150", pass = TRUE, level = "alignment", status = "pass",
+      detail = NA_character_
+    )
+  } else if (scheme %in% c("primer", "kasp", "asq")) {
+    m$evaluation <- tibble::tibble(
+      stage = "assay", criterion = "amplicon length (bp)", observed = 101,
+      limit = "50-150", pass = TRUE, level = "alignment", status = "pass",
+      detail = NA_character_
+    )
+    m$thermo <- tibble::tibble(
+      name = c("AS_ref", "AS_alt", "COM"), tm = c(60, 60, 60)
+    )
+  }
+  cls <- if (scheme %in% c("primer", "kasp", "asq")) {
+    c("marker_assay", "marker")
+  } else {
+    c(paste0("marker_", scheme), "marker")
+  }
+  structure(m, class = cls)
+}
+
+map_letter_rows <- function(p) {
+  b <- ggplot2::ggplot_build(p)
+  rows <- lapply(b$data, function(d) {
+    if (!all(c("label", "x", "y") %in% names(d))) {
+      return(NULL)
+    }
+    d <- d[nchar(as.character(d$label)) == 1L, , drop = FALSE]
+    if (!nrow(d)) {
+      return(NULL)
+    }
+    d$colour <- if ("colour" %in% names(d)) as.character(d$colour) else NA_character_
+    tibble::tibble(
+      label = as.character(d$label), x = as.numeric(d$x),
+      y = as.numeric(d$y), colour = d$colour
+    )
+  }) |> purrr::list_rbind()
+  rows
+}
+
+test_that("every scheme has an ideogram, short labels and sequence letters", {
+  schemes <- marker_schemes()$scheme
+  for (sc in schemes) {
+    m <- scheme_plot_fixture(sc)
+    genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+    io <- marker_ideogram(m, genome)
+    expect_s3_class(io, "ggplot")
+    expect_true(isTRUE(attr(io, "tidymarkers_ideogram")), info = sc)
+
+    map_marker <- if (sc == "duplex") m$assays[[1L]] else m
+    map_scheme <- if (sc == "duplex") "kasp" else sc
+    map <- plot_marker_map(map_marker, map_scheme, genome = genome)
+    expect_true(inherits(map, c("ggplot", "patchwork")), info = sc)
+    letters <- map_letter_rows(map)
+    expect_true(nrow(letters) > 0L, info = sc)
+    # the amplicon row carries the genome letters (or the assay span in duplex)
+    amp_start <- if (sc == "duplex") 450L else 450L
+    amp_end <- if (sc == "duplex") 550L else 550L
+    expected <- substr(strrep("ACGT", 300L), amp_start, amp_end)
+    seqs <- letters |>
+      dplyr::group_by(.data$y) |>
+      dplyr::arrange(.data$x, .groups = "drop") |>
+      dplyr::summarise(seq = paste(.data$label, collapse = ""), .groups = "drop")
+    expect_true(any(seqs$seq == expected), info = sc)
+
+    feature_seq <- switch(sc,
+      caps = "GAATTC",
+      taqman = substr(strrep("ACGT", 300L), 490L, 509L),
+      dpcr = substr(strrep("ACGT", 300L), 490L, 509L),
+      castpcr = substr(strrep("ACGT", 300L), 495L, 514L),
+      crispr = substr(strrep("ACGT", 300L), 490L, 509L),
+      rpa = substr(strrep("ACGT", 300L), 490L, 509L),
+      ssr = "ACACACACAC",
+      NULL
+    )
+    if (!is.null(feature_seq)) {
+      expect_true(any(seqs$seq == feature_seq | grepl(feature_seq, seqs$seq, fixed = TRUE)), info = sc)
+    }
+    if (sc %in% c("caps", "taqman", "dpcr", "castpcr", "crispr", "rpa")) {
+      expect_true(any(grepl("#d7301f", letters$colour, ignore.case = TRUE)), info = sc)
+    }
+
+    checks <- marker_primer_checks(m, sc)
+    expect_true(nrow(checks) > 0L, info = sc)
+    allowed <- unique(c(names(CHECK_SHORT_MAP), unname(CHECK_SHORT_MAP)))
+    expect_true(all(checks$name %in% allowed), info = sc)
+    expect_true(all(nchar(checks$name) <= 16L), info = sc)
+    is_long <- checks$name %in% marker_criteria()$label &
+      !checks$name %in% unname(CHECK_SHORT_MAP)
+    expect_false(any(is_long), info = sc)
+
+    p <- if (sc %in% c("primer", "kasp", "asq")) {
+      marker_composite(map, m, sc)
+    } else {
+      plot(m)
+    }
+    expect_true(figure_has_ideogram(p), info = sc)
+  }
+})
+
+test_that("every scheme's primer checks draw only short tumbler labels", {
+  for (sc in marker_schemes()$scheme) {
+    m <- scheme_plot_fixture(sc)
+    chk <- marker_primer_checks(m, sc)
+    if (!nrow(chk)) next
+    is_long <- chk$name %in% marker_criteria()$label &
+      !chk$name %in% unname(CHECK_SHORT_MAP)
+    expect_false(any(is_long), info = sc)
+    bad <- setdiff(unique(chk$name), unique(c(names(CHECK_SHORT_MAP), unname(CHECK_SHORT_MAP))))
+    short_names <- unique(c(names(CHECK_SHORT_MAP), unname(CHECK_SHORT_MAP)))
+    expect_true(all(chk$name %in% short_names), info = paste(sc, paste(bad, collapse = ",")))
+  }
+})
