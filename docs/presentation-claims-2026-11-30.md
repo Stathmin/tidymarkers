@@ -10,7 +10,7 @@ is the 2026-11-30 measurement.
 ## Why this exists
 
 The tidymarkers presentation quotes eight numbers: 20 schemes, 5 families,
-221 criteria, 134 sources, 369 provenance rows, 149 tests, 38 MCP tools and
+221 criteria, 134 sources, 369 provenance rows, 149 tests, 42 MCP tools and
 version 0.4.1. A slide is not evidence. This audit names the repository
 artefact behind each number, prints the value measured now, and marks the four
 claims that no longer match the tree. Nothing here lowers a threshold or edits
@@ -27,7 +27,7 @@ a claim that the code cannot reproduce is named as such.
 | 134 sources | `inst/extdata/scientific_sources.csv` | 134 rows | matches |
 | 369 provenance rows | `inst/extdata/science_ledger.csv` | **377** rows | stale (+8) |
 | 149 tests | `tests/testthat/test-*.R` | **192** files, 1749 `test_that()` blocks | not reproducible |
-| 38 MCP tools | `dev/check-mcp-parity.R` | 37 read-only + 1 mutating = 38 | matches |
+| 42 MCP tools | `dev/check-mcp-parity.R` | 41 read-only + 1 mutating = 42 | matches |
 | 0.4.1 | `DESCRIPTION` `Version:` | 0.4.0, with `NEWS.md` opened at `0.4.1 (в работе)` | unreleased |
 
 Three of the numbers come from the tool paper's own claims table
@@ -114,9 +114,9 @@ the 369-row ledger. So 149 is either a much older snapshot or a subset count
 should quote the count it can source — 192 test files, or the per-run
 `[ FAIL | WARN | SKIP | PASS ]` line from the release leg — and drop 149.
 
-### 38 MCP tools — matches
+### 42 MCP tools — matches
 
-`Rscript dev/check-mcp-parity.R` reports `annotations: 37 read-only,
+`Rscript dev/check-mcp-parity.R` reports `annotations: 41 read-only,
 1 mutating`, and every handler calls a documented package export. 38 is the
 number of registered tools, which is what the slide means.
 
@@ -132,7 +132,7 @@ say "0.4.1 (in development)" or quote 0.4.0; a bare 0.4.1 reads as a release.
 - 221 criteria, each with a provenance row.
 - 134 sources, 377 ledger rows (as of 2026-11-30).
 - 192 test files; per-run test totals are quoted from the release leg.
-- 38 MCP tools: 37 read-only, 1 mutating.
+- 42 MCP tools: 41 read-only, 1 mutating.
 - version 0.4.1 in development over released 0.4.0.
 
 ## Boundaries

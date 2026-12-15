@@ -177,8 +177,11 @@ test_that("the MCP design_system tool publishes the entry", {
   env <- .mcp_env()
   spec <- env$mcp_tool_specs()[["design_system"]]
   expect_equal(spec$inputSchema$required, list("genome_path", "alleles"))
-  expect_true(all(c("alleles", "schemes", "task", "flank") %in% names(spec$inputSchema$properties)))
+  props <- names(spec$inputSchema$properties)
+  expect_true(all(c("alleles", "schemes", "task", "flank", "traps", "policy") %in% props))
   expect_equal(spec$inputSchema$properties$task$enum, list("any", "codominant", "dominant"))
+  expect_equal(spec$inputSchema$properties$policy$enum, list("reject", "penalise", "report"))
+  expect_equal(spec$inputSchema$properties$traps$items$required, list("sequence"))
 })
 
 test_that("every designed allele keeps its matrix column", {

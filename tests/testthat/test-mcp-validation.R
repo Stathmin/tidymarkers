@@ -90,6 +90,28 @@ test_that("tools/call reports invalid params as JSON-RPC -32602", {
   expect_false(isTRUE(ok$result$isError))
 })
 
+test_that("new data-like tools return typed content through tools/call", {
+  skip_if_not_installed("jsonlite")
+  env <- .mcp_env()
+  primer <- "GAAGGTGACCAAGTTCATGCT"
+  calls <- list(
+    marker_schemes_for = list(task = "dominant"),
+    marker_readout = list(scheme = "kasp"),
+    primer_record = list(sequence = primer)
+  )
+  for (nm in names(calls)) {
+    response <- .mcp_call(env, nm, calls[[nm]])
+    expect_null(response$error, info = nm)
+    expect_false(isTRUE(response$result$isError), info = nm)
+    expect_true(nzchar(response$result$content[[1L]]$text), info = nm)
+    expect_true(length(response$result$structuredContent) > 0L, info = nm)
+  }
+  any_schemes <- .mcp_call(env, "marker_schemes_for", list(task = "any"))
+  expect_true("kasp" %in% any_schemes$result$structuredContent$scheme)
+  hrm_readout <- .mcp_call(env, "marker_readout", list(scheme = "hrm"))
+  expect_identical(hrm_readout$result$structuredContent$simulated, FALSE)
+})
+
 test_that("the validator reads the JSON Schema keywords it publishes", {
   skip_if_not_installed("jsonlite")
   env <- .mcp_env()

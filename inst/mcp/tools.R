@@ -85,6 +85,35 @@ mcp_snp <- function(args) {
   )
 }
 
+# One trap array as the data frame marker_traps() accepts.  `target_id` makes a
+# row target-scoped; optional homolog fields travel with the row for labels and
+# gapped-trap bookkeeping.
+mcp_traps <- function(rows) {
+  if (is.null(rows) || !length(rows)) {
+    return(NULL)
+  }
+  out <- list(sequence = vapply(rows, function(r) as.character(r$sequence), character(1)))
+  optional <- c("target_id", "homolog_id", "chrom", "start", "end", "n_ins", "n_del")
+  for (key in optional) {
+    present <- vapply(rows, function(r) !is.null(r[[key]]), logical(1))
+    if (!any(present)) {
+      next
+    }
+    if (key %in% c("start", "end", "n_ins", "n_del")) {
+      out[[key]] <- vapply(rows, function(r) {
+        value <- r[[key]]
+        if (is.null(value)) NA_integer_ else as.integer(value)
+      }, integer(1))
+    } else {
+      out[[key]] <- vapply(rows, function(r) {
+        value <- r[[key]]
+        if (is.null(value)) NA_character_ else as.character(value)
+      }, character(1))
+    }
+  }
+  tibble::as_tibble(out)
+}
+
 # Everything a caller needs from a designed marker that survives JSON: the
 # class, the pass verdict, the primers, risk, the check table and what the
 # scheme does or does not simulate. An extractor that does not apply to this
@@ -283,6 +312,87 @@ mcp_tool_specs <- function() {
       ),
       handler = function(args) {
         marker_criteria(scheme = mcp_arg(args, "scheme") %||% "kasp")
+      }
+    ),
+    marker_schemes_for = list(
+      title = "Marker schemes for a zygosity task",
+      description = paste(
+        "The registered marker schemes that answer a zygosity task:",
+        "`any`, `codominant` or `dominant` (presence/absence)."
+      ),
+      inputSchema = list(
+        type = "object",
+        properties = list(
+          task = list(
+            type = "string",
+            enum = list("any", "codominant", "dominant"),
+            description = "zygosity task (default any)"
+          )
+        )
+      ),
+      handler = function(args) {
+        marker_schemes_for(mcp_arg(args, "task") %||% "any")
+      }
+    ),
+    marker_readout = list(
+      title = "Marker readout assumption",
+      description = paste(
+        "What the readout model for one scheme predicts (`simulated = TRUE`",
+        "and its table when the marker carries one) or, otherwise, the explicit",
+        "assumption of what is not modelled. MCP calls report the scheme-level",
+        "assumption for a minimal marker of that class."
+      ),
+      inputSchema = list(
+        type = "object",
+        properties = list(
+          scheme = list(
+            type = "string",
+            enum = mcp_scheme_ids(),
+            description = "scheme id"
+          )
+        ),
+        required = list("scheme")
+      ),
+      handler = function(args) {
+        scheme <- mcp_arg(args, "scheme")
+        marker <- structure(list(), class = c(paste0("marker_", scheme), "marker"))
+        marker_readout(marker)
+      }
+    ),
+    primer_record = list(
+      title = "Primer record",
+      description = paste(
+        "Thermodynamic and QC record for one DNA primer: length, Tm, GC,",
+        "hairpin/terminal dG, homodimer, run/palindrome flags and hit counts.",
+        "Optional conditions override the package reaction defaults."
+      ),
+      inputSchema = list(
+        type = "object",
+        properties = list(
+          sequence = list(type = "string", description = "DNA sequence, 5'->3'"),
+          conditions = list(
+            type = "object",
+            properties = list(
+              Na = list(type = "number"),
+              Mg = list(type = "number"),
+              dNTPs = list(type = "number"),
+              DMSO = list(type = "number"),
+              temperature = list(type = "number")
+            ),
+            additionalProperties = FALSE,
+            description = "optional reaction conditions"
+          )
+        ),
+        required = list("sequence")
+      ),
+      handler = function(args) {
+        cond <- mcp_arg(args, "conditions")
+        conditions <- if (is.null(cond)) {
+          reaction_conditions()
+        } else {
+          do.call(reaction_conditions, cond)
+        }
+        primer_record(mcp_arg(args, "sequence"), conditions = conditions)
       }
     ),
     marker_technologies = list(
@@ -934,7 +1044,10 @@ mcp_tool_specs <- function() {
         "can run, and the zygosity task. Returns one row per allele and requested",
         "chemistry (designed, or failed with its cause), the per-chemistry REF arm,",
         "COM and allele x arm product matrix, the one-tube dimer table and the",
-        "alleles left uncovered."
+        "alleles left uncovered. Optional `traps` are homologous sequences",
+        "(`{sequence, target_id?, homolog_id?, chrom?, start?, end?, n_ins?, n_del?}`)",
+        "screened as competitive templates; `policy` decides what a hit does",
+        "(reject the marker, penalise its verdict, or only report it)."
       ),
       inputSchema = list(
         type = "object",
@@ -968,7 +1081,35 @@ mcp_tool_specs <- function() {
             enum = list("any", "codominant", "dominant"),
             description = "zygosity task: narrows the chemistries (default any)"
           ),
-          flank = list(type = "integer", description = "template half-width (default 150)")
+          flank = list(type = "integer", description = "template half-width (default 150)"),
+          traps = list(
+            type = "array",
+            description = paste(
+              "optional homolog trap rows accepted by marker_traps():",
+              "sequence plus optional target_id (target-scoped), homolog_id,",
+              "chrom, start, end, n_ins, n_del"
+            ),
+            items = list(
+              type = "object",
+              properties = list(
+                sequence = list(type = "string", description = "trap sequence 5'->3'"),
+                target_id = list(type = "string", description = "optional target id (plan-scoped when absent)"),
+                homolog_id = list(type = "string", description = "optional trap label"),
+                chrom = list(type = "string", description = "optional trap chromosome"),
+                start = list(type = "integer", description = "optional trap start"),
+                end = list(type = "integer", description = "optional trap end"),
+                n_ins = list(type = "integer", description = "optional trap insertion length"),
+                n_del = list(type = "integer", description = "optional trap deletion length")
+              ),
+              required = list("sequence"),
+              additionalProperties = FALSE
+            )
+          ),
+          policy = list(
+            type = "string",
+            enum = list("reject", "penalise", "report"),
+            description = "what a trap hit does to the marker verdict (default reject)"
+          )
         ),
         required = list("genome_path", "alleles")
       ),
@@ -982,11 +1123,15 @@ mcp_tool_specs <- function() {
           alt = vapply(rows, function(r) as.character(r$alt), character(1))
         )
         genome <- mcp_genome(args)
+        traps <- mcp_traps(mcp_arg(args, "traps"))
+        policy <- mcp_arg(args, "policy") %||% "reject"
         sys <- design_system(
           alleles,
           # a JSON array arrives as a list; the scheme ids are a character vector
           chemistries = unlist(mcp_arg(args, "schemes"), use.names = FALSE),
           context = marker_plan(genome),
+          traps = traps,
+          policy = policy,
           task = mcp_arg(args, "task") %||% "any",
           flank = mcp_arg(args, "flank") %||% 150L
         )

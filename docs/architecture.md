@@ -130,6 +130,16 @@ annotation.
 | Plots | `marker_plot()`, `plot_*()` |
 | Agent surface | MCP registry in `inst/mcp/tools.R` |
 
+The MCP `design_system` tool mirrors `design_system()` over JSON:
+`genome_path` is the FASTA file, `alleles` rows are `{allele, chrom, pos, ref,
+alt}`, `schemes` is the chemistry allow-list, and the optional `traps` array
+carries homolog rows `{sequence, target_id?, homolog_id?, chrom?, start?, end?,
+n_ins?, n_del?}` accepted by `marker_traps()`; `policy` is one of `reject`,
+`penalise` or `report`. The handler validates the closed schema and passes the
+`marker_traps()` data frame and `marker_trap_policy()` value into
+`design_system()` unchanged, so the MCP result and the R result use the same
+trap screen and verdict policy.
+
 ## 3. The meta-analysis loop
 
 The point of the record layer is one loop:

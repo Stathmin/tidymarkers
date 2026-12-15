@@ -92,7 +92,10 @@ test_that("every registered tool is wired and returns content", {
     oligo_dg = list(seq1 = primer),
     terminal_dg = list(primer = primer),
     marker_schemes = list(),
+    marker_schemes_for = list(task = "codominant"),
     marker_criteria = list(scheme = "kasp"),
+    marker_readout = list(scheme = "kasp"),
+    primer_record = list(sequence = primer),
     marker_technologies = list(),
     marker_technology = list(name = "mcp_smoke", base = "kasp", overwrite = TRUE),
     marker_priors = list(),
@@ -169,6 +172,55 @@ test_that("every registered tool is wired and returns content", {
     expect_equal(response$result$content[[1L]]$type, "text", info = name)
     expect_true(nzchar(response$result$content[[1L]]$text), info = name)
   }
+})
+
+test_that("MCP design_system routes traps and policy into the design call", {
+  skip_if_not_installed("jsonlite")
+  skip_if_no_oligoarrayaux()
+  env <- .mcp_env()
+  fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
+  genome <- marker_genome(fa, build = "TEST1")
+  trap_seq <- as.character(tidymarkers:::genome_seq(genome, "Chr4", 2700L, 3000L))
+  base_args <- list(
+    genome_path = fa,
+    alleles = list(
+      list(allele = "ref", chrom = "Chr4", pos = 2844L, ref = "T", alt = "T"),
+      list(allele = "alt", chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
+    ),
+    schemes = list("hrm"),
+    task = "codominant",
+    flank = 150L,
+    traps = list(list(sequence = trap_seq, homolog_id = "trap1"))
+  )
+  reject_args <- c(base_args, list(policy = "reject"))
+  reject <- suppressWarnings(.mcp_call(env, "design_system", reject_args))
+  expect_null(reject$error)
+  expect_false(isTRUE(reject$result$isError))
+  expect_true(any(grepl(
+    "homolog trap", unlist(reject$result$structuredContent$system$cause),
+    fixed = TRUE
+  )))
+
+  report_args <- c(base_args, list(policy = "report"))
+  report <- suppressWarnings(.mcp_call(env, "design_system", report_args))
+  expect_null(report$error)
+  expect_false(isTRUE(report$result$isError))
+  expect_false(any(grepl(
+    "homolog trap", unlist(report$result$structuredContent$system$cause),
+    fixed = TRUE
+  )))
+
+  bad_policy <- suppressWarnings(.mcp_call(
+    env, "design_system", c(base_args, list(policy = "ignore"))
+  ))
+  expect_equal(bad_policy$error$code, -32602L)
+  expect_equal(bad_policy$error$data$path, "policy")
+
+  bad_args <- base_args
+  bad_args$traps <- list(list(homolog_id = "trap1"))
+  bad_trap <- suppressWarnings(.mcp_call(env, "design_system", bad_args))
+  expect_equal(bad_trap$error$code, -32602L)
+  expect_equal(bad_trap$error$data$path, "traps[1].sequence")
 })
 
 test_that("every inputSchema is well formed", {

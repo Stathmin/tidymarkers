@@ -94,6 +94,70 @@
         },
         "additionalProperties": false
       },
+      "marker_schemes_for": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "any",
+              "codominant",
+              "dominant"
+            ],
+            "description": "zygosity task (default any)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "marker_readout": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": ["primer", "kasp", "duplex", "asq", "caps", "arms", "hrm", "castpcr", "crispr", "dpcr", "indel_size", "lamp", "rpa", "sanger", "snapshot", "ssr", "taqman"],
+            "description": "scheme id"
+          }
+        },
+        "required": [
+          "scheme"
+        ],
+        "additionalProperties": false
+      },
+      "primer_record": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string",
+            "description": "DNA sequence, 5'->3'"
+          },
+          "conditions": {
+            "type": "object",
+            "properties": {
+              "Na": {
+                "type": "number"
+              },
+              "Mg": {
+                "type": "number"
+              },
+              "dNTPs": {
+                "type": "number"
+              },
+              "DMSO": {
+                "type": "number"
+              },
+              "temperature": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "description": "optional reaction conditions"
+          }
+        },
+        "required": [
+          "sequence"
+        ],
+        "additionalProperties": false
+      },
       "marker_technologies": {
         "type": "object",
         "properties": [],
@@ -804,6 +868,60 @@
           "flank": {
             "type": "integer",
             "description": "template half-width (default 150)"
+          },
+          "traps": {
+            "type": "array",
+            "description": "optional homolog trap rows accepted by marker_traps(): sequence plus optional target_id (target-scoped), homolog_id, chrom, start, end, n_ins, n_del",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sequence": {
+                  "type": "string",
+                  "description": "trap sequence 5'->3'"
+                },
+                "target_id": {
+                  "type": "string",
+                  "description": "optional target id (plan-scoped when absent)"
+                },
+                "homolog_id": {
+                  "type": "string",
+                  "description": "optional trap label"
+                },
+                "chrom": {
+                  "type": "string",
+                  "description": "optional trap chromosome"
+                },
+                "start": {
+                  "type": "integer",
+                  "description": "optional trap start"
+                },
+                "end": {
+                  "type": "integer",
+                  "description": "optional trap end"
+                },
+                "n_ins": {
+                  "type": "integer",
+                  "description": "optional trap insertion length"
+                },
+                "n_del": {
+                  "type": "integer",
+                  "description": "optional trap deletion length"
+                }
+              },
+              "required": [
+                "sequence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "reject",
+              "penalise",
+              "report"
+            ],
+            "description": "what a trap hit does to the marker verdict (default reject)"
           }
         },
         "required": [
@@ -922,8 +1040,8 @@
   "properties": {
     "tools": {
       "type": "array",
-      "minItems": 39,
-      "maxItems": 39,
+      "minItems": 42,
+      "maxItems": 42,
       "items": {
         "type": "object",
         "required": ["name", "title", "description", "inputSchema", "annotations"],
@@ -931,7 +1049,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["primer_tm", "oligo_dg", "terminal_dg", "marker_schemes", "marker_criteria", "marker_technologies", "marker_technology", "marker_priors", "kasp_mix_recipe", "specificity_policy", "genome_info", "read_variants", "in_silico_pcr", "design_marker", "variant_type", "marker_site_class", "mask_positions", "asq_limits", "reaction_conditions", "scheme_conditions", "primer_thermo", "primer_set_compatibility", "dimer_thermo", "hairpin_dg_thermo", "fold_amplicon", "pcr_efficiency", "wobble_mismatch", "find_palindromes", "has_palindrome", "find_caps_enzymes", "rescue_strategy", "marker_decision_text", "screen_snp_targets", "engine_status", "engine_capabilities", "design_chemistries", "design_system", "design_scheme", "design_markers"],
+            "enum": ["primer_tm", "oligo_dg", "terminal_dg", "marker_schemes", "marker_criteria", "marker_schemes_for", "marker_readout", "primer_record", "marker_technologies", "marker_technology", "marker_priors", "kasp_mix_recipe", "specificity_policy", "genome_info", "read_variants", "in_silico_pcr", "design_marker", "variant_type", "marker_site_class", "mask_positions", "asq_limits", "reaction_conditions", "scheme_conditions", "primer_thermo", "primer_set_compatibility", "dimer_thermo", "hairpin_dg_thermo", "fold_amplicon", "pcr_efficiency", "wobble_mismatch", "find_palindromes", "has_palindrome", "find_caps_enzymes", "rescue_strategy", "marker_decision_text", "screen_snp_targets", "engine_status", "engine_capabilities", "design_chemistries", "design_system", "design_scheme", "design_markers"],
             "description": "the registered tool name"
           },
           "title": {
