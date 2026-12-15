@@ -361,6 +361,79 @@ qc[qc$name != "COM" & !is.na(qc$name), , drop = FALSE] # AS primers
 - `plot_decision_tree()` — the selection decision tree;
 - `marker_plot()` — the "target × chemistry" matrix for a solved plan.
 
+## A marker system over every allele at one locus
+
+`design_system()` designs one marker system for all alleles at a locus. It
+takes the allele table (one row is REF with `alt == ref`), the chemistries to
+try, a plan `context` from `marker_plan(genome)`, the zygosity `task`, and
+optional `traps` and `policy`. It returns a `marker_system` whose `$system`
+carries one row per allele and chemistry with `verdict`, `ok` and `cause`;
+`$designs`, `$ref_arm`, `$com`, `$allele_matrix`, `$separation`, `$suite`,
+`$adverse`, `$compatibility` and `$screen` hold the rest of the result.
+
+```{r, warning = FALSE, eval = has_oligoarrayaux()}
+alleles <- tibble::tibble(
+  allele = c("ref", "alt"), chrom = "Chr4", pos = c(2844L, 2844L),
+  ref = c("T", "T"), alt = c("T", "C")
+)
+system <- suppressWarnings(suppressMessages(design_system(
+  alleles,
+  chemistries = c("kasp", "caps"),
+  context = marker_plan(genome),
+  task = "codominant", flank = 150L, cores = 1L, progress = FALSE
+)))
+system$system[, c("allele", "scheme", "verdict", "ok", "cause")]
+```
+
+Traps are competitive homolog templates; the policy decides what a trap hit
+does (`reject`, `penalise` or `report`). `design_system()` accepts the same
+layers as `marker_plan() + marker_traps() + marker_trap_policy()`:
+
+```{r, warning = FALSE, eval = has_oligoarrayaux()}
+trap_seq <- as.character(genome_seq(genome, "Chr4", 2700L, 3000L))
+trapped <- suppressWarnings(suppressMessages(design_system(
+  alleles,
+  chemistries = "hrm",
+  context = marker_plan(genome),
+  traps = tibble::tibble(homolog_id = "copy", sequence = trap_seq),
+  policy = "report", task = "codominant", flank = 150L, progress = FALSE
+)))
+trapped$system[, c("allele", "scheme", "verdict", "ok", "cause")]
+```
+
+## Shared readout and adverse effect
+
+Every chemistry reports the same kind of comparable observation through
+`readout_signal(amplicon, design)`: digested fragment lengths for CAPS,
+allele-arm product patterns for allele-specific PCR, amplicon length for size
+markers, probe matches for probe chemistries, guide/PAM cut state for CRISPR,
+Tm/GC for melt markers, product presence for isothermal methods, and width/base
+for sequencing. `adverse_effect(adverse_observation, diagnostic_observation)`
+then classifies the comparison as `"collision"`, `"distinct"`, `"no_product"`
+or `"unknown"`. Selection and the shared adverse criteria read the same pair,
+so a product cannot mean one thing during selection and another during
+evaluation.
+
+```{r}
+digest_design <- list(
+  enzyme = "EcoRI",
+  site = tibble::tibble(motif = "GAATTC", cut = 1L)
+)
+fragments <- tidymarkers:::readout_signal("GGGAATTCGG", digest_design)
+fragments
+tidymarkers:::adverse_effect(fragments, c(3, 7))
+tidymarkers:::adverse_effect(fragments, c(4, 3, 4))
+tidymarkers:::adverse_effect(NA_real_, c(3, 7))
+```
+
+`marker_readout(marker)` reports what the marker's readout model simulates, or
+the explicit assumption it makes when the signal is not simulated:
+
+```{r, eval = has_oligoarrayaux()}
+readout <- marker_readout(assay)
+readout[c("scheme", "simulated", "model", "note")]
+```
+
 ## Profiling: when a run is slow
 
 Design is a grid (strands × lengths × mismatch positions × bases), so "slow"

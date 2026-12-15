@@ -26,7 +26,8 @@ decide a design, and the evidence behind them.
 - [KASP introduction](kasp-intro.html) — the full workflow in 15 minutes.
 - [Custom genome](custom-genome.html) — your own FASTA or VCF.
 - [Reading results](reading-results.html) — export a solved plan, audit a
-  candidate, read a rejection.
+  candidate, read a rejection, compose a marker system and read the shared
+  readout/adverse observation layer.
 
 Open any of them in R with `vignette("kasp-intro")` and the rest by the names
 above.

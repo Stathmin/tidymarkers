@@ -138,3 +138,17 @@ entries:
     reason: >-
       The primer planted in the synthetic genome is the off-target fixture the
       profile reports on.
+
+  - name: vignettes/reading-results.Rmd
+    reason: >-
+      The vignette documents the internal shared readout signal and adverse
+      comparison that selection and evaluation read.
+    internals:
+      - symbol: readout_signal
+        reason: >-
+          The shared readout signal is internal; the vignette demonstrates the
+          observation vector consumed by selection and adverse evaluation.
+      - symbol: adverse_effect
+        reason: >-
+          The shared adverse comparison is internal; the vignette demonstrates
+          the collision/distinct/no_product/unknown contract directly.

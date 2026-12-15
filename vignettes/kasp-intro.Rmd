@@ -2,7 +2,7 @@
 title: "KASP marker design in pure R: in 15 minutes"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{KASP marker design in pure R}
+  %\VignetteIndexEntry{KASP marker design in pure R: in 15 minutes}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
