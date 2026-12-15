@@ -115,6 +115,7 @@ layers:
     writes: []
   product:
     files:
+    - R/marker_adverse.R
     - R/marker_alignment.R
     - R/marker_alleles.R
     - R/marker_annotate.R

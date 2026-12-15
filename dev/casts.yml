@@ -1,4 +1,6 @@
 entries:
+  - symbol: readout_signal
+    reason: "the caps enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
   - symbol: screen_system
     reason: "`m$amplicon$start/end` are whole numbers of the caps design (checked by check_coord when the design was built); the cast only canonicalises them."
   - symbol: haplotypes_star_msa
