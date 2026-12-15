@@ -37,7 +37,7 @@ test_that("a speed wave without a profile artifact fails, with one passes", {
   }
   present <- run()
   expect_identical(present$status, 0L)
-  expect_match(present$text, "ok: every speed-labelled wave", fixed = TRUE)
+  expect_match(present$text, "ok: 1 speed wave\\(s\\) and 0 run\\(s\\)")
 })
 
 test_that("a speed wave older than the recorder is not required", {

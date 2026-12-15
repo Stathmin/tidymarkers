@@ -137,14 +137,10 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
       }
       pass[i] <- is.na(observed[i]) || observed[i] <= 1
     } else if (identical(lab, "in-silico PCR products (n)")) {
-      pr <- marker$products
-      o <- if (is.null(pr)) {
-        NA_real_
-      } else {
-        sum(vapply(pr, function(d) if (is.null(d)) 0L else nrow(d), integer(1)))
+      if (is.finite(prod)) {
+        observed[i] <- prod
+        pass[i] <- prod <= 1
       }
-      observed[i] <- as.numeric(o)
-      pass[i] <- is.na(o) || o <= 1
     } else if (identical(lab, "off-target amplicon band collision with REF")) {
       o <- adverse_collision_count(marker, "REF")
       observed[i] <- o
@@ -437,11 +433,6 @@ marker_generic_checks <- function(marker, scheme, genome = NULL, limits = KASP_L
     } else if (identical(lab, "fragment size (bp)")) {
       observed[i] <- amp
       pass[i] <- is.finite(amp) && dplyr::between(amp, win[1L], win[2L])
-    } else if (identical(lab, "in-silico PCR products (n)")) {
-      if (is.finite(prod)) {
-        observed[i] <- prod
-        pass[i] <- prod <= 1
-      }
     }
   }
   # Family checks belong only to their own marker class; elsewhere they are not

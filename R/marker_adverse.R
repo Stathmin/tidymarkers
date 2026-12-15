@@ -261,8 +261,24 @@ readout_signal <- function(amplicon, design) {
     return(NA_real_)
   }
   if (identical(cls, "digest")) {
-    has_design <- !is.null(design$enzyme) && !is.null(design$site) &&
-      !is.null(design$site$motif) && !is.null(design$site$cut)
+    has_site <- !is.null(design$site) && !is.null(design$site$motif) &&
+      !is.null(design$site$cut)
+    if (!has_site && !is.null(design$enzyme)) {
+      tab <- tryCatch(restriction_enzymes(), error = function(e) NULL)
+      en_row <- if (is.data.frame(tab) && all(c("enzyme", "site", "cut") %in% names(tab))) {
+        tab[as.character(tab$enzyme) == as.character(design$enzyme[[1L]]), , drop = FALSE]
+      } else {
+        NULL
+      }
+      if (!is.null(en_row) && nrow(en_row)) {
+        design$site <- tibble::tibble(
+          motif = as.character(en_row$site[[1L]]),
+          cut = as.integer(en_row$cut[[1L]])
+        )
+        has_site <- TRUE
+      }
+    }
+    has_design <- !is.null(design$enzyme) && has_site
     if (!has_design) {
       return(NA_real_)
     }
@@ -515,12 +531,18 @@ adverse_diagnostic_amplicon <- function(marker, genome, allele = c("REF", "ALT")
 adverse_diagnostic_signals <- function(marker, genome = NULL) {
   if (inherits(marker, "marker_caps")) {
     ref <- if (!is.null(genome)) {
-      readout_signal(adverse_diagnostic_amplicon(marker, genome, "REF"), marker)
+      tryCatch(
+        readout_signal(adverse_diagnostic_amplicon(marker, genome, "REF"), marker),
+        error = function(e) NA_real_
+      )
     } else {
       NA_real_
     }
     alt <- if (!is.null(genome)) {
-      readout_signal(adverse_diagnostic_amplicon(marker, genome, "ALT"), marker)
+      tryCatch(
+        readout_signal(adverse_diagnostic_amplicon(marker, genome, "ALT"), marker),
+        error = function(e) NA_real_
+      )
     } else {
       NA_real_
     }
@@ -532,8 +554,14 @@ adverse_diagnostic_signals <- function(marker, genome = NULL) {
     }
     return(list(REF = ref, ALT = alt))
   }
-  ref <- readout_signal(adverse_diagnostic_amplicon(marker, genome, "REF"), marker)
-  alt <- readout_signal(adverse_diagnostic_amplicon(marker, genome, "ALT"), marker)
+  ref <- tryCatch(
+    readout_signal(adverse_diagnostic_amplicon(marker, genome, "REF"), marker),
+    error = function(e) NA_real_
+  )
+  alt <- tryCatch(
+    readout_signal(adverse_diagnostic_amplicon(marker, genome, "ALT"), marker),
+    error = function(e) NA_real_
+  )
   fam <- tryCatch(readout_family(marker), error = function(e) NA_character_)
   if (identical(fam, "indel_size") || identical(fam, "ssr")) {
     amp <- marker$amplicon

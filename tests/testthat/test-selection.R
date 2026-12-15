@@ -609,7 +609,10 @@ test_that("the marker-agnostic primer scheme is stage-less by design (C13)", {
   expect_true(all(s$nodes$stage[s$nodes$kind == "gate"] == "shared"))
   # DOOMED: the shared preconditions' sink and the assay-verdict terminal
   expect_setequal(s$nodes$name[s$nodes$kind == "doomed"], c("shared:doomed", "assay:doomed"))
-  expect_setequal(s$nodes$label[s$nodes$kind == "check"], KASP_CHECK_PRIMER)
+  expect_setequal(
+    s$nodes$label[s$nodes$kind == "check"],
+    c(KASP_CHECK_PRIMER, names(MARKER_CHECK_ADVERSE))
+  )
   expect_dag_invariants("primer")
 })
 

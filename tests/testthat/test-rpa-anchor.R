@@ -81,15 +81,16 @@ test_that("an unknown base in the anchor window is unknown, not a match", {
 })
 
 test_that("the anchor score stays a separate read-only output, never a criterion (T-ZV185-READONLY)", {
-  # the decision (ADR 0227): no new criterion row, no gate column, no change to
-  # the published criteria surface.  213 was the count at 0bd993e9; the three
-  # later committed criteria made it 216 (dd154835); the scheme rewrite removed
-  # the four `lax` criteria when lax became a KASP preset, leaving 212.
+  # the decision (ADR 0227): no anchor criterion row and no anchor gate column;
+  # the published criteria surface stays at the registry's 221 rows.
   crit <- marker_criteria()
-  expect_identical(nrow(crit), 212L)
+  expect_identical(nrow(crit), 221L)
   expect_identical(
     names(crit),
-    c("stage", "role", "id", "label", "level", "hard", "limit", "target", "order", "schemes")
+    c(
+      "stage", "role", "id", "label", "level", "hard", "limit", "target",
+      "order", "schemes", "severity"
+    )
   )
   expect_false(any(grepl("anchor", crit$id, ignore.case = TRUE)))
   # the gate keeps its six arguments and answers a logical: the score is not

@@ -35,7 +35,7 @@ test_that("blast_calls counts the queries the screen actually made", {
   # the engine goes out twice; the counter must report the two queries, not a
   # literal one
   local_mocked_bindings(
-    screen_blast_hits = function(patterns, seeds, genome) {
+    screen_blast_hits = function(patterns, seeds, genome, ...) {
       tidymarkers:::count_genome_blast(genome)
       tidymarkers:::count_genome_blast(genome)
       NULL

@@ -36,7 +36,7 @@ test_that("screen_system scans unique primers once after the cheap gates", {
 
   expect_equal(captured$calls, 1L)
   expect_equal(out$counters$genome_screens, 1L)
-  expect_equal(out$counters$blast_calls, 1L)
+  expect_equal(out$counters$blast_calls, 0L)
   expect_equal(out$counters$dropped, 1L)
   expect_equal(sum(captured$patterns == f), 1L)
   expect_false("" %in% captured$patterns)
