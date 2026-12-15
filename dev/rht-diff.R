@@ -1,6 +1,14 @@
 #!/usr/bin/env Rscript
+# =============================================================================
 #  rht-diff.R  --  whole-RDS field-by-field comparison against the golden run
+# =============================================================================
+#  Compares every top-level and nested field of two wheat system RDS files.
+#  Allowlisted runtime-only differences: provenance$stamps, plan$genome$cache,
+#  environment/pointer identity inside decision graphs (vertices, edges and
+#  graph attrs are compared), and screen$design_screens (noted, not silent).
+#
 #  Run:  Rscript dev/rht-diff.R <new.rds> [golden.rds]
+# =============================================================================
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1L) stop("usage: Rscript dev/rht-diff.R <new.rds> [golden.rds]")
 new_path <- args[[1L]]
