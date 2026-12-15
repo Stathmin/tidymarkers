@@ -122,6 +122,7 @@ specificity_seed <- function(primers, genome, k = SEED_K, max_mismatch = SEED_MI
       ))
     }
     if (!is.null(genome$blast_db)) {
+      count_genome_screen(genome)
       return(specificity_blast(query, genome$blast_db,
         k = NA_integer_, BPPARAM = BPPARAM
       ))

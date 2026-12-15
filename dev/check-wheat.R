@@ -217,19 +217,24 @@ if (!file.exists(counters) || !file.exists(stages)) {
 recorded <- jsonlite::read_json(counters, simplifyVector = TRUE)
 # T22e: tie the screen counters to the measured perf counters, so a counter
 # cannot lie silently again
-ds_measured <- recorded$counters$perf_calls_pattern_hits_blast
+ds_measured <- recorded$counters$perf_calls_pattern_hits_blast +
+  (recorded$counters$perf_calls_specificity_blast %||% 0)
 bc_measured <- recorded$counters$perf_calls_blastn
 if (is.null(ds_measured) ||
   !identical(as.integer(ds_measured), as.integer(sys$screen$design_screens))) {
   stop("design_screens (", sys$screen$design_screens,
     ") does not match perf_calls_pattern_hits_blast (",
-    if (is.null(ds_measured)) "missing" else ds_measured, ")", call. = FALSE)
+    if (is.null(ds_measured)) "missing" else ds_measured, ")",
+    call. = FALSE
+  )
 }
 if (is.null(bc_measured) ||
   !identical(as.integer(bc_measured), as.integer(sys$screen$blast_calls))) {
   stop("blast_calls (", sys$screen$blast_calls,
     ") does not match perf_calls_blastn (",
-    if (is.null(bc_measured)) "missing" else bc_measured, ")", call. = FALSE)
+    if (is.null(bc_measured)) "missing" else bc_measured, ")",
+    call. = FALSE
+  )
 }
 if (!is.null(recorded$error)) {
   stop(

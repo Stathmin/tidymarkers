@@ -153,35 +153,55 @@ specificity_blast <- function(primers, db_path, k = NA_integer_, BPPARAM = NULL)
     unname(substr(primers, nchar(primers) - k + 1L, nchar(primers)))
   }
   query <- Biostrings::DNAStringSet(rlang::set_names(seeds, names(primers)))
-  # rBLAST::blast() validates the database itself (globs the index files and runs
-  # `blastdbcmd -info`), so a missing or corrupt database surfaces there; we only
-  # re-raise it with the pipeline's own hint instead of a hand-rolled .nsq probe.
-  bl <- rlang::try_fetch(
-    with_blast(rBLAST::blast(db_path, type = "blastn")),
-    error = function(e) {
-      abort_msg(
-        "Could not open a BLAST database at {db_path} (build it with marker_blast_index()).",
-        parent = e
-      )
-    }
+  # T22g: run the same blastn through the rBLAST-opened db/executable and parse
+  # the tabular report with readr (the old rBLAST::predict path read stdout
+  # with read.table without colClasses in a per-row loop-free but slow parser).
+  fields <- c(
+    "qseqid", "sseqid", "pident", "length", "mismatch", "gapopen",
+    "qstart", "qend", "sstart", "send", "evalue", "bitscore"
   )
-  run <- function(q) {
-    # a SOCK worker is a fresh process: load rBLAST so predict.BLAST() dispatches
-    requireNamespace("rBLAST", quietly = TRUE)
-    with_blast(stats::predict(bl,
-      newdata = q,
-      BLAST_args = c(
+  fast_run <- function(q) {
+    qfile <- tempfile(fileext = ".fa")
+    ofile <- tempfile(fileext = ".tsv")
+    on.exit(unlink(c(qfile, ofile)), add = TRUE)
+    Biostrings::writeXStringSet(q, qfile)
+    with_blast({
+      open <- rBLAST::blast(db_path, type = "blastn")
+      exe <- Sys.which(open$type %||% "blastn")
+      if (!nzchar(exe)) exe <- "blastn"
+      args <- c(
+        "-db", shQuote(open$db), "-query", shQuote(qfile), "-out", shQuote(ofile),
+        "-outfmt", shQuote(paste("6", paste(fields, collapse = " "))),
         "-task", "blastn-short", "-word_size", "7", "-dust", "no",
-        "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS)
+        "-num_threads", as.character(blast_threads())
       )
-    ))
+      .b0 <- proc.time()[["elapsed"]]
+      st <- system2(exe, args, stdout = FALSE, stderr = FALSE)
+      perf_add("specificity_blast", proc.time()[["elapsed"]] - .b0, 1L)
+      if (!identical(as.integer(st), 0L)) {
+        abort_msg("blastn failed (status ", as.integer(st), ") for the seed screen")
+      }
+    })
+    if (!file.exists(ofile) || file.info(ofile)$size == 0L) {
+      return(tibble::tibble(
+        qseqid = character(), sseqid = character(), pident = numeric(),
+        length = integer(), mismatch = integer(), gapopen = integer(),
+        qstart = integer(), qend = integer(), sstart = integer(),
+        send = integer(), evalue = numeric(), bitscore = numeric()
+      ))
+    }
+    readr::read_tsv(
+      ofile,
+      col_names = fields, quote = "",
+      col_types = readr::cols(
+        qseqid = "c", sseqid = "c", pident = "d", length = "i", mismatch = "i",
+        gapopen = "i", qstart = "i", qend = "i", sstart = "i", send = "i",
+        evalue = "d", bitscore = "d"
+      ),
+      progress = FALSE, show_col_types = FALSE, name_repair = "minimal"
+    )
   }
-  res <- if (is.null(BPPARAM)) {
-    run(query)
-  } else {
-    # let BiocParallel partition the queries across workers
-    purrr::list_rbind(bp_lapply(seq_along(query), function(i) run(query[i]), BPPARAM))
-  }
+  res <- fast_run(query)
   # rBLAST asks for blastn's default report (500 alignments per query).  A query
   # at that count has more hits than were read, so the count is a lower bound:
   # record the saturation instead of reading a truncated set as an exact count.
