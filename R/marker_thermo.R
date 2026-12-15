@@ -597,27 +597,57 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
       i, what
     ))
   }
-  variants <- lapply(seq, tm_variants)
-  sizes <- lengths(variants)
-  gr <- TmCalculator::to_genomic_ranges(unlist(variants, use.names = FALSE))
+  # T21c: 28 200 sequence Tm evaluations in the wheat run, mostly repeats of
+  # the same oligos; the Tm is a pure function of (sequence, conditions), so
+  # cache it per key and compute each unique sequence once per batch
   dnac <- dnac %||% formals(TmCalculator::tm_nn)$dnac_high
-  .tm_t0 <- proc.time()[["elapsed"]]
-  res <- TmCalculator::tm_calculate(gr,
-    method = "tm_nn", nn_table = nn_table,
-    Na = conditions$Na, Mg = conditions$Mg, dNTPs = conditions$dNTPs, DMSO = DMSO,
-    dnac_high = dnac, dnac_low = dnac,
-    salt_method = salt_method %||% TM_SALT_METHOD
-  )
-  perf_add("TmCalculator", proc.time()[["elapsed"]] - .tm_t0, length(seq))
-  tm <- as.numeric(S4Vectors::mcols(res$gr)$Tm)
-  # One value per input oligo, in input order; a concrete oligo has one variant
-  # and keeps its own Tm bit for bit.
-  starts <- cumsum(c(1L, sizes))[seq_along(sizes)]
-  vapply(
-    seq_along(seq),
-    function(i) mean(tm[seq.int(starts[[i]], length.out = sizes[[i]])]),
-    numeric(1)
-  )
+  salt_method <- salt_method %||% TM_SALT_METHOD
+  key_of <- function(s) {
+    paste(
+      s, DMSO, nn_table, conditions$Na, conditions$Mg, conditions$dNTPs,
+      salt_method, dnac,
+      sep = "\r"
+    )
+  }
+  keys <- vapply(seq, key_of, character(1))
+  cached <- vapply(keys, function(k) {
+    if (exists(k, envir = .marker_state$tm_cache, inherits = FALSE)) {
+      get(k, envir = .marker_state$tm_cache, inherits = FALSE)
+    } else {
+      NA_real_
+    }
+  }, numeric(1))
+  todo <- !is.na(keys) & is.na(cached)
+  if (any(todo)) {
+    miss_seq <- seq[todo]
+    miss_keys <- keys[todo]
+    u <- !duplicated(miss_keys)
+    uniq_seq <- miss_seq[u]
+    uniq_keys <- miss_keys[u]
+    variants <- lapply(uniq_seq, tm_variants)
+    sizes <- lengths(variants)
+    gr <- TmCalculator::to_genomic_ranges(unlist(variants, use.names = FALSE))
+    .tm_t0 <- proc.time()[["elapsed"]]
+    res <- TmCalculator::tm_calculate(gr,
+      method = "tm_nn", nn_table = nn_table,
+      Na = conditions$Na, Mg = conditions$Mg, dNTPs = conditions$dNTPs, DMSO = DMSO,
+      dnac_high = dnac, dnac_low = dnac,
+      salt_method = salt_method
+    )
+    perf_add("TmCalculator", proc.time()[["elapsed"]] - .tm_t0, length(uniq_seq))
+    tm <- as.numeric(S4Vectors::mcols(res$gr)$Tm)
+    starts <- cumsum(c(1L, sizes))[seq_along(sizes)]
+    vals <- vapply(
+      seq_along(uniq_seq),
+      function(i) mean(tm[seq.int(starts[[i]], length.out = sizes[[i]])]),
+      numeric(1)
+    )
+    for (j in seq_along(uniq_keys)) {
+      assign(uniq_keys[[j]], vals[[j]], envir = .marker_state$tm_cache)
+    }
+    cached[todo] <- vals[match(miss_keys, uniq_keys)]
+  }
+  cached
 }
 
 # At most this many concrete molecules for one oligo: a degenerate base doubles

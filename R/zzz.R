@@ -57,6 +57,8 @@ marker_state_new <- function() {
   state$memo <- new.env(parent = emptyenv())
   # T19b wall-time counters: elapsed seconds + calls per external/parallel sink
   state$perf <- new.env(parent = emptyenv())
+  # T21c: primer_tm results keyed by sequence + conditions
+  state$tm_cache <- new.env(parent = emptyenv())
   state
 }
 
