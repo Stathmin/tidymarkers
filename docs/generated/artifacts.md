@@ -313,7 +313,7 @@ consumers.
 - code: [R/marker_checks.R](../../R/marker_checks.R), [R/marker_criteria.R](../../R/marker_criteria.R), [R/marker_plot_methods.R](../../R/marker_plot_methods.R), [R/marker_plots.R](../../R/marker_plots.R)
 - inputs: [R/marker_duplex.R](../../R/marker_duplex.R), [inst/extdata/sat2_transcripts.fa](../../inst/extdata/sat2_transcripts.fa)
 - docs: [vignettes/markers-kasp.Rmd](../../vignettes/markers-kasp.Rmd)
-- output_hash: `cc3d34aa0a2a02ad2f22b085bb1baecc`
+- output_hash: `ce1079e9d8997a30759cb801ef8238d5`
 
 ## vignettes/figures/hrm.svg
 

@@ -7,7 +7,8 @@ caps_fixture_system <- function() {
     ref = "T", alt = c("T", "C")
   )
   design_system(
-    alleles, context = marker_plan(genome), chemistries = "caps",
+    alleles,
+    context = marker_plan(genome), chemistries = "caps",
     task = "codominant", flank = 150L, cores = 1L, progress = FALSE
   )
 }
