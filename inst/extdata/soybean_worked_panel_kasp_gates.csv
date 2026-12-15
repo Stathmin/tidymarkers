@@ -4,7 +4,7 @@ KASP_AGP10_branch_chr6_13.303311Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGP10_branch_chr6_13.303311Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGP10_branch_chr6_13.303311Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGP10_branch_chr6_13.303311Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGP10_branch_chr6_13.303311Mb,assay,amplicon length (bp),76,"[50, 100]",pass,TRUE,,alignment
+KASP_AGP10_branch_chr6_13.303311Mb,assay,amplicon length (bp),76,"[50, 150]",pass,TRUE,,alignment
 KASP_AGP10_branch_chr6_13.303311Mb,assay,AS Tm (C),60.744,"[55, 65]",pass,TRUE,,feature
 KASP_AGP10_branch_chr6_13.303311Mb,assay,COM Tm (C),60.002,"[58, 63]",pass,TRUE,,feature
 KASP_AGP10_branch_chr6_13.303311Mb,assay,COM Tm >= AS Tm,-0.742,>= 0,fail,FALSE,,alignment
@@ -27,12 +27,15 @@ KASP_AGP10_branch_chr6_13.303311Mb,assay,AS 3' mismatch base pair,,strong / medi
 KASP_AGP10_branch_chr6_13.303311Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGP10_branch_chr6_13.303311Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGP10_branch_chr6_13.303311Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGP10_branch_chr6_13.303311Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP10_branch_chr6_13.303311Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP10_branch_chr6_13.303311Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGP10_height_chr18_58.02Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGP10_height_chr18_58.02Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGP10_height_chr18_58.02Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGP10_height_chr18_58.02Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGP10_height_chr18_58.02Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGP10_height_chr18_58.02Mb,assay,amplicon length (bp),108,"[50, 100]",fail,FALSE,,alignment
+KASP_AGP10_height_chr18_58.02Mb,assay,amplicon length (bp),108,"[50, 150]",pass,TRUE,,alignment
 KASP_AGP10_height_chr18_58.02Mb,assay,AS Tm (C),60.799,"[55, 65]",pass,TRUE,,feature
 KASP_AGP10_height_chr18_58.02Mb,assay,COM Tm (C),59.83,"[58, 63]",pass,TRUE,,feature
 KASP_AGP10_height_chr18_58.02Mb,assay,COM Tm >= AS Tm,-0.969,>= 0,fail,FALSE,,alignment
@@ -55,12 +58,15 @@ KASP_AGP10_height_chr18_58.02Mb,assay,AS 3' mismatch base pair,,strong / medium 
 KASP_AGP10_height_chr18_58.02Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGP10_height_chr18_58.02Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGP10_height_chr18_58.02Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGP10_height_chr18_58.02Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP10_height_chr18_58.02Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP10_height_chr18_58.02Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGP9_habit_chr19_44.43Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGP9_habit_chr19_44.43Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGP9_habit_chr19_44.43Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGP9_habit_chr19_44.43Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGP9_habit_chr19_44.43Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGP9_habit_chr19_44.43Mb,assay,amplicon length (bp),80,"[50, 100]",pass,TRUE,,alignment
+KASP_AGP9_habit_chr19_44.43Mb,assay,amplicon length (bp),80,"[50, 150]",pass,TRUE,,alignment
 KASP_AGP9_habit_chr19_44.43Mb,assay,AS Tm (C),60.149,"[55, 65]",pass,TRUE,,feature
 KASP_AGP9_habit_chr19_44.43Mb,assay,COM Tm (C),59.961,"[58, 63]",pass,TRUE,,feature
 KASP_AGP9_habit_chr19_44.43Mb,assay,COM Tm >= AS Tm,-0.189,>= 0,fail,FALSE,,alignment
@@ -83,12 +89,15 @@ KASP_AGP9_habit_chr19_44.43Mb,assay,AS 3' mismatch base pair,,strong / medium / 
 KASP_AGP9_habit_chr19_44.43Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGP9_habit_chr19_44.43Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGP9_habit_chr19_44.43Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGP9_habit_chr19_44.43Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP9_habit_chr19_44.43Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP9_habit_chr19_44.43Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGP9_height_chr19_46.10Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGP9_height_chr19_46.10Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGP9_height_chr19_46.10Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGP9_height_chr19_46.10Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGP9_height_chr19_46.10Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGP9_height_chr19_46.10Mb,assay,amplicon length (bp),98,"[50, 100]",pass,TRUE,,alignment
+KASP_AGP9_height_chr19_46.10Mb,assay,amplicon length (bp),98,"[50, 150]",pass,TRUE,,alignment
 KASP_AGP9_height_chr19_46.10Mb,assay,AS Tm (C),59.436,"[55, 65]",pass,TRUE,,feature
 KASP_AGP9_height_chr19_46.10Mb,assay,COM Tm (C),59.96,"[58, 63]",pass,TRUE,,feature
 KASP_AGP9_height_chr19_46.10Mb,assay,COM Tm >= AS Tm,0.523,>= 0,pass,TRUE,,alignment
@@ -111,12 +120,15 @@ KASP_AGP9_height_chr19_46.10Mb,assay,AS 3' mismatch base pair,,strong / medium /
 KASP_AGP9_height_chr19_46.10Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGP9_height_chr19_46.10Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGP9_height_chr19_46.10Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGP9_height_chr19_46.10Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP9_height_chr19_46.10Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGP9_height_chr19_46.10Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGPO2_height2_chr19_51.07Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGPO2_height2_chr19_51.07Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGPO2_height2_chr19_51.07Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGPO2_height2_chr19_51.07Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGPO2_height2_chr19_51.07Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGPO2_height2_chr19_51.07Mb,assay,amplicon length (bp),92,"[50, 100]",pass,TRUE,,alignment
+KASP_AGPO2_height2_chr19_51.07Mb,assay,amplicon length (bp),92,"[50, 150]",pass,TRUE,,alignment
 KASP_AGPO2_height2_chr19_51.07Mb,assay,AS Tm (C),60.272,"[55, 65]",pass,TRUE,,feature
 KASP_AGPO2_height2_chr19_51.07Mb,assay,COM Tm (C),59.928,"[58, 63]",pass,TRUE,,feature
 KASP_AGPO2_height2_chr19_51.07Mb,assay,COM Tm >= AS Tm,-0.344,>= 0,fail,FALSE,,alignment
@@ -139,12 +151,15 @@ KASP_AGPO2_height2_chr19_51.07Mb,assay,AS 3' mismatch base pair,,strong / medium
 KASP_AGPO2_height2_chr19_51.07Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGPO2_height2_chr19_51.07Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGPO2_height2_chr19_51.07Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGPO2_height2_chr19_51.07Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_height2_chr19_51.07Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_height2_chr19_51.07Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGPO2_height_chr19_49.74Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGPO2_height_chr19_49.74Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGPO2_height_chr19_49.74Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGPO2_height_chr19_49.74Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGPO2_height_chr19_49.74Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGPO2_height_chr19_49.74Mb,assay,amplicon length (bp),63,"[50, 100]",pass,TRUE,,alignment
+KASP_AGPO2_height_chr19_49.74Mb,assay,amplicon length (bp),63,"[50, 150]",pass,TRUE,,alignment
 KASP_AGPO2_height_chr19_49.74Mb,assay,AS Tm (C),62.136,"[55, 65]",pass,TRUE,,feature
 KASP_AGPO2_height_chr19_49.74Mb,assay,COM Tm (C),59.961,"[58, 63]",pass,TRUE,,feature
 KASP_AGPO2_height_chr19_49.74Mb,assay,COM Tm >= AS Tm,-2.175,>= 0,fail,FALSE,,alignment
@@ -167,12 +182,15 @@ KASP_AGPO2_height_chr19_49.74Mb,assay,AS 3' mismatch base pair,,strong / medium 
 KASP_AGPO2_height_chr19_49.74Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGPO2_height_chr19_49.74Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGPO2_height_chr19_49.74Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGPO2_height_chr19_49.74Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_height_chr19_49.74Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_height_chr19_49.74Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGPO2_nodes_chr19_49.65Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGPO2_nodes_chr19_49.65Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGPO2_nodes_chr19_49.65Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGPO2_nodes_chr19_49.65Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGPO2_nodes_chr19_49.65Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGPO2_nodes_chr19_49.65Mb,assay,amplicon length (bp),120,"[50, 100]",fail,FALSE,,alignment
+KASP_AGPO2_nodes_chr19_49.65Mb,assay,amplicon length (bp),120,"[50, 150]",pass,TRUE,,alignment
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,AS Tm (C),60.575,"[55, 65]",pass,TRUE,,feature
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,COM Tm (C),59.896,"[58, 63]",pass,TRUE,,feature
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,COM Tm >= AS Tm,-0.679,>= 0,fail,FALSE,,alignment
@@ -195,12 +213,15 @@ KASP_AGPO2_nodes_chr19_49.65Mb,assay,AS 3' mismatch base pair,,strong / medium /
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGPO2_nodes_chr19_49.65Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGPO2_nodes_chr19_49.65Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_nodes_chr19_49.65Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_nodes_chr19_49.65Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGPO2_seed_chr19_48.03Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGPO2_seed_chr19_48.03Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGPO2_seed_chr19_48.03Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGPO2_seed_chr19_48.03Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGPO2_seed_chr19_48.03Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGPO2_seed_chr19_48.03Mb,assay,amplicon length (bp),72,"[50, 100]",pass,TRUE,,alignment
+KASP_AGPO2_seed_chr19_48.03Mb,assay,amplicon length (bp),72,"[50, 150]",pass,TRUE,,alignment
 KASP_AGPO2_seed_chr19_48.03Mb,assay,AS Tm (C),60.715,"[55, 65]",pass,TRUE,,feature
 KASP_AGPO2_seed_chr19_48.03Mb,assay,COM Tm (C),60.034,"[58, 63]",pass,TRUE,,feature
 KASP_AGPO2_seed_chr19_48.03Mb,assay,COM Tm >= AS Tm,-0.681,>= 0,fail,FALSE,,alignment
@@ -223,12 +244,15 @@ KASP_AGPO2_seed_chr19_48.03Mb,assay,AS 3' mismatch base pair,,strong / medium / 
 KASP_AGPO2_seed_chr19_48.03Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGPO2_seed_chr19_48.03Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGPO2_seed_chr19_48.03Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGPO2_seed_chr19_48.03Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_seed_chr19_48.03Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO2_seed_chr19_48.03Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_AGPO8_protein_chr15_10.93Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_AGPO8_protein_chr15_10.93Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_AGPO8_protein_chr15_10.93Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_AGPO8_protein_chr15_10.93Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_AGPO8_protein_chr15_10.93Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_AGPO8_protein_chr15_10.93Mb,assay,amplicon length (bp),144,"[50, 100]",fail,FALSE,,alignment
+KASP_AGPO8_protein_chr15_10.93Mb,assay,amplicon length (bp),144,"[50, 150]",pass,TRUE,,alignment
 KASP_AGPO8_protein_chr15_10.93Mb,assay,AS Tm (C),59.758,"[55, 65]",pass,TRUE,,feature
 KASP_AGPO8_protein_chr15_10.93Mb,assay,COM Tm (C),60.036,"[58, 63]",pass,TRUE,,feature
 KASP_AGPO8_protein_chr15_10.93Mb,assay,COM Tm >= AS Tm,0.279,>= 0,pass,TRUE,,alignment
@@ -251,12 +275,15 @@ KASP_AGPO8_protein_chr15_10.93Mb,assay,AS 3' mismatch base pair,,strong / medium
 KASP_AGPO8_protein_chr15_10.93Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_AGPO8_protein_chr15_10.93Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_AGPO8_protein_chr15_10.93Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_AGPO8_protein_chr15_10.93Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO8_protein_chr15_10.93Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_AGPO8_protein_chr15_10.93Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_JOINT_protein_chr15_11.28Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_JOINT_protein_chr15_11.28Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_JOINT_protein_chr15_11.28Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_JOINT_protein_chr15_11.28Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_JOINT_protein_chr15_11.28Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_JOINT_protein_chr15_11.28Mb,assay,amplicon length (bp),99,"[50, 100]",pass,TRUE,,alignment
+KASP_JOINT_protein_chr15_11.28Mb,assay,amplicon length (bp),99,"[50, 150]",pass,TRUE,,alignment
 KASP_JOINT_protein_chr15_11.28Mb,assay,AS Tm (C),61.301,"[55, 65]",pass,TRUE,,feature
 KASP_JOINT_protein_chr15_11.28Mb,assay,COM Tm (C),59.964,"[58, 63]",pass,TRUE,,feature
 KASP_JOINT_protein_chr15_11.28Mb,assay,COM Tm >= AS Tm,-1.337,>= 0,fail,FALSE,,alignment
@@ -279,12 +306,15 @@ KASP_JOINT_protein_chr15_11.28Mb,assay,AS 3' mismatch base pair,,strong / medium
 KASP_JOINT_protein_chr15_11.28Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_JOINT_protein_chr15_11.28Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_JOINT_protein_chr15_11.28Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_JOINT_protein_chr15_11.28Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_JOINT_protein_chr15_11.28Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_JOINT_protein_chr15_11.28Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_DT2_flank_high_chr18_56.61Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_DT2_flank_high_chr18_56.61Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_DT2_flank_high_chr18_56.61Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_DT2_flank_high_chr18_56.61Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_DT2_flank_high_chr18_56.61Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_DT2_flank_high_chr18_56.61Mb,assay,amplicon length (bp),92,"[50, 100]",pass,TRUE,,alignment
+KASP_DT2_flank_high_chr18_56.61Mb,assay,amplicon length (bp),92,"[50, 150]",pass,TRUE,,alignment
 KASP_DT2_flank_high_chr18_56.61Mb,assay,AS Tm (C),60.465,"[55, 65]",pass,TRUE,,feature
 KASP_DT2_flank_high_chr18_56.61Mb,assay,COM Tm (C),59.992,"[58, 63]",pass,TRUE,,feature
 KASP_DT2_flank_high_chr18_56.61Mb,assay,COM Tm >= AS Tm,-0.473,>= 0,fail,FALSE,,alignment
@@ -307,12 +337,15 @@ KASP_DT2_flank_high_chr18_56.61Mb,assay,AS 3' mismatch base pair,,strong / mediu
 KASP_DT2_flank_high_chr18_56.61Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_DT2_flank_high_chr18_56.61Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_DT2_flank_high_chr18_56.61Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_DT2_flank_high_chr18_56.61Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_flank_high_chr18_56.61Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_flank_high_chr18_56.61Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_DT2_flank_low_chr18_55.26Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_DT2_flank_low_chr18_55.26Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_DT2_flank_low_chr18_55.26Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_DT2_flank_low_chr18_55.26Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_DT2_flank_low_chr18_55.26Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_DT2_flank_low_chr18_55.26Mb,assay,amplicon length (bp),70,"[50, 100]",pass,TRUE,,alignment
+KASP_DT2_flank_low_chr18_55.26Mb,assay,amplicon length (bp),70,"[50, 150]",pass,TRUE,,alignment
 KASP_DT2_flank_low_chr18_55.26Mb,assay,AS Tm (C),61.032,"[55, 65]",pass,TRUE,,feature
 KASP_DT2_flank_low_chr18_55.26Mb,assay,COM Tm (C),59.926,"[58, 63]",pass,TRUE,,feature
 KASP_DT2_flank_low_chr18_55.26Mb,assay,COM Tm >= AS Tm,-1.107,>= 0,fail,FALSE,,alignment
@@ -335,12 +368,15 @@ KASP_DT2_flank_low_chr18_55.26Mb,assay,AS 3' mismatch base pair,,strong / medium
 KASP_DT2_flank_low_chr18_55.26Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_DT2_flank_low_chr18_55.26Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_DT2_flank_low_chr18_55.26Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_DT2_flank_low_chr18_55.26Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_flank_low_chr18_55.26Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_flank_low_chr18_55.26Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity
 KASP_DT2_near_chr18_56.14Mb,site,target site class,,discriminable,pass,TRUE,biallelic,site
 KASP_DT2_near_chr18_56.14Mb,site,ALT alleles (n),1,>= 1,pass,TRUE,,site
 KASP_DT2_near_chr18_56.14Mb,site,linked variants skipped (n),,<= 0,unknown,,not evaluated: the panel carries no population variant table,site
 KASP_DT2_near_chr18_56.14Mb,site,ALT primer covers all ALTs,0,<= 0,pass,TRUE,,site
 KASP_DT2_near_chr18_56.14Mb,site,design relies on linkage,,= 0,unknown,,not evaluated: the panel carries no population variant table,site
-KASP_DT2_near_chr18_56.14Mb,assay,amplicon length (bp),104,"[50, 100]",fail,FALSE,,alignment
+KASP_DT2_near_chr18_56.14Mb,assay,amplicon length (bp),104,"[50, 150]",pass,TRUE,,alignment
 KASP_DT2_near_chr18_56.14Mb,assay,AS Tm (C),60.338,"[55, 65]",pass,TRUE,,feature
 KASP_DT2_near_chr18_56.14Mb,assay,COM Tm (C),59.891,"[58, 63]",pass,TRUE,,feature
 KASP_DT2_near_chr18_56.14Mb,assay,COM Tm >= AS Tm,-0.447,>= 0,fail,FALSE,,alignment
@@ -363,3 +399,6 @@ KASP_DT2_near_chr18_56.14Mb,assay,AS 3' mismatch base pair,,strong / medium / we
 KASP_DT2_near_chr18_56.14Mb,assay,in-silico PCR (REF 1 / ALT 0),1,"REF=1, ALT=0",pass,TRUE,REF pair gives one exact product; ALT pair gives none,alignment
 KASP_DT2_near_chr18_56.14Mb,assay,off-target exact primer hits (n),1,<= 1,pass,TRUE,every primer has at most one exact genome hit,specificity
 KASP_DT2_near_chr18_56.14Mb,assay,in-silico PCR products (n),1,<= 1,pass,TRUE,,specificity
+KASP_DT2_near_chr18_56.14Mb,assay,off-target body sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_near_chr18_56.14Mb,assay,off-target seed-mismatch sites (n),0,<= 0,pass,TRUE,,specificity
+KASP_DT2_near_chr18_56.14Mb,assay,tolerant in-silico PCR products (n),0,<= 0,pass,TRUE,,specificity

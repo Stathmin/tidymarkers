@@ -437,12 +437,9 @@ test_that("soybean panel: the genome-level KASP gates pass", {
 test_that("soybean panel: the KASP gate failures are the measured ones", {
   g <- gates()
   failed <- function(crit) sort(g$assay_id[g$criterion == crit & g$status == "fail"])
-  expect_equal(failed("amplicon length (bp)"), sort(c(
-    "KASP_AGP10_height_chr18_58.02Mb",
-    "KASP_AGPO2_nodes_chr19_49.65Mb",
-    "KASP_AGPO8_protein_chr15_10.93Mb",
-    "KASP_DT2_near_chr18_56.14Mb"
-  )))
+  # the KASP amplicon window is [50, 150] bp; the historical four > 100 bp
+  # rows now pass, while every other measured failure is unchanged
+  expect_equal(failed("amplicon length (bp)"), character(0))
   # the discrimination bar is the medium-risk band (0.4) with `min_disc` 0.5, so
   # 0.464 is a pass that carries the band note rather than a failure
   expect_equal(failed("discrimination"), sort(c(

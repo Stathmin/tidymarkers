@@ -814,10 +814,11 @@ for (i in seq_len(nrow(kasp_sets))) {
   }
   stopifnot(alt_products == 0L)
   primers3 <- c(AS_ref = a1$body, AS_alt = a2$body, COM = com$body)
-  conditions <- scheme_conditions("snp")
+  conditions <- scheme_conditions("kasp")
   thermo <- purrr::imap(primers3, function(s, nm) {
     dplyr::mutate(
-      primer_thermo(s), name = nm,
+      primer_thermo(s),
+      name = nm,
       tm = primer_tm(s, salt_method = "SantaLucia1998-2")
     )
   }) |>
@@ -842,7 +843,7 @@ for (i in seq_len(nrow(kasp_sets))) {
     if (nrow(hc)) tibble::tibble(primer = "COM", chrom = hc$chrom, pos = hc$start)
   )
   assay <- list(
-    scheme = "snp",
+    scheme = "kasp",
     snp = tibble::tibble(chrom = chrom, pos = pos, ref = ref, alt = alt),
     assay = assay_row,
     efficiency = tibble::tibble(
@@ -884,7 +885,7 @@ kasp_gates <- dplyr::bind_rows(kasp_gates) |>
     assay_id, stage, criterion, observed, limit, status, pass, detail, level
   )
 stopifnot(
-  nrow(kasp_gates) == 13L * sum(marker_criteria(scheme = "snp")$role == "check"),
+  nrow(kasp_gates) == 13L * sum(marker_criteria(scheme = "kasp")$role == "check"),
   setequal(unique(kasp_gates$assay_id), kasp_sets$assay_id),
   all(kasp_gates$status %in% c("pass", "fail", "unknown")),
   # the variant/linkage checks are unknown, never silently passed

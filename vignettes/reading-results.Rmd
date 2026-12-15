@@ -215,8 +215,8 @@ about the bar, not necessarily a verdict on the assay. The package's own soybean
 panel makes that plain. Its 13 KASP sets are primer sequences that were actually
 ordered, re-run in silico (`inst/extdata/soybean_worked_panel_kasp_gates.csv`) and
 never scored at the bench: off-target passes 13 of 13, yet the same sets fail
-`COM Tm >= AS Tm` 11 times, discrimination 5, amplicon length, AS GC and
-homopolymer 4 each, and SSR and inverted repeat 3 each.
+`COM Tm >= AS Tm` 11 times, discrimination 4, AS GC and homopolymer 4 each,
+and SSR and inverted repeat 3 each.
 
 Recount those failures by `status`, not by `pass`: the CSV has quoted fields
 with commas, so `awk -F, '$NF == "fail"'` reads the wrong column and returns 0
@@ -226,7 +226,7 @@ rows. Read it with a CSV parser instead:
 Rscript -e 'x <- read.csv("inst/extdata/soybean_worked_panel_kasp_gates.csv"); table(x[["criterion"]], x[["pass"]])'
 ```
 
-That prints 34 `FALSE` rows spread over the 8 criteria above, and 211 `TRUE`.
+That prints 31 `FALSE` rows spread over the 7 criteria above, and 268 `TRUE`.
 The 2 remaining `FALSE` cells are not failures: they sit in the `unknown`
 column (106 rows in all), on `AS 3' mismatch base pair`.
 
