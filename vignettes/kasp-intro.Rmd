@@ -94,6 +94,7 @@ that is absent. For a VCF of your own,
 ```{r quickstart, warning = FALSE, eval = has_oligoarrayaux()}
 fa <- system.file("extdata", "example_region.fa", package = "tidymarkers")
 genome <- marker_genome(fa) # Rsamtools index
+genome$bowtie_index <- marker_bowtie_index(genome, basename = tempfile("quick-"), threads = 1L)
 snp <- tibble::tibble(chrom = "Chr4", pos = 2844L, ref = "T", alt = "C")
 plan <- marker_plan(genome) +
   marker_targets(snp) +
