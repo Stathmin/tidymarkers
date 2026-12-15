@@ -257,6 +257,8 @@ in_silico_pcr_pool <- function(pairs, genome, max_mismatch = 0L, scheme = NULL, 
   policy <- if (is.null(scheme)) NULL else specificity_policy(scheme)
   scoring <- policy$mode %||% "pcr"
   radius <- check_scan_radius(max_mismatch, "max_mismatch")
+  # T22d: the pooled scan is a design-time genome screen; count it honestly
+  count_genome_screen(genome)
   fwd <- vapply(pairs, function(x) x[["F"]], character(1))
   # the reverse primer binds the minus strand, so its reverse complement is the
   # plus-strand pattern to search (as in `in_silico_pcr()`)

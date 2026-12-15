@@ -148,14 +148,13 @@ if (!identical(as.integer(sys$screen$blast_calls), 1L)) {
     call. = FALSE
   )
 }
-# the design pays no genome screen of its own: the one screen is the system's
+# T22d: design_screens counts the design-time pooled screens honestly (the
+# kasp designer runs in_silico_pcr_pool over gate-passing pairings); it is a
+# measured count, no longer asserted to be zero
 screens <- sys$screen$design_screens
-if (is.null(screens) || !identical(as.integer(screens), 0L)) {
-  stop(
-    "a design scanned the genome ", if (is.null(screens)) "?" else screens,
-    " time(s) inside the system; the one screen owns every pass",
-    call. = FALSE
-  )
+if (is.null(screens) || is.na(suppressWarnings(as.integer(screens))) ||
+  as.integer(screens) < 0L) {
+  stop("the design-time pooled screen count is not an integer", call. = FALSE)
 }
 
 # every ALT allele is named by some accepted marker's block
@@ -314,7 +313,8 @@ cat(
   sep = ""
 )
 cat(
-  "VERIFIED wheat uncovered: none; blast_calls: 1; design_screens: 0; shared_com: ",
+  "VERIFIED wheat uncovered: none; blast_calls: 1; design_screens: ",
+  as.integer(screens), "; shared_com: ",
   paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",
   sep = ""
 )

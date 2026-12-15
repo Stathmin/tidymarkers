@@ -821,46 +821,60 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
     pats
   )
   fa <- tempfile(fileext = ".fa")
-  on.exit(unlink(fa), add = TRUE)
+  of <- tempfile(fileext = ".tsv")
+  on.exit(unlink(c(fa, of)), add = TRUE)
   Biostrings::writeXStringSet(
     Biostrings::DNAStringSet(stats::setNames(pats, paste0("p", seq_along(pats)))), fa
   )
   args <- c(
     "-task", "blastn-short", "-query", shQuote(fa), "-db", shQuote(genome$blast_db),
-    # the plain `6` preset: qseqid sseqid pident length mismatch gapopen qstart
-    # qend sstart send evalue bitscore.  A custom field list has to survive the
-    # shell, and a mangled one silently switches blastn to its default report.
-    "-outfmt", "6",
-    # a 21-mer exact match in a 14.5 Gb database has E ~ 150, so the usual
-    # short-query cutoff drops it; the length filter below is what rejects
-    # partial hits
+    "-out", shQuote(of), "-outfmt", "6",
     "-evalue", "1000", "-word_size", "7", "-max_target_seqs", as.character(blast_limit),
-    "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1"
+    "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1",
+    "-num_threads", as.character(blast_threads())
   )
-  lines <- system2("blastn", args, stdout = TRUE, stderr = FALSE)
-  if (length(lines)) {
-    rows <- strsplit(lines, "\t", fixed = TRUE)
-    rows <- rows[lengths(rows) >= 12L]
-    raw_n <- integer(length(pats))
-    for (row in rows) {
-      idx <- suppressWarnings(as.integer(sub("^p", "", row[[1L]])))
-      if (is.na(idx) || idx < 1L || idx > length(pats)) next
-      raw_n[[idx]] <- raw_n[[idx]] + 1L
-      chrom <- row[[2L]]
-      if (!chrom %in% chroms) next
-      mism <- suppressWarnings(as.integer(row[[5L]]))
-      gaps <- suppressWarnings(as.integer(row[[6L]]))
-      len <- suppressWarnings(as.integer(row[[4L]]))
-      if (is.na(mism) || mism > max_mismatch) next
-      if (!is.na(gaps) && gaps > 0L) next
-      # a partial alignment is not an occurrence of the pattern
-      if (is.na(len) || len != nchar(pats[[idx]])) next
-      a <- suppressWarnings(as.integer(row[[9L]]))
-      b <- suppressWarnings(as.integer(row[[10L]]))
-      if (is.na(a) || is.na(b)) next
-      out[[pats[[idx]]]][[chrom]] <- c(
-        out[[pats[[idx]]]][[chrom]], IRanges::IRanges(min(a, b), max(a, b))
-      )
+  .pb0 <- proc.time()[["elapsed"]]
+  st <- system2("blastn", args, stdout = FALSE, stderr = FALSE)
+  perf_add("pattern_hits_blast", proc.time()[["elapsed"]] - .pb0, 1L)
+  if (!identical(as.integer(st), 0L) || !file.exists(of) || file.info(of)$size == 0L) {
+    for (p in pats) for (chrom in chroms) out[[p]][[chrom]] <- IRanges::IRanges()
+    return(out)
+  }
+  # T22d: read the tabular report with readr, not line-by-line strsplit
+  cols <- c(
+    "qseqid", "sseqid", "pident", "length", "mismatch", "gapopen",
+    "qstart", "qend", "sstart", "send", "evalue", "bitscore"
+  )
+  tb <- readr::read_tsv(
+    of,
+    col_names = cols, quote = "",
+    col_types = readr::cols(
+      qseqid = "c", sseqid = "c", pident = "d", length = "i", mismatch = "i",
+      gapopen = "i", qstart = "i", qend = "i", sstart = "i", send = "i",
+      evalue = "d", bitscore = "d"
+    ),
+    progress = FALSE, show_col_types = FALSE, name_repair = "minimal"
+  )
+  if (nrow(tb)) {
+    idx <- suppressWarnings(as.integer(sub("^p", "", tb$qseqid)))
+    raw_n <- tabulate(idx[!is.na(idx) & idx >= 1L & idx <= length(pats)], nbins = length(pats))
+    keep <- !is.na(idx) & idx >= 1L & idx <= length(pats) &
+      tb$sseqid %in% chroms & !is.na(tb$mismatch) & tb$mismatch <= max_mismatch &
+      !is.na(tb$gapopen) & tb$gapopen == 0L &
+      !is.na(tb$length) & tb$length == nchar(pats[idx])
+    if (any(keep)) {
+      idx <- idx[keep]
+      chrom <- as.character(tb$sseqid[keep])
+      stt <- pmin(tb$sstart[keep], tb$send[keep])
+      enn <- pmax(tb$sstart[keep], tb$send[keep])
+      gr <- split(seq_along(idx), paste(idx, chrom, sep = "\\r"))
+      for (g in gr) {
+        i <- g[[1L]]
+        out[[pats[[idx[[i]]]]]][[chrom[[i]]]] <- c(
+          out[[pats[[idx[[i]]]]]][[chrom[[i]]]],
+          IRanges::IRanges(stt[g], enn[g])
+        )
+      }
     }
     hit_limit <- raw_n >= blast_limit
     if (any(hit_limit)) {
@@ -876,7 +890,7 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
       out[[p]][[chrom]] <- if (length(r)) IRanges::reduce(do.call(c, r)) else IRanges::IRanges()
     }
   }
-  if (length(lines) && any(raw_n >= blast_limit)) {
+  if (nrow(tb) && any(raw_n >= blast_limit)) {
     attr(out, "saturated") <- TRUE
   }
   out
