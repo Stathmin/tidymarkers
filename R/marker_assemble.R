@@ -576,7 +576,9 @@ marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
     )
   }
   grade <- function(cand) {
+    .g0 <- proc.time()[["elapsed"]]
     graded_as <- grade_as_candidates(cand, limits, min_disc, tm_target = tm_target)
+    perf_add("pick_grade_as", proc.time()[["elapsed"]] - .g0, 1L)
     graded_as$data$seed_hits <- NA_integer_
     n_screened <- 0L
     saturated <- character()
@@ -620,6 +622,7 @@ marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
       if (!is.null(bi) && length(bi) > 1L && !is.null(snp$chrom) && snp$chrom %in% names(bi)) {
         seed_genome$bowtie_index <- bi[snp$chrom]
       }
+      .s0 <- proc.time()[["elapsed"]]
       hits <- withCallingHandlers(
         specificity_seed(seeds, seed_genome,
           k = SEED_K, max_mismatch = SEED_MISMATCH,
@@ -630,14 +633,20 @@ marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
         }
       )
       graded_as$data$seed_hits[idx] <- hits
+      perf_add("pick_seed_screen", proc.time()[["elapsed"]] - .s0, 1L)
       n_screened <- length(idx)
     }
     list(
       graded = graded_as,
-      pick = select_with_ladder(
-        graded_as$data, graded_as$gates, KASP_RELAX_AS,
-        graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
-      ),
+      pick = local({
+        .l0 <- proc.time()[["elapsed"]]
+        v <- select_with_ladder(
+          graded_as$data, graded_as$gates, KASP_RELAX_AS,
+          graded_as$tiers, graded_as$ties, graded_as$gate_margin, graded_as$gate_floor
+        )
+        perf_add("pick_ladder", proc.time()[["elapsed"]] - .l0, 1L)
+        v
+      }),
       n_seed_screened = n_screened,
       saturated = saturated
     )
