@@ -829,10 +829,11 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
   args <- c(
     "-task", "blastn-short", "-query", shQuote(fa), "-db", shQuote(genome$blast_db),
     "-out", shQuote(of), "-outfmt", "6",
-    "-evalue", "1000", "-word_size", "7", "-max_target_seqs", as.character(blast_limit),
+    "-evalue", "1000", "-word_size", "9", "-max_target_seqs", as.character(blast_limit),
     "-penalty", "-1", "-reward", "1", "-gapopen", "2", "-gapextend", "1",
     "-num_threads", as.character(blast_threads())
   )
+  count_genome_screen(genome)
   .pb0 <- proc.time()[["elapsed"]]
   st <- system2("blastn", args, stdout = FALSE, stderr = FALSE)
   perf_add("pattern_hits_blast", proc.time()[["elapsed"]] - .pb0, 1L)
