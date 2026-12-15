@@ -154,3 +154,54 @@ test_that("C4 builds the dense window table and shared linked haplotypes honestl
   expect_null(ctx$depth)
   expect_match(ctx$depth_note, "unavailable")
 })
+
+test_that("C2 finds real TAIR10 cross-locus exact seed hits and window sequences", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  genome <- ath_genome()
+  target <- env$ath_c2_target(genome = genome)
+  expect_identical(target$chrom, "Chr3")
+  expect_identical(target$pos, 6476218L)
+  expect_identical(target$ref, "C")
+  expect_identical(target$alt, "T")
+  obs <- as.character(genome_seq(genome, "Chr3", 6476218L, 6476218L))
+  expect_identical(toupper(obs), "C")
+
+  hits <- env$ath_c2_seed_hits(genome)
+  expect_true(all(c("Chr1", "Chr2") %in% hits$chrom))
+  expect_true(any(hits$chrom == "Chr1" & hits$pos == 18217304L))
+  expect_true(any(hits$chrom == "Chr2" & hits$pos == 15780894L))
+  self <- hits$chrom == "Chr3" & hits$pos >= 6472710L & hits$pos <= 6479204L
+  expect_false(any(self))
+
+  traps <- env$ath_c2_traps(genome, hits)
+  expect_true(all(c("homolog_id", "chrom", "start", "end", "sequence") %in% names(traps)))
+  expect_true(all(nchar(traps$sequence) == 201L))
+  expect_true(all(c("Chr1", "Chr2") %in% traps$chrom))
+  for (i in seq_len(nrow(traps))) {
+    expect_identical(
+      traps$sequence[[i]],
+      as.character(genome_seq(genome, traps$chrom[[i]], traps$start[[i]], traps$end[[i]]))
+    )
+  }
+})
+
+test_that("C2 target-scoped trap plans key sets by target label and policy", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  genome <- ath_genome()
+  target <- env$ath_c2_target(genome = genome)
+  sibling <- env$ath_c2_sibling(genome = genome)
+  traps <- env$ath_c2_traps(genome, env$ath_c2_seed_hits(genome))
+  sets <- list(traps, traps[0L, , drop = FALSE])
+  names(sets) <- c(target$label, sibling$label)
+  plan <- env$ath_c2_scoped_plan(
+    genome, list(target, sibling), sets,
+    policy = "reject"
+  )
+  expect_s3_class(plan, "marker_plan")
+  expect_identical(names(plan$traps), c(target$label, sibling$label))
+  expect_equal(nrow(plan$traps[[target$label]]), nrow(traps))
+  expect_equal(nrow(plan$traps[[sibling$label]]), 0L)
+  expect_identical(plan$trap_policy, "reject")
+})

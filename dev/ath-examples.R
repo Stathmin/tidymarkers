@@ -621,6 +621,381 @@ ath_c4_run <- function(cache = marker_cache_dir(), out = ATH_OUT) {
   invisible(list(row = row, solved = solved, context = ctx))
 }
 
+ATH_C2_SEED_POS <- c(act2_6476210 = 6476210L, act2_6476510 = 6476510L)
+
+ath_c2_seeds <- function(genome) {
+  vapply(ATH_C2_SEED_POS, function(p) {
+    as.character(genome_seq(genome, "Chr3", as.integer(p), as.integer(p) + 17L))
+  }, character(1))
+}
+
+ath_c2_variant_target <- function(gene_id, pos, ref, alt, cache = marker_cache_dir(),
+                                  genome = NULL) {
+  v <- ath_gene_variants(gene_id, cache)
+  hit <- v[v$chrom == "Chr3" & v$pos == as.integer(pos) &
+    v$ref == ref & v$alt == alt, , drop = FALSE]
+  if (nrow(hit) < 1L) {
+    stop(
+      "missing cached target ", gene_id, ":", pos, " ", ref, ">", alt,
+      call. = FALSE
+    )
+  }
+  if (!is.null(genome)) {
+    obs <- toupper(as.character(genome_seq(genome, "Chr3", as.integer(pos), as.integer(pos))))
+    if (!identical(obs, toupper(ref))) {
+      stop(
+        "cached REF does not match TAIR10 at ", gene_id, ":", pos,
+        " (genome ", obs, ", cached ", ref, ")",
+        call. = FALSE
+      )
+    }
+  }
+  tibble::tibble(
+    gene_id = gene_id,
+    variant_id = hit$id[[1L]],
+    chrom = "Chr3",
+    pos = as.integer(pos),
+    ref = ref,
+    alt = alt,
+    alt2 = NA_character_,
+    target_kind = "substitution",
+    label = paste0(gene_id, ":", pos, " ", ref, ">", alt),
+    consequence = hit$consequence[[1L]]
+  )
+}
+
+ath_c2_target <- function(cache = marker_cache_dir(), genome = NULL) {
+  ath_c2_variant_target("AT3G18780", 6476218L, "C", "T", cache = cache, genome = genome)
+}
+
+ath_c2_sibling <- function(cache = marker_cache_dir(), genome = NULL) {
+  ath_c2_variant_target("AT3G18780", 6476691L, "A", "G", cache = cache, genome = genome)
+}
+
+ath_c2_target_table <- function(targets) {
+  if (is.data.frame(targets)) {
+    targets <- list(targets)
+  }
+  dplyr::bind_rows(lapply(targets, function(t) {
+    tibble::tibble(
+      label = as.character(t$label[[1L]]),
+      chrom = as.character(t$chrom[[1L]]),
+      pos = as.integer(t$pos[[1L]]),
+      ref = as.character(t$ref[[1L]]),
+      alt = as.character(t$alt[[1L]])
+    )
+  }))
+}
+
+ath_c2_seed_hits <- function(genome, seeds = NULL,
+                             self = tibble::tibble(
+                               chrom = "Chr3", start = 6472710L, end = 6479204L
+                             )) {
+  if (is.null(seeds)) seeds <- ath_c2_seeds(genome)
+  rows <- list()
+  for (nm in names(seeds)) {
+    seed <- toupper(as.character(seeds[[nm]]))
+    rc <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(seed)))
+    for (chrom in genome_chroms(genome)) {
+      len <- genome_length(genome, chrom)
+      subject <- Biostrings::DNAString(as.character(genome_seq(genome, chrom, 1L, len)))
+      for (st in c("+", "-")) {
+        pat <- if (identical(st, "+")) seed else rc
+        m <- Biostrings::matchPattern(Biostrings::DNAString(pat), subject, fixed = TRUE)
+        pos <- as.integer(IRanges::start(m))
+        if (!length(pos)) next
+        keep <- !(chrom == self$chrom & pos <= self$end & (pos + nchar(seed) - 1L) >= self$start)
+        pos <- pos[keep]
+        if (!length(pos)) next
+        rows[[length(rows) + 1L]] <- tibble::tibble(
+          seed_id = nm, seed = seed, chrom = chrom, pos = pos, strand = st
+        )
+      }
+    }
+  }
+  if (!length(rows)) {
+    return(tibble::tibble(
+      seed_id = character(), seed = character(), chrom = character(),
+      pos = integer(), strand = character()
+    ))
+  }
+  out <- dplyr::bind_rows(rows)
+  out[order(out$chrom, out$pos, out$seed_id, out$strand), , drop = FALSE]
+}
+
+ath_c2_traps <- function(genome, hits, flank = 100L) {
+  if (!nrow(hits)) {
+    stop("C2 found no cross-locus seed hit in TAIR10", call. = FALSE)
+  }
+  raw <- tibble::tibble(
+    seed_id = hits$seed_id,
+    seed = hits$seed,
+    chrom = hits$chrom,
+    seed_pos = as.integer(hits$pos),
+    seed_strand = hits$strand
+  )
+  lens <- vapply(raw$chrom, function(ch) genome_length(genome, ch), integer(1))
+  raw$start <- pmax(1L, raw$seed_pos - as.integer(flank))
+  raw$end <- pmin(lens, raw$start + 2L * as.integer(flank))
+  raw$key <- paste(raw$chrom, raw$start, raw$end, sep = ":")
+  keys <- unique(raw$key)
+  out <- lapply(seq_along(keys), function(i) {
+    r <- raw[raw$key == keys[[i]], , drop = FALSE]
+    tibble::tibble(
+      homolog_id = paste0("H", i),
+      chrom = r$chrom[[1L]],
+      start = r$start[[1L]],
+      end = r$end[[1L]],
+      strand = "+",
+      source = "TAIR10 exact 18-mer seed",
+      build = "TAIR10",
+      seed_id = paste(unique(r$seed_id), collapse = ";"),
+      seed = paste(unique(r$seed), collapse = ";"),
+      seed_pos = r$seed_pos[[1L]],
+      seed_strand = r$seed_strand[[1L]],
+      sequence = as.character(genome_seq(genome, r$chrom[[1L]], r$start[[1L]], r$end[[1L]]))
+    )
+  })
+  dplyr::bind_rows(out)
+}
+
+ath_c2_policy_plan <- function(genome, target, traps, policy,
+                               max_mismatch = 1L) {
+  marker_plan(genome) +
+    marker_targets(data = ath_c2_target_table(target)) +
+    marker_tech(schemes = "kasp") +
+    marker_traps(traps, max_mismatch = max_mismatch) +
+    marker_trap_policy(policy)
+}
+
+ath_c2_scoped_plan <- function(genome, targets, trap_sets, policy,
+                               max_mismatch = 1L) {
+  marker_plan(genome) +
+    marker_targets(data = ath_c2_target_table(targets)) +
+    marker_tech(schemes = "kasp") +
+    marker_traps(trap_sets, max_mismatch = max_mismatch) +
+    marker_trap_policy(policy)
+}
+
+ath_c2_report_row <- function(solved, i, target_label, policy, call, runtime_s) {
+  ok <- isTRUE(solved$report$ok[[i]])
+  m <- solved$report$marker[[i]]
+  verdict <- if (!is.null(m) && !is.null(m$verdict)) {
+    as.character(m$verdict)
+  } else if (ok) {
+    "pass"
+  } else {
+    "fail"
+  }
+  cause <- if (ok && !identical(verdict, "unknown")) {
+    NA_character_
+  } else {
+    att <- solved$attempts[solved$attempts$label == solved$report$label[[i]], , drop = FALSE]
+    hit <- which(!att$ok)
+    if (length(hit)) as.character(att$cause[hit[[1L]]]) else if (!is.null(m$trap_note)) {
+      as.character(m$trap_note)
+    } else {
+      NA_character_
+    }
+  }
+  tibble::tibble(
+    scenario = "C2",
+    target = target_label,
+    policy = policy,
+    call = call,
+    ok = ok,
+    verdict = verdict,
+    cause = cause,
+    trap_scope = as.character(solved$report$trap_scope[[i]]),
+    trap_n = as.integer(solved$report$trap_n[[i]]),
+    trap_hits_n = as.integer(solved$report$trap_hits_n[[i]]),
+    trap_note = if (!is.null(m$trap_note)) as.character(m$trap_note) else NA_character_,
+    runtime_s = runtime_s
+  )
+}
+
+ath_c2_design_system_rows <- function(target, traps, policy, genome, flank = 150L) {
+  t0 <- proc.time()[["elapsed"]]
+  sys <- design_system(
+    ath_alleles_for(target),
+    chemistries = "kasp",
+    context = marker_plan(genome),
+    traps = traps,
+    policy = policy,
+    task = "codominant",
+    flank = flank,
+    cores = 1L,
+    progress = FALSE
+  )
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  s <- sys$system
+  dplyr::bind_rows(lapply(seq_len(nrow(s)), function(i) {
+    key <- paste(s$allele[[i]], s$scheme[[i]], sep = "|")
+    m <- sys$markers[[key]]
+    m_verdict <- if (is.null(m)) {
+      NA_character_
+    } else if (!is.null(m$verdict)) {
+      as.character(m$verdict)
+    } else {
+      "pass"
+    }
+    hits <- if (is.null(m)) {
+      NA_integer_
+    } else if (!is.null(m$trap_hits)) {
+      as.integer(nrow(m$trap_hits))
+    } else {
+      0L
+    }
+    tibble::tibble(
+      scenario = "C2",
+      target = target$label,
+      policy = policy,
+      allele = as.character(s$allele[[i]]),
+      role = as.character(s$role[[i]]),
+      scheme = as.character(s$scheme[[i]]),
+      ok = isTRUE(s$ok[[i]]),
+      verdict = as.character(s$verdict[[i]]),
+      marker_verdict = m_verdict,
+      cause = as.character(s$cause[[i]]),
+      discrimination = suppressWarnings(as.numeric(s$discrimination[[i]])),
+      trap_scope = if (!is.null(m$trap_scope)) as.character(m$trap_scope) else NA_character_,
+      trap_n = if (!is.null(m$trap_n)) as.integer(m$trap_n) else NA_integer_,
+      trap_hits_n = hits,
+      trap_note = if (!is.null(m$trap_note)) as.character(m$trap_note) else NA_character_,
+      runtime_s = dt
+    )
+  }))
+}
+
+ath_c2_scoped_rows <- function(genome, targets, trap_sets, policy, cache,
+                               plan_case, flank = 150L) {
+  plan <- ath_c2_scoped_plan(genome, targets, trap_sets, policy)
+  t0 <- proc.time()[["elapsed"]]
+  solved <- marker_solve(plan, flank = flank, progress = FALSE, cache = cache)
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  dplyr::bind_rows(lapply(seq_len(nrow(solved$report)), function(i) {
+    row <- ath_c2_report_row(
+      solved, i, solved$report$label[[i]], policy,
+      "marker_solve(marker_traps(target-scoped) + marker_trap_policy)", dt
+    )
+    row$plan_case <- plan_case
+    row
+  }))
+}
+
+ath_c2_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
+                       genome = ath_genome(),
+                       design_system_policies = c("reject", "penalise", "report"),
+                       run_scoped = TRUE) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  ath_require_cache(file.path(cache, ATH_GENOME_FILE), "TAIR10 genome")
+  target <- ath_c2_target(cache = cache, genome = genome)
+  hits <- ath_c2_seed_hits(genome)
+  traps <- ath_c2_traps(genome, hits)
+  target_tbl <- ath_c2_target_table(target)
+  cache_env <- new.env(parent = emptyenv())
+
+  base_plan <- marker_plan(genome) +
+    marker_targets(data = target_tbl) +
+    marker_tech(schemes = "kasp")
+  t0 <- proc.time()[["elapsed"]]
+  base <- marker_solve(base_plan, flank = 150L, progress = FALSE, cache = cache_env)
+  dt_base <- round(proc.time()[["elapsed"]] - t0, 1)
+  base_marker <- base$report$marker[[1L]]
+  if (is.null(base_marker)) {
+    stop("C2 baseline design of ", target$label, " returned no marker", call. = FALSE)
+  }
+  policy_rows <- lapply(c("reject", "penalise", "report"), function(policy) {
+    plan <- ath_c2_policy_plan(genome, target, traps, policy)
+    t0 <- proc.time()[["elapsed"]]
+    solved <- marker_solve(plan, flank = 150L, progress = FALSE, cache = cache_env)
+    dt <- round(proc.time()[["elapsed"]] - t0, 1)
+    row <- ath_c2_report_row(
+      solved, 1L, target$label, policy,
+      "marker_solve(marker_traps + marker_trap_policy)", dt
+    )
+    row$baseline_marker_verdict <- if (is.null(base_marker$verdict)) {
+      "pass"
+    } else {
+      as.character(base_marker$verdict)
+    }
+    row$baseline_runtime_s <- dt_base
+    row
+  })
+  policies <- dplyr::bind_rows(policy_rows)
+  report_solved <- marker_solve(
+    ath_c2_policy_plan(genome, target, traps, "report"),
+    flank = 150L, progress = FALSE, cache = cache_env
+  )
+  report_marker <- report_solved$report$marker[[1L]]
+  trap_hits <- report_marker$trap_hits
+  if (is.null(trap_hits)) {
+    trap_hits <- tibble::tibble(
+      primer = character(), homolog_id = character(), chrom = character(),
+      start = integer(), end = integer(), strand = character(),
+      mismatches = integer(), class = character(), cause = character(),
+      bind = logical(), gap_position = integer(), n_ins = integer(),
+      n_del = integer(), amplicon_delta_bp = integer()
+    )
+  }
+
+  system_rows <- if (length(design_system_policies)) {
+    dplyr::bind_rows(lapply(design_system_policies, function(policy) {
+      ath_c2_design_system_rows(target, traps, policy, genome)
+    }))
+  } else {
+    tibble::tibble(
+      scenario = character(), target = character(), policy = character(),
+      allele = character(), role = character(), scheme = character(),
+      ok = logical(), verdict = character(), marker_verdict = character(),
+      cause = character(), discrimination = numeric(), trap_scope = character(),
+      trap_n = integer(), trap_hits_n = integer(), trap_note = character(),
+      runtime_s = numeric()
+    )
+  }
+
+  scoped <- if (isTRUE(run_scoped)) {
+    sibling <- ath_c2_sibling(cache = cache, genome = genome)
+    targets <- list(target, sibling)
+    own_sets <- list(traps, traps[0L, , drop = FALSE])
+    names(own_sets) <- c(target$label, sibling$label)
+    only_lead <- list(traps)
+    names(only_lead) <- target$label
+    dplyr::bind_rows(
+      ath_c2_scoped_rows(
+        genome, targets, own_sets, "reject", cache_env,
+        "own_set_vs_empty_set"
+      ),
+      ath_c2_scoped_rows(
+        genome, targets, only_lead, "reject", cache_env,
+        "own_set_vs_no_set"
+      )
+    )
+  } else {
+    tibble::tibble()
+  }
+
+  utils::write.csv(hits, file.path(out, "c2_seed_hits.csv"), row.names = FALSE)
+  utils::write.csv(traps, file.path(out, "c2_traps.csv"), row.names = FALSE)
+  utils::write.csv(trap_hits, file.path(out, "c2_trap_hits.csv"), row.names = FALSE)
+  utils::write.csv(policies, file.path(out, "c2_policies.csv"), row.names = FALSE)
+  utils::write.csv(system_rows, file.path(out, "c2_design_system.csv"), row.names = FALSE)
+  utils::write.csv(scoped, file.path(out, "c2_target_scoped.csv"), row.names = FALSE)
+  cat(
+    "C2:", target$label, "trap loci", nrow(traps),
+    "hits@1mm", nrow(trap_hits), "policies",
+    paste(policies$policy, policies$verdict, policies$cause, sep = "=", collapse = " | "),
+    "system rows", nrow(system_rows), "scoped rows", nrow(scoped),
+    "base", dt_base, "s\n",
+    sep = ""
+  )
+  invisible(list(
+    target = target, hits = hits, traps = traps, trap_hits = trap_hits,
+    policies = policies, design_system = system_rows, scoped = scoped,
+    baseline = base
+  ))
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -640,7 +1015,7 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (!length(args)) {
     return(ath_main())
   }
-  runners <- list(c1 = ath_c1_run, c3 = ath_c3_run, c4 = ath_c4_run)
+  runners <- list(c1 = ath_c1_run, c2 = ath_c2_run, c3 = ath_c3_run, c4 = ath_c4_run)
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {
     stop("unknown scenario(s): ", paste(unknown, collapse = ", "), call. = FALSE)

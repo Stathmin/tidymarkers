@@ -79,9 +79,17 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
   and a constructed haplotype table (4 haplotypes, 8 rows, 4 groups, 2 linked
   ALT haplotypes, 3 linked positions); phasing is constructed from real cached
   alleles and `freq = NA` (unmeasured), never invented.
-- [ ] **C2 — homologs in genome / traps.** Find real paralog/homolog hits in
-  TAIR10 for selected genes; build `marker_traps()` and exercise target-scoped
-  traps with `reject`, `penalise` and `report` policies.
+- [x] **C2 — homologs in genome / traps.** `dev/ath-examples.R c2` searches
+  TAIR10 for exact cross-locus 18-mer seeds from the cached ACT2 target window
+  (`Chr3:6476210` `TACATGTTCACCACAACA`, `Chr3:6476510` `GTGCTCAGTGGTGGAACC`;
+  both strands, self interval `Chr3:6472710-6479204` excluded). Three real
+  cross-locus hits become 201 bp TAIR10 trap windows (`marker_traps()`):
+  H1 `Chr1:18217204-18217404`, H2 `Chr2:15780794-15780994`, H3
+  `Chr3:3859180-3859380`. `marker_trap_policy()` `reject`/`penalise`/`report`
+  and target-scoped trap sets are exercised via `marker_solve()` and
+  `design_system(traps=, policy=)`; limits: exact 18-mer seeds miss divergent
+  paralogs, trap windows are fixed +/-100 bp, and only H1 triggers at 1
+  mismatch.
 - [x] **C3 — indels.** `dev/ath-examples.R c3` anchors cached Ensembl gap
   records to TAIR10 bases (`REF = anchor + deleted span`, `ALT = anchor` for a
   deletion; `REF = anchor`, `ALT = anchor + inserted bases` for an insertion),
@@ -138,6 +146,26 @@ runtime.
   Outputs:
   `dev/out/ath-examples/c4_dense_linked.csv`, `c4_haplotypes.csv`,
   `c4_variants.csv` (all ignored).
+- **C2 evidence (fresh, `Rscript dev/ath-examples.R c2`):** RC=0; baseline
+  KASP design `AT3G18780:6476218 C>T` (cached ACT2 SNP, REF verified against
+  TAIR10) 22.6 s, verdict `pass`. `homolog_trap_hits()` at `max_mismatch = 1`
+  finds 3 primer hits, all on H1 (`Chr1`): AS_ref `18217312-18217335` (-, 1
+  mismatch), COM `18217236-18217257` (+, 1 mismatch), AS_alt gapped indel at
+  gap 110 (no bind); H2/H3 0 hits. Plan policies: `reject` verdict `fail`,
+  cause `homolog trap: AS_ref hits homolog H1 (1 mismatch); COM hits homolog
+  H1 (1 mismatch); trap_scope = plan` (0.3 s); `penalise` verdict `warn`, ok
+  TRUE (0.1 s); `report` verdict `pass`, ok TRUE, trap hits recorded (0.1 s).
+  `design_system(traps=, policy=)` per policy: `reject` alt row fail/trap
+  cause (19.5 s), `penalise` alt row ok TRUE with `marker_verdict = warn`
+  (69.8 s), `report` alt row ok TRUE with `marker_verdict = pass` (63.3 s);
+  system-table `verdict` comes from `evaluation_verdict()` and is `fail` even
+  when `ok` TRUE (recorded beside `marker_verdict`). Target-scoped
+  (labels): T1 own set `trap_scope = target`, fail; T2 empty set
+  `trap_scope = empty`, verdict `unknown`, cause `declared set is empty (0
+  copies); not screened`; with only T1 declared, T2 `trap_scope = unchecked`,
+  verdict `pass`; first scoped solve 33.9 s, cached second 0.1 s. Outputs:
+  `dev/out/ath-examples/c2_traps.csv`, `c2_seed_hits.csv`, `c2_trap_hits.csv`,
+  `c2_policies.csv`, `c2_design_system.csv`, `c2_target_scoped.csv` (ignored).
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
