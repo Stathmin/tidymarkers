@@ -276,3 +276,97 @@ test_that("readout_signal is the single source for selection and adverse evaluat
   expect_false(identical(mocked_sel, normal_sel))
   expect_equal(unique(mocked_sel), "1+1")
 })
+
+
+test_that("KASP reads through the shared router without changing stored fields", {
+  f <- snp_fixture(n = 500L, seed = 4L, pos = 250L)
+  W <- f$W
+  as_ref <- substr(W, 231L, 250L)
+  as_alt <- paste0(substr(W, 231L, 249L), f$alt)
+  com <- rc_of(substr(W, 300L, 319L))
+  tmpl <- Biostrings::DNAString(W)
+  a <- structure(
+    list(
+      scheme = "kasp", kind = "substitution", snp = f$snp,
+      template = list(snp_i = 250L, seq = tmpl), strand = "+",
+      assay = tibble::tibble(
+        as_ref = as_ref, as_alt = as_alt, com = com, strand = "+",
+        as_len = 20L, amplicon = 89L, as_start = 231L, as_end = 250L,
+        as_alt_start = 231L, as_alt_end = 250L, com_start = 300L, com_end = 319L
+      ),
+      as_variant_offset = 0L
+    ),
+    class = c("marker_assay", "marker")
+  )
+  seed <- system_seed_primers(a)
+  cand <- tibble::tibble(
+    as_ref = unname(seed[["AS_ref"]]),
+    as_alt = unname(seed[["AS_alt"]]),
+    com = unname(seed[["COM"]])
+  )
+  ref_seq <- adverse_diagnostic_amplicon(a, NULL, "REF")
+  alt_seq <- adverse_diagnostic_amplicon(a, NULL, "ALT")
+  expect_equal(
+    as.numeric(readout_signal(ref_seq, a)),
+    as.numeric(suite_signal_row(W, cand, "+"))
+  )
+  expect_identical(adverse_effect(readout_signal(ref_seq, a), readout_signal(alt_seq, a)), "distinct")
+  # a shipped stabilising mismatch is ignored: the readout uses the template
+  # seed, so corrupting the shipped copy changes nothing
+  bad <- a
+  bad$assay$as_ref[1L] <- paste0(substr(bad$assay$as_ref[1L], 1L, 18L), "TT")
+  expect_identical(readout_signal(ref_seq, bad), readout_signal(ref_seq, a))
+
+  a$products <- list(AS_ref = tibble::tibble(
+    chrom = "Chr1", start = 231L, end = 319L, n_mismatch = 0L
+  ))
+  before_names <- names(a)
+  attached <- adverse_attach_products(a, f$genome)
+  expect_identical(names(a), before_names)
+  p <- attached$products[[1L]]
+  expect_identical(p$adverse_ref[[1L]], "collision")
+  expect_identical(p$adverse_alt[[1L]], "distinct")
+  expect_true(p$intended[[1L]])
+
+  a2 <- a
+  a2$traps <- tibble::tibble(
+    homolog_id = "H1", chrom = "Chr1", start = 1L, sequence = W
+  )
+  a2$trap_hits <- tibble::tibble(
+    primer = c("AS_ref", "COM"), homolog_id = "H1", chrom = "Chr1",
+    start = c(231L, 300L), end = c(250L, 319L),
+    strand = c("+", "-"), mismatches = c(0L, 0L)
+  )
+  before_a2 <- names(a2)
+  bands <- tidymarkers:::adverse_trap_bands(a2, f$genome)
+  expect_identical(names(a2), before_a2)
+  expect_true(bands$product[[1L]])
+  expect_identical(bands$adverse_ref[[1L]], "collision")
+  expect_identical(bands$adverse_alt[[1L]], "distinct")
+})
+
+test_that("CAPS keeps legacy adverse ids while shared schemes use family_adverse ids", {
+  spec <- criterion_spec()
+  expect_true(all(c(
+    "family_caps_collision_ref", "family_caps_collision_alt",
+    "family_caps_trap_collision"
+  ) %in% spec$id))
+  expect_true(all(c(
+    "family_adverse_collision_ref", "family_adverse_collision_alt",
+    "family_adverse_trap_collision"
+  ) %in% spec$id))
+  caps_labels <- marker_criteria(scheme = "caps")$label
+  expect_true("off-target amplicon band collision with REF" %in% caps_labels)
+  expect_false("off-target amplicon adverse class collision with REF" %in% caps_labels)
+  shared <- c(
+    "off-target amplicon adverse class collision with REF",
+    "off-target amplicon adverse class collision with ALT",
+    "trap amplicon adverse class collision"
+  )
+  for (sc in c("arms", "taqman", "hrm", "indel_size", "lamp", "crispr", "sanger")) {
+    labels <- marker_criteria(scheme = sc)$label
+    expect_true(all(shared %in% labels), info = sc)
+    expect_false("off-target amplicon band collision with REF" %in% labels, info = sc)
+  }
+  expect_false(any(grepl("adverse class", marker_criteria(scheme = "kasp")$label)))
+})

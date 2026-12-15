@@ -90,10 +90,22 @@ readout_signal_primer <- function(amplicon, design) {
   assay_tbl <- design$assay
   has_assay <- is.data.frame(assay_tbl) && nrow(assay_tbl) &&
     all(c("as_ref", "as_alt", "com") %in% names(assay_tbl))
-  if (has_assay) {
-    strand <- as.character(assay_tbl$strand[1L] %||% "+")
+  strand <- if (has_assay) as.character(assay_tbl$strand[1L] %||% "+") else "+"
+  cand <- NULL
+  seed <- tryCatch(system_seed_primers(design), error = function(e) NULL)
+  if (!is.null(seed) && all(c("AS_ref", "AS_alt", "COM") %in% names(seed))) {
+    cand <- tibble::tibble(
+      as_ref = unname(seed[["AS_ref"]]),
+      as_alt = unname(seed[["AS_alt"]]),
+      com = unname(seed[["COM"]])
+    )
+  } else if (has_assay) {
+    cand <- assay_tbl[1L, , drop = FALSE]
+    strand <- as.character(cand$strand[1L] %||% "+")
+  }
+  if (!is.null(cand)) {
     sig <- tryCatch(
-      suite_signal_row(as.character(amplicon)[1L], assay_tbl[1, , drop = FALSE], strand),
+      suite_signal_row(as.character(amplicon)[1L], cand, strand),
       error = function(e) NULL
     )
     if (!is.null(sig) && length(sig)) {
@@ -381,16 +393,27 @@ adverse_diagnostic_coords <- function(marker) {
   if (is.data.frame(amp) && nrow(amp) && all(c("start", "end") %in% names(amp))) {
     return(c(as.numeric(amp$start[[1L]]), as.numeric(amp$end[[1L]])))
   }
-  if (is.list(amp) && !is.null(amp$start) && !is.null(amp$end)) {
+  if (is.list(amp) && all(c("start", "end") %in% names(amp))) {
     return(c(as.numeric(amp$start[[1L]]), as.numeric(amp$end[[1L]])))
   }
   pr <- marker$primers
-  if (is.list(pr) && !is.null(pr$start) && !is.null(pr$end)) {
+  if (is.list(pr) && all(c("start", "end") %in% names(pr))) {
     return(c(as.numeric(pr$start[[1L]]), as.numeric(pr$end[[1L]])))
   }
   am <- marker$amplification
-  if (is.list(am) && !is.null(am$start) && !is.null(am$end)) {
+  if (is.list(am) && all(c("start", "end") %in% names(am))) {
     return(c(as.numeric(am$start[[1L]]), as.numeric(am$end[[1L]])))
+  }
+  assay <- marker$assay
+  assay_cols <- c("as_start", "as_end", "com_start", "com_end")
+  has_no <- is.data.frame(assay) && nrow(assay) &&
+    all(assay_cols %in% names(assay))
+  if (has_no) {
+    starts <- c(assay$as_start[[1L]], assay$as_alt_start[[1L]], assay$com_start[[1L]])
+    ends <- c(assay$as_end[[1L]], assay$as_alt_end[[1L]], assay$com_end[[1L]])
+    if (all(is.finite(starts)) && all(is.finite(ends))) {
+      return(c(min(starts), max(ends)))
+    }
   }
   NULL
 }

@@ -22,6 +22,21 @@ string is recycled by `criterion_tbl()`):
 | `evidence`         | `fitted_here`                                 | 0           |
 | `asymmetry_reason` | non-`NA` (a declared exception, below)        | 9           |
 
+### Adverse criterion ids: CAPS vs the shared layer
+
+The shared adverse layer is `readout_signal()` + `adverse_effect()` in
+`R/marker_adverse.R`; CAPS keeps the pre-existing criterion ids
+`family_caps_collision_ref`, `family_caps_collision_alt` and
+`family_caps_trap_collision` because its whole-wheat RDS is frozen.  Every other
+off-target-capable chemistry except frozen KASP uses the shared ids
+`family_adverse_collision_ref`, `family_adverse_collision_alt` and
+`family_adverse_trap_collision`, registered once in `criterion_spec()` with one
+blocking severity.  Both id sets call the same `readout_signal()` (CAPS digest
+fragments; other classes their comparable observation vector) and the same
+`adverse_effect()` classifier (`no_product` / `collision` / `distinct` /
+`unknown`).  KASP routed its screened products/traps through the same
+functions read-only; its stored marker fields and RDS stay frozen.
+
 ### Reading the flags
 
 - **`source = package assumption`** — the bar is what this package chose. It is
