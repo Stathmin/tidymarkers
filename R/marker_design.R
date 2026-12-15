@@ -428,31 +428,37 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   }
 
   # enumerate configurations (strand x length x mismatch position x mismatch base)
-  cfgs <- tidyr::crossing(strand = strands, as_length = lengths, stab_at = stab_ats) |>
-    dplyr::mutate(stab_base = purrr::pmap(
-      list(.data$as_length, .data$stab_at, .data$strand),
-      function(L, k, st) if (is.na(k)) NA_character_ else mismatch_bases(L, k, st)
-    )) |>
-    tidyr::unnest_longer("stab_base")
+  cfgs <- tidyr::crossing(strand = strands, as_length = lengths, stab_at = stab_ats)
+  # T22: base vectors instead of dplyr::mutate(purrr::pmap(...)) on the grid
+  sb <- vector("list", nrow(cfgs))
+  for (i in seq_len(nrow(cfgs))) {
+    k <- cfgs$stab_at[[i]]
+    sb[[i]] <- if (is.na(k)) {
+      NA_character_
+    } else {
+      mismatch_bases(cfgs$as_length[[i]], k, cfgs$strand[[i]])
+    }
+  }
+  cfgs$stab_base <- sb
+  cfgs <- tidyr::unnest_longer(cfgs, "stab_base")
 
   # build each configuration's REF primer ONCE, apply the caller's GC/Tm window,
   # and only then build the ALT primer and score the four targets - the caller
   # drops out-of-window rows anyway, so nothing is built or scored twice
-  cfgs <- cfgs |>
-    dplyr::mutate(
-      ref_primer = purrr::pmap_chr(
-        list(.data$as_length, .data$strand, .data$stab_at, .data$stab_base),
-        function(L, st, k, b) {
-          make_as_primer(window, anchor_of(st), L, ref,
-            strand = st,
-            stab_at = if (is.na(k)) NULL else k, stab_base = if (is.na(b)) NULL else b,
-            variant_offset = variant_offset
-          )
-        }
-      ),
-      tm = primer_tm(.data$ref_primer, conditions = conditions),
-      gc = gc_frac(.data$ref_primer)
+  rp <- vapply(seq_len(nrow(cfgs)), function(i) {
+    L <- cfgs$as_length[[i]]
+    st <- cfgs$strand[[i]]
+    k <- cfgs$stab_at[[i]]
+    b <- cfgs$stab_base[[i]]
+    make_as_primer(window, anchor_of(st), L, ref,
+      strand = st,
+      stab_at = if (is.na(k)) NULL else k, stab_base = if (is.na(b)) NULL else b,
+      variant_offset = variant_offset
     )
+  }, character(1))
+  cfgs$ref_primer <- rp
+  cfgs$tm <- primer_tm(rp, conditions = conditions)
+  cfgs$gc <- gc_frac(rp)
   # the terminal class is a physical base pair: the REF primer's 3' base over
   # the ALT template's base on that strand.  A plus-strand primer carries `ref`
   # against `complement(alt)`; a minus-strand primer carries `complement(ref)`
@@ -488,13 +494,14 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     stab_at = cfgs[["stab_at"]], stab_base = cfgs[["stab_base"]],
     weak_terminal = cfgs[["weak_terminal"]]
   )
-  cfgs <- dplyr::select(cfgs, -"weak_terminal")
+  cfgs$weak_terminal <- NULL
   if (!is.null(gc_range)) {
-    cfgs <- dplyr::filter(cfgs, dplyr::between(.data$gc, gc_range[1L], gc_range[2L]))
+    keep <- !is.na(cfgs$gc) & cfgs$gc >= gc_range[1L] & cfgs$gc <= gc_range[2L]
+    cfgs <- cfgs[keep, , drop = FALSE]
   }
   if (!is.null(tm_range)) {
-    cfgs <- cfgs |>
-      dplyr::filter(dplyr::between(.data$tm, tm_range[1L], tm_range[2L]))
+    keep <- !is.na(cfgs$tm) & cfgs$tm >= tm_range[1L] & cfgs$tm <= tm_range[2L]
+    cfgs <- cfgs[keep, , drop = FALSE]
   }
   if (nrow(cfgs) == 0L) {
     return(empty_as_primers())
@@ -651,20 +658,15 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
   }
   # template-local footprint of the AS primer (genomic coords are added by the
   # caller, which knows the window offset)
-  wide <- wide |>
-    dplyr::rowwise() |>
-    dplyr::mutate(
-      tmpl_start = IRanges::start(primer_interval(anchor_of(.data$strand),
-        .data$strand, .data$as_length,
-        role = "AS"
-      )),
-      tmpl_end = IRanges::end(primer_interval(anchor_of(.data$strand),
-        .data$strand, .data$as_length,
-        role = "AS"
-      ))
-    ) |>
-    dplyr::ungroup() |>
-    dplyr::mutate(dg_3p = terminal_dg(.data$ref_primer, BPPARAM = BPPARAM))
+  tmpl_iv <- lapply(seq_len(nrow(wide)), function(i) {
+    primer_interval(
+      anchor_of(wide$strand[[i]]), wide$strand[[i]], wide$as_length[[i]],
+      role = "AS"
+    )
+  })
+  wide$tmpl_start <- vapply(tmpl_iv, IRanges::start, integer(1))
+  wide$tmpl_end <- vapply(tmpl_iv, IRanges::end, integer(1))
+  wide$dg_3p <- terminal_dg(wide$ref_primer, BPPARAM = BPPARAM)
   # rank by the DECIDED position policy before discrimination: the measured
   # default (-3) ahead of the rule-of-thumb fallback (-2), then no mismatch, then
   # anything else the caller asked for.  The pool is unchanged - only the order -
@@ -683,11 +685,11 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     ifelse(rank_fallback, 2L, ifelse(is.na(wide$stab_at), 3L, 4L))
   )
   wide$stab_policy <- c("default", "fallback", "none", "other")[wide$.policy_rank]
-  wide |>
-    dplyr::select(dplyr::all_of(AS_PRIMER_COLS), ".policy_rank") |>
-    dplyr::arrange(.data$.policy_rank, dplyr::desc(.data$discrimination)) |>
-    dplyr::select(-".policy_rank") |>
-    new_primer_candidates()
+  wide <- wide[, c(AS_PRIMER_COLS, ".policy_rank"), drop = FALSE]
+  ord <- order(wide$.policy_rank, -wide$discrimination, seq_len(nrow(wide)))
+  wide <- wide[ord, , drop = FALSE]
+  wide$.policy_rank <- NULL
+  new_primer_candidates(wide)
 }
 
 #' Validated settings for allele-specific primer design
