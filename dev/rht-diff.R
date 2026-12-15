@@ -30,7 +30,7 @@ rec <- function(x, y, path) {
   }
   if (grepl("(^|\\.)screen\\.design_screens$", path)) {
     if (!isTRUE(all.equal(x, y, check.attributes = FALSE))) {
-      notes <<- c(notes, paste0(path, ": ", paste(unlist(x), collapse = ","), " -> ", paste(unlist(y), collapse = ","), " (design-time pooled screens, expected == perf_calls_pattern_hits_blast)"))
+      notes <<- c(notes, paste0(path, ": ", paste(unlist(x), collapse = ","), " -> ", paste(unlist(y), collapse = ","), " (design-time pooled screens, expected == perf_calls_pattern_hits_blast + perf_calls_specificity_blast)"))
     }
     return(invisible())
   }

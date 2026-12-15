@@ -98,3 +98,9 @@ entries:
           Writes the primer set as a FASTA and the BLAST report to two
           `tempfile()` paths in the session temp directory (random names,
           unlinked on exit); only the external blastn reads and writes them.
+
+    - symbol: specificity_blast/fast_run
+      reason: >-
+          Writes the seed query FASTA and the tabular blastn report to two
+          tempfile() paths in the session temp directory (random names,
+          unlinked on exit); only the external blastn reads and writes them.
