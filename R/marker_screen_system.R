@@ -131,6 +131,14 @@ blast_threads <- function() {
   if (is.na(n) || n < 1L) 1L else n
 }
 
+#' How many parallel blastn processes the one screen pass uses (T22 step 2)
+#' @keywords internal
+#' @noRd
+blast_chunks <- function() {
+  n <- suppressWarnings(as.integer(Sys.getenv("TIDYMARKERS_BLAST_CHUNKS", "4")))
+  if (is.na(n) || n < 1L) 1L else n
+}
+
 #' `blast_primers()` refuses a database prefix that is not itself a file, and a
 #' `marker_genome` may name the built prefix, so the query asks rBLAST directly.
 #' @keywords internal
@@ -172,18 +180,15 @@ screen_blast_parse <- function(path, fields = blast_out_fields()) {
   )
 }
 
-screen_blast_query <- function(patterns, ids, db) {
-  rlang::check_installed("rBLAST", reason = gettext("for the indexed genome scan"))
+screen_blast_run_chunk <- function(patterns, ids, db, threads) {
   fields <- blast_out_fields()
   qfile <- tempfile(fileext = ".fasta")
   outfile <- tempfile(fileext = ".tsv")
-  on.exit(unlink(c(qfile, outfile)), add = TRUE)
+  on.exit(unlink(qfile), add = TRUE)
   Biostrings::writeXStringSet(
     Biostrings::DNAStringSet(stats::setNames(patterns, ids)), qfile
   )
-  # T19: same blastn executable/db/args rBLAST::predict uses (rBLAST validates
-  # the database here), but the report is parsed with readr, not read.table
-  with_blast({
+  status <- with_blast({
     open <- rBLAST::blast(db, type = "blastn")
     exe <- Sys.which(open$type %||% "blastn")
     if (!nzchar(exe)) exe <- "blastn"
@@ -191,26 +196,54 @@ screen_blast_query <- function(patterns, ids, db) {
       "-db", shQuote(open$db),
       "-query", shQuote(qfile),
       "-out", shQuote(outfile),
-      # outfmt 6 is tab-delimited (outfmt 10 is comma-delimited unless
-      # delim=@ is given; reading it with read_tsv gave a one-column report
-      # and an empty screen)
       "-outfmt", shQuote(paste("6", paste(fields, collapse = " "))),
       "-task", "blastn-short",
       "-word_size", as.character(BLAST_WORD_SIZE),
       "-dust", "no",
       "-max_target_seqs", as.character(BLAST_MAX_TARGET_SEQS),
-      "-num_threads", as.character(blast_threads())
+      "-num_threads", as.character(threads)
     )
-    .b_t0 <- proc.time()[["elapsed"]]
-    status <- system2(exe, args, stdout = FALSE, stderr = FALSE)
-    perf_add("blastn", proc.time()[["elapsed"]] - .b_t0, 1L)
-    if (!identical(as.integer(status), 0L)) {
-      abort_msg(gettextf(
-        "blastn failed (status %d) for the indexed genome scan", as.integer(status)
-      ))
-    }
+    system2(exe, args, stdout = FALSE, stderr = FALSE)
   })
-  screen_blast_parse(outfile, fields)
+  if (!identical(as.integer(status), 0L)) {
+    abort_msg(gettextf(
+      "blastn failed (status %d) for the indexed genome scan", as.integer(status)
+    ))
+  }
+  outfile
+}
+
+screen_blast_query <- function(patterns, ids, db, chunks = blast_chunks()) {
+  rlang::check_installed("rBLAST", reason = gettext("for the indexed genome scan"))
+  fields <- blast_out_fields()
+  n <- length(patterns)
+  k <- if (n <= 1L) 1L else min(as.integer(chunks), n)
+  .b_t0 <- proc.time()[["elapsed"]]
+  if (k <= 1L) {
+    outfile <- screen_blast_run_chunk(patterns, ids, db, blast_threads())
+    ans <- screen_blast_parse(outfile, fields)
+    unlink(outfile)
+  } else {
+    # T22 step 2: split the 131 primers over k parallel blastn processes (each
+    # with threads/k threads), concatenate the raw reports, parse once
+    threads <- max(1L, as.integer(blast_threads()) %/% k)
+    groups <- split(seq_len(n), cut(seq_len(n), breaks = k, labels = FALSE))
+    files <- parallel::mclapply(groups, function(g) {
+      screen_blast_run_chunk(patterns[g], ids[g], db, threads)
+    }, mc.cores = k)
+    merged <- tempfile(fileext = ".tsv")
+    on.exit(unlink(c(merged, unlist(files))), add = TRUE)
+    file.create(merged)
+    for (f in files) {
+      if (file.exists(f) && file.info(f)$size > 0) {
+        file.append(merged, f)
+      }
+    }
+    ans <- screen_blast_parse(merged, fields)
+  }
+  perf_add("blastn", proc.time()[["elapsed"]] - .b_t0, k)
+  attr(ans, "calls") <- k
+  ans
 }
 
 #' Mismatch positions between the query and subject strings of one alignment
@@ -444,8 +477,9 @@ screen_blast_hits <- function(patterns, seeds, genome,
     return(NULL)
   }
   ids <- paste0("p", seq_along(query_patterns))
-  count_genome_blast(genome)
   bl <- tryCatch(screen_blast_query(query_patterns, ids, db), error = function(e) NULL)
+  calls <- if (is.null(bl)) 1L else as.integer(attr(bl, "calls") %||% 1L)
+  for (i in seq_len(calls)) count_genome_blast(genome)
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }

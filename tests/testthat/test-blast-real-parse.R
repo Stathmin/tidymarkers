@@ -44,3 +44,29 @@ test_that("screen_blast_query parses the real blastn report like rBLAST::predict
     tolerance = 1e-8, ignore_attr = TRUE
   )
 })
+
+test_that("chunked blastn query merges the same sites as the single query", {
+  skip_if(!has_blast(), "NCBI BLAST+ not installed")
+  skip_if_not_installed("rBLAST")
+  p1 <- "ACGTTGCAACGTTGCAACGT"
+  p2 <- "TTGACCGGTTACCGGTTACCG"
+  seq <- paste0(
+    strrep("T", 30L), p1, strrep("A", 50L), p2, strrep("A", 30L),
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(p1))),
+    strrep("T", 20L)
+  )
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">chr1", seq), fa)
+  db <- marker_blast_index(marker_genome(fa))
+  pats <- c(p1, p2)
+  ids <- c("p1", "p2")
+  one <- tidymarkers:::screen_blast_query(pats, ids, db, chunks = 1L)
+  two <- tidymarkers:::screen_blast_query(pats, ids, db, chunks = 2L)
+  expect_equal(attr(two, "calls"), 2L)
+  fields <- tidymarkers:::blast_out_fields()
+  expect_equal(
+    as.data.frame(one)[, fields, drop = FALSE],
+    as.data.frame(two)[, fields, drop = FALSE],
+    ignore_attr = TRUE
+  )
+})

@@ -142,9 +142,11 @@ if (!length(coms) || !all(nzchar(coms))) {
   stop("the KASP chemistry reports no COM per allele", call. = FALSE)
 }
 
-if (!identical(as.integer(sys$screen$blast_calls), 1L)) {
+# T22 step 2: the system pass may be split into parallel blastn chunks; the
+# measured call count must be positive and equal perf_calls_blastn below
+if (is.null(sys$screen$blast_calls) || as.integer(sys$screen$blast_calls) < 1L) {
   stop(
-    "the system made ", sys$screen$blast_calls, " BLAST call(s), not 1",
+    "the system made ", sys$screen$blast_calls, " BLAST call(s)",
     call. = FALSE
   )
 }
@@ -243,8 +245,8 @@ if (!is.null(recorded$error)) {
     call. = FALSE
   )
 }
-if (!identical(as.integer(recorded$counters$blast_calls), 1L)) {
-  stop("the stage counters do not record one BLAST call", call. = FALSE)
+if (as.integer(recorded$counters$blast_calls) != as.integer(sys$screen$blast_calls)) {
+  stop("the stage counters do not record the measured BLAST call count", call. = FALSE)
 }
 # memory travels with time: the peak RSS and the five largest stage deltas
 peak <- recorded$peak_rss_bytes
@@ -334,7 +336,7 @@ cat(
   sep = ""
 )
 cat(
-  "VERIFIED wheat uncovered: none; blast_calls: 1; design_screens: ",
+  "VERIFIED wheat uncovered: none; blast_calls: ", sys$screen$blast_calls, "; design_screens: ",
   as.integer(screens), "; shared_com: ",
   paste(names(sys$shared_com), sys$shared_com, sep = "="), "\n",
   sep = ""
