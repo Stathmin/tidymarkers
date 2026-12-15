@@ -305,7 +305,7 @@ artifacts:
   - R/marker_criteria.R
   - R/marker_schemes.R
   - R/marker_scheme_registry.R
-  input_hash: e6c6cc5d2f72b84c2c4eb605bb0976b8
+  input_hash: 847e926fe5134981f50bee5ce107c76a
   output_hash: fa02a479a1fc13635f4a548c758917fe
   docs: vignettes/markers-isothermal.Rmd
   code:
@@ -520,8 +520,8 @@ artifacts:
   inputs:
   - R/marker_lamp.R
   - inst/extdata/sat2_transcripts.fa
-  input_hash: debb113c7a2408f9ca51a5ca31af9446
-  output_hash: fdddb675c64a385c3de78213e4cb9681
+  input_hash: 30ef04200ef83f5e0092439443fd9863
+  output_hash: dc6dae314b5b30102258df2f6b4892e5
   docs: vignettes/markers-isothermal.Rmd
   status: verified
   code:

@@ -147,6 +147,26 @@ marker_map_lamp <- function(marker, scheme = NULL, ...) {
   b3 <- nchar(marker$primers$B3)
   loop <- marker$loop
   arms <- marker$lamp_arms
+  loop_row <- if (!is.null(loop) && nrow(loop) && all(c("start", "end") %in% names(loop))) {
+    list(spec_row("loop", loop$start[1L], loop$end[1L], "+", "tract", label = "loop"))
+  } else {
+    list()
+  }
+  lp <- marker$loop_primers
+  lp_rows <- list()
+  lp_seqs <- list()
+  if (is.data.frame(lp) && nrow(lp) && all(c("primer", "start", "end", "strand") %in% names(lp))) {
+    for (i in seq_len(nrow(lp))) {
+      nm <- as.character(lp$primer[i])
+      seq <- if ("sequence" %in% names(lp)) as.character(lp$sequence[i]) else marker$primers[[nm]]
+      lp_rows[[length(lp_rows) + 1L]] <- spec_row(
+        nm, lp$start[i], lp$end[i], as.character(lp$strand[i]), "primer"
+      )
+      if (!is.null(seq) && !is.na(seq) && nzchar(seq)) {
+        lp_seqs[[nm]] <- seq
+      }
+    }
+  }
   if (!is.null(arms)) {
     fip <- marker$primers$FIP
     bip <- marker$primers$BIP
@@ -156,34 +176,46 @@ marker_map_lamp <- function(marker, scheme = NULL, ...) {
     n5b <- ba$arm5[2L] - ba$arm5[1L] + 1L
     return(map_spec(
       marker,
-      features = list(
-        spec_row("F3", start, start + f3 - 1L, "+", "primer"),
-        spec_row("B3", end - b3 + 1L, end, "-", "primer"),
-        spec_row("FIP 5'", fa$arm5[1L], fa$arm5[2L], "-", "primer"),
-        spec_row("FIP 3'", fa$arm3[1L], fa$arm3[2L], "+", "primer"),
-        spec_row("BIP 5'", ba$arm5[1L], ba$arm5[2L], "-", "primer"),
-        spec_row("BIP 3'", ba$arm3[1L], ba$arm3[2L], "-", "primer")
+      features = c(
+        list(
+          spec_row("F3", start, start + f3 - 1L, "+", "primer"),
+          spec_row("B3", end - b3 + 1L, end, "-", "primer"),
+          spec_row("FIP 5'", fa$arm5[1L], fa$arm5[2L], "-", "primer"),
+          spec_row("FIP 3'", fa$arm3[1L], fa$arm3[2L], "+", "primer"),
+          spec_row("BIP 5'", ba$arm5[1L], ba$arm5[2L], "-", "primer"),
+          spec_row("BIP 3'", ba$arm3[1L], ba$arm3[2L], "-", "primer")
+        ),
+        loop_row, lp_rows
       ),
-      sequences = list(
-        F3 = marker$primers$F3, B3 = marker$primers$B3,
-        "FIP 5'" = substr(fip, 1L, n5f),
-        "FIP 3'" = substr(fip, n5f + 1L, nchar(fip)),
-        "BIP 5'" = substr(bip, 1L, n5b),
-        "BIP 3'" = substr(bip, n5b + 1L, nchar(bip))
+      sequences = c(
+        list(
+          F3 = marker$primers$F3, B3 = marker$primers$B3,
+          "FIP 5'" = substr(fip, 1L, n5f),
+          "FIP 3'" = substr(fip, n5f + 1L, nchar(fip)),
+          "BIP 5'" = substr(bip, 1L, n5b),
+          "BIP 3'" = substr(bip, n5b + 1L, nchar(bip))
+        ),
+        lp_seqs
       )
     ))
   }
   map_spec(
     marker,
-    features = list(
-      spec_row("F3", start, start + f3 - 1L, "+", "primer"),
-      spec_row("B3", end - b3 + 1L, end, "-", "primer"),
-      spec_row("FIP", start, loop$start[1L] - 1L, "+", "primer"),
-      spec_row("BIP", loop$end[1L] + 1L, end, "-", "primer")
+    features = c(
+      list(
+        spec_row("F3", start, start + f3 - 1L, "+", "primer"),
+        spec_row("B3", end - b3 + 1L, end, "-", "primer"),
+        spec_row("FIP", start, loop$start[1L] - 1L, "+", "primer"),
+        spec_row("BIP", loop$end[1L] + 1L, end, "-", "primer")
+      ),
+      loop_row, lp_rows
     ),
-    sequences = list(
-      F3 = marker$primers$F3, B3 = marker$primers$B3,
-      FIP = marker$primers$FIP, BIP = marker$primers$BIP
+    sequences = c(
+      list(
+        F3 = marker$primers$F3, B3 = marker$primers$B3,
+        FIP = marker$primers$FIP, BIP = marker$primers$BIP
+      ),
+      lp_seqs
     )
   )
 }
@@ -501,7 +533,7 @@ lamp_geometry <- function(fip, bip, max_product = 300L, engines = NULL) {
 #' @param tm_range,gc_range accepted windows.
 #' @param target_tm binding Tm to aim for.
 #' @param reverse `TRUE` for LB (minus-strand), `FALSE` for LF.
-#' @return a loop-primer sequence, or `NULL`.
+#' @return a list (`primer`, `start`, `end`), or `NULL`.
 #' @keywords internal
 #' @noRd
 lamp_loop <- function(seq, lo, hi, tm_range, gc_range, target_tm, reverse) {
@@ -523,7 +555,7 @@ lamp_loop <- function(seq, lo, hi, tm_range, gc_range, target_tm, reverse) {
   if (primer_palindrome(primer)) {
     return(NULL)
   }
-  primer
+  list(primer = primer, start = p$start[[1L]], end = p$end[[1L]])
 }
 
 #' Joint compatibility of a primer pool, with a configurable dimer slack
@@ -715,11 +747,18 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
     outer <- pair_to_list(pair)
     primers <- list(F3 = outer$forward, B3 = outer$reverse, FIP = fip$primer, BIP = bip$primer)
     # the optional loop primers, in the F1c/F2 and B1c/B2 loops
+    loop_spans <- list()
     if (loop_primers) {
       lf <- lamp_loop(tmpl$seq, fip$arm5[2] + 1L, fip$arm3[1] - 1L, inner_tm, gc_range, target_tm, reverse = FALSE)
       lb <- lamp_loop(tmpl$seq, bip$arm5[2] + 1L, bip$arm3[1] - 1L, inner_tm, gc_range, target_tm, reverse = TRUE)
-      if (!is.null(lf)) primers$LF <- lf
-      if (!is.null(lb)) primers$LB <- lb
+      if (!is.null(lf)) {
+        primers$LF <- lf$primer
+        loop_spans$LF <- c(lf$start, lf$end)
+      }
+      if (!is.null(lb)) {
+        primers$LB <- lb$primer
+        loop_spans$LB <- c(lb$start, lb$end)
+      }
     }
     # the whole set shares one tube, so screen the *joint* pool (cross-dimers and
     # hairpins between any two), not each primer alone.  The strict screen is the
@@ -741,7 +780,10 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
     if (!all(gates_rung)) {
       return(NULL)
     }
-    list(fip = fip, bip = bip, outer = outer, primers = primers, compat = compat)
+    list(
+      fip = fip, bip = bip, outer = outer, primers = primers,
+      loop_spans = loop_spans, compat = compat
+    )
   }
   pick <- NULL
   for (r in rungs) {
@@ -798,12 +840,25 @@ design_lamp_marker_engine <- function(genome, snp, flank = 150L, arm_lengths = 2
       ))
     ))
   }
+  loop_primers_tbl <- if (length(pick$loop_spans)) {
+    purrr::imap(pick$loop_spans, function(span, nm) {
+      tibble::tibble(
+        primer = as.character(nm), start = span[[1L]] + off, end = span[[2L]] + off,
+        strand = if (identical(nm, "LF")) "+" else "-",
+        sequence = as.character(primers[[nm]])
+      )
+    }) |> purrr::list_rbind()
+  } else {
+    NULL
+  }
   out <- list(
     snp = snp,
     primers = primers,
     amplicon = tibble::tibble(start = outer$start + off, end = outer$end + off),
     # the F2-B2 loop the inner primers read, for reference
     loop = tibble::tibble(start = fip$arm3[2] + 1L + off, end = bip$arm5[1] - 1L + off),
+    # genomic coordinates of the optional loop primers, so the map can draw them
+    loop_primers = loop_primers_tbl,
     # genomic arm coordinates: FIP/BIP are fusions, only these arms align to the
     # reference and can carry sequence letters on the map
     lamp_arms = list(

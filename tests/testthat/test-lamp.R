@@ -323,6 +323,25 @@ test_that("loop primers are designed by default and LB starts one base past B2",
   expect_identical(m$primers$LB, "AATTAGCTACAGGCGTGGGATC")
 })
 
+test_that("the LAMP map draws loop primers and the loop feature", {
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture(pos = 350L, seed = 86L)
+  m <- suppressWarnings(design_lamp_marker_engine(f$genome, f$snp, flank = 150L))
+  expect_true("LB" %in% names(m$primers))
+  expect_true(is.data.frame(m$loop_primers) && nrow(m$loop_primers) >= 1L)
+  lb <- m$loop_primers[m$loop_primers$primer == "LB", , drop = FALSE]
+  expect_equal(nrow(lb), 1L)
+  expect_identical(lb$sequence, m$primers$LB)
+  expect_true(lb$start >= m$amplicon$start && lb$end <= m$amplicon$end)
+  spec <- marker_map_spec(m, "lamp")
+  expect_true(all(c("loop", "LB") %in% spec$feature))
+  expect_identical(spec$seq[spec$feature == "LB"], m$primers$LB)
+  # a marker without loop_primers draws neither LF/LB features nor their letters
+  m$loop_primers <- NULL
+  spec0 <- marker_map_spec(m, "lamp")
+  expect_false(any(c("LF", "LB") %in% spec0$feature))
+})
+
 test_that("the reported loop starts one base past FIP's 3' arm", {
   skip_if_no_oligoarrayaux()
   # FIP's 3' arm ends at the variant (300), so the F2-B2 loop opens at 301; the

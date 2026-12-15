@@ -164,6 +164,12 @@ scheme_plot_fixture <- function(scheme) {
       FIP = list(arm5 = c(450L, 469L), arm3 = c(480L, 499L)),
       BIP = list(arm5 = c(531L, 550L), arm3 = c(500L, 519L))
     )
+    m$loop_primers <- tibble::tibble(
+      primer = c("LF", "LB"),
+      start = c(451L, 531L), end = c(470L, 550L),
+      strand = c("+", "-"),
+      sequence = c(substr(amp_seq, 451L, 470L), rev)
+    )
   }
   if (identical(scheme, "rpa")) {
     m$probe <- list(
@@ -314,4 +320,20 @@ test_that("every scheme's primer checks draw only short tumbler labels", {
     short_names <- unique(c(names(CHECK_SHORT_MAP), unname(CHECK_SHORT_MAP)))
     expect_true(all(chk$name %in% short_names), info = paste(sc, paste(bad, collapse = ",")))
   }
+})
+
+
+test_that("LAMP map features loop primers and the loop feature only when carried", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+  m <- scheme_plot_fixture("lamp")
+  spec <- marker_map_spec(m, "lamp")
+  expect_true(all(c("loop", "LF", "LB") %in% spec$feature))
+  expect_identical(spec$seq[spec$feature == "LF"], m$loop_primers$sequence[1L])
+  expect_identical(spec$seq[spec$feature == "LB"], m$loop_primers$sequence[2L])
+  p <- plot_marker_map(m, "lamp", genome = genome)
+  expect_true(nrow(map_letter_rows(p)) > 0L)
+  m$loop_primers <- NULL
+  spec0 <- marker_map_spec(m, "lamp")
+  expect_false(any(c("LF", "LB") %in% spec0$feature))
+  expect_true("loop" %in% spec0$feature)
 })
