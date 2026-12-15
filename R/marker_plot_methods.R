@@ -129,6 +129,16 @@ marker_tm_window <- function(scheme, primer = "") {
   )
 }
 
+primer_tm_label <- function(primer) {
+  if (identical(primer, "forward")) {
+    return("melting temperature forward primer")
+  }
+  if (identical(primer, "reverse")) {
+    return("melting temperature reverse primer")
+  }
+  paste0("Tm ", primer_label_short(primer))
+}
+
 primer_label_short <- function(nm) {
   nm <- sub("^outer_forward$", "oF", nm)
   nm <- sub("^outer_reverse$", "oR", nm)
@@ -195,29 +205,19 @@ marker_primer_checks <- function(marker, scheme, genome = NULL, limits = KASP_LI
         } else {
           "broken"
         }
-        label <- if (identical(scheme, "caps")) {
-          paste0(
-            "melting temperature ",
-            if (identical(primer, "forward")) {
-              "forward primer"
-            } else if (identical(primer, "reverse")) {
-              "reverse primer"
-            } else {
-              primer
-            }
-          )
-        } else {
-          paste0("Tm ", primer_label_short(primer))
-        }
         tibble::tibble(
-          level = "feature", name = label,
+          level = "feature", name = check_short(primer_tm_label(primer)),
           status = status, value = format_check_value("Tm", tm)
         )
       }
     )
     out <- dplyr::bind_rows(out, tm_rows)
   }
-  dplyr::bind_rows(out, marker_population_checks(marker))
+  pop <- marker_population_checks(marker)
+  if (nrow(pop)) {
+    pop$name <- check_short(pop$name)
+  }
+  dplyr::bind_rows(out, pop)
 }
 
 plot_marker_checks <- function(marker, scheme, genome = NULL) {
@@ -238,12 +238,141 @@ plot_marker_checks <- function(marker, scheme, genome = NULL) {
   tumbler_plot(checks)
 }
 
-# Genome-wide off-site panel for any marker class, reusing the KASP ideogram
-# brick (bars + exact primer hits + target cursor).
-marker_ideogram <- function(marker, genome) {
-  if (is.null(genome)) {
+marker_ideogram_cache <- new.env(parent = emptyenv())
+
+marker_ideogram_snp <- function(marker) {
+  snp <- marker$snp
+  if (is.null(snp) && length(marker$assays)) {
+    snp <- dplyr::bind_rows(lapply(marker$assays, function(a) a$snp))
+  }
+  snp
+}
+
+marker_ideogram_key <- function(marker) {
+  snp <- marker_ideogram_snp(marker)
+  p <- tryCatch(marker_primers(marker), error = function(e) character(0))
+  if (is.null(snp) || !nrow(snp)) {
+    return("")
+  }
+  paste(
+    as.character(snp$chrom[[1L]]), snp$pos[[1L]], snp$ref[[1L]], snp$alt[[1L]],
+    paste(unname(p), collapse = ","),
+    sep = "|"
+  )
+}
+
+marker_ideogram_cache_bars <- function(marker, bars) {
+  key <- marker_ideogram_key(marker)
+  if (nzchar(key)) {
+    assign(key, bars, envir = marker_ideogram_cache)
+  }
+  invisible(NULL)
+}
+
+marker_ideogram_cached_bars <- function(marker) {
+  key <- marker_ideogram_key(marker)
+  if (nzchar(key) && exists(key, envir = marker_ideogram_cache, inherits = FALSE)) {
+    return(get(key, envir = marker_ideogram_cache, inherits = FALSE))
+  }
+  NULL
+}
+
+marker_stored_ideogram_hits <- function(marker) {
+  ot <- marker$off_targets
+  if (is.null(ot) || !length(ot)) {
     return(NULL)
   }
+  rows <- lapply(names(ot), function(nm) {
+    d <- ot[[nm]]
+    if (is.null(d) || !nrow(d) || !all(c("chrom", "start") %in% names(d))) {
+      return(NULL)
+    }
+    tibble::tibble(
+      primer = as.character(nm), chrom = as.character(d$chrom),
+      pos = d$start, signal = as.character(nm)
+    )
+  })
+  out <- dplyr::bind_rows(rows)
+  if (!nrow(out)) NULL else out
+}
+
+marker_stored_products <- function(marker) {
+  pr <- marker$products
+  if (is.null(pr) || !length(pr)) {
+    return(NULL)
+  }
+  rows <- lapply(names(pr), function(nm) {
+    d <- pr[[nm]]
+    if (is.null(d) || !nrow(d) || !all(c("start", "end") %in% names(d))) {
+      return(NULL)
+    }
+    seq_sig <- if (identical(nm, "pair")) "PCR" else as.character(nm)
+    out <- tibble::tibble(
+      start = d$start, end = d$end, signal = seq_sig
+    )
+    if ("chrom" %in% names(d)) out$chrom <- as.character(d$chrom)
+    out
+  })
+  out <- dplyr::bind_rows(rows)
+  if (!nrow(out)) NULL else out
+}
+
+marker_derived_ideogram_bars <- function(marker, hits = NULL, prods = NULL) {
+  snp <- marker_ideogram_snp(marker)
+  entries <- tibble::tibble(chrom = character(), pos = numeric())
+  if (!is.null(snp) && nrow(snp)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(snp$chrom), pos = as.numeric(snp$pos)
+    ))
+  }
+  if (!is.null(hits) && nrow(hits)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(hits$chrom), pos = as.numeric(hits$pos)
+    ))
+  }
+  if (!is.null(prods) && nrow(prods) && "chrom" %in% names(prods)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(prods$chrom),
+      pos = as.numeric(pmax(prods$start, prods$end))
+    ))
+  }
+  entries <- entries[!is.na(entries$chrom) & is.finite(entries$pos), , drop = FALSE]
+  if (!nrow(entries)) {
+    return(NULL)
+  }
+  chroms <- unique(entries$chrom)
+  lens <- vapply(chroms, function(ch) max(entries$pos[entries$chrom == ch]), numeric(1))
+  tibble::tibble(chrom = chroms, length = pmax(lens, 1))
+}
+
+marker_stored_ideogram_data <- function(marker) {
+  stored <- marker$ideogram
+  has_stored <- is.list(stored) && all(c("bars", "hits", "products") %in% names(stored))
+  if (has_stored) {
+    return(stored)
+  }
+  hits <- marker_stored_ideogram_hits(marker)
+  prods <- marker_stored_products(marker)
+  bars <- marker_ideogram_cached_bars(marker)
+  if (is.null(bars)) {
+    bars <- marker_derived_ideogram_bars(marker, hits, prods)
+  }
+  if (is.null(bars)) {
+    return(NULL)
+  }
+  if (is.null(hits)) {
+    hits <- tibble::tibble(primer = character(), chrom = character(), pos = integer(), signal = character())
+  }
+  if (is.null(prods)) {
+    prods <- tibble::tibble(start = integer(), end = integer(), signal = character())
+  }
+  list(bars = bars, hits = hits, products = prods)
+}
+
+# Genome-wide off-site panel for any marker class, reusing the KASP ideogram
+# brick (bars + exact primer hits + target cursor).  Uses the genome when given;
+# otherwise derives the same panel from stored screen data / chrom lengths.
+marker_ideogram <- function(marker, genome = NULL) {
   primers <- tryCatch(marker_primers(marker), error = function(e) character(0))
   primers <- primers[!is.na(primers) & nzchar(primers)]
   # a lower-case primer is the same primer (ADR 0122): the filter asks whether
@@ -252,11 +381,22 @@ marker_ideogram <- function(marker, genome) {
   if (!length(primers)) {
     return(NULL)
   }
+  snp <- marker_ideogram_snp(marker)
+  if (is.null(genome)) {
+    dat <- marker_stored_ideogram_data(marker)
+    if (is.null(dat) || is.null(snp) || !nrow(snp)) {
+      return(NULL)
+    }
+    p <- assay_ideogram(list(ideogram = dat, snp = snp), snp)
+    attr(p, "tidymarkers_ideogram") <- TRUE
+    return(p)
+  }
   chroms <- genome_chroms(genome)
   bars <- tibble::tibble(
     chrom = chroms,
     length = vapply(chroms, function(ch) genome_length(genome, ch), numeric(1))
   )
+  marker_ideogram_cache_bars(marker, bars)
   hits <- tryCatch(primer_hits(primers, genome), error = function(e) NULL)
   if (is.null(hits)) {
     return(NULL)
@@ -282,17 +422,37 @@ marker_ideogram <- function(marker, genome) {
       prods <- tibble::tibble(start = pr$start, end = pr$end, signal = "PCR")
     }
   }
-  # composite markers (duplex) may not carry a top-level snp; use the first locus
-  snp <- marker$snp
-  if (is.null(snp) && length(marker$assays)) {
-    # duplex: every locus is a target on the ideogram, not just the first
-    snp <- dplyr::bind_rows(lapply(marker$assays, function(a) a$snp))
-  }
   fake <- list(
     ideogram = list(bars = bars, hits = hits, products = prods),
     snp = snp
   )
-  assay_ideogram(fake, snp)
+  p <- assay_ideogram(fake, snp)
+  attr(p, "tidymarkers_ideogram") <- TRUE
+  p
+}
+
+figure_has_ideogram <- function(p) {
+  if (isTRUE(attr(p, "tidymarkers_ideogram"))) {
+    return(TRUE)
+  }
+  if (inherits(p, "patchwork")) {
+    pats <- tryCatch(p$patches$plots, error = function(e) NULL)
+    if (is.list(pats) && length(pats)) {
+      return(any(vapply(pats, figure_has_ideogram, logical(1))))
+    }
+  }
+  FALSE
+}
+
+marker_has_offtarget_concept <- function(marker, scheme = NULL) {
+  if (!is.null(scheme)) {
+    labels <- tryCatch(marker_criteria(scheme = scheme)$label, error = function(e) character())
+    if ("off-target exact primer hits (n)" %in% labels) {
+      return(TRUE)
+    }
+  }
+  !is.null(marker$off_targets) || !is.null(marker$off_target_counts) ||
+    !is.null(marker$ideogram)
 }
 
 # Fragment analysis panel: what the capillary/gel actually reads.
@@ -354,7 +514,9 @@ plot_fragment_readout <- function(marker, scheme, genome = NULL) {
 marker_composite <- function(primary, marker, scheme, title = NULL, genome = NULL,
                              offsite = TRUE) {
   checks <- plot_marker_checks(marker, scheme, genome)
-  off <- if (offsite) marker_ideogram(marker, genome) else NULL
+  add_off <- offsite && marker_has_offtarget_concept(marker, scheme)
+  add_off <- add_off && !figure_has_ideogram(primary)
+  off <- if (add_off) marker_ideogram(marker, genome) else NULL
   # the off-site ideogram goes BELOW the map, not beside it: the map keeps its
   # full width for sequence letters
   if (!is.null(off)) {
@@ -392,14 +554,15 @@ marker_figure <- function(marker, scheme, variants = NULL, genome = NULL,
 }
 
 spec_row <- function(feature, start, end, strand = "+", kind = "primer",
-                     status = "ok", label = NA_character_) {
+                     status = "ok", label = NA_character_, cut = NA_integer_) {
   bad <- is.null(start) || is.null(end) || length(start) != 1L || length(end) != 1L
   if (bad || is.na(start) || is.na(end)) {
     return(NULL)
   }
   tibble::tibble(
     feature = feature, start = as.integer(start), end = as.integer(end),
-    strand = strand, kind = kind, status = status, label = label
+    strand = strand, kind = kind, status = status, label = label,
+    cut = as.integer(cut)
   )
 }
 
@@ -409,7 +572,7 @@ spec_bind <- function(rows) {
     return(tibble::tibble(
       feature = character(), start = integer(), end = integer(),
       strand = character(), kind = character(), status = character(),
-      label = character()
+      label = character(), cut = integer()
     ))
   }
   purrr::list_rbind(rows)
@@ -436,6 +599,76 @@ map_amplicon <- function(marker) {
     amp <- tibble::tibble(start = amp$start, end = amp$end)
   }
   c(start = as.integer(amp$start[1L]), end = as.integer(amp$end[1L]))
+}
+
+#' The amplicon sequence of a marker, from the marker or the genome
+#'
+#' Reuses a stored amplicon sequence (including the screened product's own
+#' sequence), otherwise slices the genome between the recorded amplicon
+#' coordinates.  Returns `NULL` when neither is available, so the map keeps its
+#' block without letters rather than failing.
+#' @param marker the marker object.
+#' @param scheme optional scheme id.
+#' @param genome optional genome (`marker_genome` or `DNAStringSet`).
+#' @return one character sequence, or `NULL`.
+#' @keywords internal
+#' @noRd
+marker_amplicon_sequence <- function(marker, genome = NULL, span = NULL) {
+  direct <- marker[["amplicon_seq"]]
+  if (length(direct) && !is.na(direct[[1L]]) && nzchar(as.character(direct[[1L]]))) {
+    return(as.character(direct[[1L]]))
+  }
+  pr <- marker[["products"]]
+  if (!is.null(pr) && length(pr)) {
+    for (d in pr) {
+      if (is.null(d) || !nrow(d)) next
+      take <- if ("intended" %in% names(d) && any(d$intended)) d[d$intended, , drop = FALSE] else d
+      for (col in c("amplicon", "seq")) {
+        if (col %in% names(take)) {
+          v <- as.character(take[[col]][[1L]])
+          if (!is.na(v) && nzchar(v)) {
+            return(v)
+          }
+        }
+      }
+    }
+  }
+  amp <- marker[["amplicon"]]
+  snp <- marker[["snp"]]
+  tmpl <- marker[["template"]]
+  is_amp <- is.data.frame(amp) && nrow(amp) && all(c("start", "end") %in% names(amp))
+  coords <- if (!is.null(span) && length(span) == 2L && all(is.finite(span))) {
+    as.numeric(span)
+  } else if (is_amp) {
+    c(as.numeric(amp$start[[1L]]), as.numeric(amp$end[[1L]]))
+  } else {
+    NULL
+  }
+  if (is.null(coords) || is.null(snp) || !nrow(snp)) {
+    return(NULL)
+  }
+  if (!is.null(tmpl) && !is.null(tmpl$seq) && !is.null(tmpl$snp_i)) {
+    win_start <- as.numeric(snp$pos[[1L]]) - as.numeric(tmpl$snp_i[[1L]]) + 1
+    seq <- as.character(tmpl$seq)
+    lo <- coords[[1L]] - win_start + 1
+    hi <- coords[[2L]] - win_start + 1
+    if (is.finite(lo) && is.finite(hi) && lo >= 1 && hi <= nchar(seq) && hi >= lo) {
+      return(substr(seq, lo, hi))
+    }
+  }
+  if (!is.null(genome)) {
+    seq <- tryCatch(
+      as.character(genome_seq(
+        genome, as.character(snp$chrom[[1L]]),
+        as.integer(coords[[1L]]), as.integer(coords[[2L]])
+      )),
+      error = function(e) NULL
+    )
+    if (!is.null(seq) && length(seq) == 1L && !is.na(seq) && nzchar(seq)) {
+      return(seq)
+    }
+  }
+  NULL
 }
 
 map_pair_spec <- function(forward, reverse, start, end) {
@@ -471,7 +704,14 @@ map_spec_rows <- function(amplicon, features = list(), sequences = list()) {
 }
 
 map_spec <- function(marker, features = list(), sequences = list()) {
-  map_spec_rows(map_amplicon(marker), features, sequences)
+  spec <- map_spec_rows(map_amplicon(marker), features, sequences)
+  if ("amplicon" %in% spec$feature) {
+    amp_seq <- marker_amplicon_sequence(marker)
+    if (!is.null(amp_seq)) {
+      spec <- map_set_seq(spec, "amplicon", amp_seq)
+    }
+  }
+  spec
 }
 
 feature_clamp_n <- function(kind) {
@@ -590,6 +830,18 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   if (!nrow(spec)) {
     return(empty_plot())
   }
+  if ("amplicon" %in% spec$feature) {
+    ai <- match("amplicon", spec$feature)
+    if (is.na(spec$seq[ai]) || !nzchar(spec$seq[ai])) {
+      amp_seq <- marker_amplicon_sequence(
+        marker, genome,
+        span = c(spec$start[ai], spec$end[ai])
+      )
+      if (!is.null(amp_seq)) {
+        spec <- map_set_seq(spec, "amplicon", amp_seq)
+      }
+    }
+  }
   snp_pos <- marker$snp$pos[1L]
   span <- range(c(spec$start, spec$end))
   letter_size <- letter_size_for_span(span)
@@ -657,10 +909,17 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   lrows <- spec[!is.na(spec$seq), ]
   if (nrow(lrows)) {
     letters <- purrr::list_rbind(lapply(seq_len(nrow(lrows)), function(i) {
+      cut <- if ("cut" %in% names(lrows)) lrows$cut[i] else NA_integer_
+      bases <- NULL
+      if (!is.na(cut) && is.finite(cut) && nchar(lrows$seq[i]) > 0L) {
+        pos <- min(nchar(lrows$seq[i]), max(1L, as.integer(cut) + 1L))
+        bases <- tibble::tibble(pos = pos, face = "bold", colour = "#d7301f")
+      }
       d <- oligo_letters(
         lrows$seq[i], lrows$start[i], lrows$end[i], lrows$strand[i] == "+",
         as.character(lrows$feature[i]),
-        clamp_n = feature_clamp_n(lrows$kind[i])
+        clamp_n = feature_clamp_n(lrows$kind[i]),
+        bases = bases
       )
       d$size <- letter_size_for_feature(
         lrows$end[i] - lrows$start[i] + 1L, letter_size
@@ -670,23 +929,6 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
     }))
     p <- p + letters_layer(letters, size = letter_size) +
       ggplot2::scale_colour_identity()
-  }
-  # the amplicon sequence: the same letters layer and the same size as the
-  # primers, so a long product shrinks the whole stack, not just itself
-  if (!is.null(genome) && "amplicon" %in% spec$feature) {
-    span_all <- range(c(spec$start, spec$end))
-    amp_seq <- tryCatch(
-      as.character(genome_seq(genome, marker$snp$chrom[1L], span_all[1L], span_all[2L])),
-      error = function(e) NULL
-    )
-    if (!is.null(amp_seq) && length(amp_seq) == 1L && nchar(amp_seq) > 0L) {
-      amp_letters <- oligo_letters(
-        amp_seq, span_all[1L], span_all[2L], TRUE, "amplicon",
-        clamp_n = 0L
-      )
-      amp_letters$y <- spec$y[match("amplicon", as.character(spec$feature))]
-      p <- p + letters_layer(amp_letters, size = letter_size)
-    }
   }
   # KASP-style nose readout on every primer/sequencing-primer arrow
   if (!is.null(nose) && nrow(nose)) {

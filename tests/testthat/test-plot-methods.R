@@ -158,12 +158,9 @@ test_that("non-KASP checks report one observed Tm per primer", {
     class = c("marker_caps", "marker")
   )
   checks <- marker_primer_checks(x, "caps")
-  tm <- checks[grepl("^melting temperature", checks$name), ]
+  tm <- checks[grepl("^Tm ", checks$name), ]
   expect_equal(nrow(tm), 2L)
-  expect_setequal(tm$name, c(
-    "melting temperature forward primer",
-    "melting temperature reverse primer"
-  ))
+  expect_setequal(tm$name, c("Tm F", "Tm R"))
   expect_true(all(tm$status %in% c("ok", "broken")))
   expect_true(all(nchar(tm$value) <= 4L))
 })

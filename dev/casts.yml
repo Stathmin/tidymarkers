@@ -9,6 +9,10 @@ entries:
     reason: "the intended-amplicon overlap compares the product interval with the design's whole-number amplicon bounds."
   - symbol: adverse_trap_bands
     reason: "trap coordinates come from the homolog_trap_hits() table built from the trap's validated interval."
+  - symbol: marker_map_caps
+    reason: "the site's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
+  - symbol: plot_marker_map/
+    reason: "the site `cut` highlight offset is registered as a whole offset by marker_map_caps()."
   - symbol: screen_system
     reason: "`m$amplicon$start/end` are whole numbers of the caps design (checked by check_coord when the design was built); the cast only canonicalises them."
   - symbol: haplotypes_star_msa

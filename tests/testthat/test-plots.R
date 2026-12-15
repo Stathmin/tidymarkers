@@ -11,16 +11,38 @@ test_that("one letter size rule covers primers and the amplicon they sit on", {
   expect_equal(letter_size_for_span(c(1L, 600L)), 0.9)
 })
 
-test_that("every registered check has a brief tumbler name", {
+test_that("every registered criterion and cap Tm row has a short tumbler label", {
   crit <- marker_criteria()
-  chk <- crit$label[crit$role == "check"]
-  short <- check_short(chk)
+  labels <- unique(crit$label)
+  expect_true(all(labels %in% names(CHECK_SHORT_MAP)))
+  short <- check_short(labels)
   expect_false(anyNA(short))
   expect_true(all(nzchar(short)))
   expect_true(all(nchar(short) <= 16L))
   # the label -> short table is the single, backtraceable source
   expect_equal(check_short(names(CHECK_SHORT_MAP)), unname(CHECK_SHORT_MAP))
-  expect_setequal(chk, names(CHECK_SHORT_MAP))
+  expect_true(all(c(
+    "melting temperature forward primer", "melting temperature reverse primer",
+    "Tm F", "Tm R"
+  ) %in% names(CHECK_SHORT_MAP)))
+
+  skip_if_no_oligoarrayaux()
+  x <- structure(
+    list(
+      snp = tibble::tibble(chrom = "Chr1", pos = 300L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 250L, end = 350L),
+      primers = list(
+        forward = "ACGTACGTACGTACGTACGT", reverse = "TGCATGCATGCATGCATGCA"
+      )
+    ),
+    class = c("marker_caps", "marker")
+  )
+  checks <- marker_primer_checks(x, "caps")
+  tm <- checks[grepl("^Tm ", checks$name), ]
+  expect_equal(nrow(tm), 2L)
+  expect_setequal(tm$name, c("Tm F", "Tm R"))
+  expect_true(all(tm$name %in% names(CHECK_SHORT_MAP)))
+  expect_false(any(grepl("melting temperature", tm$name)))
 })
 
 test_that("map_spec is the only amplicon/primer row constructor", {
@@ -79,6 +101,104 @@ test_that("a generic map replaces the SNP strip with a haplotype track", {
   expect_s3_class(plot_marker_map(x, "caps"), "patchwork")
 })
 
+test_that("generic map draws amplicon letters, primer letters and site motif with cut", {
+  seq <- paste0(strrep("A", 10L), "GAATTC", strrep("C", 44L))
+  genome <- Biostrings::DNAStringSet(c(Chr1 = seq))
+  x <- structure(
+    list(
+      snp = tibble::tibble(chrom = "Chr1", pos = 20L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 1L, end = 60L),
+      primers = list(
+        forward = substr(seq, 1L, 18L),
+        reverse = as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(seq, 43L, 60L))
+        ))
+      ),
+      site = tibble::tibble(
+        start = 11L, end = 16L, motif = "GAATTC", cut = 1L,
+        enzyme = "EcoRI", dcaps = FALSE
+      )
+    ),
+    class = c("marker_caps", "marker")
+  )
+  spec <- marker_map_spec(x, "caps")
+  expect_equal(spec$seq[spec$feature == "enzyme site"], "GAATTC")
+  expect_equal(spec$cut[spec$feature == "enzyme site"], 1L)
+
+  p <- plot_marker_map(x, "caps", genome = genome)
+  expect_s3_class(p, "ggplot")
+  b <- ggplot2::ggplot_build(p)
+  texts <- dplyr::bind_rows(lapply(b$data, function(d) {
+    if (!all(c("label", "x", "y", "colour") %in% names(d))) {
+      return(NULL)
+    }
+    tibble::tibble(
+      label = as.character(d$label), x = as.numeric(d$x),
+      y = as.numeric(d$y), colour = as.character(d$colour)
+    )
+  }))
+  # amplicon row carries all 60 sequence letters
+  amp_y <- max(texts$y)
+  amp <- texts[texts$y == amp_y, , drop = FALSE]
+  expect_equal(nrow(amp), 60L)
+  expect_equal(paste(amp$label[order(amp$x)], collapse = ""), seq)
+  # site motif letters and the cut base highlighted
+  ys <- unique(texts$y)
+  hit <- vapply(ys, function(yy) {
+    d <- texts[texts$y == yy & texts$x >= 11 & texts$x <= 16, , drop = FALSE]
+    nrow(d) == 6L && setequal(d$x, 11:16) &&
+      identical(paste(d$label[order(d$x)], collapse = ""), "GAATTC")
+  }, logical(1))
+  expect_true(any(hit))
+  site_ys <- ys[hit]
+  expect_true(any(vapply(site_ys, function(yy) {
+    any(texts$colour[texts$y == yy & texts$x >= 11 & texts$x <= 16] == "#d7301f")
+  }, logical(1))))
+
+  # no sequence and no genome: still a plot, never an error
+  expect_s3_class(plot_marker_map(x, "caps"), "ggplot")
+})
+
+test_that("generic ideogram draws from stored screen data without a genome", {
+  seq <- strrep("ACGT", 30L)
+  x <- structure(
+    list(
+      snp = tibble::tibble(chrom = "Chr1", pos = 30L, ref = "A", alt = "G"),
+      amplicon = tibble::tibble(start = 1L, end = 120L),
+      primers = list(
+        forward = substr(seq, 1L, 20L),
+        reverse = as.character(Biostrings::reverseComplement(
+          Biostrings::DNAString(substr(seq, 101L, 120L))
+        ))
+      ),
+      products = list(pair = tibble::tibble(
+        chrom = "Chr1", start = 1L, end = 120L,
+        amplicon = seq
+      )),
+      off_targets = list(
+        forward = tibble::tibble(chrom = "Chr1", start = 10L, end = 29L),
+        reverse = tibble::tibble(chrom = "Chr2", start = 100L, end = 119L)
+      )
+    ),
+    class = c("marker_caps", "marker")
+  )
+  io <- marker_ideogram(x, NULL)
+  expect_s3_class(io, "ggplot")
+  expect_true(isTRUE(attr(io, "tidymarkers_ideogram")))
+  b <- ggplot2::ggplot_build(io)
+  chroms <- as.character(b$layout$layout$chrom)
+  expect_true(all(c("Chr1", "Chr2") %in% chroms))
+  expect_s3_class(marker_ideogram(x, Biostrings::DNAStringSet(
+    c(Chr1 = seq, Chr2 = seq)
+  )), "ggplot")
+
+  # idempotent: a primary figure already carrying the panel is not wrapped again
+  primary <- patchwork::wrap_plots(plot_marker_map(x, "caps"), io, ncol = 1)
+  expect_true(tidymarkers:::figure_has_ideogram(primary))
+  wrapped <- marker_composite(primary, x, "caps", "caps")
+  expect_identical(length(wrapped$patches$plots), 1L)
+})
+
 test_that("gel_spec owns band colour and Poisson width", {
   g <- gel_spec(c("REF", "ALT"), c(100, 120), c(TRUE, FALSE))
   expect_equal(g$col, c(GEL_DIAG, GEL_SHARED))
@@ -118,7 +238,10 @@ test_that("spec_row carries the shared status/label highlight contract", {
   expect_equal(r$status, "broken")
   expect_equal(r$label, "P")
   e <- spec_bind(list())
-  expect_named(e, c("feature", "start", "end", "strand", "kind", "status", "label"))
+  expect_named(
+    e,
+    c("feature", "start", "end", "strand", "kind", "status", "label", "cut")
+  )
 })
 
 test_that("check values are monospaced, <= 4 chars, formatted per criterion", {
@@ -420,4 +543,14 @@ test_that("a lower-case assay keeps its check rows, ideogram and 3' nose", {
   up_nose <- primer_nose_spec(marker_map_spec(m$assay, "kasp"), "kasp")
   expect_false(is.null(up_nose))
   expect_equal(primer_nose_spec(marker_map_spec(lower, "kasp"), "kasp"), up_nose)
+})
+
+test_that("KASP primer map figure stays byte-identical", {
+  skip_if_no_oligoarrayaux()
+  m <- make_plot_assay()
+  p <- plot_primers(m$assay, m$variants, m$snp, genome = m$genome)
+  f <- tempfile(fileext = ".png")
+  on.exit(unlink(f), add = TRUE)
+  ggplot2::ggsave(f, p, width = 10, height = 6, dpi = 110, bg = "white", device = "png")
+  expect_identical(tools::md5sum(f)[[1]], "84705d82d977b85ef5ca09584e38c3e0")
 })

@@ -175,9 +175,7 @@ test_that("caps names spell out melting temperature and full margins", {
   expect_false(any(c("tm_f", "tm_r") %in% names(m$primers)))
   expect_true(is.numeric(caps_limits()$melting_temperature))
   checks <- marker_primer_checks(m, "caps")
-  tm <- checks[grepl("^melting temperature", checks$name), ]
-  expect_setequal(tm$name, c(
-    "melting temperature forward primer",
-    "melting temperature reverse primer"
-  ))
+  tm <- checks[grepl("^Tm ", checks$name), ]
+  expect_setequal(tm$name, c("Tm F", "Tm R"))
+  expect_false(any(grepl("melting temperature", checks$name)))
 })

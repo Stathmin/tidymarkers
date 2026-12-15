@@ -884,18 +884,25 @@ marker_print_caps <- function(x, ...) {
 marker_map_caps <- function(marker, scheme = NULL, ...) {
   sp <- map_amplicon(marker)
   site <- marker$site
-  site_row <- if (!is.null(site) && !anyNA(c(site$start[1L], site$end[1L]))) {
+  has_site <- !is.null(site) && !anyNA(c(site$start[1L], site$end[1L]))
+  site_row <- if (has_site) {
     list(spec_row(
       "enzyme site", site$start[1L], site$end[1L], "+", "site",
-      label = caps_site_label(site)
+      label = caps_site_label(site), cut = as.integer(site$cut[1L])
     ))
   } else {
     list()
   }
+  sequences <- list(
+    forward = marker$primers$forward, reverse = marker$primers$reverse
+  )
+  if (has_site && "motif" %in% names(site)) {
+    sequences[["enzyme site"]] <- as.character(site$motif[1L])
+  }
   map_spec(
     marker,
     features = c(map_pair_rows(marker, sp[["start"]], sp[["end"]]), site_row),
-    sequences = list(forward = marker$primers$forward, reverse = marker$primers$reverse)
+    sequences = sequences
   )
 }
 

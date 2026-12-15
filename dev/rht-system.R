@@ -170,6 +170,20 @@ profile_stage(prof, "write", {
       width = 10, height = 6, dpi = 110
     )
   }
+  caps_plots <- c(
+    "Rht-B1b|caps" = "rht-b1b-caps.png",
+    "Rht-B1p|caps" = "rht-b1p-caps.png"
+  )
+  for (key in names(caps_plots)) {
+    m <- sys$markers[[key]]
+    if (!is.null(m)) {
+      ggplot2::ggsave(
+        file.path(OUT_DIR, caps_plots[[key]]),
+        plot(m, features = features),
+        width = 10, height = 6, dpi = 110
+      )
+    }
+  }
 })
 
 # ---- counters and object sizes the profile is read against ------------------

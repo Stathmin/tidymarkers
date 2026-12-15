@@ -663,6 +663,15 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
   }
 
   scanning <- screen_engine(genome)
+  stored_bars <- tryCatch(
+    tibble::tibble(
+      chrom = genome_chroms(genome),
+      length = vapply(
+        genome_chroms(genome), function(ch) genome_length(genome, ch), numeric(1)
+      )
+    ),
+    error = function(e) NULL
+  )
   # T16: full primers only (plus their reverse complements, one per strand);
   # the 15-mer seed patterns are no longer sent to BLAST - a capped seed search
   # saturated the report and produced partial HSPs, and the seed class is read
@@ -881,6 +890,9 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
         marker_design_checks(m),
         error = function(e) m$evaluation
       )
+    }
+    if (!is.null(stored_bars)) {
+      marker_ideogram_cache_bars(m, stored_bars)
     }
     markers[[nm]] <- m
   }
