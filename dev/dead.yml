@@ -176,3 +176,13 @@ entries:
         dev/rht-case-build.R and test-case-archive.R, not by a package body:
         the case contour is an evidence-layer object, not a public designer,
         so its one entry stays in R/ for the script and the test to share.
+
+  - symbol: readout_signal
+    reason: >-
+        Shared readout observation interface (caps digest is its first
+        implementation); caps evaluation/adverse wiring lands in the next
+        commit and tests pin the observation vector now.
+  - symbol: adverse_effect
+    reason: >-
+        Shared adverse comparison interface (no_product / collision / distinct /
+        unknown); tests pin it while the generic adverse evaluator is wired.
