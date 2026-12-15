@@ -585,11 +585,23 @@ homolog_trap_hits <- function(assay, traps, max_mismatch = 1L) {
     return(homolog_hit_table())
   }
   out <- list()
+  # T22: precompute the reverse complements and the per-strand pattern objects
+  # once, not inside every trap x primer x strand iteration
+  rc_patterns <- vapply(primers, function(p) {
+    as.character(Biostrings::reverseComplement(Biostrings::DNAString(p)))
+  }, character(1))
+  pat_objs <- stats::setNames(lapply(names(primers), function(nm) {
+    list(
+      "+" = Biostrings::DNAString(primers[[nm]]),
+      "-" = Biostrings::DNAString(rc_patterns[[nm]])
+    )
+  }), names(primers))
   n_ins_t <- if ("n_ins" %in% names(traps)) as.integer(traps$n_ins) else rep(0L, nrow(traps))
   n_del_t <- if ("n_del" %in% names(traps)) as.integer(traps$n_del) else rep(0L, nrow(traps))
   for (t in seq_len(nrow(traps))) {
-    seq <- Biostrings::DNAString(traps$sequence[[t]])
-    seq_chr <- as.character(seq)
+    seq_chr <- as.character(traps$sequence[[t]])
+    seq_dss <- Biostrings::DNAStringSet(seq_chr)
+    seq <- Biostrings::DNAString(seq_chr)
     if (nchar(seq_chr) == 0L) next
     chr <- if ("chrom" %in% names(traps)) as.character(traps$chrom[[t]]) else NA_character_
     hid <- if ("homolog_id" %in% names(traps)) as.character(traps$homolog_id[[t]]) else NA_character_
@@ -597,13 +609,9 @@ homolog_trap_hits <- function(assay, traps, max_mismatch = 1L) {
     for (nm in names(primers)) {
       primer <- primers[[nm]]
       for (strand in c("+", "-")) {
-        pattern <- if (strand == "+") {
-          primer
-        } else {
-          as.character(Biostrings::reverseComplement(Biostrings::DNAString(primer)))
-        }
+        pattern <- if (strand == "+") primer else rc_patterns[[nm]]
         hits <- Biostrings::vmatchPattern(
-          Biostrings::DNAString(pattern), Biostrings::DNAStringSet(seq),
+          pat_objs[[nm]][[strand]], seq_dss,
           max.mismatch = max_mismatch, fixed = TRUE
         )[[1L]]
         if (length(hits)) {
