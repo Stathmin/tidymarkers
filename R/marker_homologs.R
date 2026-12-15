@@ -330,7 +330,10 @@ homolog_blast <- function(target, genome, max_homologs) {
         "6 qseqid sseqid pident length mismatch gapopen qstart qend",
         "sstart send evalue bitscore qseq sseq"
       )),
-      "-evalue", "1e-5", "-max_target_seqs", as.character(max_homologs * 4L)
+      "-evalue", "1e-5", "-max_target_seqs", as.character(max_homologs * 4L),
+      # T22 step 3: blastn is the whole 17 s traps stage; let it use the
+      # screen's thread budget instead of one core
+      "-num_threads", as.character(blast_threads())
     ),
     stdout = TRUE, stderr = FALSE
   )
