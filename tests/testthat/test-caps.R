@@ -249,8 +249,10 @@ test_that("design_caps_marker_engine evaluates the caps gates and reports the pr
     "restriction-site frequency"
   )
   # the gates are *evaluated*, not decorative (C7): the marker carries the outcome
-  expect_setequal(names(m$selection), c("relaxed", "violated"))
-  expect_true(all(unlist(m$selection) %in% KASP_GATES_CAPS))
+  expect_setequal(names(m$selection), c("relaxed", "violated", "deferred"))
+  expect_true(all(
+    unlist(m$selection[c("relaxed", "violated")]) %in% KASP_GATES_CAPS
+  ))
   expect_false("gate_caps_resolvable" %in% m$selection$violated)
   # the reported digest is the *product*'s (the gel the bench would show): both
   # allele fragments add up to the amplicon, and the closest differing bands clear

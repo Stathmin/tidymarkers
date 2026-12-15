@@ -39,10 +39,17 @@
 # (grave / cheap first), then the ladder (least grave first: the amplicon window
 # is a preference, the Tm balance a practical constraint, and the band gap the
 # very point of the assay - still bounded below).
-KASP_GATES_CAPS <- c("gate_caps_site", "gate_caps_resolvable", "gate_caps_amplicon", "gate_caps_tm")
-KASP_RELAX_CAPS <- c("gate_caps_amplicon", "gate_caps_tm", "gate_caps_resolvable")
+KASP_GATES_CAPS <- c(
+  "gate_caps_site", "gate_caps_resolvable", "gate_caps_amplicon",
+  "gate_caps_melting_temperature"
+)
+KASP_RELAX_CAPS <- c(
+  "gate_caps_amplicon", "gate_caps_melting_temperature", "gate_caps_resolvable"
+)
 KASP_TIERS_CAPS <- c(
-  tier1 = "band gap (gel resolvability)", tier2 = "Tm balance", tier3 = "amplicon length"
+  band_gap = "band gap (gel resolvability)",
+  melting_temperature_balance = "melting temperature balance",
+  amplicon_length = "amplicon length"
 )
 
 KASP_CAPS_GAP_MIN <- 20L # bp: the accepted closest-band difference (a resolved gel)
@@ -72,7 +79,7 @@ caps_limits <- function() {
   list(
     amplicon = c(120, 1200), # bp
     band_gap = KASP_CAPS_GAP_MIN, # bp: closest differing bands on the product
-    tm = KASP_LIMITS$as_tm # C: both flanking primers (design_site_pair's window)
+    melting_temperature = KASP_LIMITS$as_tm # C: both flanking primers (design_site_pair's window)
   )
 }
 
@@ -87,7 +94,7 @@ KASP_GATE_FLOOR_CAPS <- c(
   gate_caps_site = 0,
   gate_caps_resolvable = KASP_CAPS_GAP_FLOOR - KASP_CAPS_GAP_MIN, # 20 -> 10 bp
   gate_caps_amplicon = -20, # [120, 1200] -> [100, 1220]
-  gate_caps_tm = -2 # [55, 65] -> [53, 67]
+  gate_caps_melting_temperature = -2 # [55, 65] -> [53, 67]
 )
 
 # This scheme's entries in the shared gate-label lookups (assembled in
@@ -99,11 +106,12 @@ KASP_GATE_LABEL_CAPS <- c(
   gate_caps_site = "no enzyme separates the REF and ALT amplicons",
   gate_caps_resolvable = "the diagnostic bands are too close on a gel",
   gate_caps_amplicon = "the CAPS amplicon is outside the accepted window",
-  gate_caps_tm = "a flanking primer Tm is outside the window"
+  gate_caps_melting_temperature = "a flanking primer melting temperature is outside the window"
 )
 KASP_GATE_SHORT_CAPS <- c(
   gate_caps_site = "restriction site", gate_caps_resolvable = "band gap",
-  gate_caps_amplicon = "amplicon length (CAPS)", gate_caps_tm = "primer Tm (CAPS)"
+  gate_caps_amplicon = "amplicon length (CAPS)",
+  gate_caps_melting_temperature = "primer melting temperature (CAPS)"
 )
 caps_gate_limit <- function() {
   lim <- caps_limits()
@@ -111,15 +119,15 @@ caps_gate_limit <- function() {
     gate_caps_site = "an enzyme's cut separates the REF and ALT amplicons",
     gate_caps_resolvable = glue::glue("closest product bands >= {lim$band_gap} bp apart"),
     gate_caps_amplicon = glue::glue("amplicon within [{lim$amplicon[1L]}, {lim$amplicon[2L]}] bp"),
-    gate_caps_tm = glue::glue(
-      "both primers Tm within [{lim$tm[1L]}, {lim$tm[2L]}] C"
+    gate_caps_melting_temperature = glue::glue(
+      "both primer melting temperatures within [{lim$melting_temperature[1L]}, {lim$melting_temperature[2L]}] C"
     )
   )
 }
 KASP_GATE_FLOOR_LABEL_CAPS <- c(
   gate_caps_amplicon = "widen the amplicon window",
   gate_caps_resolvable = "allow a 10 bp band gap (PAGE)",
-  gate_caps_tm = "widen the Tm window"
+  gate_caps_melting_temperature = "widen the melting temperature window"
 )
 KASP_GATE_HARD_LABEL_CAPS <- c(
   gate_caps_site = "no discriminating enzyme = no CAPS marker"
@@ -560,9 +568,9 @@ caps_grade <- function(cands, snp, tmpl, enzymes, limits, floors) {
     return(cands)
   }
   amp_win <- limits$amplicon
-  tm_win <- limits$tm
+  tm_win <- limits$melting_temperature
   amp_relax <- amp_win + c(-1, 1) * (-floors[["gate_caps_amplicon"]])
-  tm_relax <- tm_win + c(-1, 1) * (-floors[["gate_caps_tm"]])
+  tm_relax <- tm_win + c(-1, 1) * (-floors[["gate_caps_melting_temperature"]])
   design_pair <- function(seq, lo, hi, dcaps) {
     f <- if (dcaps) design_site_pair else design_flanking_pair
     f(seq, lo, hi, min_product = amp_win[1L], max_product = amp_win[2L], tm_range = tm_win) %||%
@@ -637,9 +645,18 @@ caps_grade <- function(cands, snp, tmpl, enzymes, limits, floors) {
     if (!is.finite(gap)) {
       return(NULL) # the shortlisted cut sits outside the product: not a CAPS call
     }
-    m_tm <- min(pair$tm_f - tm_win[1L], tm_win[2L] - pair$tm_f) |>
+    melting_temperature_margin <- min(
+      pair$tm_f - tm_win[1L], tm_win[2L] - pair$tm_f
+    ) |>
       min(pair$tm_r - tm_win[1L], tm_win[2L] - pair$tm_r)
-    m_amp <- min(pair$product - amp_win[1L], amp_win[2L] - pair$product)
+    amplicon_margin <- min(
+      pair$product - amp_win[1L], amp_win[2L] - pair$product
+    )
+    primer_pair <- pair
+    names(primer_pair)[names(primer_pair) == "tm_f"] <-
+      "forward_melting_temperature"
+    names(primer_pair)[names(primer_pair) == "tm_r"] <-
+      "reverse_melting_temperature"
     tibble::tibble(
       dcaps = cand$dcaps, enzyme = cand$enzyme, allele = cand$allele, gap = gap,
       site_start = site_span[1L], site_end = site_span[2L],
@@ -647,11 +664,15 @@ caps_grade <- function(cands, snp, tmpl, enzymes, limits, floors) {
       # the other nucleases that read (and cut) the same sequence: the switch is a
       # bench choice, not a re-design
       enzyme_isoforms = one$isoforms[1L] %||% "",
-      fragments_ref = list(fr), fragments_alt = list(fa), primers = list(pair),
-      m_site = if (isTRUE(cand$site_change)) 1 else -1,
-      m_resolvable = gap - limits$band_gap,
-      m_amplicon = m_amp, m_tm = m_tm,
-      tier1 = gap - limits$band_gap, tier2 = m_tm, tier3 = m_amp
+      fragments_ref = list(fr), fragments_alt = list(fa),
+      primers = list(primer_pair),
+      site_margin = if (isTRUE(cand$site_change)) 1 else -1,
+      resolvable_margin = gap - limits$band_gap,
+      amplicon_margin = amplicon_margin,
+      melting_temperature_margin = melting_temperature_margin,
+      band_gap = gap - limits$band_gap,
+      melting_temperature_balance = melting_temperature_margin,
+      amplicon_length = amplicon_margin
     )
   }) |>
     purrr::list_rbind()
@@ -683,8 +704,10 @@ caps_marker <- function(cands, snp, tmpl, enzymes, limits, floors, genome = NULL
     gates = KASP_GATES_CAPS, relax = KASP_RELAX_CAPS,
     tiers = names(KASP_TIERS_CAPS), ties = character(0),
     margins = c(
-      gate_caps_site = "m_site", gate_caps_resolvable = "m_resolvable",
-      gate_caps_amplicon = "m_amplicon", gate_caps_tm = "m_tm"
+      gate_caps_site = "site_margin",
+      gate_caps_resolvable = "resolvable_margin",
+      gate_caps_amplicon = "amplicon_margin",
+      gate_caps_melting_temperature = "melting_temperature_margin"
     ),
     floors = floors,
     confirm = if (is.null(genome)) NULL else confirm

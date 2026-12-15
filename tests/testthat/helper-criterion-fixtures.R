@@ -233,7 +233,7 @@ zw1_fail_fixtures <- function() {
       "::a discovered scheme's own gate nodes are stamped too (C13)"
     ),
     zw1_fixture(
-      "caps:gate:gate_caps_tm", dec,
+      "caps:gate:gate_caps_melting_temperature", dec,
       "::a discovered scheme's own gate nodes are stamped too (C13)"
     ),
     zw1_fixture(

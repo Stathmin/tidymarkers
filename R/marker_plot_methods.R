@@ -195,8 +195,22 @@ marker_primer_checks <- function(marker, scheme, genome = NULL, limits = KASP_LI
         } else {
           "broken"
         }
+        label <- if (identical(scheme, "caps")) {
+          paste0(
+            "melting temperature ",
+            if (identical(primer, "forward")) {
+              "forward primer"
+            } else if (identical(primer, "reverse")) {
+              "reverse primer"
+            } else {
+              primer
+            }
+          )
+        } else {
+          paste0("Tm ", primer_label_short(primer))
+        }
         tibble::tibble(
-          level = "feature", name = paste0("Tm ", primer_label_short(primer)),
+          level = "feature", name = label,
           status = status, value = format_check_value("Tm", tm)
         )
       }

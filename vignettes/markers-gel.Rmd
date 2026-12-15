@@ -170,7 +170,7 @@ number of restriction sites, not merely the product length; the final digest is
 computed on the *constructed product*, not on the scan window.
 `gate_caps_resolvable` requires ≥ 20 bp between the nearest distinct bands (10 bp
 after relaxation), `gate_caps_amplicon` keeps the product in 120–1200 bp,
-`gate_caps_tm` the Tm of the flanking primers. The package thus catches both "the
+`gate_caps_melting_temperature` the Tm of the flanking primers. The package thus catches both "the
 enzyme does not cut the product" and "the bands have merged".
 
 **Unchecked / weak.** The site is checked on one reference only: the designer
@@ -330,7 +330,7 @@ knitr::include_graphics("figures/decision-indel_size.svg")
 ```
 
 In `decision-*.txt` it is visible that `DOOMED` hangs only on the hard gates and
-on an exhausted ladder, while the tiers (`band gap`, `Tm balance`, `amplicon
+on an exhausted ladder, while the tiers (`band gap`, `melting temperature balance`, `amplicon
 length`) are ranking, not checks. This matches the code, but adds not a single
 step that is absent from the designer.
 

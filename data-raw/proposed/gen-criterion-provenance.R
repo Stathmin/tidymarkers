@@ -21,7 +21,7 @@ inherited_geometry <- c(
 
 # constants of a scheme that no source in the collection prints
 scheme_constant <- c(
-  "family_caps_band_gap", "caps:gate:gate_caps_resolvable", "caps:tier:tier1",
+  "family_caps_band_gap", "caps:gate:gate_caps_resolvable", "caps:tier:band_gap",
   "arms:gate:gate_arms_bands", "arms:tier:tier2", "family_sanger_read_distance",
   "sanger:gate:gate_sanger_dist", "ssr", "family_lamp_inner_tm_balance",
   "family_size_repeat_unit", "family_size_repeat_copies", "family_size_delta",

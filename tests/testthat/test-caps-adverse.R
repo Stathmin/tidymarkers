@@ -146,3 +146,38 @@ test_that("trap bands digest products and collisions name the trap", {
   expect_true(id %in% spec$id)
   expect_identical(spec$severity[match(id, spec$id)], "blocking")
 })
+
+test_that("caps names spell out melting temperature and full margins", {
+  spec <- tidymarkers:::criterion_spec()
+  caps <- marker_criteria(scheme = "caps")
+  expect_false(any(grepl("\\bTm\\b", caps$label)))
+  expect_false(any(grepl("\\bTm\\b", caps$limit)))
+  caps_ids <- c(
+    spec$id[grepl("^caps:", spec$id)],
+    names(KASP_TIERS_CAPS), names(KASP_GATE_FLOOR_CAPS)
+  )
+  expect_false(any(grepl("tier[0-9]|m_site|m_resolvable|m_amplicon|m_tm", caps_ids)))
+  expect_identical(
+    names(KASP_TIERS_CAPS),
+    c("band_gap", "melting_temperature_balance", "amplicon_length")
+  )
+  expect_true(all(c(
+    "caps:tier:band_gap", "caps:tier:melting_temperature_balance",
+    "caps:tier:amplicon_length"
+  ) %in% spec$id))
+  expect_true("caps:gate:gate_caps_melting_temperature" %in% caps$id)
+
+  sys <- caps_adverse_fixture()
+  m <- sys$markers[["alt|caps"]]
+  expect_true(all(c(
+    "forward_melting_temperature", "reverse_melting_temperature"
+  ) %in% names(m$primers)))
+  expect_false(any(c("tm_f", "tm_r") %in% names(m$primers)))
+  expect_true(is.numeric(caps_limits()$melting_temperature))
+  checks <- marker_primer_checks(m, "caps")
+  tm <- checks[grepl("^melting temperature", checks$name), ]
+  expect_setequal(tm$name, c(
+    "melting temperature forward primer",
+    "melting temperature reverse primer"
+  ))
+})

@@ -7,14 +7,14 @@ gates (hard = never relaxed), all applied to the same candidates (AND):
   ! HARD  restriction site       an enzyme's cut separates the REF and ALT amplicons
   - soft  band gap               closest product bands >= 20 bp apart
   - soft  amplicon length (CAPS) amplicon within [120, 1200] bp
-  - soft  primer Tm (CAPS)       both primers Tm within [55, 65] C
+  - soft  primer melting temperature (CAPS) both primer melting temperatures within [55, 65] C
 relaxation ladder (least grave first):
   1. amplicon length (CAPS) floor: widen the amplicon window
-  2. primer Tm (CAPS)       floor: widen the Tm window
+  2. primer melting temperature (CAPS) floor: widen the melting temperature window
   3. band gap               floor: allow a 10 bp band gap (PAGE)
 tiers (lexicographic; a later tier only breaks the earlier one's ties):
   1. band gap (gel resolvability)
-  2. Tm balance
+  2. melting temperature balance
   3. amplicon length
 edges:
   restriction site present (or introduced by dCAPS) -flow  -> all gates pass?
@@ -23,8 +23,8 @@ edges:
   no restriction site inside a primer footprint -flow  -> all gates pass?
   all gates pass?          -pass  -> survivors (floors kept)
   survivors (floors kept)  -rank  -> band gap (gel resolvability)
-  band gap (gel resolvability) -rank  -> Tm balance
-  Tm balance               -rank  -> amplicon length
+  band gap (gel resolvability) -rank  -> melting temperature balance
+  melting temperature balance -rank  -> amplicon length
   amplicon length          -rank  -> provisional best
   all gates pass?          -doomed-> DOOMED
   provisional best         -check -> amplicon length (bp)
