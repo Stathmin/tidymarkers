@@ -93,14 +93,15 @@ entries:
           Writes the target query into a `tempfile()` whose name the caller
           created; the name is random and only the external engine reads it.
 
-    - symbol: screen_blast_query
-      reason: >-
-          Writes the primer set as a FASTA and the BLAST report to two
-          `tempfile()` paths in the session temp directory (random names,
-          unlinked on exit); only the external blastn reads and writes them.
-
     - symbol: specificity_blast/fast_run
       reason: >-
           Writes the seed query FASTA and the tabular blastn report to two
           tempfile() paths in the session temp directory (random names,
           unlinked on exit); only the external blastn reads and writes them.
+
+    - symbol: screen_blast_run_chunk
+      reason: >-
+          Writes one chunk's query FASTA and BLAST report to two `tempfile()`
+          paths (random names, the FASTA unlinked on exit, the report removed
+          by screen_blast_query after merging); only blastn reads and writes
+          them.

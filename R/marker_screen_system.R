@@ -135,7 +135,7 @@ blast_threads <- function() {
 #' @keywords internal
 #' @noRd
 blast_chunks <- function() {
-  n <- suppressWarnings(as.integer(Sys.getenv("TIDYMARKERS_BLAST_CHUNKS", "4")))
+  n <- suppressWarnings(as.integer(Sys.getenv("TIDYMARKERS_BLAST_CHUNKS", "8")))
   if (is.na(n) || n < 1L) 1L else n
 }
 
@@ -477,9 +477,10 @@ screen_blast_hits <- function(patterns, seeds, genome,
     return(NULL)
   }
   ids <- paste0("p", seq_along(query_patterns))
+  # one logical screen wave (blast_calls = 1); the number of parallel blastn
+  # processes is the measured perf counter perf_calls_blastn (T22 step 2)
+  count_genome_blast(genome)
   bl <- tryCatch(screen_blast_query(query_patterns, ids, db), error = function(e) NULL)
-  calls <- if (is.null(bl)) 1L else as.integer(attr(bl, "calls") %||% 1L)
-  for (i in seq_len(calls)) count_genome_blast(genome)
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }
