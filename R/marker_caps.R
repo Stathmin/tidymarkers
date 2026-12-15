@@ -793,9 +793,14 @@ design_caps_marker_engine <- function(genome, snp, flank = 250L, enzymes = restr
   }
   if (is.null(haplotypes)) {
     warn_msg("CAPS: no population haplotypes supplied; restriction-site frequency/conservation is not checked.")
+    out$evaluation <- tryCatch(marker_design_checks(out), error = function(e) NULL)
     return(out)
   }
-  marker_attach_haplotypes(out, haplotypes, snp)
+  out <- marker_attach_haplotypes(out, haplotypes, snp)
+  # store the acceptance evaluation on the marker like the KASP assay; the
+  # system screen re-evaluates it once products and off-targets are attached
+  out$evaluation <- tryCatch(marker_design_checks(out), error = function(e) NULL)
+  out
 }
 
 #' Build a dCAPS marker from a primer-introduced site

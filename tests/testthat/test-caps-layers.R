@@ -24,3 +24,12 @@ test_that("caps screen fills off_target_classes and counts per primer", {
   expect_false(as.character(row$status[[1L]]) %in% "not_applicable")
   expect_true(all(c("off-target body sites (n)", "off-target seed-mismatch sites (n)") %in% ev$criterion))
 })
+
+test_that("a caps marker stores its evaluation like kasp", {
+  sys <- caps_fixture_system()
+  m <- sys$markers[["alt|caps"]]
+  expect_false(is.null(m$evaluation))
+  stored <- as.data.frame(m$evaluation)[, c("criterion", "status")]
+  live <- as.data.frame(marker_design_checks(m))[, c("criterion", "status")]
+  expect_equal(stored, live)
+})
