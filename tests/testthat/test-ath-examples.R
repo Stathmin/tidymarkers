@@ -90,3 +90,20 @@ test_that("the cache-only loader fails clearly on a missing file", {
     "missing cached test record"
   )
 })
+
+test_that("C1 constructs an honest multiallelic haplotype table from cached alleles", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  targets <- env$ath_collect_targets("AT1G13440")
+  target <- targets[!is.na(targets$alt2), , drop = FALSE][1L, , drop = FALSE]
+  haps <- env$ath_c1_haplotypes("AT1G13440", target)
+  expect_true(all(c("haplotype", "freq", "chrom", "pos", "ref", "alt") %in% names(haps)))
+  expect_gte(length(unique(haps$haplotype)), 3L)
+  expect_true(all(is.na(haps$freq)))
+  expect_true(all(c(target$alt, target$alt2) %in% haps$alt[haps$pos == target$pos]))
+  groups <- haplotype_groups(haps, tibble::tibble(
+    chrom = target$chrom, pos = as.integer(target$pos),
+    ref = target$ref, alt = target$alt
+  ), window = 50L)
+  expect_equal(nrow(groups), length(unique(haps$haplotype)))
+})

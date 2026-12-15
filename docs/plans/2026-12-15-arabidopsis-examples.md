@@ -74,9 +74,11 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
   20 cached genes/windows, builds the clean variant table and reusable scenario
   functions, fails clearly on a missing cache file, writes compact results to
   `dev/out/ath-examples/`, and is exercised by cache-gated tests.
-- [ ] **C1 — multiallelic with many haplotypes.** Select cached sites carrying
-  multiple ALT alleles (`alt2`); exercise the phased/haplotype layer where the
-  cached context supplies it and report the marker-system handling.
+- [x] **C1 — multiallelic with many haplotypes.** `dev/ath-examples.R c1`
+  executes `marker_solve()` on cached `AT1G13440:4606832 A>G` with `alt2=T`
+  and a constructed haplotype table (4 haplotypes, 8 rows, 4 groups, 2 linked
+  ALT haplotypes, 3 linked positions); phasing is constructed from real cached
+  alleles and `freq = NA` (unmeasured), never invented.
 - [ ] **C2 — homologs in genome / traps.** Find real paralog/homolog hits in
   TAIR10 for selected genes; build `marker_traps()` and exercise target-scoped
   traps with `reject`, `penalise` and `report` policies.
@@ -106,6 +108,12 @@ To be filled as scenarios land. Columns: gene, scenario, target, call
 (`design_system` / plan grammar), chemistry(ies), verdict(s), cause if failed,
 runtime.
 
+- **C1 evidence (fresh, `Rscript dev/ath-examples.R c1`):** RC=0, 6.2 s;
+  `AT1G13440:4606832 A>G`, KASP, verdict `fail`, cause `as: No AS primer
+  survived even the relaxed constraints.`, haplotypes 4 (8 rows), groups 4,
+  alt haplotypes 2, linked positions 3; frequency note: `unmeasured (NA;
+  constructed phasing from real cached alleles)`. Output:
+  `dev/out/ath-examples/c1_multiallelic.csv`, `c1_haplotypes.csv`.
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
