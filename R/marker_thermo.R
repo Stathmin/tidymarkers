@@ -647,7 +647,7 @@ primer_tm <- function(seq, DMSO = NULL, nn_table = NN_TABLE,
     }
     cached[todo] <- vals[match(miss_keys, uniq_keys)]
   }
-  cached
+  unname(cached)
 }
 
 # At most this many concrete molecules for one oligo: a degenerate base doubles

@@ -1,0 +1,3 @@
+{"run_id":"t21-gate","stage":"design","object_id":"rht-system","duration_ms":340000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
+{"run_id":"t21-gate","stage":"artefact","object_id":"rht-system","duration_ms":4000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
+{"run_id":"t21-gate","stage":"checks","object_id":"test-suite","duration_ms":182000,"status":"ok","retries":0,"tokens_in":null,"tokens_out":null,"cost_usd":null,"cache_hit":false,"queue_depth":0,"gpu_util":null,"language":"und"}
