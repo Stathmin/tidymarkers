@@ -1,0 +1,114 @@
+# Plan — Arabidopsis worked examples (20 genes, cache-only), 2026-12-15
+
+- Status: tracking document. Phase A (MCP tools and vignette documentation) is
+  complete; Phase B/C below is in progress.
+- Scope: runnable examples over real Arabidopsis thaliana TAIR10 / 1001
+  Genomes variation from the per-user cache, using the shared plan grammar,
+  `design_system()`, readout/adverse layers and generic plotting.
+- Non-goals: no network fetch, no committed sequence/cache payload, no
+  per-chemistry workarounds, no fabricated variant windows.
+
+## Goal
+
+Demonstrate the package on 20 named Arabidopsis genes and the scenario matrix
+below, exercising the same public entry points (`marker_plan()`,
+`marker_targets()`, `marker_context()`, `marker_tech()`, `marker_traps()`,
+`marker_trap_policy()`, `marker_solve()`, `design_system()`) that users run.
+Every scenario executes against cached data and records its verdict or cause
+honestly. Compact results go to the ignored path `dev/out/ath-examples/`.
+
+## Cache contract
+
+`ensembl_gene()` reads `arabidopsis_thaliana_<GENE>.json` and
+`ensembl_variants()` reads `arabidopsis_thaliana_var_<chrom>:<start>-<end>.json`
+from `marker_cache_dir()` (`/root/.cache/R/tidymarkers` on the server). The
+TAIR10 genome is `Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz`. The cache is
+warm for all 20 gene records and their gene +/- 2000 bp variant windows, plus
+the region windows `Chr4:230000-300000`, `Chr5:3150000-3220000`,
+`Chr4:1500000-1560000`, and `Chr4:1250000-1290000` (and the existing cached
+windows used by the test suite). The server has no Ensembl network egress:
+loaders must use the cached arguments and fail clearly if a needed cache file is
+missing. Later proper fixtures will replace cache-only examples; until then no
+cache data or generated RDS/PNG is committed.
+
+`ensembl_variants()` returns `id`, `chrom`, `pos`, `ref_genome` (an allele
+vector: reference first, then one or more ALT strings), and `consequence`. The
+example loader normalises this into a clean table with `ref`, `alt`, optional
+`alt2`/`alts`, variant class (`snp`, `mnp`, `insertion`, `deletion`), and
+consequence metadata. No haplotype/frequency table is present in the cached
+1001 Genomes JSON; allele frequencies are unavailable, so frequency handling is
+shown only where a real cached field supplies one (and otherwise reported as
+unavailable, not invented).
+
+## 20-gene table
+
+| Gene | Symbol | Chrom | Start | End | Strand | Cached window | Status |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| AT1G13440 | GAPC2 | Chr1 | 4608077 | 4610878 | -1 | 4606077-4612878 | pending |
+| AT1G50010 | TUA2 | Chr1 | 18517586 | 18520000 | +1 | 18515586-18522000 | pending |
+| AT3G10390 | FLD | Chr3 | 3229060 | 3232531 | +1 | 3227060-3234531 | pending |
+| AT3G18780 | ACT2 | Chr3 | 6474710 | 6477204 | -1 | 6472710-6479204 | pending |
+| AT4G00650 | FRI | Chr4 | 268901 | 271503 | -1 | 266901-273503 | pending |
+| AT4G05320 | UBQ10 | Chr4 | 2717977 | 2720308 | +1 | 2715977-2722308 | pending |
+| AT5G10140 | FLC | Chr5 | 3173382 | 3179448 | -1 | 3171382-3181448 | pending |
+| AT5G60390 | EF-Tu | Chr5 | 24288596 | 24291020 | +1 | 24286596-24293020 | pending |
+| AT1G69120 | AP1 | Chr1 | 25982294 | 25986349 | +1 | 25980294-25988349 | pending |
+| AT4G18960 | AG | Chr4 | 10382856 | 10388539 | +1 | 10380856-10390539 | pending |
+| AT2G17950 | WUS | Chr2 | 7808871 | 7810811 | +1 | 7806871-7812811 | pending |
+| AT1G65480 | FT | Chr1 | 24331373 | 24333999 | +1 | 24329373-24335999 | pending |
+| AT4G20370 | TSF | Chr4 | 11000771 | 11003010 | +1 | 10998771-11005010 | pending |
+| AT2G45660 | SOC1 (AGL20) | Chr2 | 18807505 | 18811125 | +1 | 18805505-18813125 | pending |
+| AT2G18790 | PHYB | Chr2 | 8139756 | 8144461 | +1 | 8137756-8146461 | pending |
+| AT1G04400 | CRY2 | Chr1 | 1185512 | 1188696 | +1 | 1183512-1190696 | pending |
+| AT1G22770 | GI | Chr1 | 8061751 | 8067790 | +1 | 8059751-8069790 | pending |
+| AT4G08150 | KNAT1 | Chr4 | 5147699 | 5151159 | +1 | 5145699-5153159 | pending |
+| AT1G01040 | DCL1 | Chr1 | 23121 | 31227 | +1 | 21121-33227 | pending |
+| AT5G15800 | SEP1 | Chr5 | 5151334 | 5154253 | +1 | 5149334-5156253 | pending |
+
+The three longest genes (FLC, DCL1, FRI) are also used for the multi-chemistry
+complex-gene scenario; every gene has at least one cached SNP/indel target.
+
+## Scenario matrix
+
+- [ ] **B2 — runnable example loader/script.** `dev/ath-examples.R` loads the
+  20 cached genes/windows, builds the clean variant table and reusable scenario
+  functions, fails clearly on a missing cache file, writes compact results to
+  `dev/out/ath-examples/`, and is exercised by cache-gated tests.
+- [ ] **C1 — multiallelic with many haplotypes.** Select cached sites carrying
+  multiple ALT alleles (`alt2`); exercise the phased/haplotype layer where the
+  cached context supplies it and report the marker-system handling.
+- [ ] **C2 — homologs in genome / traps.** Find real paralog/homolog hits in
+  TAIR10 for selected genes; build `marker_traps()` and exercise target-scoped
+  traps with `reject`, `penalise` and `report` policies.
+- [ ] **C3 — indels.** Use cached insertion/deletion records with the correct
+  REF/ALT representation and design on them.
+- [ ] **C4 — dense SNPs / linked variants.** Use a dense cached window; exercise
+  linked-variant skipping and available population/frequency fields (reporting
+  unavailable frequencies honestly).
+- [ ] **C5 — whole locus as a region.** Use the cached 70 kb windows
+  `Chr4:230000-300000` and `Chr5:3150000-3220000` as multi-target region
+  examples through the region layer / `design_system()`.
+- [ ] **C6 — multi-chemistry on complex genes.** Run `design_system()` across
+  multiple chemistries for FLC, DCL1 and FRI; report per-chemistry verdicts and
+  causes.
+- [ ] **C7 — extras.** MNP, transition/transversion, degenerate ALT primer,
+  multi-locus/panel, dimer compatibility and generic plots/ideogram (figures in
+  ignored `dev/out/ath-examples/`).
+- [ ] **All 20 genes.** Each gene has at least one executed design with its
+  verdict or cause recorded in the matrix below.
+- [ ] **Evidence row.** Record fresh command output, runtime and verdict counts
+  from `dev/ath-examples.R`; gate green; whole-RDS diff rc=0; KASP figures
+  unchanged.
+
+## Per-gene / scenario results
+
+To be filled as scenarios land. Columns: gene, scenario, target, call
+(`design_system` / plan grammar), chemistry(ies), verdict(s), cause if failed,
+runtime.
+
+## Red-team review (placeholder, after execution)
+
+- Criteria for a later red-team pass: every claim is reproducible from the
+  command recorded; no scenario silently substitutes synthetic data; any
+  package bug found has a failing test and generic fix; cache-only outputs stay
+  ignored; KASP/RDS invariants remain clean.

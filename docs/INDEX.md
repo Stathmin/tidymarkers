@@ -64,6 +64,10 @@ Other vignettes:
   the unified `design_system()` plan: the current-surface audit, the
   `alleles` table, the system result, the zygosity-filter phase and the MCP
   tool (ADR 0229).
+- [docs/plans/2026-12-15-arabidopsis-examples](plans/2026-12-15-arabidopsis-examples.md)
+  — cache-only Arabidopsis worked examples over 20 genes and the scenario
+  matrix (multiallelic, traps/policies, indels, dense SNPs, 70 kb regions,
+  multi-chemistry complex genes).
 - [docs/metrics/claims-audit-2026-12-13](metrics/claims-audit-2026-12-13.md)
   — every ledger test row deleted by the evidence conversion, with the extract
   it names and why no package function consumes the number.
