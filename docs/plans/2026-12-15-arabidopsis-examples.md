@@ -70,7 +70,7 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 
 ## Scenario matrix
 
-- [ ] **B2 — runnable example loader/script.** `dev/ath-examples.R` loads the
+- [x] **B2 — runnable example loader/script.** `dev/ath-examples.R` loads the
   20 cached genes/windows, builds the clean variant table and reusable scenario
   functions, fails clearly on a missing cache file, writes compact results to
   `dev/out/ath-examples/`, and is exercised by cache-gated tests.
@@ -105,6 +105,13 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 To be filled as scenarios land. Columns: gene, scenario, target, call
 (`design_system` / plan grammar), chemistry(ies), verdict(s), cause if failed,
 runtime.
+
+- **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
+  genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
+  dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
+  `Rscript dev/check.R` → `all checks passed`; whole-RDS diff rc=0; KASP PNG
+  md5 `6fcb3505bee4df53d8477700ad66e06d`. The loader is cache-only and stops
+  with `missing cached ...` before any getter read.
 
 ## Red-team review (placeholder, after execution)
 

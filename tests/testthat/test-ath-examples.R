@@ -1,0 +1,92 @@
+# Cache-gated contract for the Arabidopsis 20-gene examples loader/script.
+
+ath_cache_present <- function() {
+  cache <- marker_cache_dir()
+  genes <- c(
+    "AT1G13440", "AT1G50010", "AT3G10390", "AT3G18780", "AT4G00650",
+    "AT4G05320", "AT5G10140", "AT5G60390", "AT1G69120", "AT4G18960",
+    "AT2G17950", "AT1G65480", "AT4G20370", "AT2G45660", "AT2G18790",
+    "AT1G04400", "AT1G22770", "AT4G08150", "AT1G01040", "AT5G15800"
+  )
+  gene_files <- file.path(cache, paste0("arabidopsis_thaliana_", genes, ".json"))
+  var_files <- vapply(genes, function(id) {
+    g <- tryCatch(tidymarkers::ensembl_gene(id, cache = cache), error = function(e) NULL)
+    if (is.null(g)) {
+      return(FALSE)
+    }
+    file.exists(file.path(
+      cache,
+      sprintf(
+        "arabidopsis_thaliana_var_%s:%s-%s.json",
+        sub("^Chr", "", g$chrom), g$start - 2000L, g$end + 2000L
+      )
+    ))
+  }, logical(1))
+  genome <- file.exists(file.path(cache, "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz"))
+  genome && all(file.exists(gene_files)) && all(var_files)
+}
+
+ath_examples_env <- function() {
+  root <- normalizePath(testthat::test_path("..", ".."))
+  old <- setwd(root)
+  on.exit(setwd(old), add = TRUE)
+  withr::with_envvar(
+    c(ATH_EXAMPLES_LIBRARY_ONLY = "1"),
+    {
+      env <- new.env(parent = globalenv())
+      sys.source(file.path(root, "dev", "ath-examples.R"), envir = env)
+      env
+    }
+  )
+}
+
+test_that("the 20-gene loader reads cached genes, variants and targets", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  expect_length(env$ATH_GENE_IDS, 20L)
+  genes <- env$ath_load_genes()
+  expect_equal(nrow(genes), 20L)
+  expect_true(all(c("gene_id", "name", "chrom", "window_start", "window_end") %in% names(genes)))
+  expect_identical(genes$name[genes$gene_id == "AT1G13440"], "GAPC2")
+
+  v <- env$ath_gene_variants("AT4G00650")
+  expect_true(nrow(v) > 0L)
+  expect_true(all(c(
+    "id", "chrom", "pos", "ref", "alt", "alt2", "variant_class", "consequence"
+  ) %in% names(v)))
+  expect_true(all(c("snp", "mnp", "insertion", "deletion") %in% c(
+    v$variant_class, env$ath_gene_variants("AT1G01040")$variant_class
+  )))
+
+  targets <- env$ath_collect_targets(c("AT1G13440", "AT4G00650"))
+  expect_true(nrow(targets) > 0L)
+  target_cols <- names(targets)
+  need <- c("gene_id", "chrom", "pos", "ref", "alt", "target_kind")
+  expect_true(all(need %in% target_cols))
+  expect_true(all(grepl("^[ACGT]+$", targets$ref)))
+
+  plan <- env$ath_targets_syntax(targets[1L, , drop = FALSE], schemes = "kasp")
+  expect_s3_class(plan, "marker_plan")
+  expect_true("targets" %in% tidymarkers:::plan_layer_names(plan))
+})
+
+test_that("the examples script writes compact tables to its output path", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  out <- withr::local_tempdir()
+  env$ATH_OUT <- out
+  res <- suppressMessages(env$ath_main())
+  expect_equal(nrow(res$genes), 20L)
+  expect_true(nrow(res$targets) > 0L)
+  expect_true(file.exists(file.path(out, "genes.csv")))
+  expect_true(file.exists(file.path(out, "targets.csv")))
+})
+
+test_that("the cache-only loader fails clearly on a missing file", {
+  env <- ath_examples_env()
+  path <- tempfile(fileext = ".json")
+  expect_error(
+    env$ath_require_cache(path, "test record"),
+    "missing cached test record"
+  )
+})

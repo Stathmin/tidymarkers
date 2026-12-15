@@ -26,6 +26,7 @@ scope:
   - "profile-design.R"
   - "profile-record.R"
   - "profile-stages.R"
+  - "ath-examples.R"
 
 scripts:
   - name: rht-haplotypes.R
@@ -119,6 +120,11 @@ scripts:
   - name: profile-stages.R
     kind: helper
     usage: "Rscript dev/profile-stages.R <profile-dir> <rht-system.rds>"
+    internals: []
+
+  - name: ath-examples.R
+    kind: example
+    usage: "Rscript dev/ath-examples.R"
     internals: []
 
   - name: rht-diff.R
