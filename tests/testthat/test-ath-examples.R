@@ -107,3 +107,26 @@ test_that("C1 constructs an honest multiallelic haplotype table from cached alle
   ), window = 50L)
   expect_equal(nrow(groups), length(unique(haps$haplotype)))
 })
+
+test_that("C3 anchors cached insertion and deletion records to the TAIR10 base", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  genome <- ath_genome()
+  cand <- env$ath_c3_candidates(ids = "AT1G13440", genome = genome)
+  expect_true(all(c("insertion", "deletion") %in% cand$variant_class))
+  for (i in seq_len(nrow(cand))) {
+    row <- cand[i, , drop = FALSE]
+    obs <- as.character(genome_seq(
+      genome, row$chrom, row$pos, row$pos + nchar(row$ref) - 1L
+    ))
+    expect_identical(toupper(obs), toupper(row$ref), info = row$variant_id)
+    expect_true(nchar(row$ref) >= 1L && nchar(row$alt) >= 1L)
+  }
+  # insertion has anchored REF length 1; deletion has ALT length 1 and longer REF
+  ins <- cand[cand$variant_class == "insertion", , drop = FALSE][1L, ]
+  del <- cand[cand$variant_class == "deletion", , drop = FALSE][1L, ]
+  expect_equal(nchar(ins$ref), 1L)
+  expect_gt(nchar(ins$alt), nchar(ins$ref))
+  expect_equal(nchar(del$alt), 1L)
+  expect_gt(nchar(del$ref), nchar(del$alt))
+})

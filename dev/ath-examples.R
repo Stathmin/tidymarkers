@@ -318,6 +318,162 @@ ath_c1_run <- function(gene_id = "AT1G13440", cache = marker_cache_dir(),
   invisible(list(row = row, haps = haps, hv = hv, groups = groups, solved = solved))
 }
 
+ath_raw_variants <- function(chrom, start, end, cache = marker_cache_dir()) {
+  path <- ath_var_file(chrom, start, end, cache)
+  ath_require_cache(path, paste0("variant window for ", chrom, ":", start, "-", end))
+  raw <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  if (!length(raw)) {
+    return(tibble::tibble(
+      id = character(), chrom = character(), start = integer(),
+      end = integer(), alleles = list(), consequence = character()
+    ))
+  }
+  dplyr::bind_rows(lapply(raw, function(x) {
+    ch <- if (is.null(x$seq_region_name)) sub("^Chr", "", chrom) else as.character(x$seq_region_name)
+    if (!startsWith(ch, "Chr")) ch <- paste0("Chr", ch)
+    tibble::tibble(
+      id = as.character(x$id),
+      chrom = ch,
+      start = as.integer(x$start),
+      end = as.integer(x$end),
+      alleles = list(unname(unlist(x$alleles))),
+      consequence = if (is.null(x$consequence_type)) NA_character_ else as.character(x$consequence_type)
+    )
+  }))
+}
+
+ath_anchor_indel_one <- function(chrom, start, end, alleles, genome = ath_genome()) {
+  al <- toupper(as.character(unlist(alleles)))
+  if (length(al) < 2L) stop("gap variant needs two alleles", call. = FALSE)
+  ref_a <- al[[1L]]
+  alt_a <- al[[2L]]
+  if (identical(ref_a, "-")) {
+    pos <- as.integer(start) - 1L
+    anchor <- as.character(genome_seq(genome, chrom, pos, pos))
+    ref <- anchor
+    alt <- paste0(anchor, alt_a)
+    cls <- "insertion"
+  } else if (identical(alt_a, "-")) {
+    pos <- as.integer(start) - 1L
+    anchor <- as.character(genome_seq(genome, chrom, pos, pos))
+    deleted <- as.character(genome_seq(genome, chrom, as.integer(start), as.integer(end)))
+    ref <- paste0(anchor, deleted)
+    alt <- anchor
+    cls <- "deletion"
+  } else {
+    stop("record is not a gap allele indel", call. = FALSE)
+  }
+  obs <- as.character(genome_seq(genome, chrom, pos, pos + nchar(ref) - 1L))
+  if (!identical(toupper(obs), toupper(ref))) {
+    stop("anchored REF does not match TAIR10 at ", chrom, ":", pos, call. = FALSE)
+  }
+  list(pos = pos, ref = ref, alt = alt, variant_class = cls)
+}
+
+ath_c3_candidates <- function(ids = ATH_GENE_IDS, cache = marker_cache_dir(),
+                              genome = ath_genome()) {
+  rows <- list()
+  for (id in ids) {
+    g <- ath_load_gene(id, cache)
+    raw <- ath_raw_variants(g$chrom, g$window_start, g$window_end, cache)
+    if (!nrow(raw)) next
+    gap <- vapply(raw$alleles, function(a) any(c("-") %in% toupper(a)), logical(1))
+    raw <- raw[gap, , drop = FALSE]
+    if (!nrow(raw)) next
+    raw$short <- vapply(raw$alleles, function(a) {
+      x <- toupper(setdiff(as.character(a), "-"))
+      length(x) == 1L && nchar(x) <= 6L
+    }, logical(1))
+    raw$coding <- grepl("frameshift|inframe|missense|stop|coding|splice", raw$consequence)
+    raw <- raw[raw$short & raw$coding, , drop = FALSE]
+    if (!nrow(raw)) next
+    for (i in seq_len(nrow(raw))) {
+      converted <- tryCatch(
+        ath_anchor_indel_one(g$chrom, raw$start[[i]], raw$end[[i]], raw$alleles[[i]], genome),
+        error = function(e) NULL
+      )
+      if (is.null(converted)) next
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        gene_id = id, gene_name = g$name, variant_id = raw$id[[i]],
+        chrom = g$chrom, pos = converted$pos, ref = converted$ref,
+        alt = converted$alt, variant_class = converted$variant_class,
+        source_start = raw$start[[i]], source_end = raw$end[[i]],
+        consequence = raw$consequence[[i]]
+      )
+    }
+  }
+  out <- if (length(rows)) {
+    dplyr::bind_rows(rows)
+  } else {
+    tibble::tibble(
+      gene_id = character(), gene_name = character(), variant_id = character(),
+      chrom = character(), pos = integer(), ref = character(), alt = character(),
+      variant_class = character(), source_start = integer(),
+      source_end = integer(), consequence = character()
+    )
+  }
+  out
+}
+
+ath_c3_run <- function(cache = marker_cache_dir(), out = ATH_OUT) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  genome <- ath_genome()
+  cand <- ath_c3_candidates(cache = cache, genome = genome)
+  picks <- dplyr::bind_rows(
+    cand[cand$variant_class == "insertion", , drop = FALSE][1L, , drop = FALSE],
+    cand[cand$variant_class == "deletion", , drop = FALSE][1L, , drop = FALSE]
+  )
+  picks <- picks[!is.na(picks$gene_id), , drop = FALSE]
+  rows <- lapply(seq_len(nrow(picks)), function(i) {
+    t <- picks[i, , drop = FALSE]
+    target <- tibble::tibble(
+      gene_id = t$gene_id, variant_id = t$variant_id, chrom = t$chrom,
+      pos = t$pos, ref = t$ref, alt = t$alt, alt2 = NA_character_,
+      target_kind = "indel", label = paste0(t$gene_id, ":", t$pos, " ", t$ref, ">", t$alt),
+      consequence = t$consequence
+    )
+    plan <- ath_targets_syntax(target, schemes = c("kasp", "indel_size"))
+    t0 <- proc.time()[["elapsed"]]
+    solved <- tryCatch(marker_solve(plan, flank = 150L, progress = FALSE),
+      error = function(e) e
+    )
+    dt <- round(proc.time()[["elapsed"]] - t0, 1)
+    failed <- inherits(solved, "error")
+    ok <- !failed && isTRUE(solved$report$ok[[1L]])
+    verdict <- if (failed) "error" else if (ok) "pass" else "fail"
+    cause <- if (failed) {
+      conditionMessage(solved)
+    } else if (ok) {
+      NA_character_
+    } else {
+      att <- solved$attempts
+      hit <- which(!att$ok)
+      if (length(hit)) as.character(att$cause[hit[[1L]]]) else NA_character_
+    }
+    scheme <- if (failed) NA_character_ else as.character(solved$report$scheme[[1L]])
+    tibble::tibble(
+      scenario = "C3", gene_id = t$gene_id, variant_id = t$variant_id,
+      target = target$label, chrom = t$chrom, pos = t$pos, ref = t$ref,
+      alt = t$alt, variant_class = t$variant_class,
+      consequence = t$consequence,
+      call = "marker_solve(plan + marker_targets(...kind=indel) + marker_tech(c('kasp','indel_size')))",
+      chemistry = scheme, verdict = verdict, ok = ok, cause = cause,
+      runtime_s = dt
+    )
+  })
+  res <- if (length(rows)) dplyr::bind_rows(rows) else tibble::tibble()
+  utils::write.csv(res, file.path(out, "c3_indels.csv"), row.names = FALSE)
+  utils::write.csv(cand, file.path(out, "c3_candidate_indels.csv"), row.names = FALSE)
+  for (i in seq_len(nrow(res))) {
+    cat("C3:", res$gene_id[[i]], res$target[[i]], res$chemistry[[i]],
+      "verdict", res$verdict[[i]], "cause", res$cause[[i]],
+      "runtime", res$runtime_s[[i]], "s\n",
+      sep = ""
+    )
+  }
+  invisible(res)
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -337,7 +493,7 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (!length(args)) {
     return(ath_main())
   }
-  runners <- list(c1 = ath_c1_run)
+  runners <- list(c1 = ath_c1_run, c3 = ath_c3_run)
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {
     stop("unknown scenario(s): ", paste(unknown, collapse = ", "), call. = FALSE)

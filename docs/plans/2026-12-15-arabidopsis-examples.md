@@ -82,8 +82,11 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 - [ ] **C2 — homologs in genome / traps.** Find real paralog/homolog hits in
   TAIR10 for selected genes; build `marker_traps()` and exercise target-scoped
   traps with `reject`, `penalise` and `report` policies.
-- [ ] **C3 — indels.** Use cached insertion/deletion records with the correct
-  REF/ALT representation and design on them.
+- [x] **C3 — indels.** `dev/ath-examples.R c3` anchors cached Ensembl gap
+  records to TAIR10 bases (`REF = anchor + deleted span`, `ALT = anchor` for a
+  deletion; `REF = anchor`, `ALT = anchor + inserted bases` for an insertion),
+  verifies REF against the genome, and designs one cached insertion and one
+  cached deletion through the plan grammar (`kasp`, then `indel_size`).
 - [ ] **C4 — dense SNPs / linked variants.** Use a dense cached window; exercise
   linked-variant skipping and available population/frequency fields (reporting
   unavailable frequencies honestly).
@@ -114,6 +117,14 @@ runtime.
   alt haplotypes 2, linked positions 3; frequency note: `unmeasured (NA;
   constructed phasing from real cached alleles)`. Output:
   `dev/out/ath-examples/c1_multiallelic.csv`, `c1_haplotypes.csv`.
+- **C3 evidence (fresh, `Rscript dev/ath-examples.R c3`):** RC=0, 29.8 s;
+  insertion `AT1G13440:4607418 A>AGCAT` (`indel_size` verdict `pass`, cause
+  `NA`, 9.0 s); deletion `AT1G13440:4606562 GGAAGAA>G` (KASP verdict `fail`,
+  cause `as: No AS primer survived even the relaxed constraints.`, 3.0 s).
+  Anchored conversion verifies REF against TAIR10; candidate table has 92
+  cached coding/frameshift ins/del rows (`dev/out/ath-examples/c3_indels.csv`,
+  `c3_candidate_indels.csv`, both ignored). `Rscript dev/test.R
+  'ath-examples'` → pass 53 / fail 0.
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
