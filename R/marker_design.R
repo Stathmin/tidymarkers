@@ -593,9 +593,11 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     if (proc.time()[["elapsed"]] > deadline) {
       stop(design_budget_timeout("scoring primer efficiency", max_seconds_per_locus))
     }
+    .p0 <- proc.time()[["elapsed"]]
     pairs$eff[s] <- pcr_efficiency(pairs$primer[s], pairs$target[s],
       temp = temp, P = P, ions = ions, cores = marker_ncores(BPPARAM)
     )
+    perf_add("pcr_efficiency", proc.time()[["elapsed"]] - .p0, length(s))
   }
 
   # reduce each configuration over its ALT alleles: one physical primer must bind

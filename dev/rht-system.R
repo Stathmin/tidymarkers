@@ -72,7 +72,8 @@ plan <- profile_stage(prof, "plan", marker_plan(genome, region = REGION) +
   marker_trap_policy("penalise"))
 
 # ---- the system -------------------------------------------------------------
-CORES <- as.integer(Sys.getenv("TIDYMARKERS_CORES", "8"))
+# T22: serial is faster than 8 tiny bplapply forks on this system
+CORES <- as.integer(Sys.getenv("TIDYMARKERS_CORES", "1"))
 perf_reset()
 started <- proc.time()[["elapsed"]]
 sys <- profile_stage(prof, "design_system", design_system(

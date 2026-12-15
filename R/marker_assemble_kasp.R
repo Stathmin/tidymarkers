@@ -499,6 +499,7 @@ kasp_design_impl <- function(genome, snp, options) {
   } else {
     NULL
   }
+  .p0 <- proc.time()[["elapsed"]]
   as_cand <- marker_as_candidates(
     tmpl, snp, alt_pass, is_indel, off, strands, tm_range, min_gc, max_gc,
     linked_off, ref_len, alt_len, BPPARAM,
@@ -506,26 +507,31 @@ kasp_design_impl <- function(genome, snp, options) {
     max_run = limits$max_run, stab_ats = as_stab_ats, avoid = avoid_win,
     max_seconds_per_locus = options$max_seconds_per_locus %||% Inf
   )
+  perf_add("kasp_as_candidates", proc.time()[["elapsed"]] - .p0, 1L)
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)
   }
 
+  .p0 <- proc.time()[["elapsed"]]
   as_cand <- marker_as_zone_metrics(
     as_cand, clean_3p, vpos, vweight, as_exclude, batch_or_safe,
     max_footprint_variants, snp, tmpl,
     variant_offset = variant_offset
   )
+  perf_add("kasp_zone_metrics", proc.time()[["elapsed"]] - .p0, 1L)
   if (is_kasp_doomed(as_cand)) {
     return(as_cand)
   }
 
   # prioritise with the shared grader: gate the grave sins, then rank
   # lexicographically on the margins (the genome 3'-seed screen is a tie-break)
+  .p0 <- proc.time()[["elapsed"]]
   as_pick <- marker_pick_as(
     as_cand, genome, min_disc, BPPARAM, snp, tmpl,
     limits = limits, tm_target = as_tm_target,
     prefer_clean = !allow_palindromic_as
   )
+  perf_add("kasp_pick_as", proc.time()[["elapsed"]] - .p0, 1L)
   if (is_kasp_doomed(as_pick)) {
     return(as_pick)
   }

@@ -190,10 +190,12 @@ design_system <- function(alleles, chemistries = NULL, context = NULL,
       # crash: the row keeps the budget message and the chain says so
       # purrr wraps the condition, so the budget is recognised by its own
       # message; any other error still stops the design
+      .s0 <- proc.time()[["elapsed"]]
       solved <- tryCatch(
         rlang::exec(marker_solve, p, !!!dots, cache = cache),
         error = function(e) e
       )
+      perf_add(paste0("solve_", sc), proc.time()[["elapsed"]] - .s0, 1L)
       timed_out <- inherits(solved, "error") &&
         grepl("max_seconds_per_locus", conditionMessage(solved), fixed = TRUE)
       if (inherits(solved, "error") && !timed_out) {
