@@ -19,8 +19,15 @@ if (!nzchar(Sys.which("hybrid-min"))) {
   stop("OligoArrayAux not on PATH - see data-raw/install-oligoarrayaux.R")
 }
 
-out <- fs::path(root, "vignettes", "figures")
+args <- commandArgs(trailingOnly = TRUE)
+out_arg <- grep("^--out=", args, value = TRUE)
+out <- if (length(out_arg)) {
+  fs::path(sub("^--out=", "", out_arg[[1L]]))
+} else {
+  fs::path(root, "vignettes", "figures")
+}
 fs::dir_create(out)
+gallery_results <- list()
 
 bseq <- function(n, seed) {
   withr::with_seed(seed, paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = ""))
@@ -55,9 +62,30 @@ save <- function(name, p, width = 12, height = 9) {
   cat("wrote", f_png, "and", f_svg, "\n")
 }
 
+context_feature_row <- function(pos, pad = 120L, genome = NULL, chrom = NULL) {
+  start <- max(1L, as.integer(floor(min(pos)) - pad))
+  end <- as.integer(ceiling(max(pos)) + pad)
+  len <- NA_real_
+  if (!is.null(genome) && !is.null(chrom)) {
+    len <- tryCatch({
+      if (inherits(genome, "DNAStringSet")) {
+        i <- match(chrom, names(genome))
+        if (is.na(i)) NA_real_ else nchar(as.character(genome)[i])
+      } else {
+        genome_length(genome, chrom)
+      }
+    }, error = function(e) NA_real_)
+  }
+  if (is.finite(len) && len >= 1) {
+    end <- min(end, as.integer(len))
+  }
+  tibble::tibble(start = start, end = end, strand = "+", name = "target")
+}
+
 save_marker <- function(name, m, variants = NULL, genome = NULL, width = 12, height = 9) {
   if (is.null(m) || inherits(m, "marker_doomed")) {
     cat("SKIP", name, ": doomed/empty\n")
+    gallery_results[[name]] <<- FALSE
     return(invisible(FALSE))
   }
   ok <- tryCatch(
@@ -72,10 +100,14 @@ save_marker <- function(name, m, variants = NULL, genome = NULL, width = 12, hei
         NULL
       }
       if (!is.null(pos)) {
-        features <- tibble::tibble(
-          start = pos[1L] - 120L, end = pos[2L] + 120L,
-          strand = "+", name = "target"
-        )
+        chrom <- if (!is.null(variants) && "chrom" %in% names(variants)) {
+          as.character(variants$chrom[[1L]])
+        } else if (!is.null(m$snp) && "chrom" %in% names(m$snp)) {
+          as.character(m$snp$chrom[[1L]])
+        } else {
+          NULL
+        }
+        features <- context_feature_row(pos, genome = genome, chrom = chrom)
       }
       p <- if (is.null(variants) && is.null(genome)) {
         plot(m)
@@ -108,6 +140,7 @@ save_marker <- function(name, m, variants = NULL, genome = NULL, width = 12, hei
       FALSE
     }
   )
+  gallery_results[[name]] <<- isTRUE(ok)
   invisible(ok)
 }
 
@@ -115,6 +148,7 @@ build <- function(name, expr, variants = NULL, genome = NULL, width = 12, height
   m <- tryCatch(suppressWarnings(eval(expr)), error = function(e) e)
   if (inherits(m, "error")) {
     cat("SKIP", name, ":", conditionMessage(m), "\n")
+    gallery_results[[name]] <<- FALSE
     return(invisible(FALSE))
   }
   save_marker(name, m, variants, genome, width, height)
@@ -325,4 +359,12 @@ build(
   variants_of(fsa), fsa$genome, 12, 10
 )
 
-cat("\ndone: ", length(fs::dir_ls(out, glob = "*.svg")), " figures\n", sep = "")
+failed <- names(gallery_results)[!unlist(gallery_results, use.names = FALSE)]
+if (length(failed)) {
+  stop("gallery render list has failure(s): ", paste(failed, collapse = ", "), call. = FALSE)
+}
+cat(
+  "\ndone: ", length(fs::dir_ls(out, glob = "*.svg")),
+  " figures; render list: ", length(gallery_results), " ok, 0 failed\n",
+  sep = ""
+)

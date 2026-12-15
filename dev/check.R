@@ -69,6 +69,8 @@
 #       default only the fast, offline decision trees are refreshed; `--render`
 #       also redraws the heavy panels (target panel - needs genome
 #       data/OligoArrayAux).  Skip the step with `--no-render`.
+#   5b. gallery render list -- render every gallery scheme into a temp dir and
+#       fail if any render fails or is skipped (dev/check-gallery.R)
 #    6. install smoke -- R CMD INSTALL must succeed
 #    7. BiocCheck -- only with `--full`: the Bioconductor gate on the built
 #       tarball.  Rule E1 (`checkExportsAreDocumented`) demands runnable examples
@@ -814,6 +816,17 @@ step("figures (auto-render)", function() {
     stop("generated figures changed - review and commit ", paste(basename(changed), collapse = ", "))
   }
   ok("generated figures are in sync with the engine")
+})
+
+# 5b. gallery render list ----------------------------------------------------
+step("gallery render list", function() {
+  if (quick) {
+    return(message("  skip (--quick)"))
+  }
+  status <- system2(file.path(R.home("bin"), "Rscript"), "dev/check-gallery.R")
+  if (!identical(as.integer(status), 0L)) {
+    stop("dev/check-gallery.R failed (status ", status, ")")
+  }
 })
 
 # 6. install smoke ----------------------------------------------------------
