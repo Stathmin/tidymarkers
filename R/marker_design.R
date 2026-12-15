@@ -507,25 +507,49 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
     policy[["strand"]], policy[["as_length"]], policy[["stab_at"]], policy[["stab_base"]],
     sep = "\r"
   )
-  # `purrr::pmap()` names its arguments from the column order, so it is given an
-  # explicit list; the policy flag joins the scoring by the same key
-  cfg_list <- list(
-    strand = cfgs[["strand"]], as_length = cfgs[["as_length"]],
-    stab_at = cfgs[["stab_at"]], stab_base = cfgs[["stab_base"]],
-    ref_primer = cfgs[["ref_primer"]], tm = cfgs[["tm"]], gc = cfgs[["gc"]],
-    weak_terminal = policy$weak_terminal[match(cfgs$.row_key, policy$.row_key)]
-  )
-
   # the on/off targets per configuration and per ALT allele, scored in ONE
   # batched DECIPHER call; a multi-allelic site is scored against every ALT and
-  # reduced conservatively below
-  pairs <- purrr::pmap(cfg_list, function(strand, as_length, stab_at, stab_base, ref_primer, tm, gc, weak_terminal) {
-    L <- as_length
-    # binding window on the plus strand (REF), and each ALT haplotype carrying
-    # the linked substitutions as well
+  # reduced conservatively below.
+  # T22: preallocate the row vectors and build one tibble at the end instead of
+  # a tibble + list_rbind() per (configuration, ALT) pair (18.5% of the R
+  # profile: dplyr::mutate + purrr::list_rbind + tibble::tibble).
+  wt <- policy$weak_terminal[match(cfgs$.row_key, policy$.row_key)]
+  n_cfg <- nrow(cfgs)
+  n_alt <- length(alts)
+  n_rows <- n_cfg * n_alt * 4L
+  v_which <- character(n_rows)
+  v_primer <- character(n_rows)
+  v_target <- character(n_rows)
+  v_strand <- character(n_rows)
+  v_as_length <- integer(n_rows)
+  v_stab_at <- cfgs$stab_at[0][rep(NA_integer_, n_rows)]
+  v_stab_base <- character(n_rows)
+  v_ref_primer <- character(n_rows)
+  v_alt_primer <- character(n_rows)
+  v_tm <- numeric(n_rows)
+  v_gc <- numeric(n_rows)
+  v_weak <- logical(n_rows)
+  # derive the stab_at vector type from the input column (keeps NA_integer_ /
+  # integer exactly as the old tibble did)
+  proto <- cfgs$stab_at
+  if (is.numeric(proto)) {
+    v_stab_at <- proto[rep(NA_integer_, n_rows)]
+  } else {
+    v_stab_at <- rep(proto[NA_integer_], n_rows)
+  }
+  r_i <- 0L
+  for (i in seq_len(n_cfg)) {
+    strand <- cfgs$strand[[i]]
+    L <- cfgs$as_length[[i]]
+    stab_at <- cfgs$stab_at[[i]]
+    stab_base <- cfgs$stab_base[[i]]
+    ref_primer <- cfgs$ref_primer[[i]]
+    tm <- cfgs$tm[[i]]
+    gc <- cfgs$gc[[i]]
+    weak_terminal <- wt[[i]]
     seg_ref <- as_window(window, anchor_of(strand), L, strand)
     t_ref <- as.character(as_target(seg_ref, strand))
-    purrr::map(alts, function(a) {
+    for (a in alts) {
       alt_primer <- make_as_primer(window_alt, anchor_alt(strand), L, a,
         strand = strand,
         stab_at = if (is.na(stab_at)) NULL else stab_at,
@@ -537,21 +561,29 @@ design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
         block_in_seg(ref_len, L, strand, variant_offset), a
       )
       t_alt <- as.character(as_target(seg_alt, strand))
-      # explicit on/off pairing: the "on" target carries the primer's own allele,
-      # the "off" target carries the other one.  Written out (not c()-positional)
-      # so a swap cannot silently invert the discrimination metric.
-      tibble::tibble(
-        which = c("ref_on", "ref_off", "alt_on", "alt_off"),
-        primer = c(ref_primer, ref_primer, alt_primer, alt_primer),
-        target = c(t_ref, t_alt, t_alt, t_ref),
-        strand = strand, as_length = L, stab_at = stab_at, stab_base = stab_base,
-        ref_primer = ref_primer, alt_primer = alt_primer, tm = tm, gc = gc,
-        weak_terminal = weak_terminal
-      )
-    }) |>
-      purrr::list_rbind()
-  }) |>
-    purrr::list_rbind()
+      idx <- r_i + 1:4
+      v_which[idx] <- c("ref_on", "ref_off", "alt_on", "alt_off")
+      v_primer[idx] <- c(ref_primer, ref_primer, alt_primer, alt_primer)
+      v_target[idx] <- c(t_ref, t_alt, t_alt, t_ref)
+      v_strand[idx] <- strand
+      v_as_length[idx] <- L
+      v_stab_at[idx] <- stab_at
+      v_stab_base[idx] <- stab_base
+      v_ref_primer[idx] <- ref_primer
+      v_alt_primer[idx] <- alt_primer
+      v_tm[idx] <- tm
+      v_gc[idx] <- gc
+      v_weak[idx] <- weak_terminal
+      r_i <- r_i + 4L
+    }
+  }
+  pairs <- tibble::tibble(
+    which = v_which, primer = v_primer, target = v_target,
+    strand = v_strand, as_length = v_as_length, stab_at = v_stab_at,
+    stab_base = v_stab_base, ref_primer = v_ref_primer,
+    alt_primer = v_alt_primer, tm = v_tm, gc = v_gc,
+    weak_terminal = v_weak
+  )
   # the DECIPHER batch is the expensive stage, so it is scored in slices with the
   # deadline checked between them: a typical call is one slice (the batched call
   # is kept), and a crossed budget stops before the rest is paid for
