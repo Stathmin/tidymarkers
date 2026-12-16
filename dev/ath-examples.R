@@ -1577,6 +1577,420 @@ ath_c6_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
   ))
 }
 
+ath_c7_variant_target <- function(gene_id, chrom, pos, ref, alt,
+                                  alt2 = NA_character_,
+                                  cache = marker_cache_dir(), genome = NULL) {
+  v <- ath_gene_variants(gene_id, cache)
+  hit <- v[v$chrom == chrom & v$pos == as.integer(pos) &
+    v$ref == ref & v$alt == alt, , drop = FALSE]
+  if (nrow(hit) < 1L) {
+    stop(
+      "missing cached C7 target ", gene_id, ":", pos, " ", ref, ">", alt,
+      call. = FALSE
+    )
+  }
+  if (!is.null(genome)) {
+    obs <- toupper(as.character(genome_seq(
+      genome, chrom, as.integer(pos), as.integer(pos) + nchar(ref) - 1L
+    )))
+    if (!identical(obs, toupper(ref))) {
+      stop(
+        "cached C7 REF does not match TAIR10 at ", gene_id, ":", pos,
+        " (genome ", obs, ", cached ", ref, ")",
+        call. = FALSE
+      )
+    }
+  }
+  tibble::tibble(
+    gene_id = gene_id,
+    gene_name = unname(ATH_GENES[[gene_id]]),
+    variant_id = hit$id[[1L]],
+    label = paste0(gene_id, ":", pos, " ", ref, ">", alt),
+    chrom = chrom,
+    pos = as.integer(pos),
+    ref = ref,
+    alt = alt,
+    alt2 = alt2,
+    variant_class = as.character(hit$variant_class[[1L]]),
+    consequence = as.character(hit$consequence[[1L]]),
+    target_kind = "substitution"
+  )
+}
+
+ath_c7_targets <- function(cache = marker_cache_dir(), genome = NULL) {
+  dplyr::bind_rows(
+    ath_c7_variant_target(
+      "AT4G00650", "Chr4", 269187L, "AT", "GT",
+      cache = cache, genome = genome
+    ),
+    ath_c7_variant_target(
+      "AT3G18780", "Chr3", 6476691L, "A", "G",
+      cache = cache, genome = genome
+    ),
+    ath_c7_variant_target(
+      "AT5G10140", "Chr5", 3171565L, "T", "G",
+      cache = cache, genome = genome
+    ),
+    ath_c7_variant_target(
+      "AT1G13440", "Chr1", 4606832L, "A", "G",
+      alt2 = "T",
+      cache = cache, genome = genome
+    )
+  )
+}
+
+ath_c7_result_row <- function(solved, i, target, runtime_s) {
+  ok <- isTRUE(solved$report$ok[[i]])
+  m <- solved$report$marker[[i]]
+  verdict <- if (!is.null(m) && !is.null(m$verdict)) {
+    as.character(m$verdict)
+  } else if (ok) {
+    "pass"
+  } else {
+    "fail"
+  }
+  cause <- if (ok) {
+    NA_character_
+  } else {
+    att <- solved$attempts[
+      solved$attempts$label == solved$report$label[[i]], ,
+      drop = FALSE
+    ]
+    hit <- which(!att$ok)
+    if (length(hit)) as.character(att$cause[hit[[1L]]]) else NA_character_
+  }
+  transition <- if (identical(target$variant_class, "snp")) {
+    (target$ref %in% c("A", "G")) == (target$alt %in% c("A", "G"))
+  } else {
+    NA
+  }
+  if (identical(target$variant_class, "snp")) {
+    alts <- c(target$alt, if (!is.na(target$alt2)) target$alt2 else NULL)
+    site <- marker_site_class(target$ref, alts)
+    site_class <- site$class[[1L]]
+    site_code <- site$code[[1L]]
+  } else {
+    site_class <- as.character(target$variant_class)
+    site_code <- NA_character_
+  }
+  alt_degen <- if (!is.null(m) && "as_alt_degen" %in% names(m$assay)) {
+    as.character(m$assay$as_alt_degen[[1L]])
+  } else {
+    NA_character_
+  }
+  discrim <- if (!is.null(m) && !is.null(m$efficiency$discrimination)) {
+    as.numeric(m$efficiency$discrimination[[1L]])
+  } else {
+    NA_real_
+  }
+  tg <- target
+  tibble::tibble(
+    scenario = "C7",
+    gene_id = tg$gene_id,
+    gene_name = tg$gene_name,
+    target = tg$label,
+    chrom = tg$chrom,
+    pos = as.integer(tg$pos),
+    ref = tg$ref,
+    alt = tg$alt,
+    alt2 = tg$alt2,
+    variant_class = tg$variant_class,
+    variant_type = variant_type(tg$ref, tg$alt),
+    consequence = tg$consequence,
+    transition = transition,
+    site_class = site_class,
+    site_code = site_code,
+    ok = ok,
+    scheme = as.character(solved$report$scheme[[i]]),
+    verdict = verdict,
+    cause = cause,
+    discrimination = discrim,
+    alt_degen = alt_degen,
+    runtime_s = runtime_s
+  )
+}
+
+ath_c7_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
+                       genome = ath_genome(), flank = 150L) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  ath_require_cache(file.path(cache, ATH_GENOME_FILE), "TAIR10 genome")
+  targets <- ath_c7_targets(cache = cache, genome = genome)
+  plan_tbl <- tibble::tibble(
+    label = targets$label, chrom = targets$chrom, pos = targets$pos,
+    ref = targets$ref, alt = targets$alt, alt2 = targets$alt2
+  )
+  cache_env <- new.env(parent = emptyenv())
+  plan <- marker_plan(genome) +
+    marker_targets(data = plan_tbl) +
+    marker_tech(schemes = "kasp")
+  t0 <- proc.time()[["elapsed"]]
+  solved <- marker_solve(plan, flank = flank, progress = FALSE, cache = cache_env)
+  dt_solve <- round(proc.time()[["elapsed"]] - t0, 1)
+  rows <- dplyr::bind_rows(lapply(seq_len(nrow(targets)), function(i) {
+    ath_c7_result_row(
+      solved, i, targets[i, , drop = FALSE], dt_solve
+    )
+  }))
+  primer_rows <- dplyr::bind_rows(lapply(seq_len(nrow(targets)), function(i) {
+    m <- solved$report$marker[[i]]
+    if (is.null(m)) {
+      return(NULL)
+    }
+    p <- tryCatch(marker_primers(m), error = function(e) character())
+    if (!length(p)) {
+      return(NULL)
+    }
+    tibble::tibble(
+      scenario = "C7", target = targets$label[[i]],
+      primer = names(p), sequence = as.character(p)
+    )
+  }))
+
+  tubes <- marker_tubes(solved)
+  if (nrow(tubes)) {
+    tubes <- tibble::tibble(scenario = "C7", tubes)
+  }
+  ok_idx <- which(solved$report$ok)
+  dimer <- if (length(ok_idx) >= 2L) {
+    labels <- solved$report$label[ok_idx[1:2]]
+    p1 <- marker_primers(solved$report$marker[[ok_idx[[1L]]]])
+    p2 <- marker_primers(solved$report$marker[[ok_idx[[2L]]]])
+    pooled <- c(
+      stats::setNames(p1, paste0(labels[[1L]], ":", names(p1))),
+      stats::setNames(p2, paste0(labels[[2L]], ":", names(p2)))
+    )
+    cc <- primer_set_compatibility(pooled, conditions = scheme_conditions("kasp"))
+    tibble::tibble(
+      scenario = "C7", a = cc$a, b = cc$b, kind = cc$kind,
+      run = cc$run, dg = cc$dg, pass = cc$pass
+    )
+  } else {
+    tibble::tibble(
+      scenario = character(), a = character(), b = character(),
+      kind = character(), run = integer(), dg = numeric(), pass = logical()
+    )
+  }
+
+  panel_labels <- c(targets$label[[2L]], targets$label[[3L]])
+  panel_tbl <- tibble::tibble(
+    label = panel_labels,
+    chrom = targets$chrom[2:3],
+    pos = targets$pos[2:3],
+    ref = targets$ref[2:3],
+    alt = targets$alt[2:3]
+  )
+  t0 <- proc.time()[["elapsed"]]
+  panel <- marker_design_panel(
+    genome,
+    targets = panel_tbl,
+    chemistries = "kasp",
+    cache = cache_env,
+    flank = flank,
+    dir = tempfile("c7_panel_"),
+    scenario = "unspecified"
+  )
+  dt_panel <- round(proc.time()[["elapsed"]] - t0, 1)
+  pt <- panel$targets
+  panel_rows <- tibble::tibble(
+    scenario = "C7",
+    target = as.character(pt$target),
+    ok = as.logical(pt$ok),
+    scheme = as.character(pt$scheme),
+    footprint_dropout = as.numeric(pt$footprint_dropout),
+    cause = vapply(pt$cause, function(x) paste(x, collapse = " | "), character(1)),
+    one_pot_groups = as.integer(panel$one_pot$n_groups),
+    one_pot_assays = as.integer(nrow(panel$one_pot$groups)),
+    one_pot_unassigned = as.integer(nrow(panel$one_pot$unassigned)),
+    runtime_s = dt_panel
+  )
+  pot_rows <- if (nrow(panel$one_pot$groups)) {
+    tibble::tibble(
+      scenario = "C7", group = panel$one_pot$groups$group,
+      label = panel$one_pot$groups$label,
+      scheme = panel$one_pot$groups$scheme,
+      tm = panel$one_pot$groups$tm,
+      amplicon = panel$one_pot$groups$amplicon
+    )
+  } else {
+    tibble::tibble(
+      scenario = character(), group = integer(), label = character(),
+      scheme = character(), tm = numeric(), amplicon = numeric()
+    )
+  }
+
+  figure_rows <- dplyr::bind_rows(lapply(seq_len(nrow(targets)), function(i) {
+    if (!identical(targets$label[[i]], targets$label[[2L]]) &&
+      !identical(targets$label[[i]], targets$label[[4L]])) {
+      return(NULL)
+    }
+    m <- solved$report$marker[[i]]
+    if (is.null(m)) {
+      return(NULL)
+    }
+    name <- if (i == 2L) "c7_transition_plot.png" else "c7_degenerate_plot.png"
+    path <- file.path(out, name)
+    p <- plot(m, genome = genome)
+    ggplot2::ggsave(path, p, width = 10, height = 8, dpi = 100, bg = "white")
+    tibble::tibble(
+      scenario = "C7", target = targets$label[[i]],
+      figure = name, path = path,
+      bytes = as.numeric(file.info(path)$size),
+      ok = file.exists(path)
+    )
+  }))
+
+  utils::write.csv(rows, file.path(out, "c7_targets.csv"), row.names = FALSE)
+  utils::write.csv(primer_rows, file.path(out, "c7_primers.csv"), row.names = FALSE)
+  utils::write.csv(tubes, file.path(out, "c7_tubes.csv"), row.names = FALSE)
+  utils::write.csv(dimer, file.path(out, "c7_dimer.csv"), row.names = FALSE)
+  utils::write.csv(panel_rows, file.path(out, "c7_panel.csv"), row.names = FALSE)
+  utils::write.csv(pot_rows, file.path(out, "c7_panel_pots.csv"), row.names = FALSE)
+  utils::write.csv(figure_rows, file.path(out, "c7_figures.csv"), row.names = FALSE)
+  for (i in seq_len(nrow(rows))) {
+    cat(
+      "C7:", rows$gene_name[[i]], rows$target[[i]],
+      rows$variant_type[[i]], rows$verdict[[i]],
+      rows$cause[[i]], rows$runtime_s[[i]], "s\n",
+      sep = ""
+    )
+  }
+  cat(
+    "C7: panel", nrow(panel_rows), "targets",
+    sum(panel_rows$ok), "designed; dimer pairs", nrow(dimer),
+    "tubes", nrow(tubes), "figures", nrow(figure_rows),
+    "panel runtime", dt_panel, "s\n",
+    sep = ""
+  )
+  invisible(list(
+    targets = targets, rows = rows, primers = primer_rows,
+    tubes = tubes, dimer = dimer, panel = panel,
+    panel_rows = panel_rows, figures = figure_rows, solved = solved
+  ))
+}
+
+ath_all20_target <- function(gene_id, cache = marker_cache_dir(), genome = NULL) {
+  v <- ath_gene_variants(gene_id, cache)
+  cand <- v[v$variant_class == "snp" & is.na(v$alt2) &
+    grepl("^[ACGT]$", v$ref) & grepl("^[ACGT]$", v$alt) &
+    grepl("missense_variant|synonymous_variant", v$consequence), , drop = FALSE]
+  if (!nrow(cand)) {
+    cand <- v[v$variant_class == "snp" & is.na(v$alt2) &
+      grepl("^[ACGT]$", v$ref) & grepl("^[ACGT]$", v$alt), , drop = FALSE]
+  }
+  if (!nrow(cand)) {
+    stop("no cached biallelic SNP target for ", gene_id, call. = FALSE)
+  }
+  cand <- cand[order(cand$pos, cand$ref, cand$alt), , drop = FALSE]
+  hit <- cand[1L, , drop = FALSE]
+  if (!is.null(genome)) {
+    obs <- toupper(as.character(genome_seq(genome, hit$chrom, hit$pos, hit$pos)))
+    if (!identical(obs, toupper(hit$ref))) {
+      stop(
+        "cached REF does not match TAIR10 at ", gene_id, ":", hit$pos,
+        " (genome ", obs, ", cached ", hit$ref, ")",
+        call. = FALSE
+      )
+    }
+  }
+  tibble::tibble(
+    gene_id = gene_id,
+    gene_name = unname(ATH_GENES[[gene_id]]),
+    variant_id = hit$id[[1L]],
+    label = paste0(gene_id, ":", hit$pos[[1L]], " ", hit$ref[[1L]], ">", hit$alt[[1L]]),
+    chrom = as.character(hit$chrom[[1L]]),
+    pos = as.integer(hit$pos[[1L]]),
+    ref = as.character(hit$ref[[1L]]),
+    alt = as.character(hit$alt[[1L]]),
+    alt2 = NA_character_,
+    variant_class = as.character(hit$variant_class[[1L]]),
+    consequence = as.character(hit$consequence[[1L]])
+  )
+}
+
+ath_all20_one <- function(target, genome, flank = 150L) {
+  plan_tbl <- tibble::tibble(
+    label = target$label, chrom = target$chrom, pos = target$pos,
+    ref = target$ref, alt = target$alt
+  )
+  plan <- marker_plan(genome) +
+    marker_targets(data = plan_tbl) +
+    marker_tech(schemes = "kasp")
+  t0 <- proc.time()[["elapsed"]]
+  solved <- marker_solve(plan, flank = flank, progress = FALSE)
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  ok <- isTRUE(solved$report$ok[[1L]])
+  m <- solved$report$marker[[1L]]
+  verdict <- if (!is.null(m) && !is.null(m$verdict)) {
+    as.character(m$verdict)
+  } else if (ok) {
+    "pass"
+  } else {
+    "fail"
+  }
+  cause <- if (ok) {
+    NA_character_
+  } else {
+    att <- solved$attempts[solved$attempts$label == solved$report$label[[1L]], , drop = FALSE]
+    hit <- which(!att$ok)
+    if (length(hit)) as.character(att$cause[hit[[1L]]]) else NA_character_
+  }
+  tg <- target
+  tibble::tibble(
+    scenario = "all20",
+    gene_id = tg$gene_id,
+    gene_name = tg$gene_name,
+    target = tg$label,
+    variant_id = tg$variant_id,
+    chrom = tg$chrom,
+    pos = tg$pos,
+    ref = tg$ref,
+    alt = tg$alt,
+    consequence = tg$consequence,
+    scheme = as.character(solved$report$scheme[[1L]]),
+    ok = ok,
+    verdict = verdict,
+    cause = cause,
+    runtime_s = dt
+  )
+}
+
+ath_all20_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
+                          genome = ath_genome(), flank = 150L,
+                          cores = 5L) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  ath_require_cache(file.path(cache, ATH_GENOME_FILE), "TAIR10 genome")
+  targets <- dplyr::bind_rows(lapply(ATH_GENE_IDS, function(id) {
+    ath_all20_target(id, cache = cache, genome = genome)
+  }))
+  det <- parallel::detectCores()
+  if (is.na(det)) det <- 1L
+  cores <- max(1L, min(as.integer(cores), det))
+  if (.Platform$OS.type != "unix") cores <- 1L
+  run_one <- function(i) {
+    ath_all20_one(targets[i, , drop = FALSE], genome, flank)
+  }
+  t0 <- proc.time()[["elapsed"]]
+  results <- if (cores > 1L) {
+    parallel::mclapply(seq_len(nrow(targets)), run_one, mc.cores = cores)
+  } else {
+    lapply(seq_len(nrow(targets)), run_one)
+  }
+  failed <- vapply(results, function(x) inherits(x, "try-error") || inherits(x, "error"), logical(1))
+  if (any(failed)) {
+    stop(results[[which(failed)[[1L]]]], call. = FALSE)
+  }
+  rows <- dplyr::bind_rows(results)
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  rows$total_runtime_s <- dt
+  utils::write.csv(rows, file.path(out, "all20_genes.csv"), row.names = FALSE)
+  cat(
+    "all20:", nrow(rows), "genes", sum(rows$ok), "ok",
+    sum(!rows$ok), "fail; runtime", dt, "s\n",
+    sep = ""
+  )
+  invisible(list(targets = targets, rows = rows, runtime_s = dt))
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -1598,7 +2012,7 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   runners <- list(
     c1 = ath_c1_run, c2 = ath_c2_run, c3 = ath_c3_run, c4 = ath_c4_run,
-    c5 = ath_c5_run, c6 = ath_c6_run
+    c5 = ath_c5_run, c6 = ath_c6_run, c7 = ath_c7_run, all20 = ath_all20_run
   )
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {

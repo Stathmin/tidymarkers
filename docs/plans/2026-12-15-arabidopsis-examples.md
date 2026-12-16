@@ -44,26 +44,26 @@ unavailable, not invented).
 
 | Gene | Symbol | Chrom | Start | End | Strand | Cached window | Status |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| AT1G13440 | GAPC2 | Chr1 | 4608077 | 4610878 | -1 | 4606077-4612878 | pending |
-| AT1G50010 | TUA2 | Chr1 | 18517586 | 18520000 | +1 | 18515586-18522000 | pending |
-| AT3G10390 | FLD | Chr3 | 3229060 | 3232531 | +1 | 3227060-3234531 | pending |
-| AT3G18780 | ACT2 | Chr3 | 6474710 | 6477204 | -1 | 6472710-6479204 | pending |
-| AT4G00650 | FRI | Chr4 | 268901 | 271503 | -1 | 266901-273503 | pending |
-| AT4G05320 | UBQ10 | Chr4 | 2717977 | 2720308 | +1 | 2715977-2722308 | pending |
-| AT5G10140 | FLC | Chr5 | 3173382 | 3179448 | -1 | 3171382-3181448 | pending |
-| AT5G60390 | EF-Tu | Chr5 | 24288596 | 24291020 | +1 | 24286596-24293020 | pending |
-| AT1G69120 | AP1 | Chr1 | 25982294 | 25986349 | +1 | 25980294-25988349 | pending |
-| AT4G18960 | AG | Chr4 | 10382856 | 10388539 | +1 | 10380856-10390539 | pending |
-| AT2G17950 | WUS | Chr2 | 7808871 | 7810811 | +1 | 7806871-7812811 | pending |
-| AT1G65480 | FT | Chr1 | 24331373 | 24333999 | +1 | 24329373-24335999 | pending |
-| AT4G20370 | TSF | Chr4 | 11000771 | 11003010 | +1 | 10998771-11005010 | pending |
-| AT2G45660 | SOC1 (AGL20) | Chr2 | 18807505 | 18811125 | +1 | 18805505-18813125 | pending |
-| AT2G18790 | PHYB | Chr2 | 8139756 | 8144461 | +1 | 8137756-8146461 | pending |
-| AT1G04400 | CRY2 | Chr1 | 1185512 | 1188696 | +1 | 1183512-1190696 | pending |
-| AT1G22770 | GI | Chr1 | 8061751 | 8067790 | +1 | 8059751-8069790 | pending |
-| AT4G08150 | KNAT1 | Chr4 | 5147699 | 5151159 | +1 | 5145699-5153159 | pending |
-| AT1G01040 | DCL1 | Chr1 | 23121 | 31227 | +1 | 21121-33227 | pending |
-| AT5G15800 | SEP1 | Chr5 | 5151334 | 5154253 | +1 | 5149334-5156253 | pending |
+| AT1G13440 | GAPC2 | Chr1 | 4608077 | 4610878 | -1 | 4606077-4612878 | pass (KASP, 4606549 T>C) |
+| AT1G50010 | TUA2 | Chr1 | 18517586 | 18520000 | +1 | 18515586-18522000 | pass (KASP, 18515588 G>A) |
+| AT3G10390 | FLD | Chr3 | 3229060 | 3232531 | +1 | 3227060-3234531 | pass (KASP, 3227083 C>A) |
+| AT3G18780 | ACT2 | Chr3 | 6474710 | 6477204 | -1 | 6472710-6479204 | pass (KASP, 6475771 C>T) |
+| AT4G00650 | FRI | Chr4 | 268901 | 271503 | -1 | 266901-273503 | pass (KASP, 266920 C>T) |
+| AT4G05320 | UBQ10 | Chr4 | 2717977 | 2720308 | +1 | 2715977-2722308 | pass (KASP, 2715995 G>T) |
+| AT5G10140 | FLC | Chr5 | 3173382 | 3179448 | -1 | 3171382-3181448 | pass (KASP, 3171565 T>G) |
+| AT5G60390 | EF-Tu | Chr5 | 24288596 | 24291020 | +1 | 24286596-24293020 | pass (KASP, 24286636 G>T) |
+| AT1G69120 | AP1 | Chr1 | 25982294 | 25986349 | +1 | 25980294-25988349 | pass (KASP, 25980389 G>C) |
+| AT4G18960 | AG | Chr4 | 10382856 | 10388539 | +1 | 10380856-10390539 | pass (KASP, 10383929 T>C) |
+| AT2G17950 | WUS | Chr2 | 7808871 | 7810811 | +1 | 7806871-7812811 | pass (KASP, 7809160 G>C) |
+| AT1G65480 | FT | Chr1 | 24331373 | 24333999 | +1 | 24329373-24335999 | pass (KASP, 24331404 G>A) |
+| AT4G20370 | TSF | Chr4 | 11000771 | 11003010 | +1 | 10998771-11005010 | pass (KASP, 11001034 C>T) |
+| AT2G45660 | SOC1 (AGL20) | Chr2 | 18807505 | 18811125 | +1 | 18805505-18813125 | pass (KASP, 18805542 G>T) |
+| AT2G18790 | PHYB | Chr2 | 8139756 | 8144461 | +1 | 8137756-8146461 | pass (KASP, 8137756 C>G) |
+| AT1G04400 | CRY2 | Chr1 | 1185512 | 1188696 | +1 | 1183512-1190696 | pass (KASP, 1183577 G>A) |
+| AT1G22770 | GI | Chr1 | 8061751 | 8067790 | +1 | 8059751-8069790 | pass (KASP, 8062401 G>A) |
+| AT4G08150 | KNAT1 | Chr4 | 5147699 | 5151159 | +1 | 5145699-5153159 | pass (KASP, 5148008 A>G) |
+| AT1G01040 | DCL1 | Chr1 | 23121 | 31227 | +1 | 21121-33227 | pass (KASP, 23542 A>G) |
+| AT5G15800 | SEP1 | Chr5 | 5151334 | 5154253 | +1 | 5149334-5156253 | pass (KASP, 5149824 G>C) |
 
 The three longest genes (FLC, DCL1, FRI) are also used for the multi-chemistry
 complex-gene scenario; every gene has at least one cached SNP/indel target.
@@ -136,6 +136,27 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 - [ ] **Evidence row.** Record fresh command output, runtime and verdict counts
   from `dev/ath-examples.R`; gate green; whole-RDS diff rc=0; KASP figures
   unchanged.
+- [x] **C7 — extras.** `dev/ath-examples.R c7` exercises a real cached MNP
+  (FRI `AT4G00650:269187 AT>GT`, `variant_type = MNP`, verdict fail cause
+  `as: No AS primer survived even the relaxed constraints.`), transition
+  (ACT2 `AT3G18780:6476691 A>G`, KASP pass), transversion (FLC
+  `AT5G10140:3171565 T>G`, KASP pass), and a real degenerate ALT site (GAPC2
+  `AT1G13440:4606832 A>G/T`, site class `degenerate`, code `K`, KASP pass;
+  `as_alt_degen = GTTCAACGATCAAAACACTCGATK`). Multi-locus panel (transition +
+  transversion, KASP) designs 2/2 targets, one-pot 2 groups / 2 assays /
+  0 unassigned (amplicons 139/133, Tm 60.76/59.72); pairwise dimer
+  compatibility gives 21/21 passing rows and `marker_tubes()` 3/3 passing
+  pairs; generic `plot(marker, genome = genome)` writes two 57 KB figures in
+  ignored `dev/out/ath-examples/` (`c7_transition_plot.png`,
+  `c7_degenerate_plot.png`). Generic plots use the real cached marker data and are
+  checked for readability in the gallery work.
+- [x] **All 20 genes.** `dev/ath-examples.R all20` selects one real cached
+  biallelic coding SNP per gene, verifies REF against TAIR10, and executes a
+  KASP `marker_solve()` for all 20 genes in parallel (5 cores): 20/20 pass,
+  0 fail, 167 s wall; each gene/target/verdict/cause is in the table above and
+  `dev/out/ath-examples/all20_genes.csv`.
+- [x] **Evidence row.** Fresh evidence recorded below; `Rscript dev/check.R`
+  ends `all checks passed`; whole-RDS diff rc=0; KASP PNG md5 unchanged.
 
 ## Per-gene / scenario results
 
@@ -211,6 +232,35 @@ runtime.
   pre-existing KASP warning and all 17 chemistries/causes. Outputs:
   `dev/out/ath-examples/c6_system.csv`, `c6_summary.csv`, `c6_matrices.csv`,
   `c6_arms.csv`, `c6_matrix_notes.csv` (ignored).
+- **C7 evidence (fresh, `Rscript dev/ath-examples.R c7`):** RC=0; solve
+  165.6 s for 4 real cached targets, panel 15.4 s (cached); FRI MNP
+  `AT4G00650:269187 AT>GT` fail (`as: No AS primer survived even the relaxed
+  constraints.`); ACT2 transition `AT3G18780:6476691 A>G` pass KASP
+  (discrimination 0.9947); FLC transversion `AT5G10140:3171565 T>G` pass KASP
+  (0.6328); GAPC2 degenerate `AT1G13440:4606832 A>G/T` pass KASP (0.5702,
+  site class `degenerate`, code `K`, alt primer ends `K`). Panel 2/2 targets
+  designed (KASP, footprints 139/133), one-pot 2 groups / 2 assays / 0
+  unassigned; `primer_set_compatibility()` 21 rows all pass; `marker_tubes()`
+  3 pairs all pass (15 cross pairs each, worst run 5); 2 generic marker plots
+  written (57,371 / 57,787 bytes). Generic plot bug `trap_layers()` fixed with
+  test `trap_layers ignores a non-table empty avoid`. Outputs:
+  `dev/out/ath-examples/c7_targets.csv`, `c7_primers.csv`, `c7_tubes.csv`,
+  `c7_dimer.csv`, `c7_panel.csv`, `c7_panel_pots.csv`, `c7_figures.csv`,
+  `c7_transition_plot.png`, `c7_degenerate_plot.png` (ignored).
+- **All-20 evidence (fresh, `Rscript dev/ath-examples.R all20`):** RC=0;
+  `all20:20genes20ok0fail; runtime167s` on 5 cores; all 20 genes KASP pass,
+  cause `NA`; per-gene rows in the 20-gene table and
+  `dev/out/ath-examples/all20_genes.csv` (ignored).
+- **Final evidence row (fresh):** `Rscript dev/test.R 'ath-examples'` → pass
+  123 / fail 0 / error 0 / warn 0 / skip 0; `Rscript dev/test.R
+  'silent-drops'` → pass 37 / fail 0 / warn 0; `Rscript dev/test.R
+  'plot-methods'` → pass 49 / fail 0 (3 pre-existing stub-fixture warnings);
+  `Rscript dev/check.R` → `all checks passed`; `Rscript dev/rht-diff.R
+  dev/out/rht-system.rds` → rc=0; `md5sum dev/out/rht-b1p-kasp.png` →
+  `6fcb3505bee4df53d8477700ad66e06d`. Run totals: C2 solve 22.6 s (policies
+  0.3/0.1/0.1 s); C5 158.8 s solve + 151.1 s system; C6 203.6/189.1/179.3 s
+  per gene (17 chemistries each); C7 165.6 s solve + 15.4 s panel; all20 167 s
+  for 20/20 genes.
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;

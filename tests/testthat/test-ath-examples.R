@@ -253,3 +253,36 @@ test_that("C6 picks real cached coding missense SNPs for FLC, DCL1 and FRI", {
     expect_true(targets$variant_id[[i]] %in% v$id)
   }
 })
+
+test_that("C7 target table holds a real cached MNP, transition, transversion and degenerate site", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  genome <- ath_genome()
+  targets <- env$ath_c7_targets(genome = genome)
+  expect_equal(nrow(targets), 4L)
+  expect_true("mnp" %in% targets$variant_class)
+  deg <- targets[!is.na(targets$alt2), , drop = FALSE]
+  expect_equal(nrow(deg), 1L)
+  expect_equal(deg$alt2, "T")
+  expect_true("degenerate" %in% marker_site_class(deg$ref, c(deg$alt, deg$alt2))$class)
+  snp <- targets[targets$variant_class == "snp" & is.na(targets$alt2), , drop = FALSE]
+  transition <- (snp$ref %in% c("A", "G")) == (snp$alt %in% c("A", "G"))
+  expect_true(any(transition))
+  expect_true(any(!transition))
+  expect_equal(variant_type("AT", "GT"), "MNP")
+})
+
+test_that("all20 target selection covers every named gene with a cached biallelic SNP", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  targets <- dplyr::bind_rows(lapply(
+    env$ATH_GENE_IDS,
+    function(id) env$ath_all20_target(id)
+  ))
+  expect_equal(nrow(targets), 20L)
+  expect_setequal(targets$gene_id, env$ATH_GENE_IDS)
+  expect_true(all(targets$variant_class == "snp"))
+  expect_true(all(is.na(targets$alt2)))
+  expect_true(all(grepl("^[ACGT]$", targets$ref)))
+  expect_true(all(grepl("^[ACGT]$", targets$alt)))
+})
