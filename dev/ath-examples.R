@@ -756,7 +756,14 @@ ath_c2_traps <- function(genome, hits, flank = 100L) {
       sequence = as.character(genome_seq(genome, r$chrom[[1L]], r$start[[1L]], r$end[[1L]]))
     )
   })
-  dplyr::bind_rows(out)
+  out <- dplyr::bind_rows(out)
+  method <- paste0(
+    "TAIR10 exact 18-mer seed scan (Biostrings::matchPattern fixed=TRUE); ",
+    "windows [seed_pos-100, seed_pos+100] (201 bp)"
+  )
+  attr(out, "method") <- method
+  attr(out, "target") <- list(chrom = "Chr3", start = 6472710L, end = 6479204L)
+  out
 }
 
 ath_c2_policy_plan <- function(genome, target, traps, policy,
@@ -1353,6 +1360,33 @@ ath_c6_target <- function(gene_id, cache = marker_cache_dir(), genome = NULL) {
   )
 }
 
+ath_eval_fail_cause <- function(marker) {
+  ev <- marker$evaluation
+  if (is.null(ev) || !is.data.frame(ev) || !nrow(ev)) {
+    return(NA_character_)
+  }
+  fail <- if ("status" %in% names(ev)) {
+    which(as.character(ev$status) == "fail")
+  } else {
+    which(!is.na(ev$pass) & !as.logical(ev$pass))
+  }
+  if (!length(fail)) {
+    return(NA_character_)
+  }
+  paste(vapply(fail, function(i) {
+    obs <- ev$observed[[i]]
+    obs_txt <- if (is.null(obs) || is.na(obs)) {
+      "NA"
+    } else {
+      format(signif(as.numeric(obs), 4), trim = TRUE, scientific = FALSE)
+    }
+    paste0(
+      as.character(ev$criterion[[i]]), " = ", obs_txt, " vs ",
+      as.character(ev$limit[[i]])
+    )
+  }, character(1)), collapse = "; ")
+}
+
 ath_c6_system_rows <- function(target, sys, runtime_s) {
   s <- sys$system
   dplyr::bind_rows(lapply(seq_len(nrow(s)), function(i) {
@@ -1364,6 +1398,12 @@ ath_c6_system_rows <- function(target, sys, runtime_s) {
       as.character(m$verdict)
     } else {
       "pass"
+    }
+    verdict <- as.character(s$verdict[[i]])
+    cause <- as.character(s$cause[[i]])
+    if (is.na(cause) && identical(verdict, "fail") && !is.null(m)) {
+      eval_cause <- ath_eval_fail_cause(m)
+      if (!is.na(eval_cause)) cause <- paste0("evaluation fail: ", eval_cause)
     }
     tibble::tibble(
       scenario = "C6",
@@ -1378,10 +1418,10 @@ ath_c6_system_rows <- function(target, sys, runtime_s) {
       alt = as.character(s$alt[[i]]),
       scheme = as.character(s$scheme[[i]]),
       ok = isTRUE(s$ok[[i]]),
-      verdict = as.character(s$verdict[[i]]),
+      verdict = verdict,
       marker_verdict = m_verdict,
       discrimination = suppressWarnings(as.numeric(s$discrimination[[i]])),
-      cause = as.character(s$cause[[i]]),
+      cause = cause,
       runtime_s = runtime_s
     )
   }))

@@ -177,6 +177,8 @@ test_that("C2 finds real TAIR10 cross-locus exact seed hits and window sequences
   traps <- env$ath_c2_traps(genome, hits)
   expect_true(all(c("homolog_id", "chrom", "start", "end", "sequence") %in% names(traps)))
   expect_true(all(nchar(traps$sequence) == 201L))
+  expect_match(attr(traps, "method"), "exact 18-mer seed scan", fixed = TRUE)
+  expect_match(attr(traps, "method"), "seed_pos-100", fixed = TRUE)
   expect_true(all(c("Chr1", "Chr2") %in% traps$chrom))
   for (i in seq_len(nrow(traps))) {
     expect_identical(
@@ -285,4 +287,147 @@ test_that("all20 target selection covers every named gene with a cached bialleli
   expect_true(all(is.na(targets$alt2)))
   expect_true(all(grepl("^[ACGT]$", targets$ref)))
   expect_true(all(grepl("^[ACGT]$", targets$alt)))
+})
+
+ath_out_dir <- function() {
+  root <- normalizePath(testthat::test_path("..", ".."))
+  file.path(root, "dev", "out", "ath-examples")
+}
+
+ath_out_csv <- function(name) {
+  path <- file.path(ath_out_dir(), name)
+  skip_if_not(file.exists(path), paste("run the ath-examples scenario for", name))
+  utils::read.csv(path, stringsAsFactors = FALSE)
+}
+
+test_that("evaluation failure cause names the failing checks", {
+  env <- ath_examples_env()
+  marker <- list(evaluation = tibble::tibble(
+    criterion = c("AS GC", "COM Tm", "unknown"),
+    observed = c(0.37, 60, NA_real_),
+    limit = c("[0.4, 0.6]", "[58, 63]", "<= 0"),
+    pass = c(FALSE, TRUE, NA),
+    status = c("fail", "pass", "unknown")
+  ))
+  cause <- env$ath_eval_fail_cause(marker)
+  expect_match(cause, "AS GC = 0.37", fixed = TRUE)
+  expect_false(grepl("COM Tm", cause, fixed = TRUE))
+  expect_true(is.na(env$ath_eval_fail_cause(list(evaluation = NULL))))
+  expect_true(is.na(env$ath_eval_fail_cause(list(evaluation = tibble::tibble()))))
+})
+
+test_that("C2 scenario outputs record policy verdicts and target-scoped causes", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  pol <- ath_out_csv("c2_policies.csv")
+  expect_setequal(pol$policy, c("reject", "penalise", "report"))
+  expect_identical(pol$verdict[pol$policy == "reject"], "fail")
+  expect_false(pol$ok[pol$policy == "reject"])
+  expect_identical(pol$verdict[pol$policy == "penalise"], "warn")
+  expect_true(pol$ok[pol$policy == "penalise"])
+  expect_identical(pol$verdict[pol$policy == "report"], "pass")
+  expect_true(pol$ok[pol$policy == "report"])
+  expect_true(all(pol$trap_hits_n[pol$policy %in% c("penalise", "report")] > 0L))
+
+  scoped <- ath_out_csv("c2_target_scoped.csv")
+  own <- scoped[scoped$plan_case == "own_set_vs_empty_set" & scoped$trap_scope == "target", ]
+  empty <- scoped[scoped$plan_case == "own_set_vs_empty_set" & scoped$trap_scope == "empty", ]
+  unchecked <- scoped[scoped$plan_case == "own_set_vs_no_set" & scoped$trap_scope == "unchecked", ]
+  expect_identical(own$verdict, "fail")
+  expect_identical(empty$verdict, "unknown")
+  expect_match(empty$cause, "declared set is empty", fixed = TRUE)
+  expect_identical(unchecked$verdict, "pass")
+
+  sys <- ath_out_csv("c2_design_system.csv")
+  alt <- sys[sys$role == "alt", , drop = FALSE]
+  expect_identical(alt$verdict[alt$policy == "reject"], "fail")
+  expect_true(alt$ok[alt$policy == "penalise"])
+  expect_identical(alt$marker_verdict[alt$policy == "penalise"], "warn")
+  expect_true(alt$ok[alt$policy == "report"])
+  expect_identical(alt$marker_verdict[alt$policy == "report"], "pass")
+})
+
+test_that("C5 scenario outputs record region targets, failure cause and linkage", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  sm <- ath_out_csv("c5_region_summary.csv")
+  expect_equal(nrow(sm), 2L)
+  expect_identical(sm$targets_found, c(6219L, 4364L))
+  expect_true(all(grepl("unavailable", sm$depth_note, fixed = TRUE)))
+
+  des <- ath_out_csv("c5_region_designs.csv")
+  expect_equal(sum(des$ok), 3L)
+  failed <- des[!des$ok, , drop = FALSE]
+  expect_identical(failed$target, "Chr4:230003 A>G")
+  expect_match(failed$cause, "No AS primer survived", fixed = TRUE)
+  linked <- des[des$target == "Chr5:3150019 A>T", , drop = FALSE]
+  expect_identical(linked$linked_positions, "3150040;3150050;3150232")
+  expect_identical(linked$linked_offsets, "172;182")
+  expect_equal(linked$linked_baked, 2L)
+  expect_equal(linked$linked_skipped, 1L)
+
+  sys <- ath_out_csv("c5_design_system.csv")
+  alt <- sys[sys$role == "alt", , drop = FALSE]
+  expect_true(alt$ok)
+  expect_identical(alt$verdict, "warn")
+  expect_identical(alt$marker_verdict, "pass")
+  rr <- ath_out_csv("c5_region_results.csv")
+  expect_equal(nrow(rr), 0L)
+})
+
+test_that("C6 scenario outputs cover 17 chemistries with causes on failures", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  sys <- ath_out_csv("c6_system.csv")
+  expect_equal(nrow(sys), 102L)
+  expect_equal(sort(unique(sys$scheme)), sort(tidymarkers::marker_schemes()$scheme))
+  expect_setequal(unique(sys$gene_name), c("FLC", "DCL1", "FRI"))
+  bad <- sys[!sys$ok, , drop = FALSE]
+  expect_true(all(!is.na(bad$cause) & nzchar(bad$cause)))
+  asq <- sys[sys$gene_name == "FLC" & sys$scheme == "asq" & sys$role == "alt", , drop = FALSE]
+  expect_true(asq$ok)
+  expect_identical(asq$verdict, "fail")
+  expect_identical(asq$marker_verdict, "pass")
+  expect_match(asq$cause, "evaluation fail:", fixed = TRUE)
+  expect_match(asq$cause, "AS GC", fixed = TRUE)
+  expect_match(asq$cause, "off-target seed-mismatch sites", fixed = TRUE)
+  mats <- ath_out_csv("c6_matrices.csv")
+  expect_true(nrow(mats) > 0L)
+  notes <- ath_out_csv("c6_matrix_notes.csv")
+  expect_true(any(notes$shared_com %in% TRUE))
+  summary <- ath_out_csv("c6_summary.csv")
+  expect_true(all(summary$n_chemistries == 17L))
+})
+
+test_that("C7 and all20 scenario outputs record extras and verdicts", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  tg <- ath_out_csv("c7_targets.csv")
+  mnp <- tg[tg$variant_class == "mnp", , drop = FALSE]
+  expect_equal(nrow(mnp), 1L)
+  expect_false(mnp$ok)
+  expect_match(mnp$cause, "No AS primer survived", fixed = TRUE)
+  expect_true(all(tg$ok[tg$variant_class == "snp"]))
+  deg <- tg[!is.na(tg$alt2), , drop = FALSE]
+  expect_equal(deg$site_class, "degenerate")
+  expect_equal(deg$site_code, "K")
+  expect_true(all(grepl("[ACGT]{18,}K$", deg$alt_degen)))
+
+  panel <- ath_out_csv("c7_panel.csv")
+  expect_true(all(panel$ok))
+  expect_true(all(panel$one_pot_unassigned == 0L))
+  tubes <- ath_out_csv("c7_tubes.csv")
+  expect_equal(nrow(tubes), 3L)
+  expect_true(all(tubes$pass))
+  dimer <- ath_out_csv("c7_dimer.csv")
+  expect_true(nrow(dimer) > 0L)
+  expect_true(all(dimer$pass))
+  figs <- ath_out_csv("c7_figures.csv")
+  expect_equal(nrow(figs), 2L)
+  expect_true(all(figs$ok & figs$bytes > 0))
+
+  all20 <- ath_out_csv("all20_genes.csv")
+  expect_equal(nrow(all20), 20L)
+  expect_true(all(all20$ok))
+  expect_identical(sort(unique(all20$gene_name)), sort(c(
+    "GAPC2", "TUA2", "FLD", "ACT2", "FRI", "UBQ10", "FLC", "EF-Tu",
+    "AP1", "AG", "WUS", "FT", "TSF", "SOC1", "PHYB", "CRY2", "GI",
+    "KNAT1", "DCL1", "SEP1"
+  )))
 })

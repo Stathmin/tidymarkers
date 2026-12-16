@@ -1,7 +1,7 @@
 # Plan — Arabidopsis worked examples (20 genes, cache-only), 2026-12-15
 
-- Status: tracking document. Phase A (MCP tools and vignette documentation) is
-  complete; Phase B/C below is in progress.
+- Status: tracking document. Phase A (MCP tools and vignette documentation) and
+  Phases B/C below are complete.
 - Scope: runnable examples over real Arabidopsis thaliana TAIR10 / 1001
   Genomes variation from the per-user cache, using the shared plan grammar,
   `design_system()`, readout/adverse layers and generic plotting.
@@ -65,8 +65,9 @@ unavailable, not invented).
 | AT1G01040 | DCL1 | Chr1 | 23121 | 31227 | +1 | 21121-33227 | pass (KASP, 23542 A>G) |
 | AT5G15800 | SEP1 | Chr5 | 5151334 | 5154253 | +1 | 5149334-5156253 | pass (KASP, 5149824 G>C) |
 
-The three longest genes (FLC, DCL1, FRI) are also used for the multi-chemistry
-complex-gene scenario; every gene has at least one cached SNP/indel target.
+The multi-chemistry scenario uses FLC, DCL1 and FRI (the three longest genes in
+this table are DCL1 8107 bp, FLC 6067 bp and GI 6040 bp); every gene has at
+least one cached SNP/indel target.
 
 ## Scenario matrix
 
@@ -85,11 +86,16 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
   both strands, self interval `Chr3:6472710-6479204` excluded). Three real
   cross-locus hits become 201 bp TAIR10 trap windows (`marker_traps()`):
   H1 `Chr1:18217204-18217404`, H2 `Chr2:15780794-15780994`, H3
-  `Chr3:3859180-3859380`. `marker_trap_policy()` `reject`/`penalise`/`report`
-  and target-scoped trap sets are exercised via `marker_solve()` and
-  `design_system(traps=, policy=)`; limits: exact 18-mer seeds miss divergent
-  paralogs, trap windows are fixed +/-100 bp, and only H1 triggers at 1
-  mismatch.
+  `Chr3:3859180-3859380`. Each window starts 100 bp before the 18-mer seed
+  start (`[seed_pos - 100, seed_pos + 100]`, 201 bp; anchored on the seed
+  start, not the seed midpoint), and the trap table carries a `method`
+  attribute naming the exact 18-mer `Biostrings::matchPattern(fixed = TRUE)`
+  scan; the package's shared trap-provenance strings remain unchanged so the
+  wheat golden RDS stays identical. `marker_trap_policy()`
+  `reject`/`penalise`/`report` and target-scoped trap sets are exercised via
+  `marker_solve()` and `design_system(traps=, policy=)`; limits: exact 18-mer
+  seeds miss divergent paralogs, the trap window is only 101 bp downstream of
+  the seed start, and only H1 triggers at 1 mismatch.
 - [x] **C3 — indels.** `dev/ath-examples.R c3` anchors cached Ensembl gap
   records to TAIR10 bases (`REF = anchor + deleted span`, `ALT = anchor` for a
   deletion; `REF = anchor`, `ALT = anchor + inserted bases` for an insertion),
@@ -153,7 +159,8 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 - [x] **All 20 genes.** `dev/ath-examples.R all20` selects one real cached
   biallelic coding SNP per gene, verifies REF against TAIR10, and executes a
   KASP `marker_solve()` for all 20 genes in parallel (5 cores): 20/20 pass,
-  0 fail, 167 s wall; each gene/target/verdict/cause is in the table above and
+  0 fail, 167 s wall; each gene/target/verdict is in the table above (all
+  passed, so causes are `NA`) and the full rows including cause are in
   `dev/out/ath-examples/all20_genes.csv`.
 - [x] **Evidence row.** Fresh evidence recorded below; `Rscript dev/check.R`
   ends `all checks passed`; whole-RDS diff rc=0; KASP PNG md5 unchanged.
@@ -222,7 +229,10 @@ runtime.
   DCL1 3 (`kasp`, `asq`, `snapshot`; 14 fail), FRI 2 (`kasp`, `snapshot`; 15
   fail). System `verdict` from `evaluation_verdict()` is `unknown` for
   KASP/CAPS/snapshot designs and `fail` for FLC ASQ while `ok` stays TRUE and
-  `marker_verdict` is `pass`; causes recorded for every failed scheme (e.g.
+  `marker_verdict` is `pass`; FLC ASQ now records its evaluation failure
+  cause (`evaluation fail: AS GC = 0.3714 vs [0.4, 0.6]; off-target
+  seed-mismatch sites (n) = 1 vs <= 0`) rather than `NA`; causes are recorded
+  for every failed scheme (e.g.
   `arms`: no outer/tetra-primer set; `sanger`: `marker_screened_out:
   amplicon_window answered fail (FALSE)`; `ssr`: no repeat;
   `indel_size`: not an InDel size polymorphism; `primer`/`duplex`: designer
@@ -242,8 +252,7 @@ runtime.
   designed (KASP, footprints 139/133), one-pot 2 groups / 2 assays / 0
   unassigned; `primer_set_compatibility()` 21 rows all pass; `marker_tubes()`
   3 pairs all pass (15 cross pairs each, worst run 5); 2 generic marker plots
-  written (57,371 / 57,787 bytes). Generic plot bug `trap_layers()` fixed with
-  test `trap_layers ignores a non-table empty avoid`. Outputs:
+  written (57,371 / 57,787 bytes). Outputs:
   `dev/out/ath-examples/c7_targets.csv`, `c7_primers.csv`, `c7_tubes.csv`,
   `c7_dimer.csv`, `c7_panel.csv`, `c7_panel_pots.csv`, `c7_figures.csv`,
   `c7_transition_plot.png`, `c7_degenerate_plot.png` (ignored).
@@ -251,16 +260,18 @@ runtime.
   `all20:20genes20ok0fail; runtime167s` on 5 cores; all 20 genes KASP pass,
   cause `NA`; per-gene rows in the 20-gene table and
   `dev/out/ath-examples/all20_genes.csv` (ignored).
-- **Final evidence row (fresh):** `Rscript dev/test.R 'ath-examples'` → pass
-  123 / fail 0 / error 0 / warn 0 / skip 0; `Rscript dev/test.R
-  'silent-drops'` → pass 37 / fail 0 / warn 0; `Rscript dev/test.R
-  'plot-methods'` → pass 49 / fail 0 (3 pre-existing stub-fixture warnings);
-  `Rscript dev/check.R` → `all checks passed`; `Rscript dev/rht-diff.R
-  dev/out/rht-system.rds` → rc=0; `md5sum dev/out/rht-b1p-kasp.png` →
-  `6fcb3505bee4df53d8477700ad66e06d`. Run totals: C2 solve 22.6 s (policies
-  0.3/0.1/0.1 s); C5 158.8 s solve + 151.1 s system; C6 203.6/189.1/179.3 s
-  per gene (17 chemistries each); C7 165.6 s solve + 15.4 s panel; all20 167 s
-  for 20/20 genes.
+- **Final evidence row (fresh after red-team fixes):** `Rscript dev/test.R
+  'ath-examples'` → pass 195 / fail 0 / warn 0; `'chain'` → pass 37 / fail 0;
+  `'plot-methods|silent-drops'` → pass 89 / fail 0 (3 pre-existing stub
+  warnings); `'plots'` → pass 363 / fail 0 (2 pre-existing warnings);
+  `Rscript dev/check.R` → `all checks passed`; `Rscript dev/rht-system.R`
+  regenerated `dev/out/rht-b1p-kasp.png` with `md5sum` →
+  `6fcb3505bee4df53d8477700ad66e06d`; `Rscript dev/rht-diff.R
+  dev/out/rht-system.rds` → rc=0 (`whole RDS identical to golden except
+  allowlisted runtime fields`). Run totals: C2 solve 22.6 s (policies
+  0.3/0.1/0.1 s); C5 158.8 s solve + 151.1 s system; C6
+  211.8/182.2/184.1 s per gene (17 chemistries each); C7 165.6 s solve +
+  15.4 s panel; all20 167 s for 20/20 genes.
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
@@ -268,9 +279,12 @@ runtime.
   md5 `6fcb3505bee4df53d8477700ad66e06d`. The loader is cache-only and stops
   with `missing cached ...` before any getter read.
 
-## Red-team review (placeholder, after execution)
+## Red-team review
 
-- Criteria for a later red-team pass: every claim is reproducible from the
-  command recorded; no scenario silently substitutes synthetic data; any
-  package bug found has a failing test and generic fix; cache-only outputs stay
-  ignored; KASP/RDS invariants remain clean.
+- Criteria: every claim is reproducible from the command recorded; no scenario
+  silently substitutes synthetic data; no layer logic is changed merely to
+  bless an example; cache-only outputs stay ignored; KASP/RDS invariants remain
+  clean; the red team opens/renders every vignette figure against the ADR 0238
+  checklist (real exons/symbols, real-allele haplotypes, real trap loci, full
+  seven-sequence ideogram, primer-above-amplicon order, short labels, readable
+  letters, real selected markers only).
