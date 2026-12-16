@@ -87,9 +87,14 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
   deletion; `REF = anchor`, `ALT = anchor + inserted bases` for an insertion),
   verifies REF against the genome, and designs one cached insertion and one
   cached deletion through the plan grammar (`kasp`, then `indel_size`).
-- [ ] **C4 — dense SNPs / linked variants.** Use a dense cached window; exercise
-  linked-variant skipping and available population/frequency fields (reporting
-  unavailable frequencies honestly).
+- [x] **C4 — dense SNPs / linked variants.** `dev/ath-examples.R c4` selects
+  the densest cached SNP window (`AT4G20370`, 922 real SNPs), builds the full
+  real variant table with consequences and `pop_freq = NA` (unavailable),
+  constructs shared linked haplotypes from real cached alleles, records depth
+  as unavailable (`NULL`; cache has no depth track; no synthetic depth table)
+  and uses a cached avoid row, then runs KASP: linked positions
+  `11000831;11001007;11001011`, 2 baked, 1 skipped (`11000831`, outside the
+  150 bp template), verdict `pass`.
 - [ ] **C5 — whole locus as a region.** Use the cached 70 kb windows
   `Chr4:230000-300000` and `Chr5:3150000-3220000` as multi-target region
   examples through the region layer / `design_system()`.
@@ -125,6 +130,14 @@ runtime.
   cached coding/frameshift ins/del rows (`dev/out/ath-examples/c3_indels.csv`,
   `c3_candidate_indels.csv`, both ignored). `Rscript dev/test.R
   'ath-examples'` → pass 53 / fail 0.
+- **C4 evidence (fresh, `Rscript dev/ath-examples.R c4`):** RC=0, 38.1 s;
+  `AT4G20370:11001034 C>T`, KASP verdict `pass`, cause `NA`, real SNP window
+  rows 922, `pop_freq = NA` (cache lacks frequencies), haplotypes 3, linked
+  positions `11000831;11001007;11001011`, baked 2, skipped 1; depth
+  unavailable (`NULL`; cache lacks depth track, no synthetic depth table).
+  Outputs:
+  `dev/out/ath-examples/c4_dense_linked.csv`, `c4_haplotypes.csv`,
+  `c4_variants.csv` (all ignored).
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;

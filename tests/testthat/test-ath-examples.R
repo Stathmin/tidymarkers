@@ -130,3 +130,27 @@ test_that("C3 anchors cached insertion and deletion records to the TAIR10 base",
   expect_equal(nchar(del$alt), 1L)
   expect_gt(nchar(del$ref), nchar(del$alt))
 })
+
+test_that("C4 builds the dense window table and shared linked haplotypes honestly", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  gid <- env$ath_c4_dense_gene()
+  expect_identical(gid, "AT4G20370")
+  v <- env$ath_gene_variants(gid)
+  target <- v[v$variant_class == "snp" & v$consequence == "missense_variant", , drop = FALSE][1L, ]
+  ctx <- env$ath_c4_context(gid, target)
+  expect_equal(nrow(ctx$variants), sum(v$variant_class == "snp"))
+  expect_true(all(is.na(ctx$variants$pop_freq)))
+  expect_true(all(c("consequence", "pop_freq") %in% names(ctx$variants)))
+  at_target <- ctx$haplotypes$pos == target$pos & ctx$haplotypes$alt == target$alt
+  alt_haps <- unique(ctx$haplotypes$haplotype[at_target])
+  expect_gte(length(alt_haps), 2L)
+  shared <- ctx$linked_picked$pos
+  for (hp in alt_haps) {
+    expect_true(all(shared %in% ctx$haplotypes$pos[ctx$haplotypes$haplotype == hp]))
+  }
+  expect_true(any(abs(shared - target$pos) > 150L))
+  expect_true(all(is.na(ctx$haplotypes$freq)))
+  expect_null(ctx$depth)
+  expect_match(ctx$depth_note, "unavailable")
+})

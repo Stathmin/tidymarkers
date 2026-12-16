@@ -25,6 +25,10 @@ if (!"tidymarkers" %in% loadedNamespaces()) {
   suppressMessages(pkgload::load_all(root, quiet = TRUE))
 }
 
+if (!exists("%||%", mode = "function")) {
+  `%||%` <- function(x, y) if (is.null(x)) y else x
+}
+
 ATH_OUT <- file.path("dev", "out", "ath-examples")
 ATH_GENOME_FILE <- "Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz"
 ATH_GENES <- c(
@@ -474,6 +478,149 @@ ath_c3_run <- function(cache = marker_cache_dir(), out = ATH_OUT) {
   invisible(res)
 }
 
+ath_c4_dense_gene <- function(cache = marker_cache_dir()) {
+  ids <- ATH_GENE_IDS
+  counts <- vapply(ids, function(id) {
+    v <- ath_gene_variants(id, cache)
+    sum(v$variant_class == "snp", na.rm = TRUE)
+  }, integer(1))
+  ids[[which.max(counts)]]
+}
+
+ath_c4_context <- function(gene_id, target, cache = marker_cache_dir()) {
+  v <- ath_gene_variants(gene_id, cache)
+  snps <- v[v$variant_class == "snp" & grepl("^[ACGT]$", v$ref) &
+    grepl("^[ACGT]$", v$alt), , drop = FALSE]
+  full <- tibble::tibble(
+    chrom = snps$chrom, pos = snps$pos, ref = snps$ref, alt = snps$alt,
+    pop_freq = NA_real_, consequence = snps$consequence
+  )
+  near <- snps[snps$pos != target$pos & abs(snps$pos - target$pos) <= 120L, , drop = FALSE]
+  near <- near[order(abs(near$pos - target$pos), near$pos), , drop = FALSE]
+  near <- near[!duplicated(near$pos), , drop = FALSE]
+  near <- utils::head(near, 2L)
+  far <- snps[abs(snps$pos - target$pos) > 200L & abs(snps$pos - target$pos) <= 400L, , drop = FALSE]
+  far <- far[order(abs(far$pos - target$pos), far$pos), , drop = FALSE]
+  far <- far[!duplicated(far$pos), , drop = FALSE]
+  far <- utils::head(far, 1L)
+  linked <- dplyr::bind_rows(near, far)
+  hap <- function(name, target_alt, extra) {
+    out <- tibble::tibble(
+      haplotype = name, freq = NA_real_, chrom = target$chrom,
+      pos = as.integer(target$pos), ref = target$ref, alt = target_alt
+    )
+    if (nrow(extra)) {
+      out <- dplyr::bind_rows(out, tibble::tibble(
+        haplotype = name, freq = NA_real_, chrom = extra$chrom,
+        pos = as.integer(extra$pos), ref = extra$ref, alt = extra$alt
+      ))
+    }
+    out
+  }
+  haps <- dplyr::bind_rows(
+    hap("H_REF", target$ref, linked[0L, , drop = FALSE]),
+    hap("H_ALT1", target$alt, linked),
+    hap("H_ALT2", target$alt, linked)
+  )
+  attr(haps, "note") <- "constructed phasing from real cached alleles; frequencies unmeasured (NA)"
+  depth <- NULL
+  depth_note <- "unavailable (NA; cache has no depth track)"
+  avoid_src <- near[1L, , drop = FALSE]
+  avoid <- tibble::tibble(
+    template = paste0("cached_variant_", avoid_src$pos),
+    chrom = avoid_src$chrom, pos = avoid_src$pos,
+    ref = avoid_src$ref, alt = avoid_src$alt
+  )
+  list(
+    variants = full, haplotypes = haps, depth = depth,
+    depth_note = depth_note, avoid = avoid,
+    snps = snps, linked_picked = linked
+  )
+}
+
+ath_c4_run <- function(cache = marker_cache_dir(), out = ATH_OUT) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  gene_id <- ath_c4_dense_gene(cache)
+  v <- ath_gene_variants(gene_id, cache)
+  cand <- v[v$variant_class == "snp" & v$consequence %in% c("missense_variant", "synonymous_variant") &
+    grepl("^[ACGT]$", v$ref) & grepl("^[ACGT]$", v$alt), , drop = FALSE]
+  if (!nrow(cand)) {
+    cand <- v[v$variant_class == "snp" & grepl("^[ACGT]$", v$ref) &
+      grepl("^[ACGT]$", v$alt), , drop = FALSE]
+  }
+  target <- cand[1L, , drop = FALSE]
+  ctx <- ath_c4_context(gene_id, target, cache)
+  target_row <- tibble::tibble(
+    gene_id = gene_id, variant_id = target$id, chrom = target$chrom,
+    pos = as.integer(target$pos), ref = target$ref, alt = target$alt,
+    alt2 = NA_character_, target_kind = "substitution",
+    label = paste0(gene_id, ":", target$pos, " ", target$ref, ">", target$alt),
+    consequence = target$consequence
+  )
+  plan <- marker_plan(ath_genome()) +
+    marker_targets(
+      chrom = target_row$chrom, pos = as.integer(target_row$pos),
+      ref = target_row$ref, alt = target_row$alt, kind = "substitution"
+    ) +
+    marker_context(
+      haplotypes = ctx$haplotypes, avoid = ctx$avoid
+    ) +
+    marker_tech(schemes = "kasp")
+  t0 <- proc.time()[["elapsed"]]
+  solved <- tryCatch(marker_solve(plan, flank = 150L, progress = FALSE), error = function(e) e)
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  failed <- inherits(solved, "error")
+  ok <- !failed && isTRUE(solved$report$ok[[1L]])
+  mk <- if (failed) NULL else solved$report$marker[[1L]]
+  verdict <- if (failed) "error" else if (ok) "pass" else "fail"
+  cause <- if (failed) {
+    conditionMessage(solved)
+  } else if (ok) {
+    NA_character_
+  } else {
+    att <- solved$attempts
+    hit <- which(!att$ok)
+    if (length(hit)) as.character(att$cause[hit[[1L]]]) else NA_character_
+  }
+  linked_skipped <- if (!is.null(mk) && !is.null(mk$selection)) {
+    as.integer(mk$selection$linked_skipped %||% 0L)
+  } else if (!is.null(mk) && !is.null(mk$marker)) {
+    NA_integer_
+  } else {
+    NA_integer_
+  }
+  if (!is.null(mk) && !is.null(mk$selection$linked)) {
+    baked <- nrow(mk$selection$linked)
+  } else {
+    baked <- NA_integer_
+  }
+  full <- ctx$variants
+  linked_positions <- sort(unique(ctx$linked_picked$pos))
+  utils::write.csv(full, file.path(out, "c4_variants.csv"), row.names = FALSE)
+  row <- tibble::tibble(
+    scenario = "C4", gene_id = gene_id, target = target_row$label,
+    call = "marker_solve(plan + marker_context(haplotypes, avoid) + marker_tech('kasp')); full real variant table built (c4_variants.csv)",
+    chemistry = "kasp", verdict = verdict, ok = ok, cause = cause,
+    window_snps = nrow(full), pop_freq = "unmeasured (NA; cache has no frequencies)",
+    haplotypes = length(unique(ctx$haplotypes$haplotype)),
+    linked_positions = paste(linked_positions, collapse = ";"),
+    linked_baked = baked, linked_skipped = linked_skipped,
+    depth_rows = 0L,
+    depth_note = ctx$depth_note,
+    runtime_s = dt
+  )
+  utils::write.csv(row, file.path(out, "c4_dense_linked.csv"), row.names = FALSE)
+  utils::write.csv(ctx$haplotypes, file.path(out, "c4_haplotypes.csv"), row.names = FALSE)
+  cat("C4:", row$gene_id, row$target, "verdict", row$verdict, "cause", row$cause,
+    "snps", row$window_snps, "linked", row$linked_positions,
+    "baked", row$linked_baked, "skipped", row$linked_skipped,
+    "runtime", dt, "s
+",
+    sep = ""
+  )
+  invisible(list(row = row, solved = solved, context = ctx))
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -493,7 +640,7 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (!length(args)) {
     return(ath_main())
   }
-  runners <- list(c1 = ath_c1_run, c3 = ath_c3_run)
+  runners <- list(c1 = ath_c1_run, c3 = ath_c3_run, c4 = ath_c4_run)
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {
     stop("unknown scenario(s): ", paste(unknown, collapse = ", "), call. = FALSE)
