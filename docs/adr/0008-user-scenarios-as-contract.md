@@ -159,7 +159,7 @@ not by widening an existing test.
   graph rules and the nine surface defects.
 - [`dev/check-user-api.R`](../../dev/check-user-api.R) — the static gate.
 - [`README.md`](../../README.md) — the two quick starts J1 mirrors.
-- [`tests/testthat/test-panel.R`](../../tests/testthat/test-panel.R) — the
+- [`tests/testthat/test-panel.R`](../../deprecated/tests/test-panel.R) — the
   existing panel test J3 extends.
 - [`tests/testthat/fixtures/panel/`](../../tests/testthat/fixtures/panel) — the
   committed phased-haplotype fixture.

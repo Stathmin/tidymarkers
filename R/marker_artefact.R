@@ -502,7 +502,7 @@ artefact_plan <- function(solved, targets) {
     # the chain of inputs the design received; a trace carries it, so a reader
     # can name every input without replaying the run
     chain = chain,
-    # written by marker_design_panel(), absent for a plain solved plan
+    # legacy panel metadata, absent for a plain solved plan
     panel = solved$plan$panel
   )
 }
@@ -636,9 +636,6 @@ check_scenario <- function(scenario) {
 #' @export
 marker_artefact <- function(solved, dir = tempdir(), created = NULL,
                             scenario = "unspecified") {
-  if (inherits(solved, "marker_panel")) {
-    solved <- as_marker_solved(solved)
-  }
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }

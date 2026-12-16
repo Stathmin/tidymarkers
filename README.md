@@ -194,7 +194,7 @@ Bioconductor `BSgenome` through `marker_bsgenome()` (`vignette("custom-genome")`
 - `R/marker_plots.R`, `R/marker_plots_map.R`, `R/marker_plot_methods.R`,
   `R/marker_plots_output.R`, `R/marker_result_registry.R` — generic sequence
   maps, ideograms, check tables and per-class plot methods.
-- `R/marker_crate.R`, `R/marker_crate_plan.R`, `R/marker_locus_crate.R`,
+- `R/marker_crate.R`, `R/marker_crate_plan.R`,
   `R/marker_panel.R`, `R/optimize_panel.R`, `R/panel_primers.R`,
   `R/panel_from_gwas.R`, `R/marker_performance.R` — crates, panel design,
   analytical-quantity definitions and multi-locus plans. Development-time

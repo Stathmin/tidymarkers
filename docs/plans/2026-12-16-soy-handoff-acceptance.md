@@ -1,0 +1,216 @@
+# Soybean GWASILIY handoff acceptance (plan-native layer)
+
+Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@2`,
+analysis version `haplotype-context-signature@2`); limited 2-locus smoke passed
+and full 81-locus run paused for review · Scope: 81 field loci exported by
+GWASILIY; the 159 digital Merovingen dossiers stay an explicit not-yet-accepted
+gap.
+
+## Public interfaces and entry point
+
+The exported layer in `R/marker_handoff.R` (input admission in
+`R/marker_handoff_inputs.R`, output/count tables in
+`R/marker_handoff_output.R`, context-signature compression in
+`R/marker_haplotype_context.R`) exposes:
+
+```r
+marker_handoff_accept(
+  handoff, population, genome,
+  out_dir = tempfile("handoff-accept"), created = NULL, flank = 150L,
+  tech = list(), traps = list()
+)
+```
+
+`tech` carries [marker_tech()] options (`schemes`, `task`, `exclude`, `costs`,
+`priors`, `max_seconds_per_locus` default 20 s) and `traps` carries homolog-trap
+options (`policy`, `method`, `min_identity`, `flank`).  The public layer seams
+are `marker_screen_policy(defer = TRUE)` (plan layer deferring specificity and
+the seed screen to one pooled screen), `marker_screen_system(designs, genome,
+BPPARAM = NULL)` (one pooled whole-primer screen over products/off-targets) and
+`marker_crate_candidates(plan)` (public candidate ranking used by
+`marker_crate()`).  The acceptance layer calls no `tidymarkers:::` internals and
+no deprecated wrapper.
+
+Selection policy: `allow_linked_targets = TRUE`, `ld_min = 0.9`,
+`maf_min = 0.2`; below-threshold candidates carry the crate selection cause
+(`status_ld`, `status_maf`).
+
+## What enters
+
+The producer contract is read by exact name (nothing renamed):
+
+| Material | Exact path | Rows / names | SHA-256 |
+| --- | --- | --- | --- |
+| GWAS loci | `<handoff>/marker_crate/gwas-loci.tsv` | 81 field loci, 67 unique `chrom:pos`, 12 shared positions (26 alias rows) | `c42f0c279e767317a3b7dc83b8b10700a4e934b0f2dd3f583a358e5f12ebb356` |
+| Dossier rows | `<handoff>/marker_crate/dossier.tsv` | 938 rows over 81 loci | `9e49236da47aeddfd4203a0792363d78dd12e8c2e97bb9f366578fb8f17e8be2` |
+| Candidates | `<handoff>/marker_crate/candidates.tsv` | 732 measured-LD rows over 79 loci | `3c07d7a5d3411a3ab4867b8d5da992b130eef158bea47c38743ef1b559e57d19` |
+| Candidate frequencies/LD | `<handoff>/marker_crate/candidate-frequencies.tsv` | 732 rows | `e4e70cf76a3d8c70b07fbd7e65168ff0a0a1c4aef26ace5e7546e6a86013b69e` |
+| Lead frequencies | `<handoff>/marker_crate/lead-frequencies.tsv` | 81 rows | `0d49c0642e84ec44f0fbb73559da9034096c114abdce96506bfac6c46d0e455f` |
+| Blocked loci | `<handoff>/marker_crate/blocked-loci.tsv` | 2: `shared:yield_c_per_ha:L05`, `shared:yield_c_per_ha:L11` | `4998876d6a5f9f7eb0fb60d4f21e9ac0bd6d53a7275c555027394ba01411978f` |
+| KASP export | `<handoff>/exports/tidymarkers/kasp-candidates.tsv` | 81 rows, `tidymarkers/g-kasp-export@1` | `9ceb8b0a66615d881909fa82b38787d938563e4d937a4f3bd6c8cc633d95669f` |
+| v1 dossiers | `<handoff>/exports/tidymarkers/dossiers/*.json` | 81 `gwas-locus-dossier-v1` | per-file hashes in `export-record.json` (`7ce914d247671dfca0c9f8124e04109f60530807246e9b5055fb56ed991611b7`) |
+| Context variants | `<population>/context-snps.tsv` | 686 variants (67 target + 619 context-only, 50 kb) | `1fcc2ca56474da33a9a1545ae9569f436e8f9c6cef8c12759608b8c372d2af87` |
+| Haplotypes | `<population>/population-haplotypes.csv` | 76,429 lines = header + 76,428 rows, 600 samples / 1,200 haplotypes, 5,714 phased haplotypes | `60ba6b493c83f062cdee0602a3734727732a01ae8dc3407751f084954fca2b6d` |
+| Sample -> haplotype map | `<population>/population-sample-haplotypes.tsv` | 22,800 rows = 600 real VCF samples x 2 haplotype indices x 19 chromosomes; columns `sample,haplotype_index,chrom,haplotype`; `chr<chrom>_H0000` = all-REF signature | `0d87f839ebcdf574e9b59d782b4857df01dc26077c5f2b4d6f726f053e5791b2` |
+| Population provenance | `<population>/population-provenance.json` | `gwasiliy-tidymarkers-population-v1`, build `Wm82.a4.v1`; `haplotypes.sample_map` and `outputs.population_sample_haplotypes` plus real sample IDs | `39d5174105dd374b0f3e8f8f6841cb24b5c0573520a5a48f1e098d48de817034` |
+
+The producer directory is `/root/development/GWASILIY/results/handoff/marker-crate/run`
+and population directory `/root/development/GWASILIY/data/processed/tidymarkers`.
+The phased VCF is never opened; a poisoned fixture VCF proves non-reparse.
+Existing `population-haplotypes.csv` and `context-snps.tsv` names/columns/hashes
+are unchanged by the sample-map extension.
+
+## Acceptance rules and analysis-level context compression
+
+Global gates refuse the handoff on wrong build (`Wm82.a4.v1`), taxid (`3847`),
+crop (`soybean`), missing/extra dossier, disagrees on `index_snp`/REF/ALT/
+chrom/bp/trait, KASP/GWAS disagreement, context/haplotype sidecar disagreement,
+`export-record.json` counts, or conflicting shared aliases.  The sample map is
+validated: real sample IDs, two indices per sample per chromosome, every
+haplotype in the table represented (all-REF `_H0000` allowed), and map-derived
+chromosome frequencies equal the haplotype table.  Per original locus name:
+REF mismatch is `failed` (`ref_mismatch`); producer-blocked loci stay `blocked`
+with the stored reason; design/selection/trap/screen failures are `failed` with
+cause; shared positions (12 groups, 26 alias rows) are designed once and copied
+to all aliases.
+
+Analysis-level haplotype compression (`haplotype_context_compress()` in
+`R/marker_haplotype_context.R`) is generic and chemistry-independent:
+
+- context window: target +/- `context_window_bp` from provenance (50,000 bp),
+  documented as `window_start..window_end`, target base included; variants
+  outside that window never split a group;
+- each unique context signature becomes one group carrying `signature`
+  (`pos:ref>alt` for the target and every context SNP), `chrom`, representative
+  haplotype, `target_allele`, AS primer label (when the chemistry has one),
+  summed `freq` (validated to sum to 1 when measured; `NA` for an unmeasured
+  cohort; no invented frequency), `n_haplotypes`, `n_sample_haplotypes`,
+  `n_samples`, `member_haplotypes` and `member_samples` (real sample IDs from
+  the mapping);
+- the compressed long table is used in the design plan context (instead of
+  210/1521-row arbitrary haplotypes), while `$haplotypes_full` and the sample
+  map stay on the marker/cache and full member/sample lists are written under
+  the ignored output directory (`haplotype-groups.csv`,
+  `haplotype-group-samples.csv`);
+- display/plot uses at most 8 rows: the top groups by frequency/signature plus
+  a clearly labelled `other (N signatures)` remainder; small already-unique
+  tables (4 rht haplotypes, no explicit group table) keep the historical path so
+  the wheat KASP figure stays byte-identical.
+
+Surrounding context variants are not dropped: `context-snps.tsv` alleles plus
+measured `candidate-frequencies.tsv` MAF/LD enter `marker_context()` and the
+marker's `$variants`, are drawn on the variant/context-SNP panel of `plot(m)`
+(marker-level `context-variants` strip for the wider window), and are written to
+`context-variants.csv` with `consequence` (`target`, `linked_candidate`,
+`context`), `in_window`, `distance_bp`, `pop_freq`, `maf`, `ld_r2`.
+Audit for L13: the +/-50 kb window contains exactly 4 real SNPs `1576270 A>C`,
+`1579104 T>C` (linked candidates), target `1611724 A>G`, `1612797 T>C`
+(linked candidate).  The producer `context-snps.tsv`/phased VCF do not contain
+`1611720` or `1611746` on chr17 (only 22 chr17 context variants across all
+chr17 target windows; the phased VCF has only 1611724 and 1612797 near this
+locus), so none are invented.
+
+Plot/chain fix: `screens` is a first-class chain entry represented by
+`plot.marker` (and registered for print); `plot(m)` works on accepted handoff
+markers with the pooled screen record.  Haplotype panels use compressed display
+rows; the Wm82 ideogram gets adaptive height for numeric 20-chromosome names
+and trap panels keep readable scale; wheat golden RDS and KASP PNG invariant
+are unchanged.
+
+Chemistry: default co-dominant set `kasp`, `caps`, `arms`, `hrm` (from
+`marker_schemes_for("codominant")$scheme`) ordered by `marker_costs()`
+(`kasp=1, duplex=2, hrm=3, arms=4, caps=5, ...`), with `tech` overrides
+(`schemes`, `task`, `exclude`, `costs`, `priors`, `max_seconds_per_locus`).
+Traps: `competitive_homologs()` around the locus (cached Wm82 BLAST+,
+min identity 0.9, flank 250), `marker_traps()` + `marker_trap_policy()`
+(`reject`/`penalise`/`report`), cached in checkpoint.  Off-targets: one pooled
+BLAST+ `marker_screen_system()` pass with exact/body/seed sites, in-silico PCR
+products, tolerant products, verdict/severity/warnings.
+
+Incremental/resume: per-position design and trap RDS checkpoints plus atomic
+acceptance rows in `marker_cache_dir()/soy-handoff/<signature>/` and `out_dir`;
+signature includes schema `@2`, analysis version
+`haplotype-context-signature@2`, input hashes, paths, created, flank, chemistry
+and trap settings — stale `@1` checkpoints cannot be reused.
+
+## Tests
+
+`tests/testthat/test-handoff-accept.R` covers fixture handoff parsing, shared
+aliases/blocked, wrong build/taxid/crop/missing dossier, REF mismatch, design
+failure continuations, cache resume/signature invalidation, poisoned VCF,
+BLAST+ marker-genome path stripping bowtie, alternative chemistry/costs,
+traps reject/report + cache reuse, off-target columns, sample-map requirement
+and refusal, 210-haplotype context compression with summed frequencies/sample
+membership, 8-row plot compression, real context variants/marker layers,
+`screens` chain plot success and context-SNP strip.  Cache-gated integration
+asserts 81 names/67 positions/12 shared/2 blocked and one BLAST+ screen.
+
+## Run results
+
+### Stale full run (diagnostic only)
+
+The earlier fresh 81-locus run under schema `@1` in `dev/out/soy-handoff` and
+`marker_cache_dir()/soy-handoff/734f93...` (3 accepted, 76 failed, 2 blocked,
+792.52 s) is kept as stale diagnostic only: it predates sample-map validation,
+analysis-level compression and per-locus variants, and its cache signature is
+invalidated by schema `@2` + analysis version.  Do not reuse it.
+
+### Limited smoke (schema `@2`, allowed after review pre-checks)
+
+A contract-valid 2-locus slice (`all:yield_c_per_ha:L05`, `all:yield_c_per_ha:L13`)
+over the real population/sample-map tables:
+
+- 2 accepted, 0 failed, 0 blocked; 2 unique positions; designs 2/0;
+  schemes `hrm=1, kasp=1`; one pooled BLAST+ screen (40 unique primers);
+  runtime **18.99 s**;
+- traps: 4 copies, 0 hits, 0 rejected, 1 empty; off-target exact/body/seed
+  1/0/0, 2 products; context-variants/haplotype-groups/sample-map rows
+  46/77/2400 (2,400 = 2 loci x 600 samples x 2 haplotypes);
+- L13 marker: 22 per-locus context variants on chr17 (4 in +/-50 kb window:
+  three linked candidates + target), 14 unique signature groups from 210
+  original haplotypes, sums 1.0; display 8 rows = 7 groups + `other (7
+  signatures)`.  Example top group: signature
+  `1611724:A>G;1579104>T>C;1612797>T>C`, `target_allele=G`, `primer=AS_alt`,
+  summed frequency `0.348333333329`, `n_haplotypes=42`,
+  `n_sample_haplotypes=418`, `n_samples=247`; member samples include
+  `SBS_115;SBS_121;SBS_123;...;SEM_1;SEM_10;...`;
+- L05 marker (HRM): 63 unique signature groups, sums 0.999999999984; top group
+  `47539383:G>T;47539524>C>A;47543203>C>T;47581657>T>A`, frequency `0.17167`,
+  14 haplotypes / 206 sample-haplotypes / 117 samples;
+- accepted L13 KASP picture rendered with plain `plot(m)` to
+  `/tmp/opencode/l13-kasp-marker.png` (135,767 bytes, md5
+  `e278c34dfb65ed2ecb46266514610f0e`); no wave/chain bypass; groups displayed
+  as 8 rows (7 top + remainder), frequencies sum 1.
+
+The full 81-locus run is paused pending user approval.
+
+## Gate and invariants
+
+- `Rscript dev/check.R` -> `all checks passed` (after splitting
+  `marker_handoff.R` and `marker_plots_map.R` below the 1200-line limit):
+  roxygen sync, styler, lintr, all ledgers, check-wheat, figures sync,
+  gallery 20/20, install smoke.
+- Focused `Rscript dev/test.R handoff` -> 191 pass / 0 fail / 0 error / 0 warn
+  / 1 skip (the cache-gated full-suite test); `Rscript dev/test.R haplotypes` ->
+  91 pass / 0 fail.
+- `Rscript dev/rht-system.R kasp,caps` rc=0; `Rscript dev/rht-diff.R
+  dev/out/rht-system.rds` rc=0 (25 top-level fields identical); md5
+  `dev/out/rht-b1p-kasp.png` = `6fcb3505bee4df53d8477700ad66e06d`.
+- Accepted KASP L13 plot via plain `plot(m)`: `/tmp/opencode/l13-kasp-marker.png`
+  = 135,767 bytes, md5 `e278c34dfb65ed2ecb46266514610f0e`.
+- GWASILIY producer tests: `test-tidymarkers-population.R` 24 pass;
+  `test-handoff-package.R` 394 pass; commit hook full suite 5,877 pass / 0 fail.
+- Merovingen docs consistency still reports the pre-existing
+  `docs/specs/integration-tests.md` `C-locus-lit` id error (present at HEAD);
+  the new handoff spec is registered in `docs-inventory.md` and `llms.txt`.
+
+## Remaining gaps
+
+- The 159 `soya-digital-2026-12-01` Merovingen `gwas-locus-dossier-v2`
+  dossiers are not exported and not accepted (explicit gap, not silently
+  mixed in).
+- Full 81-locus run must be re-run after approval with schema `@2`; the old
+  `@1` output is stale diagnostic only.
+- `1611720`/`1611746` do not exist in the producer context/VCF; 1612797 is the
+  nearest real context SNP to L13 and is included in the analysis window.
+- Wet calls/truth genotypes stay absent; performance is not claimed.

@@ -112,8 +112,15 @@ haplotype_alt_haps <- function(h, snp) {
   unique(as.character(target$haplotype[toupper(as.character(target$alt)) %in% alts]))
 }
 
+# A population table can carry several chromosomes; a target's haplotypes are
+# the ones on its own chromosome (haplotype ids and allele frequencies are
+# per-chromosome, so mixing chromosomes would pool unrelated frequencies).
+haplotypes_on_snp <- function(h, snp) {
+  h[h$chrom == as.character(snp$chrom[[1L]]), , drop = FALSE]
+}
+
 haplotype_variants <- function(haplotypes, snp) {
-  h <- normalise_haplotypes(haplotypes)
+  h <- haplotypes_on_snp(normalise_haplotypes(haplotypes), snp)
   freqs <- h |>
     dplyr::distinct(.data$haplotype, .data$freq) |>
     tibble::deframe()
@@ -193,7 +200,7 @@ haplotype_variants <- function(haplotypes, snp) {
 #' @family haplotypes
 #' @export
 haplotype_groups <- function(haplotypes, snp, window = NULL) {
-  h <- normalise_haplotypes(haplotypes)
+  h <- haplotypes_on_snp(normalise_haplotypes(haplotypes), snp)
   # The half-width was compared raw: `NA` made every signature `NA:NA:NA`, a
   # vector was recycled per table row, and `0`/`-5` left no flanking base at
   # all, so distinct templates read as one group (ADR 0103).
@@ -318,7 +325,7 @@ marker_as_footprint.marker_assay <- function(marker, ...) {
 #' @family haplotypes
 #' @export
 haplotype_cover <- function(haplotypes, snp, design, window = NULL) {
-  h <- normalise_haplotypes(haplotypes)
+  h <- haplotypes_on_snp(normalise_haplotypes(haplotypes), snp)
   alt_hap <- haplotype_alt_haps(h, snp)
   empty <- tibble::tibble(haplotype = character(), group = character(), design = list())
   if (!length(alt_hap)) {
@@ -391,7 +398,7 @@ haplotype_cover <- function(haplotypes, snp, design, window = NULL) {
 #' @noRd
 haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = character(0),
                            alt_start = NULL, alt_end = NULL, alt_baked = integer(0)) {
-  h <- normalise_haplotypes(haplotypes)
+  h <- haplotypes_on_snp(normalise_haplotypes(haplotypes), snp)
   alt_start <- alt_start %||% as_start
   alt_end <- alt_end %||% as_end
   alt_sig <- linked_template_sig(h, alt_baked, alt_start, alt_end)
@@ -464,7 +471,7 @@ marker_attach_haplotypes <- function(marker, haplotypes, snp = marker$snp,
   if (is.null(snp) || !nrow(snp)) {
     abort_msg("The marker has no `snp` row to anchor haplotypes.")
   }
-  h <- normalise_haplotypes(haplotypes)
+  h <- haplotypes_on_snp(normalise_haplotypes(haplotypes), snp)
   alt <- unique(h$haplotype[h$pos == snp$pos & h$alt == snp$alt])
   freqs <- dplyr::distinct(h, .data$haplotype, .data$freq)
   # No `na.rm`: a share one carrier haplotype does not carry is not zero, so a

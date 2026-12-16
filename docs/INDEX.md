@@ -68,6 +68,9 @@ Other vignettes:
   — cache-only Arabidopsis worked examples over 20 genes and the scenario
   matrix (multiallelic, traps/policies, indels, dense SNPs, 70 kb regions,
   multi-chemistry complex genes).
+- [docs/plans/2026-12-16-soy-handoff-acceptance](plans/2026-12-16-soy-handoff-acceptance.md)
+  — plan-native acceptance of the GWASILIY 81-locus field handoff: inputs,
+  gates, run counts, cached bowtie index and the 159-digital gap.
 - [docs/metrics/claims-audit-2026-12-13](metrics/claims-audit-2026-12-13.md)
   — every ledger test row deleted by the evidence conversion, with the extract
   it names and why no package function consumes the number.

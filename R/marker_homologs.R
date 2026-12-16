@@ -302,7 +302,7 @@ homolog_minimap2 <- function(target, genome) {
   ok <- !is.na(alen) & alen > 0L
   tibble::tibble(
     homolog_id = NA_character_,
-    chrom = vapply(f, `[[`, character(1), 6L)[ok],
+    chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 6L)[ok]),
     start = tstart[ok] + 1L, end = tend[ok],
     strand = vapply(f, `[[`, character(1), 5L)[ok],
     identity = nmatch[ok] / alen[ok],
@@ -350,7 +350,7 @@ homolog_blast <- function(target, genome, max_homologs) {
   ops <- lapply(f, function(row) blast_gap_ops(row[[13L]], row[[14L]]))
   tibble::tibble(
     homolog_id = NA_character_,
-    chrom = vapply(f, `[[`, character(1), 2L),
+    chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 2L)),
     start = pmin(sstart, send), end = pmax(sstart, send),
     strand = ifelse(sstart <= send, "+", "-"),
     identity = as.numeric(vapply(f, `[[`, character(1), 3L)) / 100,

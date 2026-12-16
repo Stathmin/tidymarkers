@@ -178,7 +178,7 @@ chunking and the `solved.rds` replay format become worth a new decision.
 - [`R/marker_solve.R`](../../R/marker_solve.R) — cheapest-first attempts.
 - [`R/marker_haplotypes.R`](../../R/marker_haplotypes.R) — the current normaliser.
 - [`R/marker_artefact.R`](../../R/marker_artefact.R) — the manifest and files.
-- [`tests/testthat/test-panel.R`](../../tests/testthat/test-panel.R) — the existing gate.
+- [`tests/testthat/test-panel.R`](../../deprecated/tests/test-panel.R) — the existing gate.
 - [`tests/testthat/fixtures/panel/`](../../tests/testthat/fixtures/panel) — the fixture.
 - [`ROADMAP.md`](../../ROADMAP.md) — ZY1, ZY2, ZT T4-T5.
 

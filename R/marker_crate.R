@@ -5,7 +5,7 @@
 #  step earlier: a lead variant per GWAS locus, the dossier that supported the
 #  locus, and a population reference that says which linked variant is worth
 #  assaying.  This file selects one candidate per locus and hands the survivors
-#  to marker_design_panel(); it does not design an assay, group a pot or write
+#  to the plan grammar; it does not design an assay, group a pot or write
 #  the design artefact itself.  The crate around that artefact records the
 #  GWAS run, the dossier, the rejected candidates and the specificity scan.
 #  The plan-native entry point and export live in marker_crate_plan.R.
@@ -304,6 +304,45 @@ crate_check_variant_rows <- function(x) {
   invisible(x)
 }
 
+#' Rank the GWAS/candidate pool of a crate plan
+#'
+#' Public accessor for the crate selection table of a plan that carries the
+#' GWAS locus table and optional candidate table (`marker_targets()` +
+#' `marker_crate_policy()`).  It ranks the lead and measured-LD candidates per
+#' locus with the plan's `maf_min`/`ld_min` bounds and returns the same table the
+#' export layer uses, so another plan-native consumer (for example the
+#' GWASILIY handoff acceptance layer) gets the single ranking implementation.
+#' @param plan a `marker_plan` carrying a GWAS table (see [marker_targets()])
+#'   and optionally a candidate table and [marker_crate_policy()] bounds.
+#' @return a list: `table` (one row per lead/candidate with `rank`, `status`
+#'   `selected`/`not_selected`/`duplicate`/`population`/filter reason,
+#'   `ld_r2`, `maf`, `ld_source`, `maf_source`), `selected` (the chosen target
+#'   rows), `variants` (typed candidate rows) and `input` (the variants input).
+#' @examples
+#' genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 100)))
+#' gwas <- data.frame(
+#'   locus = "L1", chrom = "Chr1", pos = 200L, ref = "A", alt = "G",
+#'   population = "panel", genome_build = "test", gwas_run = "run", maf = 0.3
+#' )
+#' plan <- marker_plan(genome) +
+#'   marker_crate_policy() + marker_targets(gwas)
+#' ranked <- marker_crate_candidates(plan)
+#' ranked$table[, c("locus", "pos", "status")]
+#' @family plan
+#' @export
+marker_crate_candidates <- function(plan) {
+  if (!inherits(plan, "marker_plan")) {
+    abort_msg("`plan` must be a marker_plan (see marker_plan()).")
+  }
+  gwas <- plan$crate$gwas
+  if (is.null(gwas) || !nrow(gwas)) {
+    abort_msg("`plan` has no GWAS locus table; add it with marker_targets().")
+  }
+  variants <- plan$crate$variants_in
+  haplotypes <- if (is.null(plan$haplotypes)) NULL else panel_haplotypes(plan$haplotypes)
+  crate_candidates(variants, gwas, haplotypes, plan$maf_min, plan$ld_min)
+}
+
 #' Select one candidate per locus and record every candidate's verdict
 #' @keywords internal
 #' @noRd
@@ -479,9 +518,14 @@ crate_rank <- function(rows, maf_min, ld_min) {
       if (!length(filters)) {
         filters <- "population/duplicate exclusions"
       }
+      counts <- table(rows$status[at])
+      detail <- paste(
+        paste0("status_", names(counts), "=", as.integer(counts)),
+        collapse = ", "
+      )
       abort_msg(gettextf(
-        "No candidate for locus %s passed the selection; the filters that emptied it were %s.",
-        locus, paste(filters, collapse = " and ")
+        "No candidate for locus %s passed the selection; the filters that emptied it were %s (%s).",
+        locus, paste(filters, collapse = " and "), detail
       ))
     }
     ord <- ok[order(
@@ -694,17 +738,6 @@ crate_target_reason <- function(targets, i) {
 
 #' Expand a chemistry preset name or pass scheme ids through
 #' @keywords internal
-#' @noRd
-crate_chemistries <- function(chemistries) {
-  is_preset <- is.character(chemistries) &&
-    length(chemistries) == 1L &&
-    chemistries %in% names(KASP_TECH_PRESETS)
-  if (is_preset) {
-    return(KASP_TECH_PRESETS[[chemistries]])
-  }
-  chemistries
-}
-
 #' The panel's designed primers, scanned against the crate index
 #' @keywords internal
 #' @noRd
@@ -758,51 +791,6 @@ crate_check_index <- function(index, build) {
 
 #' Admit a locus-slice coordinate map
 #' @keywords internal
-#' @noRd
-crate_coordinates <- function(coordinates, gwas) {
-  if (is.null(coordinates)) {
-    return(NULL)
-  }
-  if (is.data.frame(coordinates)) {
-    need_cols(coordinates, c("chrom", "offset"), arg = "coordinates")
-    out <- tibble::tibble(
-      chrom = as.character(coordinates$chrom),
-      offset = suppressWarnings(as.integer(coordinates$offset))
-    )
-    if ("source_chrom" %in% names(coordinates)) {
-      out$source_chrom <- as.character(coordinates$source_chrom)
-    }
-  } else {
-    if (!is.numeric(coordinates) || is.null(names(coordinates))) {
-      abort_msg("`coordinates` must be a named numeric vector or a `chrom`/`offset` table.")
-    }
-    out <- tibble::tibble(
-      chrom = names(coordinates),
-      offset = suppressWarnings(as.integer(coordinates))
-    )
-  }
-  if (anyNA(out$chrom) || any(!nzchar(out$chrom)) || anyNA(out$offset) || any(out$offset < 1L)) {
-    abort_msg("`coordinates` needs a non-empty `chrom` and a positive integer `offset`.")
-  }
-  if (anyDuplicated(out$chrom)) {
-    abort_msg("`coordinates` repeats a chromosome.")
-  }
-  missing <- setdiff(unique(gwas$chrom), out$chrom)
-  if (length(missing)) {
-    abort_msg(gettextf(
-      "`coordinates` has no offset for chromosome(s): %s.", paste(missing, collapse = ", ")
-    ))
-  }
-  unknown <- setdiff(out$chrom, unique(gwas$chrom))
-  if (length(unknown)) {
-    abort_msg(gettextf(
-      "`coordinates` names chromosome(s) absent from the GWAS table: %s.",
-      paste(unknown, collapse = ", ")
-    ))
-  }
-  out
-}
-
 #' Shift real GWAS coordinates into a locus-slice genome
 #' @keywords internal
 #' @noRd

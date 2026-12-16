@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (168 узлов, 600 ребро): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (169 узлов, 594 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,26 +23,26 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **167** |
-| S3-методов (включая `+.marker_plan`) | **60** |
-| Всего записей в CSV | **227** |
-| Пользовательских (`user_facing = TRUE`) | **46** |
-| Служебных (`user_facing = FALSE`) | **181** |
-| Типизированных рёбер в графе | **600** |
+| Экспортов в `NAMESPACE` | **168** |
+| S3-методов (включая `+.marker_plan`) | **56** |
+| Всего записей в CSV | **224** |
+| Пользовательских (`user_facing = TRUE`) | **48** |
+| Служебных (`user_facing = FALSE`) | **176** |
+| Типизированных рёбер в графе | **594** |
 | Точек входа (нет типизированных входов) | **41** |
 
 ## Tier (ADR 0237 section 4 / T10)
 
 `docs/user-api-surface.csv` carries a `tier` per row and the flags are derived
 from it: `entry_point` and `user_facing` are TRUE iff the tier is `grammar` or
-`ingest`. Counts at this commit: grammar 13, ingest 33, internal 181;
-user-facing exports 41. The tiers are a catalogue, not a promise: an export
+`ingest`. Counts at this commit: grammar 13, ingest 34, internal 181;
+user-facing exports 42. The tiers are a catalogue, not a promise: an export
 stays exported, only what it promises changes. The CSV wins; `dev/check-user-api.R`
 proves the arguments and names, `dev/check-api-size.R` proves the counts and
 rejects an internal row marked user-facing. No gate compares this prose with
 the CSV row by row.
-| Листьев (нет типизированных потребителей) | **93** |
-| Изолятов (ни входа, ни выхода по классам) | **23** |
+| Листьев (нет типизированных потребителей) | **92** |
+| Изолятов (ни входа, ни выхода по классам) | **25** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -74,6 +74,7 @@ the CSV row by row.
 | `marker_features()` | да | path | chrom, feature, chrom_map | `path` → `features` | Read a genome feature annotation for the plot feature track |
 | `marker_from_granges()` | — | x | — | `granges` → `variants` | GRanges → variants (пара marker_as_granges) |
 | `marker_genome()` | да | — | path, chrom_map, blast_db, bsgenome, fm_index, bowtie_index, build | `path` → `genome` | Indexed genome source backed by an Rsamtools FASTA index |
+| `marker_handoff_accept()` | да | handoff, population, genome | out_dir, created, flank, tech, traps | `path + path + genome` → `marker_handoff_acceptance` | Accept the GWASILIY marker-crate handoff: chemistry selection, homolog traps, pooled off-target screen, all locus names with cause |
 | `marker_ingest_approve()` | — | queue, record_id | registry, reviewer | `queue + character` → `registry` | Approve one queued record into the registry |
 | `marker_ingest_literature()` | — | path | min_evidence, min_confidence, provenance_required | `path` → `queue` | Ingest an external literature corpus into a review queue |
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
@@ -111,12 +112,12 @@ the CSV row by row.
 | `haplotype_groups()` | да | haplotypes, snp | window | `haplotypes + variant` → `groups` | Group haplotypes by the alleles within a window around the target |
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
-| `marker_crate()` | да | plan | run, dir, created | `plan + solved` → `crate directory` | Solved plan -> panel artefact + RO-Crate; the legacy data-and-policy signature builds a plan and warns |
-| `marker_design_panel()` | нет | genome, chemistries | variants, haplotypes, targets, region, ld, costs, created, dir, scenario | `genome + variants + haplotypes + targets + costs + character` → `panel` | Design a marker panel from variants, haplotypes and chemistries |
-| `marker_locus_crate()` | нет | dossier, genome | haplotypes, variants, chemistries, ld, costs, flank, dir, created, strategy, index_dir, scenario | `dossier + genome` → `crate` | Run a GWAS locus dossier through panel, index specificity and multiplex into an RO-Crate |
+| `marker_crate()` | да | plan | run, dir, created | `plan + solved` → `crate directory` | Solved plan -> panel artefact + RO-Crate |
 | `marker_run_context()` | да | — | genome, variants, population, haplotypes, conditions, engines, options | `genome + variants + haplotypes` → `context` | A marker run context |
 | `marker_targets()` | да | — | data, chrom, pos, ref, alt, alt2, kind, strand | `variants` → `targets` | Add target loci to a plan |
 | `marker_crate_policy()` | да | — | allow_linked_targets, ld_min, maf_min, dossier | `gwas + dossier` → `crate policy` | Crate target policy: linked candidates, LD/MAF bounds, dossier |
+| `marker_crate_candidates()` | да | plan | — | `plan` → `crate candidates` | Rank lead and linked candidates of a crate plan |
+| `marker_screen_policy()` | да | — | defer | `logical` → `screen policy` | Defer specificity to one pooled screen |
 | `pick_target_snp()` | да | variants, genome, gene | clean_3p, BPPARAM, scheme, max_tries | `variants + genome + gene` → `variant` | Choose a designable target variant from a variant table |
 | `rprimer_assays()` | — | alignment | check | `alignment` → `tibble` | Independent oligo design + match report on an alignment (rprimer) |
 | `screen_snp_targets()` | да | variants, genome | lengths, strands, clean_3p, hotzone, linked, limits | `variants + genome` → `screen` | Cheap, vectorised screen of candidate target SNPs |
@@ -144,6 +145,8 @@ the CSV row by row.
 | `specificity_of()` | да | primers, genome | k, max_mismatch, BPPARAM | `primers + genome` → `hits` | Specificity by the right path for the genome at hand |
 | `specificity_seed()` | да | primers, genome | k, max_mismatch, BPPARAM | `primers + genome` → `hits` | Count genome-wide near-matches of each primer's 3'-terminal k-mer (prefilter) |
 | `specificity_verdict()` | да | hits | scheme, genome, pam, spacer_len | `hits + genome` → `verdict` | Grade in-silico PCR products against a scheme's mismatch policy |
+
+| `marker_screen_system()` | да | designs, genome | BPPARAM | `marker + genome` → `screen_system` | One pooled whole-primer screen for designed markers |
 
 ### 1.4 Assembly — сборка ассея и мультиплекса
 
@@ -236,7 +239,6 @@ the CSV row by row.
 | `marker_failure_registry()` | — | — | dir, recursive | `path` → `registry` | Every rejection the artefacts under a directory recorded |
 | `marker_failure_summary()` | — | registry | — | `registry` → `tibble` | How often each rule rejected a candidate |
 | `marker_import_rocrate()` | да | path | — | `path` → `artefact` | Read an artefact back from an RO-Crate |
-| `marker_locus_dossier()` | да | path | — | `path` → `dossier` | Read `gwas-locus-dossier-v1` files into one locus table |
 | `marker_outcome_corpus()` | да | dir | — | `path` → `corpus` | The outcomes recorded across every artefact under a directory |
 | `marker_outcomes()` | да | artefact | — | `artefact` → `outcomes` | The outcomes recorded for an artefact |
 | `marker_record_outcome()` | да | artefact | result, target, notes | `artefact` → `outcomes` | Record what a lab got out of a designed assay |
@@ -361,7 +363,6 @@ S3-методы не входят в граф как отдельные узлы
 | `print.marker_genome` | `print` | export | пользовательский |
 | `print.marker_hrm_resolvability` | `print` | export | пользовательский |
 | `print.marker_one_pot` | `print` | export | пользовательский |
-| `print.marker_panel` | `print` | export | пользовательский |
 | `print.marker_panel_optim` | `print` | export | пользовательский |
 | `print.marker_plan` | `print` | export | пользовательский |
 | `print.marker_replay` | `print` | export | пользовательский |
@@ -431,11 +432,11 @@ S3-методы не входят в граф как отдельные узлы
 3. Композиция плана идёт через `+`: `marker_targets() + marker_context() +
    marker_tech()` даёт `marker_plan`, который принимает `marker_solve()`.
    Отдельного конструктора «собери план из трёх слоёв» нет.
-4. `marker_design_panel()` — оркестратор: внутри он делает plan → solve →
-   one-pot → artefact и возвращает `marker_panel`. Его `$solved` — обычный
-   `marker_solved`, но других функций, принимающих `marker_panel`, нет.
-5. Выход `report` (батч-таблицы) и `panel` не имеет типизированного
-   потребителя: это терминальные отчёты, а не промежуточные объекты.
+4. Оркестратор наследия удалён: план-грамматика (`marker_plan()` + слои +
+   `marker_solve()`) — единственный вход дизайна; `marker_tubes()` и
+   `marker_artefact()` читают `marker_solved`.
+5. Выход `report` (батч-таблицы) не имеет типизированного потребителя: это
+   терминальный отчёт, а не промежуточный объект.
 
 ## 4. Точки входа, листья, изоляты
 
@@ -554,10 +555,8 @@ S3-методы не входят в граф как отдельные узлы
 
 ## 8. Дефекты поверхности
 
-1. **`panel` — тупик.** `marker_design_panel()` возвращает `marker_panel`, но
-   ни одна экспортированная функция его не принимает; работать дальше можно
-   только через `panel$solved` или `panel$artefact` — это не типизированный
-   стык.
+1. ~~**`panel` — тупик.**~~ Закрыто: устаревший оркестратор панели удалён
+   (архив `deprecated/`); работает план-грамматика и `marker_solved`.
 2. ~~**`outcomes` — тупик.**~~ Закрыто: `marker_outcomes()` →
    `marker_priors(outcomes = )` считает `works`/`fails` по схеме, а
    `marker_tech(priors = )` меняет порядок попыток. Вердикт не меняется.

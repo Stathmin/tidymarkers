@@ -16,7 +16,7 @@
 #
 #  Skipped in the script, because the language or the registry names them:
 #    - an exported name (NAMESPACE `export()`): it is API the caller names;
-#    - a name containing `.` (S3/vctrs dispatch: `print.marker_panel`,
+#    - a name containing `.` (S3/vctrs dispatch: `print.marker_plan`,
 #      `as_marker_solved.default`);
 #    - a name matched by a regular-expression literal in R/ (a registry that
 #      discovers functions by prefix, e.g. `"^scheme_def_"`).

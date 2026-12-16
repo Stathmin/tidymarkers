@@ -4,6 +4,69 @@
 на чистом R. Здесь — краткая история значимых изменений; подробный инвентарь и
 очередь работ — в `ROADMAP.md`.
 
+## Unreleased (2026-12-16)
+
+### Добавлено
+
+- Слой приёмки GWASILIY handoff: экспортируемый
+  `marker_handoff_accept(handoff, population, genome, out_dir, created, flank,
+  tech = list(), traps = list())` в `R/marker_handoff.R` (+
+  `marker_handoff_inputs.R`, `marker_handoff_output.R`) и runner
+  `dev/soy-handoff-accept.R`. Читает `marker_crate/*.tsv`,
+  `exports/tidymarkers/kasp-candidates.tsv`, 81 `gwas-locus-dossier-v1` JSON и
+  population-таблицы по контрактным именам; проверяет build `Wm82.a4.v1`,
+  taxid `3847`, crop `soybean`, dossiers, context и измеренные MAF/LD; сверяет
+  REF с кэшированным геномом; группирует общие `chrom:pos` (81 locus id над 67
+  позициями) и проектирует одну цель на позицию, возвращая маркер каждому
+  исходному имени; явно сохраняет `blocked` и `failed` с причиной. Фазовый VCF
+  не перечитывается.
+- Публичные швы слоя: `marker_screen_policy(defer = TRUE)` (отложенная
+  специфичность), `marker_screen_system(designs, genome, BPPARAM = NULL)`
+  (один pooled screen праймеров/продуктов/офтаргетов) и
+  `marker_crate_candidates(plan)` (ранжирование lead/linked кандидатов, общее с
+  `marker_crate()`). Политика отбора `ld_min = 0.9`, `maf_min = 0.2`.
+- Выбор химии через `tech` list (`schemes`, `task`, `exclude`, `costs`,
+  `priors`) и `marker_tech()/marker_costs()`: по умолчанию разумный codominant-набор
+  `kasp`, `caps`, `arms`, `hrm` (из `marker_schemes_for("codominant")$scheme`) в
+  порядке стоимости; выбранная схема
+  пишется в `acceptance$marker_scheme`/`designs$scheme`, счётчики
+  `counts$schemes`/`counts$schemes_accepted`.
+- Слой ловушек гомологов: `competitive_homologs()` вокруг локуса (кэшированный
+  BLAST+ для Wm82.a4.v1, либо minimap2/kmer), `marker_traps()` +
+  `marker_trap_policy()` (`reject`/`penalise`/`report`), кэш в
+  `marker_cache_dir()/soy-handoff/<signature>/checkpoint/`, нулевой набор
+  честно пишется как `trap_scope = "empty"`.
+- Офтаргет-выходы по каждому локусу: exact/body/seed сайты, in-silico PCR
+  продукты, tolerant-продукты, вердикт/severity/warnings; `screen$offs` и
+  `off-target.csv`. Инкрементальный прогресс `[traps]`/`[design]`/`[screen]`/
+  `[accept]`, чекпоинты по позиции и возобновление из `marker_cache_dir()`.
+- Анализ-уровневая компрессия гаплотипов по уникальным контекстным
+  сигнатурам (`haplotype_context_compress()`): окно target +/- `context_window_bp`
+  (50 kb), суммы частот (валидация sum=1 или NA), `n_haplotypes`/sample-haps/
+  samples, списки member haplotypes и реальных sample IDs из
+  `population-sample-haplotypes.tsv`, target allele/AS-primer; дисплей <=8
+  групп + подписанный remainder, полные данные остаются на маркере/в ignored
+  output. Схема `tidymarkers/handoff-acceptance@2`, версия анализа
+  `haplotype-context-signature@2` в cache signature (старые @1 чекпоинты
+  инвалидированы).
+- Реальные контекстные SNP (`context-snps.tsv` + MAF/LD из
+  `candidate-frequencies.tsv`) попадают в `marker_context()`, `marker$variants`,
+  SNP/context-слой `plot(m)` и `context-variants.csv` (consequence, in_window,
+  distance_bp); `haplotype-groups.csv` и `haplotype-group-samples.csv` пишут
+  member/sample списки. `screens` добавлен в chain как представляемая запись
+  `plot.marker`; plot сжатых гаплотипов работает для всех химий, wheat
+  golden/KASP png инварианты сохранены.
+
+### Удалено (архив `deprecated/`)
+
+- Устаревший оркестратор `marker_design_panel()`, `marker_locus_crate()`,
+  `marker_locus_dossier()`, их S3-методы, legacy-ветка
+  `marker_crate(gwas = ...)`/`crate_legacy()`, старые тесты и dev-скрипты
+  (`build-gwas-locus-crates.R`, `validation-panel-*.R`, `bench-kasp*.R`,
+  `soybean-whole-genome.R`, `validation-benchmark.R`, `soybean-phasing.R`)
+  перенесены в `deprecated/` (исключён из сборки, API, MCP и гейтов), символы
+  внесены в `dev/deleted.yml`. Единственный вход дизайна — план-грамматика и
+  слой приёмки handoff; новый soybean-слой не использует bowtie.
 ## 0.5.0 (2026-12-13)
 
 Ломающий релиз A–F: грамматика плана — единственный вход, один геномный экран

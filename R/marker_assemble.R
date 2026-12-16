@@ -561,7 +561,7 @@ variant_load_ranges <- function(starts, ends, vpos, vweight = NULL,
 #' @noRd
 marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
                            limits = KASP_LIMITS, tm_target = AS_TM_TARGET,
-                           prefer_clean = FALSE) {
+                           prefer_clean = FALSE, seed_screen = TRUE) {
   # An inverted repeat is an acceptance row on the assembled triple, so an AS
   # placement whose own primers form one can still clear the AS ladder.  When the
   # caller asks for it, grade the palindrome-free placements first: a palindromic
@@ -595,7 +595,7 @@ marker_pick_as <- function(as_cand, genome, min_disc, BPPARAM, snp, tmpl,
       graded_as$tiers, setdiff(graded_as$ties, "seed_hits"),
       graded_as$gate_margin, graded_as$gate_floor
     )
-    if (!is.null(probe$best)) {
+    if (seed_screen && !is.null(probe$best)) {
       tied <- rep(TRUE, nrow(graded_as$data))
       for (col in graded_as$tiers) {
         same <- (graded_as$data[[col]] == probe$best[[col]]) |

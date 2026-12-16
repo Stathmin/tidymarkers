@@ -15,8 +15,6 @@ entries:
     reason: "the branch only picks the wording of the dooming message and runs after `any(!is.na(...))`; it grades no verdict."
   - symbol: design_ssr_marker_engine
     reason: "the branch only picks the wording of the dooming message and runs after `any(!is.na(...))`; it grades no verdict."
-  - symbol: panel_ld
-    reason: "an undefined r^2 (monomorphic dosage) is not evidence of linkage, so the target stays; the reading `select_with_ladder()` documents."
   - symbol: select_with_ladder
     reason: "guarded by `any(!is.na(m))`: the best achievable margin is taken over measured rows, and no measured row keeps the -Inf branch."
   - symbol: pair_tm_reachable

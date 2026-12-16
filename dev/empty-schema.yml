@@ -2,8 +2,6 @@
 # the empty path is not a documented-columns answer.  See
 # dev/check-empty-schema.R and ADR 0153.
 entries:
-  - symbol: locus_crate_specificity
-    reason: "internal; `locus_build_crate()` aborts when no chemistry designed any target, so a panel with no target never reaches this fallback, and the hit schemas are the caps and dcaps ones."
   - symbol: marker_population_checks
     reason: "documented 'or an empty tibble'; the check consumer reads it only after `nrow()`."
   - symbol: marker_primer_checks

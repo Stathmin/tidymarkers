@@ -493,6 +493,7 @@ screen_blast_hits <- function(patterns, seeds, genome,
   if (is.null(bl) || !nrow(bl)) {
     return(out)
   }
+  bl$sseqid <- genome_chrom_names(genome, bl$sseqid)
   hit_caps <- screen_blast_saturated_queries(bl, BLAST_MAX_TARGET_SEQS)
   if (length(hit_caps)) {
     signal_screen_saturated(

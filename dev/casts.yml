@@ -1,4 +1,14 @@
 entries:
+  - symbol: handoff_row_tibble
+    reason: "the row is a validated GWAS/candidate row from the handoff; the cast only canonicalises the whole base-pair position."
+  - symbol: handoff_context_variants
+    reason: "`tables$context` was already validated by `handoff_context()`; the cast only canonicalises the whole position."
+  - symbol: haplotype_context_window
+    reason: "`window` is checked numeric and clamped around the validated target pos; floor/ceiling only widen the whole-bp window."
+  - symbol: haplotype_context_long
+    reason: "positions come from the validated haplotype table and the validated target row."
+  - symbol: marker_context_span
+    reason: "the amplicon/assay coordinates are whole genome positions stored on the designed marker."
   - symbol: readout_signal
     reason: "the caps enzyme's `cut` offset comes from the restriction_enzymes() table, where every offset is a whole number."
   - symbol: adverse_product_amplicon
@@ -48,8 +58,6 @@ entries:
     reason: "vroom reads POS with type `i`, so a non-integer spelling is NA and read_variants_vcf() refuses it."
   - symbol: lamp_variant_gate
     reason: "`pos` is the anchor of an assay built from a validated variant."
-  - symbol: panel_haplotype_contract
-    reason: "marker_design_panel() validates `variants` through panel_variants() before the contract."
   - symbol: patent_locus
     reason: "`marker$snp` was built from a normalised target row."
   - symbol: patent_template_offset
@@ -112,8 +120,6 @@ entries:
     reason: "`snp$pos` is the lead row of a crate table whose `pos` is judged by `bad_position()` in `crate_gwas()` before the row exists (ADR 0081)."
   - symbol: patent_row_snp
     reason: "`row` is a selected or lead row of the crate table `crate_gwas()` judged with `bad_position()`; the cast only renders the label."
-  - symbol: locus_claim_plan/
-    reason: "`pos` values come from the dossier table, which `marker_locus_dossier()` validates; the casts only take the bp distance, and the plan aborts when `bad_position()` refuses a lead or candidate row."
   - symbol: patent_selection_links/
     reason: "`distance_bp`/`search_ring_bp` are written by the linkage join from the same validated crate rows; one row is derived, one cast each."
   - symbol: crate_target_layer

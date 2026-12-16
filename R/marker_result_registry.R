@@ -82,6 +82,7 @@ plot.marker <- function(x, variants = NULL, genome = NULL, features = NULL, ...)
   # same formals as the retired methods, so a positional `plot(m, variants)`
   # still binds `variants` instead of being swallowed by the generic's `y`
   chain_require("plot.marker", x$chain)
+  if (is.null(variants)) variants <- x$variants %||% NULL
   marker_plot_layout(
     marker_registry_lookup(marker_plot_registry(), x, "plot"),
     x, variants, genome, features, ...

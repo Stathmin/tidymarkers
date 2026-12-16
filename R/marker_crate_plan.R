@@ -2,9 +2,8 @@
 #  marker_crate_plan.R  --  the terminal, plan-native crate entry point
 # =============================================================================
 #  A solved plan is the only design input.  This file accepts the plan (or its
-#  solved run), exports it as one crate, and keeps the deprecated
-#  data-and-policy call as a wrapper that builds a plan first.  The input
-#  admission, candidate ranking and record helpers live in marker_crate.R.
+#  solved run) and exports it as one crate.  The input admission, candidate
+#  ranking and record helpers live in marker_crate.R.
 # =============================================================================
 
 #' Build one reproducible marker crate from a solved plan
@@ -17,9 +16,7 @@
 #'
 #' Target policy belongs in the plan: [marker_crate_policy()] takes
 #' `allow_linked_targets`, `ld_min`, `maf_min` and the optional `dossier`, and
-#' [marker_tech()] takes the allowed `schemes`.  The old data-and-policy
-#' signature is a deprecated wrapper that builds a plan and warns; its defaults
-#' are unchanged.
+#' [marker_tech()] takes the allowed `schemes`.
 #'
 #' @param plan a `marker_plan`, built with [marker_plan()], [marker_crate_policy()],
 #'   [marker_targets()] (which carries the GWAS locus table) and [marker_tech()].
@@ -45,7 +42,7 @@ marker_crate <- function(plan, run = NULL, dir = tempfile("marker-crate"),
                          created = NULL, ...) {
   dots <- rlang::list2(...)
   if (!inherits(plan, "marker_plan")) {
-    return(crate_legacy(plan, run, dir, created, dots))
+    abort_msg("`plan` must be a marker_plan (see marker_plan()).")
   }
   forbidden <- c(
     "gwas", "dossier", "genome", "variants", "coordinates", "haplotypes",
@@ -151,106 +148,6 @@ crate_set_dossier <- function(plan, dossier) {
   plan
 }
 
-# ---- the deprecated data-and-policy call ------------------------------------
-
-crate_legacy <- function(gwas, dossier, genome, created, dots) {
-  # The old signature is positional: marker_crate(gwas, dossier, genome, ...).
-  # In the new formals `dossier` lands in `run`, `genome` in `dir`, and a
-  # fourth positional `variants` in `created`.
-  if (is.null(dossier)) {
-    abort_msg(
-      "`marker_crate()` needs a plan (see marker_plan()); the data-and-policy signature is deprecated."
-    )
-  }
-  unnamed <- which(!nzchar(names(dots) %||% character(length(dots))))
-  hatch <- unnamed[vapply(
-    dots[unnamed],
-    function(x) inherits(x, "DNAStringSet") || inherits(x, "marker_genome"),
-    logical(1)
-  )]
-  if (inherits(genome, "DNAStringSet") || inherits(genome, "marker_genome")) {
-    genome_arg <- genome
-    crate_dir <- dots$dir %||% tempfile("marker-crate")
-  } else if (length(hatch)) {
-    genome_arg <- dots[[hatch[[1L]]]]
-    crate_dir <- genome
-    if (is.null(crate_dir) || inherits(crate_dir, "marker_genome")) {
-      crate_dir <- tempfile("marker-crate")
-    }
-    dots <- dots[-hatch]
-  } else {
-    genome_arg <- dots$genome
-    crate_dir <- genome
-    if (is.null(crate_dir)) crate_dir <- tempfile("marker-crate")
-  }
-  dots$dir <- NULL
-  dots$genome <- NULL
-  if (!inherits(genome_arg, "DNAStringSet") && !inherits(genome_arg, "marker_genome")) {
-    abort_msg(
-      "`genome` must be a DNAStringSet or a marker_genome (see marker_genome()); use marker_plan(genome)."
-    )
-  }
-  if (!is.null(dots$created)) {
-    created <- dots$created
-    dots$created <- NULL
-  }
-  # The old fourth positional argument was `variants`; a timestamp is the only
-  # value `created` ever held, so anything else is that positional argument.
-  created_is_date <- is.character(created) && length(created) == 1L &&
-    grepl("^\\d{4}-\\d{2}-\\d{2}", created)
-  if (!is.null(created) && !created_is_date) {
-    dots$variants <- dots$variants %||% created
-    created <- NULL
-  }
-  lifecycle::deprecate_warn(
-    "0.4.1", "tidymarkers::marker_crate()", "tidymarkers::marker_crate(plan)",
-    details = paste(
-      "Build a plan with marker_plan() + marker_targets() +",
-      "marker_crate_policy() + marker_tech() and pass it to marker_crate(plan)."
-    )
-  )
-  plan <- crate_legacy_plan(gwas, dossier, genome_arg, created, dots)
-  dots <- dots[setdiff(names(dots), c(
-    "variants", "coordinates", "haplotypes", "phasing", "chemistries", "index",
-    "maf_min", "ld_min", "specificity_scope", "specificity_report",
-    "allow_linked_targets"
-  ))]
-  crate_plan_crate(plan, NULL, crate_dir, created, dots)
-}
-
-crate_legacy_plan <- function(gwas, dossier, genome, created, dots) {
-  # validate the legacy GWAS table up front so its own admission message
-  # (`gwas ...`) survives the plan-grammar rewrite
-  crate_gwas(if (is.character(gwas) && length(gwas) == 1L) crate_input(gwas, "gwas")$data else gwas)
-  variants <- dots$variants
-  chemistries <- dots$chemistries %||% "kasp"
-  allow_linked_targets <- isTRUE(dots$allow_linked_targets)
-  plan <- marker_plan(genome)
-  plan <- plan + marker_crate_policy(
-    allow_linked_targets = allow_linked_targets,
-    ld_min = dots$ld_min, maf_min = dots$maf_min, dossier = dossier
-  )
-  plan <- plan + marker_targets(data = gwas)
-  ctx <- plan$crate
-  if (!is.null(variants)) {
-    ctx$variants_in <- crate_input(variants, "variants")
-    ctx$variants <- crate_candidates_input(ctx$variants_in, ctx$gwas)
-  }
-  if (!is.null(dots$haplotypes)) {
-    plan <- plan + marker_context(haplotypes = dots$haplotypes)
-  }
-  plan <- plan + marker_tech(schemes = crate_chemistries(chemistries))
-  ctx$coordinates <- dots$coordinates
-  ctx$offsets <- crate_coordinates(dots$coordinates, ctx$gwas)
-  ctx$phasing <- dots$phasing
-  ctx$index <- dots$index
-  ctx$specificity_scope <- dots$specificity_scope
-  ctx$specificity_report <- dots$specificity_report
-  ctx$created <- created
-  plan$crate <- ctx
-  plan
-}
-
 # ---- solve (or accept) the run, then export ---------------------------------
 
 crate_plan_crate <- function(plan, run, dir, created, dots) {
@@ -300,9 +197,7 @@ crate_solve_and_write <- function(plan, dir, created, dots) {
   }
   if (!is.null(plan$exclude)) schemes <- setdiff(schemes, plan$exclude)
   if (!is.null(ctx$gwas)) {
-    candidates <- crate_candidates(
-      ctx$variants_in, ctx$gwas, haplotypes, plan$maf_min, plan$ld_min
-    )
+    candidates <- marker_crate_candidates(plan)
     selected <- candidates$selected
     selection <- candidates$table
     design_variants <- candidates$variants
@@ -333,9 +228,11 @@ crate_solve_and_write <- function(plan, dir, created, dots) {
     offsets <- NULL
     ctx$provenance <- ctx$provenance %||% list()
   }
+  design_cache <- new.env(parent = emptyenv())
   design <- function(targets) {
     crate_solve_panel(
-      plan, targets, ctx, design_variants, haplotypes, schemes, dots, created
+      plan, targets, ctx, design_variants, haplotypes, schemes, dots, created,
+      cache = design_cache
     )
   }
   panel <- design(selected)
@@ -357,7 +254,7 @@ crate_solve_and_write <- function(plan, dir, created, dots) {
 }
 
 crate_solve_panel <- function(plan, targets, ctx, design_variants, haplotypes,
-                              schemes, dots, created) {
+                              schemes, dots, created, cache = NULL) {
   solve_plan <- plan
   tid <- if ("target_id" %in% names(targets)) {
     as.character(targets$target_id)
@@ -380,7 +277,10 @@ crate_solve_panel <- function(plan, targets, ctx, design_variants, haplotypes,
   solve_plan$schemes <- schemes
   solve_plan$provenance <- ctx$provenance
   solve_plan$created <- created
-  run <- rlang::exec(marker_solve, solve_plan, !!!dots, progress = FALSE)
+  run <- rlang::exec(
+    marker_solve, solve_plan, !!!dots,
+    cache = cache, progress = FALSE
+  )
   list(targets = panel_targets(run), solved = run)
 }
 

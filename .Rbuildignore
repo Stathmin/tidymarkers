@@ -44,3 +44,4 @@
 ^\.opencode$
 ^\.tmp-sdd$
 ^data/metrics$
+^deprecated$

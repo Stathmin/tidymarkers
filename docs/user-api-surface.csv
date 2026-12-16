@@ -9,7 +9,7 @@ as_scheme_ids,export,decision,FALSE,x,,schemes;character,character,schemes,FALSE
 as_variant_row,export,ingest,TRUE,x,id;chrom;pos,variants,variant,variant,TRUE,TRUE,одна типизированная строка варианта,ingest
 asq_limits,export,criteria,TRUE,,amplicon;as_tm;com_tm,none,limits,limits,TRUE,FALSE,пороги ASQ,ingest
 assay_amplicons,export,specificity,FALSE,assay;genome,max_mismatch;BPPARAM;products,assay;genome,hits,hits,FALSE,FALSE,продукты по аллелям,internal
-assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;linked;haplotypes;avoid;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_lengths;engines;allow_palindromic_as;as_stab_ats;max_seconds_per_locus;defer_specificity,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер kasp),internal
+assemble_kasp_assay,export,assembly,FALSE,genome;snp,variants;flank;strands;min_gc;max_gc;tm_range;clean_3p;max_footprint_variants;min_disc;linked;haplotypes;avoid;run_blast;scheme;on_offtarget;cores;BPPARAM;diagnostic_positions;limits;variant_offset;as_tm_target;com_tm_target;com_tm_range;com_gaps;com_lengths;as_lengths;engines;allow_palindromic_as;as_stab_ats;max_seconds_per_locus;defer_specificity;defer_seed_screen,genome;variant;variants;haplotypes,marker_assay,assay,FALSE,FALSE,внутренняя сборка KASP (реестровый дизайнер kasp),internal
 kasp_assemble,export,assembly,FALSE,genome;snp;primers,options,genome;variant;primers,marker_assay,assay,FALSE,FALSE,сборка готовой тройки KASP по настройкам (ADR 0229 §9),internal
 kasp_design,export,design,FALSE,genome;snp,context;options,genome;variant,marker_assay,assay,FALSE,FALSE,сплит дизайна KASP по настройкам (ADR 0229 §9),internal
 kasp_options,export,design,FALSE,,,none,options,kasp_options,FALSE,FALSE,настройки KASP (ADR 0229 §9),internal
@@ -62,7 +62,6 @@ marker_decision_graph,export,decision,FALSE,,assay;scheme,marker,tbl_graph,decis
 marker_decision_text,export,decision,FALSE,,scheme;evidence,character,character,character,FALSE,TRUE,"текст решения, не объект",internal
 marker_defensive_publication,export,export,FALSE,assay_or_solved,,marker;solved,files,files,FALSE,TRUE,defensive publication,internal
 marker_design_checks,export,criteria,FALSE,assay,limits;scheme;engines,marker;limits;solved;criteria,checks,checks,FALSE,FALSE,KASP assay и не-KASP scheme; один evaluator,internal
-marker_design_panel,export,design,FALSE,genome;chemistries,variants;haplotypes;targets;region;ld;costs;created;dir;...;scenario,genome;variants;haplotypes;targets;costs;character,marker_panel,panel,FALSE,TRUE,внутренний панельный оркестратор; публичный вход — marker_plan() + marker_solve(),internal
 marker_engines,export,service,FALSE,,thermo,none,tibble,tibble,FALSE,TRUE,движки и возможности,internal
 marker_ensdb,export,ingest,TRUE,,gtf;cache;release,path,txdb,txdb,TRUE,FALSE,EnsDb из GTF,ingest
 marker_example,export,ingest,TRUE,,type,character,variants,variants,TRUE,FALSE,встроенные примеры,ingest
@@ -76,8 +75,6 @@ marker_genome,export,ingest,TRUE,,path;chrom_map;blast_db;bsgenome;fm_index;bowt
 marker_import_rocrate,export,artefact,FALSE,path,,path,marker_artefact,artefact,FALSE,TRUE,импорт RO-Crate,internal
 marker_informativeness,export,criteria,FALSE,targets,genotypes;haplotypes;min_lines,targets;haplotypes,tibble,informativeness,FALSE,TRUE,PIC/heterozygosity,internal
 marker_install_tools,export,service,FALSE,,dest;version;ask;force,none,path,path,FALSE,TRUE,сборка OligoArrayAux,internal
-marker_locus_dossier,export,ingest,TRUE,path,,path,locus_dossiers,dossier,TRUE,TRUE,чтение gwas-locus-dossier-v1,ingest
-marker_locus_crate,export,design,FALSE,dossier;genome,haplotypes;variants;chemistries;ld;costs;flank;dir;created;strategy;index_dir;scenario,dossier;genome,marker_locus_crate,crate,FALSE,TRUE,внутренний GC-оркестратор досье -> панель -> crate; публичный вход — marker_plan(),internal
 marker_one_pot,export,assembly,FALSE,assays,matrix;max_markers,marker;matrix,marker_one_pot,one_pot,FALSE,TRUE,группировка в мультиплекс,internal
 marker_outcome_corpus,export,artefact,FALSE,dir,,path,corpus,corpus,FALSE,FALSE,исходы по каталогу,internal
 marker_outcomes,export,artefact,FALSE,artefact,,artefact,tibble,outcomes,FALSE,TRUE,исходы артефакта,internal
@@ -135,8 +132,6 @@ primer_set_compatibility,export,criteria,FALSE,primers,min_cross_run;max_selfcom
 primer_record,export,criteria,FALSE,sequence,conditions,sequence;conditions,record,record,FALSE,FALSE,профиль праймера: GC/Tm/структура/hits (кэш),internal
 primer_thermo,export,criteria,FALSE,primer,BPPARAM;conditions,sequence;conditions,thermo,thermo,FALSE,TRUE,профиль праймера,internal
 primer_tm,export,criteria,FALSE,seq,DMSO;nn_table;conditions;salt_method;dnac,sequence;conditions,numeric,numeric,FALSE,TRUE,Tm,internal
-print.locus_dossiers,s3method,export,FALSE,,,any,invisible(x),locus_dossiers,FALSE,FALSE,S3: print,internal
-print.marker_locus_crate,s3method,export,FALSE,,,any,invisible(x),marker_locus_crate,FALSE,FALSE,S3: print,internal
 reaction_conditions,export,criteria,TRUE,,Na;Mg;dNTPs;DMSO;temperature,numeric,conditions,conditions,TRUE,FALSE,условия реакции,ingest
 read_genbank,export,ingest,TRUE,path,region,path,features,features,TRUE,FALSE,GenBank,ingest
 read_transcripts,export,ingest,TRUE,path,merge_accessions,path,haplotypes,haplotypes,TRUE,FALSE,FASTA транскриптов,ingest
@@ -163,7 +158,6 @@ write_marker_crate,export,export,FALSE,plan;run,dir,plan;solved,files,files,FALS
 write_variants_vcf,export,export,FALSE,x,path,variants,path,files,FALSE,TRUE,запись VCF,internal
 +.marker_plan,s3method,decision,FALSE,,,plan;targets;context;tech,marker_plan,plan,FALSE,FALSE,S3: композиция слоёв плана,internal
 as_marker_solved.default,s3method,service,FALSE,,,any,marker_solved,solved,FALSE,FALSE,S3: as_marker_solved,internal
-as_marker_solved.marker_panel,s3method,service,FALSE,,,any,marker_solved,solved,FALSE,FALSE,S3: as_marker_solved,internal
 as_marker_solved.marker_solved,s3method,service,FALSE,,,any,marker_solved,solved,FALSE,FALSE,S3: as_marker_solved,internal
 capabilities.default,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: capabilities,internal
 capabilities.genome_index,s3method,service,FALSE,,,any,internal,none,FALSE,FALSE,S3: capabilities,internal
@@ -201,7 +195,6 @@ print.marker_hrm_resolvability,s3method,export,FALSE,,,any,invisible(x),marker_h
 print.marker_one_pot,s3method,export,FALSE,,,any,invisible(x),marker_one_pot,FALSE,FALSE,S3: print,internal
 print.marker_panel_optim,s3method,export,FALSE,,,any,invisible(x),marker_panel_optim,FALSE,FALSE,S3: print,internal
 print.marker_panel_assays,s3method,export,FALSE,,,any,invisible(x),marker_panel_assays,FALSE,FALSE,S3: print,internal
-print.marker_panel,s3method,export,FALSE,,,any,invisible(x),marker_panel,FALSE,FALSE,S3: print,internal
 print.marker_panel_candidates,s3method,export,FALSE,,,any,invisible(x),marker_panel_candidates,FALSE,FALSE,S3: print,internal
 print.marker_plan,s3method,export,TRUE,,,any,invisible(x),none,TRUE,FALSE,S3: print,grammar
 print.marker_replay,s3method,export,FALSE,,,any,invisible(x),marker_replay,FALSE,FALSE,S3: print,internal
@@ -222,7 +215,11 @@ vctrs::vec_restore.marker_criteria,s3method,service,FALSE,,,any,internal,none,FA
 marker_genome_fetch,export,ingest,TRUE,crop;build,cache_dir;verify,crop+build,path,path,TRUE,TRUE,атомарная загрузка с sha256,ingest
 marker_genome_index,export,specificity,FALSE,crop;build,strategy;cache_dir;chrom_map;chroms;dir;threads,crop+build,marker_genome,genome,FALSE,FALSE,загрузка + индекс,internal
 marker_genome_source,export,ingest,TRUE,,crop;build,none,tibble,tibble,TRUE,FALSE,реестр источников,ingest
+marker_handoff_accept,export,ingest,TRUE,handoff;population;genome,out_dir;created;flank;tech;traps,path;path;genome,marker_handoff_acceptance,marker_handoff_acceptance,TRUE,TRUE,"приёмка GWASILIY handoff через план-грамматику: выбор химии, ловушки гомологов, pooled screen/офтаргеты, 81 locus id с причиной",ingest
 marker_patent_markers,export,export,FALSE,assay_or_solved,,marker;solved,tibble,tibble,FALSE,FALSE,lead/linked строки claims,internal
 marker_phase_locus,export,ingest,TRUE,vcf;locus,flank;window;cache_dir;maf;fallback;phasing,vcf+locus,haplotypes,haplotypes,TRUE,FALSE,локальное фазирование Beagle,ingest
 index_build,export,service,FALSE,index,,index,any,any,FALSE,FALSE,сборка шардов объявленного индекса,internal
 marker_blast_index,export,specificity,FALSE,genome,path,genome,path,path,FALSE,FALSE,BLAST-база для генома,internal
+marker_screen_policy,export,decision,TRUE,,defer,logical,screen policy,screen_policy,FALSE,FALSE,слой отложенной pooled-специфичности,grammar
+marker_crate_candidates,export,decision,FALSE,plan,,plan,crate candidates,crate_candidates,FALSE,FALSE,ранжирование lead/linked кандидатов crate-плана,internal
+marker_screen_system,export,specificity,TRUE,designs;genome,BPPARAM,marker;genome,pooled screen,screen_system,FALSE,TRUE,"один pooled screen праймеров, продуктов и офтаргетов",grammar

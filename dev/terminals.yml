@@ -160,3 +160,7 @@ entries:
     entry: limits
     reason: >-
       The marker printout summarises the assay; it names no input line.
+  - terminal: print.marker
+    entry: screens
+    reason: >-
+      The marker printout summarises the assay; the screen policy is named in the solved report and not printed here.

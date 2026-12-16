@@ -27,6 +27,7 @@ scope:
   - "profile-record.R"
   - "profile-stages.R"
   - "ath-examples.R"
+  - "soy-handoff-accept.R"
 
 scripts:
   - name: rht-haplotypes.R
@@ -125,6 +126,11 @@ scripts:
   - name: ath-examples.R
     kind: example
     usage: "Rscript dev/ath-examples.R"
+    internals: []
+
+  - name: soy-handoff-accept.R
+    kind: example
+    usage: "Rscript dev/soy-handoff-accept.R"
     internals: []
 
   - name: rht-diff.R

@@ -68,6 +68,7 @@ Other specificity:
 \code{\link[=marker_blast_index]{marker_blast_index()}},
 \code{\link[=marker_bowtie_index]{marker_bowtie_index()}},
 \code{\link[=marker_fm_index]{marker_fm_index()}},
+\code{\link[=marker_screen_system]{marker_screen_system()}},
 \code{\link[=primer_set_compatibility]{primer_set_compatibility()}},
 \code{\link[=rprimer_assays]{rprimer_assays()}},
 \code{\link[=scan_question]{scan_question()}},

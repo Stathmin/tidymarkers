@@ -858,6 +858,7 @@ pattern_hits_blast <- function(pats, genome, max_mismatch, chroms) {
     progress = FALSE, show_col_types = FALSE, name_repair = "minimal"
   )
   if (nrow(tb)) {
+    tb$sseqid <- genome_chrom_names(genome, tb$sseqid)
     idx <- suppressWarnings(as.integer(sub("^p", "", tb$qseqid)))
     raw_n <- tabulate(idx[!is.na(idx) & idx >= 1L & idx <= length(pats)], nbins = length(pats))
     keep <- !is.na(idx) & idx >= 1L & idx <= length(pats) &

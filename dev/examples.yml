@@ -28,6 +28,12 @@ scope:
   - "vignettes/*.Rmd"
 
 entries:
+  - name: man/marker_screen_system.Rd
+    primers: true
+    reason: >-
+      The two short oligos are the fake designed marker the pooled screen runs
+      over; a placeholder would hide what is screened.
+
   - name: man/primer_record.Rd
     primers: true
     reason: >-

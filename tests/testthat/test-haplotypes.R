@@ -297,3 +297,25 @@ test_that("a haplotype row is admitted only with a real frequency and locus", {
     "got character 0,6"
   )
 })
+
+test_that("multi-chromosome haplotype tables stay per chromosome per target", {
+  haps <- tibble::tibble(
+    haplotype = c("chr1_H1", "chr1_H2", "chr2_H1"),
+    freq = c(0.5, 0.5, 1),
+    chrom = c("1", "1", "2"),
+    pos = c(100L, 100L, 100L),
+    ref = c("A", "A", "A"),
+    alt = c("G", "A", "G")
+  )
+  snp <- tibble::tibble(chrom = "1", pos = 100L, ref = "A", alt = "G")
+  hv <- haplotype_variants(haps, snp)
+  expect_setequal(hv$alt, "chr1_H1")
+  expect_setequal(names(hv$freqs), c("chr1_H1", "chr1_H2"))
+  hits <- haplotype_hits(haps, snp, as_start = 90L, as_end = 110L, alt_hap = hv$alt)
+  expect_setequal(hits$haplotype, c("chr1_H1", "chr1_H2"))
+
+  target <- tibble::tibble(label = "t1", chrom = "1", pos = 100L, ref = "A", alt = "G")
+  inf <- marker_informativeness(target, haplotypes = haps)
+  expect_equal(inf$alt_freq, 0.5)
+  expect_equal(inf$n_lines, 2L)
+})

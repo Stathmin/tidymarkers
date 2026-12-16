@@ -33,6 +33,7 @@ records:
   # the gate's own list and script: this file names what it forbids
   - dev/deleted.yml
   - dev/check-no-ghost.R
+  - deprecated/
 
 symbols:
   - symbol: design_arms_marker
@@ -75,3 +76,11 @@ symbols:
   - symbol: as_beam
     allow:
       - tests/testthat/test-exact-pruning.R
+  - symbol: marker_locus_crate
+  - symbol: print.marker_locus_crate
+  - symbol: marker_locus_dossier
+  - symbol: print.locus_dossiers
+  - symbol: marker_design_panel
+  - symbol: print.marker_panel
+  - symbol: crate_legacy
+  - symbol: crate_legacy_plan

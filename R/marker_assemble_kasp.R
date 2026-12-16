@@ -49,7 +49,10 @@ kasp_options <- function(...) {
     max_seconds_per_locus = Inf,
     # a multi-allele system batches the final whole-primer screen across its
     # markers, so the per-design pass is skipped and filled once by the system
-    defer_specificity = FALSE
+    defer_specificity = FALSE,
+    # the handoff layer's pooled policy also skips the AS seed screen; the
+    # frozen rht system keeps its seed screen, so this is a separate knob
+    defer_seed_screen = FALSE
   )
   user <- list(...)
   if (length(user)) {
@@ -318,7 +321,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
                                 allow_palindromic_as = FALSE,
                                 as_stab_ats = c(NA, 2L, 3L),
                                 max_seconds_per_locus = Inf,
-                                defer_specificity = FALSE) {
+                                defer_specificity = FALSE,
+                                defer_seed_screen = FALSE) {
   knobs <- list(
     variants = variants, flank = flank, strands = strands,
     min_gc = min_gc, max_gc = max_gc, tm_range = tm_range, clean_3p = clean_3p,
@@ -332,7 +336,8 @@ assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,
     as_lengths = as_lengths, engines = engines,
     allow_palindromic_as = allow_palindromic_as,
     max_seconds_per_locus = max_seconds_per_locus,
-    defer_specificity = defer_specificity
+    defer_specificity = defer_specificity,
+    defer_seed_screen = defer_seed_screen
   )
   # keep `missing(as_stab_ats)` meaningful: an omitted grid is the declared
   # default, which is the only grid the multiplex-clean retry may widen
@@ -529,7 +534,8 @@ kasp_design_impl <- function(genome, snp, options) {
   as_pick <- marker_pick_as(
     as_cand, genome, min_disc, BPPARAM, snp, tmpl,
     limits = limits, tm_target = as_tm_target,
-    prefer_clean = !allow_palindromic_as
+    prefer_clean = !allow_palindromic_as,
+    seed_screen = !isTRUE(options$defer_seed_screen)
   )
   perf_add("kasp_pick_as", proc.time()[["elapsed"]] - .p0, 1L)
   if (is_kasp_doomed(as_pick)) {
@@ -1046,6 +1052,9 @@ kasp_design_impl <- function(genome, snp, options) {
   )
   # (A) the candidate tables travel with the marker: the registry status is
   # written once here, and a rejected row keeps its reason
+  if (!is.null(options$variants)) {
+    out$variants <- options$variants
+  }
   out$pair_candidates <- marker_pair_candidates(
     graded$data, out,
     relaxed = pick$violated

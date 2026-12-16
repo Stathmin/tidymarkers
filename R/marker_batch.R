@@ -182,12 +182,10 @@ marker_batch_design_one <- function(genome, loc, design, dots) {
 
 #' Continue a design as a solved object
 #'
-#' A solved plan is already the typed object; a panel carries its own solved
-#' plan.  The entry exists so a script can hand either to the pipeline without
-#' branching.
+#' A solved plan is already the typed object; the generic keeps a script that
+#' hands solved objects to the pipeline without branching.
 #'
-#' @param x a `marker_solved` (returned unchanged) or a `marker_panel` (its
-#'   `solved`).
+#' @param x a `marker_solved` (returned unchanged).
 #' @return a `marker_solved`.
 #' @examples
 #' genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))
@@ -213,12 +211,6 @@ as_marker_solved <- function(x) {
 as_marker_solved.marker_solved <- function(x) x
 
 #' @export
-as_marker_solved.marker_panel <- function(x) {
-  out <- x$solved
-  attr(out, "panel") <- x$artefact$manifest$plan$panel
-  out
-}
-#' @export
 as_marker_solved.default <- function(x) {
-  abort_msg("`x` must be a marker_solved or a marker_panel.")
+  abort_msg("`x` must be a marker_solved.")
 }

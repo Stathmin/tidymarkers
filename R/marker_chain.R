@@ -14,7 +14,7 @@
 # One key per plan layer that carries an input into the design.
 CHAIN_ENTRIES <- c(
   "region", "targets", "linked", "variants", "haplotypes", "depth",
-  "avoid", "traps", "tech", "priors", "policies"
+  "avoid", "traps", "tech", "priors", "policies", "screens"
 )
 
 # One key per design-time input the builder reads.
@@ -38,7 +38,7 @@ TERMINAL_REPRESENTS <- list(
   "plot.marker_system" = setdiff(CHAIN_ALL, c("priors", "policies")),
   # the marker map draws the template, primers and checks; no chain entry has a
   # panel in that figure
-  "plot.marker" = character(),
+  "plot.marker" = "screens",
   # the marker printout is the assay summary; it names no input line either
   "print.marker" = character(),
   # these carry the whole chain in what they return or write: the solved object,
@@ -54,7 +54,7 @@ TERMINAL_REPRESENTS <- list(
 # dev/terminals.yml.  A terminal not listed here represents every entry.
 TERMINAL_IGNORES <- list(
   "plot.marker_system" = c("priors", "policies"),
-  "plot.marker" = CHAIN_ALL,
+  "plot.marker" = setdiff(CHAIN_ALL, "screens"),
   "print.marker" = CHAIN_ALL
 )
 
@@ -432,6 +432,10 @@ chain_lines <- function(chain) {
         "; exclude=", paste(v$exclude %||% "none", collapse = ",")
       ),
       priors = paste0(v$n, " row(s)"),
+      screens = paste0(
+        "defer_specificity=", v$defer_specificity,
+        "; defer_seed_screen=", v$defer_seed_screen %||% FALSE
+      ),
       policies = paste0(
         "trap_policy=", v$trap_policy, "; linked=", v$linked
       ),

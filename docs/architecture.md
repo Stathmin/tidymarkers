@@ -123,7 +123,7 @@ annotation.
 | Patent sequence listing (WIPO ST.26 XML, DOCX) | `marker_patent_export()` |
 | RO-Crate with PROV-O | `marker_export_rocrate()` |
 | Panel crate (artefact, GWAS/dossier sidecars, specificity, RO-Crate) | `marker_crate()` |
-| Many-locus panel | `marker_design_panel()` |
+| Many-locus panel | `marker_plan()` + `marker_solve()` |
 | Pairwise duplex design | `design_duplex()` |
 | Candidate Pareto front | `marker_pareto()` |
 | Marker informativeness (PIC, heterozygosity) | `marker_informativeness()` |

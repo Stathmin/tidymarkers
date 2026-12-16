@@ -7,16 +7,14 @@
 as_marker_solved(x)
 }
 \arguments{
-\item{x}{a \code{marker_solved} (returned unchanged) or a \code{marker_panel} (its
-\code{solved}).}
+\item{x}{a \code{marker_solved} (returned unchanged).}
 }
 \value{
 a \code{marker_solved}.
 }
 \description{
-A solved plan is already the typed object; a panel carries its own solved
-plan.  The entry exists so a script can hand either to the pipeline without
-branching.
+A solved plan is already the typed object; the generic keeps a script that
+hands solved objects to the pipeline without branching.
 }
 \examples{
 genome <- marker_genome(system.file("extdata", "example_region.fa", package = "tidymarkers"))

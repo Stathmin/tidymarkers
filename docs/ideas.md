@@ -34,7 +34,7 @@ count disagrees with the tree, the tree wins.
 | Patent sequence listing in WIPO ST.26 XML and DOCX | `marker_patent_export()` |
 | RO-Crate with PROV-O | `marker_export_rocrate()` |
 | Panel crate: artefact, GWAS/dossier sidecars, specificity scan, RO-Crate | `marker_crate()` |
-| Pareto front, informativeness, pairwise duplex, many-locus panel | `marker_pareto()`, `marker_informativeness()`, `design_duplex()`, `marker_design_panel()` |
+| Pareto front, informativeness, pairwise duplex, many-locus panel | `marker_pareto()`, `marker_informativeness()`, `design_duplex()`, `marker_plan()` + `marker_solve()` |
 | The same registry over MCP | `inst/mcp/tools.R` |
 
 ## 2. Partial

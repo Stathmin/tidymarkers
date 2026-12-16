@@ -874,7 +874,7 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
     p_hap <- haplotype_layers(marker, snp, span)
     if (!is.null(p_hap)) {
       parts <- c(parts, list(p_hap))
-      heights <- c(heights, 0.22 * length(unique(marker$haplotypes$haplotype)))
+      heights <- c(heights, 0.22 * max(1L, haplotype_panel_rows(marker, span)))
     }
   }
   if (!has_hap && !is.null(variants) && nrow(variants)) {

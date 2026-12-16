@@ -63,6 +63,8 @@ layers:
     reads:
     - avoid
     - costs
+    - defer_seed_screen
+    - defer_specificity
     - depth
     - freq
     - haplotypes
@@ -156,6 +158,11 @@ layers:
     - R/marker_fm.R
     - R/marker_genbank.R
     - R/marker_genome_fetch.R
+    - R/marker_handoff_context.R
+    - R/marker_handoff_inputs.R
+    - R/marker_handoff_output.R
+    - R/marker_handoff.R
+    - R/marker_haplotype_context.R
     - R/marker_haplotypes.R
     - R/marker_hash.R
     - R/marker_homeolog.R
@@ -168,7 +175,6 @@ layers:
     - R/marker_io.R
     - R/marker_lamp.R
     - R/marker_layer_screen.R
-    - R/marker_locus_crate.R
     - R/marker_mix.R
     - R/marker_object.R
     - R/marker_one_pot.R
@@ -179,6 +185,7 @@ layers:
     - R/marker_performance.R
     - R/marker_phase.R
     - R/marker_plot_methods.R
+    - R/marker_plots_haplotypes.R
     - R/marker_plots_map.R
     - R/marker_plots_output.R
     - R/marker_plots.R
@@ -195,6 +202,7 @@ layers:
     - R/marker_rprimer.R
     - R/marker_sanger.R
     - R/marker_scan.R
+    - R/marker_screen_policy.R
     - R/marker_search_anim.R
     - R/marker_specificity_hits.R
     - R/marker_specificity_policy.R
@@ -220,14 +228,14 @@ layers:
     - costs
     - crate
     - created
+    - defer_seed_screen
+    - defer_specificity
     - depth
     - exclude
     - freq
     - haplotypes
     - kind
     - layers
-    - ld
-    - panel
     - preset
     - priors
     - provenance
@@ -241,10 +249,10 @@ layers:
     writes:
     - crate
     - created
+    - defer_seed_screen
+    - defer_specificity
     - haplotypes
     - layers
-    - ld
-    - panel
     - provenance
     - schemes
     - targets
@@ -274,6 +282,7 @@ fields:
   - marker_artefact.R
   - marker_chain.R
   - marker_crate_plan.R
+  - marker_handoff.R
   - marker_solve.R
   - marker_system.R
   layers:
@@ -286,7 +295,7 @@ fields:
   writer_layer: product
   readers:
   - marker_chain.R
-  - marker_locus_crate.R
+  - marker_crate.R
   - marker_plan.R
   layers:
   - product
@@ -298,12 +307,34 @@ fields:
   readers:
   - marker_export_rocrate.R
   - marker_index.R
-  - marker_locus_crate.R
   - marker_trace_schema.R
   layers: product
   report_only: yes
   reason: a provenance stamp written by the crate plan, read by the artefact; it records
     when the run happened, it never selects
+- field: defer_seed_screen
+  writer_layer: product
+  readers:
+  - marker_assemble_kasp.R
+  - marker_chain.R
+  - marker_solve.R
+  layers:
+  - candidates
+  - product
+  report_only: no
+  reason: .na.character
+- field: defer_specificity
+  writer_layer: product
+  readers:
+  - marker_assemble_kasp.R
+  - marker_chain.R
+  - marker_solve.R
+  - marker_system.R
+  layers:
+  - candidates
+  - product
+  report_only: no
+  reason: .na.character
 - field: depth
   writer_layer: targets
   readers:
@@ -322,6 +353,7 @@ fields:
   readers:
   - marker_chain.R
   - marker_crate_plan.R
+  - marker_handoff.R
   layers:
   - product
   - tech
@@ -333,11 +365,14 @@ fields:
   - marker_alignment.R
   - marker_checks.R
   - marker_chunk.R
+  - marker_handoff_inputs.R
+  - marker_handoff_output.R
+  - marker_haplotype_context.R
   - marker_haplotypes.R
   - marker_informativeness.R
   - marker_lax.R
   - marker_panel.R
-  - marker_plots_map.R
+  - marker_plots_haplotypes.R
   - marker_region.R
   - marker_sanger.R
   layers:
@@ -358,10 +393,16 @@ fields:
   - marker_checks_generic.R
   - marker_checks.R
   - marker_chunk.R
+  - marker_crate.R
+  - marker_handoff_context.R
+  - marker_handoff_inputs.R
+  - marker_handoff_output.R
+  - marker_haplotype_context.R
   - marker_haplotypes.R
   - marker_lax.R
   - marker_layer_screen.R
   - marker_plot_methods.R
+  - marker_plots_haplotypes.R
   - marker_plots_map.R
   - marker_region.R
   - marker_system.R
@@ -413,26 +454,6 @@ fields:
   - targets
   report_only: no
   reason: .na.character
-- field: ld
-  writer_layer: product
-  readers:
-  - marker_artefact.R
-  - marker_locus_crate.R
-  layers: product
-  report_only: yes
-  reason: the panel layer's linkage result is recorded for the artefact; the design's
-    linkage policy is allow_linked_targets/ld_min/maf_min, not this field
-- field: panel
-  writer_layer: product
-  readers:
-  - marker_artefact.R
-  - marker_batch.R
-  - marker_crate_plan.R
-  - marker_plots_map.R
-  layers: product
-  report_only: yes
-  reason: the panel plan is carried into the artefact for provenance; selection never
-    reads it
 - field: preset
   writer_layer: targets
   readers:
@@ -449,6 +470,7 @@ fields:
   writer_layer: targets
   readers:
   - marker_chain.R
+  - marker_handoff.R
   - marker_specificity_policy.R
   layers:
   - product
@@ -459,7 +481,8 @@ fields:
   writer_layer: product
   readers:
   - marker_artefact.R
-  - marker_locus_crate.R
+  - marker_handoff_inputs.R
+  - marker_handoff.R
   - marker_system.R
   - panel_from_gwas.R
   layers: product
@@ -473,6 +496,7 @@ fields:
   - marker_chain.R
   - marker_criteria_table.R
   - marker_decision.R
+  - marker_handoff.R
   - marker_system.R
   layers:
   - product
@@ -486,8 +510,6 @@ fields:
   - marker_chain.R
   - marker_crate.R
   - marker_informativeness.R
-  - marker_locus_crate.R
-  - marker_panel.R
   - marker_solve.R
   - marker_system.R
   - marker_trace_schema.R
@@ -498,7 +520,9 @@ fields:
   reason: .na.character
 - field: task
   writer_layer: targets
-  readers: marker_chain.R
+  readers:
+  - marker_chain.R
+  - marker_handoff.R
   layers:
   - product
   - tech
@@ -519,6 +543,8 @@ fields:
   readers:
   - marker_chain.R
   - marker_crate.R
+  - marker_handoff_output.R
+  - marker_handoff.R
   - marker_solve.R
   - marker_system.R
   layers:
@@ -533,7 +559,9 @@ fields:
   - marker_chain.R
   - marker_checks_generic.R
   - marker_checks.R
+  - marker_handoff.R
   - marker_plot_methods.R
+  - marker_plots_haplotypes.R
   - marker_plots_map.R
   - marker_solve.R
   - marker_system.R
@@ -550,9 +578,17 @@ fields:
   - marker_assemble_kasp.R
   - marker_chain.R
   - marker_chunk.R
+  - marker_handoff_context.R
+  - marker_handoff_inputs.R
+  - marker_handoff_output.R
+  - marker_handoff.R
+  - marker_haplotype_context.R
   - marker_lax.R
+  - marker_layer_screen.R
   - marker_phase.R
+  - marker_plots_map.R
   - marker_region.R
+  - marker_result_registry.R
   - marker_solve.R
   - marker_system.R
   - marker_target.R

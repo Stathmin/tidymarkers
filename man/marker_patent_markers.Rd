@@ -24,7 +24,7 @@ designed directly on the lead carry \code{target_source = "lead"} and empty
 linkage fields.
 }
 \details{
-\code{\link[=marker_locus_crate]{marker_locus_crate()}} attaches the selection's linkage record to each
+\code{marker_crate()} attaches the selection's linkage record to each
 designed marker and writes this table as \code{patent-markers.csv}.  A marker
 without that record is treated as a lead marker: nothing is inferred from
 proximity.

@@ -1819,37 +1819,77 @@ ath_c7_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
     ref = targets$ref[2:3],
     alt = targets$alt[2:3]
   )
+  panel_plan <- marker_plan(genome) +
+    marker_targets(data = panel_tbl) +
+    marker_tech(schemes = "kasp")
   t0 <- proc.time()[["elapsed"]]
-  panel <- marker_design_panel(
-    genome,
-    targets = panel_tbl,
-    chemistries = "kasp",
-    cache = cache_env,
-    flank = flank,
-    dir = tempfile("c7_panel_"),
-    scenario = "unspecified"
+  panel_solved <- marker_solve(
+    panel_plan, cache = cache_env, flank = flank, progress = FALSE
   )
   dt_panel <- round(proc.time()[["elapsed"]] - t0, 1)
-  pt <- panel$targets
+  pr <- panel_solved$report
+  field_of <- function(m, field) {
+    a <- m$assay
+    if (is.data.frame(a) && nrow(a) && field %in% names(a)) {
+      as.numeric(a[[field]][[1L]])
+    } else {
+      NA_real_
+    }
+  }
+  dropout_of <- function(m) {
+    h <- m$haplotype_hits
+    if (is.null(h) || !nrow(h) || !"binds" %in% names(h)) {
+      return(NA_real_)
+    }
+    total <- sum(h$freq)
+    if (!is.finite(total) || total <= 0) return(NA_real_)
+    1 - sum(h$freq[!is.na(h$binds) & h$binds]) / total
+  }
+  panel_cause <- vapply(seq_len(nrow(pr)), function(i) {
+    if (isTRUE(pr$ok[[i]])) return("")
+    at <- panel_solved$attempts[
+      panel_solved$attempts$label == pr$label[[i]], , drop = FALSE
+    ]
+    paste(paste0(at$scheme, ": ", at$cause), collapse = " | ")
+  }, character(1))
+  assays <- tibble::tibble(
+    label = as.character(pr$label[pr$ok]),
+    scheme = as.character(pr$scheme[pr$ok]),
+    tm = vapply(pr$marker[pr$ok], field_of, numeric(1), field = "com_tm"),
+    amplicon = vapply(pr$marker[pr$ok], field_of, numeric(1), field = "amplicon"),
+    channel = NA_character_
+  )
+  one_pot <- if (nrow(assays)) {
+    marker_one_pot(assays)
+  } else {
+    list(
+      groups = tibble::tibble(
+        group = integer(), label = character(), scheme = character(),
+        tm = numeric(), amplicon = numeric(), channel = character()
+      ),
+      unassigned = tibble::tibble(label = character(), reason = character()),
+      n_groups = 0L
+    )
+  }
   panel_rows <- tibble::tibble(
     scenario = "C7",
-    target = as.character(pt$target),
-    ok = as.logical(pt$ok),
-    scheme = as.character(pt$scheme),
-    footprint_dropout = as.numeric(pt$footprint_dropout),
-    cause = vapply(pt$cause, function(x) paste(x, collapse = " | "), character(1)),
-    one_pot_groups = as.integer(panel$one_pot$n_groups),
-    one_pot_assays = as.integer(nrow(panel$one_pot$groups)),
-    one_pot_unassigned = as.integer(nrow(panel$one_pot$unassigned)),
+    target = as.character(pr$label),
+    ok = as.logical(pr$ok),
+    scheme = as.character(pr$scheme),
+    footprint_dropout = vapply(pr$marker, dropout_of, numeric(1)),
+    cause = panel_cause,
+    one_pot_groups = as.integer(one_pot$n_groups),
+    one_pot_assays = as.integer(nrow(one_pot$groups)),
+    one_pot_unassigned = as.integer(nrow(one_pot$unassigned)),
     runtime_s = dt_panel
   )
-  pot_rows <- if (nrow(panel$one_pot$groups)) {
+  pot_rows <- if (nrow(one_pot$groups)) {
     tibble::tibble(
-      scenario = "C7", group = panel$one_pot$groups$group,
-      label = panel$one_pot$groups$label,
-      scheme = panel$one_pot$groups$scheme,
-      tm = panel$one_pot$groups$tm,
-      amplicon = panel$one_pot$groups$amplicon
+      scenario = "C7", group = one_pot$groups$group,
+      label = one_pot$groups$label,
+      scheme = one_pot$groups$scheme,
+      tm = one_pot$groups$tm,
+      amplicon = one_pot$groups$amplicon
     )
   } else {
     tibble::tibble(
@@ -1903,7 +1943,7 @@ ath_c7_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
   )
   invisible(list(
     targets = targets, rows = rows, primers = primer_rows,
-    tubes = tubes, dimer = dimer, panel = panel,
+    tubes = tubes, dimer = dimer, panel = panel_solved,
     panel_rows = panel_rows, figures = figure_rows, solved = solved
   ))
 }

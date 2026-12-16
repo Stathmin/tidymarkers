@@ -174,7 +174,7 @@ adapter and the LD default become a new decision.
   `marker_export()`.
 - [`R/marker_artefact.R`](../../R/marker_artefact.R) — the manifest and text
   files.
-- [`tests/testthat/test-panel.R`](../../tests/testthat/test-panel.R) — the
+- [`tests/testthat/test-panel.R`](../../deprecated/tests/test-panel.R) — the
   existing seam tests J3 extends.
 - [`tests/testthat/fixtures/panel/`](../../tests/testthat/fixtures/panel) — the
   phased and unphased fixtures.

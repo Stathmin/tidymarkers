@@ -511,6 +511,9 @@ apply_layer_screen <- function(marker, plan, snp = marker$snp) {
   marker$avoid_used <- TRUE
   marker$layer_screen <- out
   if (has_avoid) marker$avoid <- plan$avoid
+  if (is.null(marker$variants) && is.data.frame(plan$variants) && nrow(plan$variants)) {
+    marker$variants <- plan$variants
+  }
   if (has_hap && is.null(marker$haplotypes)) marker$haplotypes <- plan$haplotypes
   marker$avoid_hits <- out$avoid[!is.na(out$avoid$passed) & !out$avoid$passed, , drop = FALSE]
   marker$layer_haplotype_hits <- out$haplotypes[

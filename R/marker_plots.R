@@ -944,6 +944,9 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
       legend.text = ggplot2::element_text(size = 6)
     )
   attr(p, "tidymarkers_ideogram") <- TRUE
+  attr(p, "tidymarkers_ideogram_rows") <- if (is.data.frame(bars)) nrow(bars) else 1L
+  attr(p, "tidymarkers_ideogram_numeric") <- is.data.frame(bars) &&
+    nrow(bars) > 0L && all(grepl("^[0-9]+$", as.character(bars$chrom)))
   attr(p, "tidymarkers_pcr_products") <- if (is.data.frame(prods)) nrow(prods) else 0L
   p
 }

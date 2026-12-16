@@ -79,9 +79,6 @@ marker_pareto <- function(x, quality = NULL, linkage_risk = NULL, anchor = NULL,
   # different rates, and `NA`/`Inf` only failed later as a derived column
   # (`linkage_risk`) - ADR 0097
   recombination <- check_amount(recombination, "recombination", allow_zero = TRUE)
-  if (inherits(x, "marker_panel")) {
-    x <- as_marker_solved(x)
-  }
   cand <- pareto_candidates(
     x, quality, linkage_risk, anchor, recombination,
     genotypes, haplotypes, min_lines

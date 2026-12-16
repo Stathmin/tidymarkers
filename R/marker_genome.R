@@ -479,6 +479,26 @@ genome_chroms <- function(genome) {
   if (inherits(genome, "marker_genome")) names(genome$seqnames) else names(genome)
 }
 
+#' Translate raw FASTA subject names to the genome's chromosome names
+#'
+#' BLAST/minimap2 report the FASTA defline (for example a RefSeq accession),
+#' while a `marker_genome(chrom_map = )` exposes the mapped names (for example
+#' `"1"`..`"20"`).  A sequence already named canonically passes through.
+#' @keywords internal
+#' @noRd
+genome_chrom_names <- function(genome, raw) {
+  raw <- as.character(raw)
+  if (!inherits(genome, "marker_genome")) {
+    return(raw)
+  }
+  map <- stats::setNames(
+    names(genome$seqnames),
+    unname(as.character(genome$seqnames))
+  )
+  mapped <- unname(map[raw])
+  ifelse(is.na(mapped), raw, mapped)
+}
+
 #' Length of one sequence of a genome
 #' @param genome a `marker_genome` or a `DNAStringSet`.
 #' @param chrom sequence name.

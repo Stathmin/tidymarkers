@@ -30,6 +30,66 @@ avoid_label <- function(av, i) {
 #' and the designed views cannot drift.
 #' @keywords internal
 #' @noRd
+ideogram_panel_height <- function(p) {
+  rows <- attr(p, "tidymarkers_ideogram_rows") %||% 1L
+  numeric_chroms <- isTRUE(attr(p, "tidymarkers_ideogram_numeric"))
+  if (numeric_chroms) {
+    max(MARKER_IDEOGRAM_PANEL_HEIGHT, 0.18 * as.numeric(rows))
+  } else {
+    MARKER_IDEOGRAM_PANEL_HEIGHT
+  }
+}
+
+plot_context_variants_strip <- function(variants, snp, window) {
+  if (!is.data.frame(variants) || !nrow(variants) || is.null(snp) || !nrow(snp) || length(window) < 2L) {
+    return(NULL)
+  }
+  if (!all(c("chrom", "pos", "ref", "alt") %in% names(variants))) {
+    return(NULL)
+  }
+  v <- variants[
+    as.character(variants$chrom) == as.character(snp$chrom[[1L]]) &
+      variants$pos >= window[[1L]] & variants$pos <= window[[2L]], ,
+    drop = FALSE
+  ]
+  if (!nrow(v)) {
+    return(NULL)
+  }
+  v$kind <- if ("consequence" %in% names(v)) as.character(v$consequence) else "context"
+  v$label <- paste0(v$pos, " ", v$ref, ">", v$alt)
+  v$is_target <- if ("is_target" %in% names(v)) v$is_target %in% TRUE else v$pos == snp$pos[[1L]]
+  cols <- c(
+    target = "firebrick", linked_candidate = "#d95f02",
+    candidate = "#d95f02", context = "#4477aa"
+  )
+  ggplot2::ggplot(v, ggplot2::aes(.data$pos, 1, colour = .data$kind)) +
+    ggplot2::geom_hline(yintercept = 1, colour = "grey88", linewidth = 0.3) +
+    ggplot2::geom_point(ggplot2::aes(shape = .data$is_target), size = 2.2) +
+    ggrepel::geom_text_repel(
+      ggplot2::aes(label = .data$label),
+      size = 2.2, min.segment.length = 0,
+      max.overlaps = Inf, seed = 1, show.legend = FALSE
+    ) +
+    ggplot2::scale_colour_manual(values = cols, guide = "none", drop = TRUE) +
+    ggplot2::scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 18), guide = "none") +
+    ggplot2::scale_y_continuous(limits = c(0.6, 1.4), breaks = NULL) +
+    ggplot2::coord_cartesian(xlim = range(window)) +
+    ggplot2::labs(
+      x = NULL, y = NULL,
+      title = sprintf(
+        "Context SNPs in %d..%d (n=%d; %s)",
+        as.integer(window[[1L]]), as.integer(window[[2L]]), nrow(v),
+        paste(sort(unique(v$kind)), collapse = ", ")
+      )
+    ) +
+    ggplot2::theme_minimal(base_size = 7) +
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank(),
+      axis.text.y = ggplot2::element_blank()
+    )
+}
+
 normalise_features <- function(features, span, chrom = NULL) {
   if (is.character(features) && length(features) == 1L && fs::file_exists(features)) {
     features <- marker_features(features, chrom = chrom)
@@ -134,106 +194,6 @@ plot_doomed_target <- function(assay, variants, snp, features = NULL) {
       panel.grid.major.y = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
       axis.text.y = ggplot2::element_blank()
-    )
-}
-
-#' One haplotype label: the allele, its base at the target, then the arm
-#'
-#' A missing frequency is not data, so it prints nothing; a present one prints
-#' beside the base.  The base is what discriminates, the frequency only weighs.
-#' @keywords internal
-#' @noRd
-haplotype_label <- function(haplotype, base, freq, arm) {
-  n <- length(haplotype)
-  if (is.list(freq)) {
-    freq <- vapply(freq, function(v) if (length(v)) as.numeric(v[[1L]]) else NA_real_, numeric(1))
-  }
-  if (length(freq) != n) {
-    freq <- rep_len(freq, n)
-  }
-  extra <- vapply(seq_len(n), function(i) {
-    f <- freq[[i]]
-    if (is.na(f) || !is.finite(f)) "" else paste0(" (", round(f, 2), ")")
-  }, character(1))
-  glue::glue("{haplotype} {base}{extra} -> {arm}")
-}
-
-#' Layered haplotype track: one row per haplotype, its variants and frequency
-#'
-#' Drawn only when the assay carries a haplotype table.  Each row is a haplotype,
-#' labelled with its population frequency and the AS primer it is expected to
-#' bind; its own variants are marked (the target in red), so it is visible which
-#' haplotype a primer catches and which variant rides with it.
-#' @keywords internal
-#' @noRd
-haplotype_layers <- function(assay, snp, span) {
-  h <- assay$haplotypes
-  if (is.null(h) || !nrow(h)) {
-    return(NULL)
-  }
-  haps <- unique(h$haplotype)
-  h$y <- match(h$haplotype, haps)
-  vari <- h[h$pos != snp$pos, , drop = FALSE]
-  tgt <- tibble::tibble(x = snp$pos, y = seq_along(haps))
-  hits <- assay$haplotype_hits
-  lab <- if (is.null(hits)) {
-    base <- vapply(haps, function(hp) {
-      tgt <- h[h$haplotype == hp & h$pos == snp$pos, , drop = FALSE]
-      if (nrow(tgt)) {
-        as.character(tgt$alt[[1L]])
-      } else {
-        as.character(snp$ref[[1L]])
-      }
-    }, character(1))
-    paste(haps, base)
-  } else {
-    hits$y <- match(hits$haplotype, haps)
-    haplotype_label(
-      hits$haplotype, hits$target_allele, hits$freq, hits$primer
-    )
-  }
-  base <- tibble::tibble(x = span[1L], xend = span[2L], y = seq_along(haps))
-  legacy_style <- is_legacy_trap_table(assay$traps %||% attr(assay, "traps"))
-  freq_na <- all(is.na(h$freq))
-  hap_title <- if (legacy_style) {
-    "haplotypes (freq -> AS primer)"
-  } else if (freq_na) {
-    if (is.null(hits)) {
-      "Haplotypes: constructed phasing, freq = NA (base)"
-    } else {
-      "Haplotypes: constructed phasing, freq = NA (base -> AS primer)"
-    }
-  } else if (is.null(hits)) {
-    "haplotypes (base)"
-  } else {
-    "haplotypes (freq -> AS primer)"
-  }
-  ggplot2::ggplot() +
-    ggplot2::geom_segment(
-      data = base,
-      ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
-      colour = "grey92"
-    ) +
-    ggplot2::geom_point(
-      data = vari, ggplot2::aes(.data$pos, .data$y),
-      shape = 21, fill = "#e6ab02", colour = "white", size = 1.8
-    ) +
-    ggplot2::geom_text(
-      data = vari, ggplot2::aes(.data$pos, .data$y, label = .data$alt),
-      vjust = -0.9, size = 1.9, family = "mono", colour = "#7f6000"
-    ) +
-    ggplot2::geom_point(
-      data = tgt, ggplot2::aes(.data$x, .data$y),
-      shape = 21, fill = "firebrick", colour = "white", size = 2.0
-    ) +
-    ggplot2::geom_vline(xintercept = snp$pos, linetype = "dashed", colour = "grey65") +
-    ggplot2::scale_y_reverse(breaks = seq_along(haps), labels = lab) +
-    ggplot2::coord_cartesian(xlim = span) +
-    ggplot2::labs(x = NULL, y = NULL, title = hap_title) +
-    ggplot2::theme_minimal(base_size = 8) +
-    ggplot2::theme(
-      panel.grid.major.y = ggplot2::element_blank(),
-      axis.text = ggplot2::element_text(colour = "black")
     )
 }
 
@@ -760,6 +720,9 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
       axis.text = ggplot2::element_text(colour = "black")
     )
 
+  p_ctx <- plot_context_variants_strip(
+    assay$variants, snp, assay$context_window
+  )
   # genome-wide ideogram: where the primers hit and where in-silico PCR amplifies
   p_ideo <- assay_ideogram(assay, snp, genome)
   p_hap <- haplotype_layers(assay, snp, span)
@@ -768,17 +731,22 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
   # primer rows are packed tight; the feature row sits at the bottom
   parts <- list(p_map, p_var)
   heights <- c(MARKER_MAP_PANEL_HEIGHT, MARKER_VARIANT_PANEL_HEIGHT)
+  if (!is.null(p_ctx)) {
+    parts <- c(parts, list(p_ctx))
+    heights <- c(heights, 0.65)
+  }
   if (!is.null(p_hap)) {
     parts <- c(parts, list(p_hap))
-    heights <- c(heights, 0.22 * length(unique(assay$haplotypes$haplotype)))
+    heights <- c(heights, 0.22 * max(1L, haplotype_panel_rows(assay, span)))
   }
   if (!is.null(p_trap)) {
     parts <- c(parts, list(p_trap))
-    heights <- c(heights, 0.22 * nrow(assay$traps %||% attr(assay, "traps")))
+    n_trap <- nrow(assay$traps %||% attr(assay, "traps"))
+    heights <- c(heights, 0.22 * max(1L, n_trap))
   }
   if (!is.null(p_ideo)) {
     parts <- c(parts, list(p_ideo))
-    heights <- c(heights, MARKER_IDEOGRAM_PANEL_HEIGHT)
+    heights <- c(heights, ideogram_panel_height(p_ideo))
   }
   panels <- patchwork::wrap_plots(parts, ncol = 1, heights = heights)
 
@@ -1161,7 +1129,7 @@ marker_composite <- function(primary, marker, scheme, title = NULL, genome = NUL
     primary <- patchwork::wrap_plots(
       primary, off,
       ncol = 1,
-      heights = c(MARKER_BODY_PANEL_HEIGHT, MARKER_IDEOGRAM_PANEL_HEIGHT)
+      heights = c(MARKER_BODY_PANEL_HEIGHT, ideogram_panel_height(off))
     )
   }
   p <- if (is.null(checks)) {

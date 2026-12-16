@@ -47,7 +47,7 @@ tags cannot be designed (homopolymer/SSR and no surviving AS pair). The verdict
 is `incomplete` with both targets named. A slice-only pass is not promoted to a
 genome-wide pass.
 
-`dev/soybean-whole-genome.R` also assumed `marker_locus_crate()` returned the
+The archived `dev/soybean-whole-genome.R` also assumed the legacy locus crate returned the
 record; it returns the crate directory. The wrapper now reads
 `marker-crate.json` from that directory before reporting.
 

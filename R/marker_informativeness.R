@@ -259,18 +259,30 @@ informativeness_genotypes <- function(tg, panel, min_lines) {
 #' @keywords internal
 #' @noRd
 informativeness_haplotypes <- function(tg, h) {
-  freqs <- h |>
-    dplyr::distinct(.data$haplotype, .data$freq) |>
-    tibble::deframe()
-  # An unmeasured share (`freq = NA`) is not zero: `sum(freqs)` is `NA` and the
-  # `if (total > 0)` below would throw "missing value where TRUE/FALSE needed".
-  # Without every weight the allele frequency is unknown, the same rule the
-  # coverage ratio (ADR 0130) and the ALT frequency (ADR 0131) follow.
-  total <- sum(freqs)
-  measured <- !anyNA(freqs)
+  # haplotype ids and frequencies are per chromosome; score a target against
+  # its own chromosome's haplotypes, not the pooled multi-chromosome table
+  by_chrom <- split(h, as.character(h$chrom))
+  info <- lapply(by_chrom, function(x) {
+    freqs <- dplyr::distinct(x, .data$haplotype, .data$freq) |>
+      tibble::deframe()
+    # An unmeasured share (`freq = NA`) is not zero: `sum(freqs)` is `NA` and
+    # the `if (total > 0)` below would throw "missing value where TRUE/FALSE
+    # needed".  Without every weight the allele frequency is unknown, the same
+    # rule the coverage ratio (ADR 0130) and the ALT frequency (ADR 0131) follow.
+    list(rows = x, freqs = freqs, total = sum(freqs), measured = !anyNA(freqs))
+  })
+  empty <- list(
+    rows = h[0, , drop = FALSE], freqs = stats::setNames(numeric(), character()),
+    total = 0, measured = TRUE
+  )
   purrr::map(seq_len(nrow(tg)), function(i) {
     t <- tg[i, ]
-    carriers <- unique(h$haplotype[h$pos == t$pos & h$alt == t$alt])
+    chr <- info[[as.character(t$chrom[[1L]])]] %||% empty
+    h_chr <- chr$rows
+    freqs <- chr$freqs
+    total <- chr$total
+    measured <- chr$measured
+    carriers <- unique(h_chr$haplotype[h_chr$pos == t$pos & h_chr$alt == t$alt])
     p <- if (measured && total > 0) sum(freqs[carriers]) / total else NA_real_
     status <- if (is.na(p)) {
       "no_data"

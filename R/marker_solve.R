@@ -384,6 +384,12 @@ solve_one <- function(plan, row, schemes, dots, cache, all = FALSE) {
       if (defer) {
         args$defer_specificity <- TRUE
       }
+      defer_seed <- isTRUE(plan$defer_seed_screen) &&
+        !"defer_seed_screen" %in% names(knobs$used) &&
+        !is.null(designer) && "defer_seed_screen" %in% names(formals(designer))
+      if (defer_seed) {
+        args$defer_seed_screen <- TRUE
+      }
       if (!is.null(plan$variants)) args$variants <- plan$variants
       # a designer that declares `haplotypes` uses the table in selection; one
       # that does not still carries it, and the layer screen reads it
@@ -676,9 +682,6 @@ marker_plot <- function(solved) {
 #' @family plan
 #' @export
 marker_export <- function(solved, dir = tempdir(), artefact = TRUE) {
-  if (inherits(solved, "marker_panel")) {
-    solved <- as_marker_solved(solved)
-  }
   if (!inherits(solved, "marker_solved")) {
     abort_msg("`solved` must be a marker_solved (see marker_solve()).")
   }
