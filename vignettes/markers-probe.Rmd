@@ -27,7 +27,7 @@ seven-sequence ideogram, sequence letters (primers, probe, amplicon), shared row
 order, and on the right the same tumbler as for KASP. The common principle of this family: discrimination lives **on the
 probe** or on single-nucleotide extension, not only at the 3' end of the
 primer. Probe placement, its Tm relative to the primers, and the absence of
-secondary structure are therefore critical.
+secondary structure are therefore critical. Where a sequence is longer than single-line display width, its sequence letters are wrapped below the map in labelled 1-based lanes at readable size.
 
 ## TaqMan
 

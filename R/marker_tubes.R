@@ -72,8 +72,13 @@ marker_primers.default <- function(marker, ...) {
 marker_primers.marker_assay <- function(marker, ...) {
   out <- if (identical(marker$scheme, "primer")) {
     a <- marker$assay
-    # the marker-agnostic primer core is a two-primer pair, not a KASP triple
-    c(forward = a$as_alt[1L], reverse = a$com[1L])
+    plus <- identical(as.character(a$strand[[1L]] %||% "+"), "+")
+    # the marker-agnostic primer core is a reference-matching two-primer pair
+    if (plus) {
+      c(forward = a$as_ref[1L], reverse = a$com[1L])
+    } else {
+      c(forward = a$com[1L], reverse = a$as_ref[1L])
+    }
   } else {
     a <- marker$assay
     c(AS_ref = a$as_ref[1L], AS_alt = a$as_alt[1L], COM = a$com[1L])

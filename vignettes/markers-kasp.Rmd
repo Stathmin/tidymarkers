@@ -38,7 +38,7 @@ canonical gene model and exons with the cached gene symbol, real surrounding
 variants, constructed haplotypes from real cached alleles (`freq = NA`),
 real TAIR10 homolog trap loci, the full seven-sequence TAIR10 ideogram, and the
 shared plot and check tumbler: sequence letters (primers and amplicon),
-variants, haplotype and trap panels, short names and formatted observed values.
+variants, haplotype and trap panels, short names and formatted observed values. Where a sequence is longer than single-line display width, its sequence letters are wrapped below the map in labelled 1-based lanes at readable size.
 
 ## SNP KASP
 

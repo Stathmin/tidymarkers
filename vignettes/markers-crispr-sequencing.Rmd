@@ -27,7 +27,7 @@ seven-sequence ideogram, sequence letters (spacer/PAM, primers and amplicon),
 shared row order, and on the right the same tumbler as for KASP.
 Two schemes at opposite ends of the spectrum: CRISPR-Dx gives a
 binary/fluorescent signal through collateral cleavage, Sanger reads the base
-directly. Both require a unique target and a careful oligo geometry.
+directly. Both require a unique target and a careful oligo geometry. Where a sequence is longer than single-line display width, its sequence letters are wrapped below the map in labelled 1-based lanes at readable size.
 
 ## CRISPR-Dx: Cas12a and Cas13
 

@@ -947,3 +947,220 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
   attr(p, "tidymarkers_pcr_products") <- if (is.data.frame(prods)) nrow(prods) else 0L
   p
 }
+
+marker_ideogram_snp <- function(marker) {
+  snp <- marker$snp
+  if (is.null(snp) && length(marker$assays)) {
+    snp <- dplyr::bind_rows(lapply(marker$assays, function(a) a$snp))
+  }
+  snp
+}
+
+marker_ideogram_key <- function(marker) {
+  snp <- marker_ideogram_snp(marker)
+  p <- tryCatch(marker_primers(marker), error = function(e) character(0))
+  if (is.null(snp) || !nrow(snp)) {
+    return("")
+  }
+  paste(
+    as.character(snp$chrom[[1L]]), snp$pos[[1L]], snp$ref[[1L]], snp$alt[[1L]],
+    paste(unname(p), collapse = ","),
+    sep = "|"
+  )
+}
+
+marker_ideogram_cache_bars <- function(marker, bars) {
+  key <- marker_ideogram_key(marker)
+  if (nzchar(key)) {
+    assign(key, bars, envir = marker_ideogram_cache)
+  }
+  invisible(NULL)
+}
+
+marker_ideogram_cached_bars <- function(marker) {
+  key <- marker_ideogram_key(marker)
+  if (nzchar(key) && exists(key, envir = marker_ideogram_cache, inherits = FALSE)) {
+    return(get(key, envir = marker_ideogram_cache, inherits = FALSE))
+  }
+  NULL
+}
+
+marker_stored_ideogram_hits <- function(marker) {
+  ot <- marker$off_targets
+  if (is.null(ot) || !length(ot)) {
+    return(NULL)
+  }
+  rows <- lapply(names(ot), function(nm) {
+    d <- ot[[nm]]
+    if (is.null(d) || !nrow(d) || !all(c("chrom", "start") %in% names(d))) {
+      return(NULL)
+    }
+    tibble::tibble(
+      primer = as.character(nm), chrom = as.character(d$chrom),
+      pos = d$start, signal = as.character(nm)
+    )
+  })
+  out <- dplyr::bind_rows(rows)
+  if (!nrow(out)) NULL else out
+}
+
+marker_stored_products <- function(marker) {
+  pr <- marker$products
+  if (is.null(pr) || !length(pr)) {
+    return(NULL)
+  }
+  rows <- lapply(names(pr), function(nm) {
+    d <- pr[[nm]]
+    if (is.null(d) || !nrow(d) || !all(c("start", "end") %in% names(d))) {
+      return(NULL)
+    }
+    seq_sig <- if (identical(nm, "pair")) "PCR" else as.character(nm)
+    out <- tibble::tibble(
+      start = d$start, end = d$end, signal = seq_sig
+    )
+    if ("chrom" %in% names(d)) out$chrom <- as.character(d$chrom)
+    out
+  })
+  out <- dplyr::bind_rows(rows)
+  if (!nrow(out)) NULL else out
+}
+
+marker_derived_ideogram_bars <- function(marker, hits = NULL, prods = NULL) {
+  snp <- marker_ideogram_snp(marker)
+  entries <- tibble::tibble(chrom = character(), pos = numeric())
+  if (!is.null(snp) && nrow(snp)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(snp$chrom), pos = as.numeric(snp$pos)
+    ))
+  }
+  if (!is.null(hits) && nrow(hits)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(hits$chrom), pos = as.numeric(hits$pos)
+    ))
+  }
+  if (!is.null(prods) && nrow(prods) && "chrom" %in% names(prods)) {
+    entries <- dplyr::bind_rows(entries, tibble::tibble(
+      chrom = as.character(prods$chrom),
+      pos = as.numeric(pmax(prods$start, prods$end))
+    ))
+  }
+  entries <- entries[!is.na(entries$chrom) & is.finite(entries$pos), , drop = FALSE]
+  if (!nrow(entries)) {
+    return(NULL)
+  }
+  chroms <- unique(entries$chrom)
+  lens <- vapply(chroms, function(ch) max(entries$pos[entries$chrom == ch]), numeric(1))
+  tibble::tibble(chrom = chroms, length = pmax(lens, 1))
+}
+
+marker_stored_ideogram_data <- function(marker) {
+  stored <- marker$ideogram
+  has_stored <- is.list(stored) && all(c("bars", "hits", "products") %in% names(stored))
+  if (has_stored) {
+    return(stored)
+  }
+  hits <- marker_stored_ideogram_hits(marker)
+  prods <- marker_stored_products(marker)
+  bars <- marker_ideogram_cached_bars(marker)
+  if (is.null(bars)) {
+    bars <- marker_derived_ideogram_bars(marker, hits, prods)
+  }
+  if (is.null(bars)) {
+    return(NULL)
+  }
+  if (is.null(hits)) {
+    hits <- tibble::tibble(primer = character(), chrom = character(), pos = integer(), signal = character())
+  }
+  if (is.null(prods)) {
+    prods <- tibble::tibble(start = integer(), end = integer(), signal = character())
+  }
+  list(bars = bars, hits = hits, products = prods)
+}
+
+# Genome-wide off-site panel for any marker class, reusing the KASP ideogram
+# brick (bars + exact primer hits + target cursor).  Uses the genome when given;
+# otherwise derives the same panel from stored screen data / chrom lengths.
+marker_ideogram <- function(marker, genome = NULL) {
+  primers <- tryCatch(marker_primers(marker), error = function(e) character(0))
+  primers <- primers[!is.na(primers) & nzchar(primers)]
+  # a lower-case primer is the same primer (ADR 0122): the filter asks whether
+  # the string is DNA, not how the caller spelled it; the label keeps that case
+  primers <- primers[grepl("^[ACGT]+$", toupper(primers))]
+  if (!length(primers)) {
+    return(NULL)
+  }
+  snp <- marker_ideogram_snp(marker)
+  if (is.null(genome)) {
+    dat <- marker_stored_ideogram_data(marker)
+    if (is.null(dat) || is.null(snp) || !nrow(snp)) {
+      return(NULL)
+    }
+    p <- assay_ideogram(list(ideogram = dat, snp = snp), snp)
+    attr(p, "tidymarkers_ideogram") <- TRUE
+    return(p)
+  }
+  chroms <- genome_chroms(genome)
+  bars <- tibble::tibble(
+    chrom = chroms,
+    length = vapply(chroms, function(ch) genome_length(genome, ch), numeric(1))
+  )
+  marker_ideogram_cache_bars(marker, bars)
+  primer_core <- identical(marker$scheme, "primer")
+  stored <- if (primer_core) NULL else marker$ideogram
+  stored_hits <- if (!primer_core && is.list(stored) && "hits" %in% names(stored)) {
+    stored$hits
+  } else if (!primer_core) {
+    marker_stored_ideogram_hits(marker)
+  }
+  stored_prods <- if (!primer_core && is.list(stored) && "products" %in% names(stored)) {
+    stored$products
+  } else if (!primer_core) {
+    marker_stored_products(marker)
+  }
+  if (!is.null(stored_hits) || !is.null(stored_prods)) {
+    if ((is.null(stored_prods) || !nrow(stored_prods)) && !is.null(genome)) {
+      stored_prods <- marker_ideogram_products(marker, primers, genome, snp)
+    }
+    if (is.null(stored_hits)) {
+      stored_hits <- tibble::tibble(
+        primer = character(), chrom = character(), pos = integer(),
+        signal = character()
+      )
+    }
+    roles <- c(AS_ref = "AS-ref", AS_alt = "AS-alt", COM = "COM")
+    if (!"signal" %in% names(stored_hits)) {
+      sig <- unname(roles[stored_hits$primer])
+      sig[is.na(sig)] <- stored_hits$primer[is.na(sig)]
+      stored_hits$signal <- sig
+    }
+    if (is.null(stored_prods)) {
+      stored_prods <- tibble::tibble(start = integer(), end = integer(), signal = character())
+    }
+    p <- assay_ideogram(
+      list(ideogram = list(bars = bars, hits = stored_hits, products = stored_prods), snp = snp),
+      snp
+    )
+    attr(p, "tidymarkers_ideogram") <- TRUE
+    return(p)
+  }
+  hits <- tryCatch(primer_hits(primers, genome), error = function(e) NULL)
+  if (is.null(hits)) {
+    return(NULL)
+  }
+  if (!nrow(hits)) {
+    hits <- tibble::tibble(primer = character(), chrom = character(), pos = integer())
+  }
+  roles <- c(AS_ref = "AS-ref", AS_alt = "AS-alt", COM = "COM")
+  signal <- unname(roles[hits$primer])
+  signal[is.na(signal)] <- hits$primer[is.na(signal)]
+  hits$signal <- signal
+  # paired markers also get the in-silico PCR products, as in the KASP ideogram
+  prods <- marker_ideogram_products(marker, primers, genome, snp)
+  fake <- list(
+    ideogram = list(bars = bars, hits = hits, products = prods),
+    snp = snp
+  )
+  p <- assay_ideogram(fake, snp)
+  attr(p, "tidymarkers_ideogram") <- TRUE
+  p
+}

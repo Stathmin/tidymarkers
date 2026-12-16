@@ -340,13 +340,8 @@ test_that("LAMP map features loop primers and the loop feature only when carried
 
 test_that("one shared row order puts oligo rows above the amplicon and site blocks below", {
   for (sc in setdiff(marker_schemes()$scheme, "duplex")) {
-    m <- if (sc %in% c("primer", "kasp", "asq")) {
-      scheme_plot_fixture(sc)
-    } else {
-      scheme_plot_fixture(sc)
-    }
-    map_marker <- if (sc == "duplex") m$assays[[1L]] else m
-    spec <- marker_map_spec(map_marker, sc)
+    m <- scheme_plot_fixture(sc)
+    spec <- marker_map_spec(m, sc)
     if (!nrow(spec) || !"amplicon" %in% spec$feature) next
     lv <- rev(unique(spec$feature))
     y <- as.integer(factor(spec$feature, levels = lv))
@@ -363,6 +358,48 @@ test_that("the primer scheme map is a two-primer pair, not a KASP triple", {
   spec <- marker_map_spec(m, "primer")
   expect_setequal(spec$feature, c("forward", "reverse", "amplicon"))
   expect_false(any(c("AS-ref", "AS-alt", "COM") %in% spec$feature))
+  p <- marker_primers(m)
+  expect_identical(unname(p[["forward"]]), as.character(m$assay$as_ref[[1L]]))
+  expect_identical(unname(p[["reverse"]]), as.character(m$assay$com[[1L]]))
+  expect_identical(spec$seq[spec$feature == "forward"], unname(p[["forward"]]))
+  expect_identical(spec$seq[spec$feature == "reverse"], unname(p[["reverse"]]))
+})
+
+test_that("wide maps wrap sequence letters into stacked readable lanes", {
+  amp <- strrep("ACGT", 150L)
+  spec <- tibble::tibble(
+    feature = c("forward", "amplicon", "enzyme site"),
+    kind = c("primer", "amplicon", "site"),
+    seq = c("ACGTACGTACGTACGTACGT", amp, "GAATTC"),
+    y = c(3L, 2L, 1L)
+  )
+  lanes <- tidymarkers:::map_sequence_lanes(spec)
+  expect_s3_class(lanes, "ggplot")
+  expect_gt(attr(lanes, "n_lines"), 3L)
+  txt <- lanes$data$text
+  expect_true(any(grepl("^amplicon 1-60 \\(600 bp\\): ", txt)))
+  expect_true(any(grepl("^enzyme site \\(6 bp\\): GAATTC$", txt)))
+  amp_chunks <- txt[grepl("^amplicon ", txt)]
+  expect_identical(paste(sub("^[^:]+: ", "", amp_chunks), collapse = ""), amp)
+  expect_gte(lanes$layers[[1]]$aes_params$size %||% 2.4, 2.4)
+})
+
+test_that("wide vignette figures stay within display width with readable text", {
+  root <- normalizePath(testthat::test_path("..", ".."))
+  for (fig in c("sanger", "arms", "ssr", "snapshot", "lamp", "crispr", "rpa", "indel_size")) {
+    path <- file.path(root, "vignettes", "figures", paste0(fig, ".svg"))
+    skip_if_not(file.exists(path), paste("missing rendered figure", fig))
+    txt <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    hdr <- regmatches(txt, regexpr("<svg[^>]*>", txt))
+    w <- as.numeric(sub(".*width='([0-9.]+)pt'.*", "\\1", hdr))
+    sizes <- as.numeric(sub(
+      ".*font-size: ([0-9.]+)px.*", "\\1",
+      regmatches(txt, gregexpr("font-size: [0-9.]+px", txt))[[1L]]
+    ))
+    expect_true(w <= 1000, info = fig)
+    expect_true(min(sizes) * 900 / w >= 5, info = fig)
+    expect_true(grepl("Sequence lanes", txt, fixed = TRUE), info = fig)
+  }
 })
 
 test_that("non-KASP markers draw trap, haplotype and real feature panels generically", {

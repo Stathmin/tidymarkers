@@ -27,7 +27,7 @@ seven-sequence ideogram, sequence letters (primers and amplicon), shared row
 order, and on the right the same tumbler as for KASP. Isothermal schemes have no denaturation/annealing step: the reaction runs
 at a constant temperature, and discrimination and primer geometry are built
 differently from PCR. The package designs the construct; it does not simulate
-reaction kinetics.
+reaction kinetics. Where a sequence is longer than single-line display width, its sequence letters are wrapped below the map in labelled 1-based lanes at readable size.
 
 ## LAMP
 

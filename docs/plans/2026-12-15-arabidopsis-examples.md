@@ -306,11 +306,14 @@ runtime.
 - **Final evidence row (fresh after QA/red-team rework):** `Rscript
   dev/render-gallery.R` rendered all 20 real Arabidopsis gallery figures with
   0 failed and semantic QC true on every figure (real exons/symbol, >=4
-  haplotypes, real trap rows with visible HIT labels, 7 ideogram sequences,
-  visible in-silico PCR products, shared row order, readable mono letters
-  >=5.41 px, short labels; `lax` pass with 5 haplotypes and 4 trap loci;
+  haplotypes, real trap rows with KASP homolog/chromosome/base/width labels and
+  visible red `HIT` rows (`H1 Chr1 C HIT 1mm`) plus generic `homolog chrom
+  HIT/clear` labels, 7 ideogram sequences, visible in-silico PCR products,
+  shared row order, capped canvases (width <=936 pt) with readable relative
+  mono text >=5.2 px at 900 px display and wrapped 1-based sequence lanes for
+  spans >180 bp, short labels; `lax` pass with 5 haplotypes and 4 trap loci;
   `duplex` WUS+KNAT1 pass with 6 trap loci). `Rscript dev/test.R
-  'ath-examples|plot-methods|scheme-plots|plots'` → pass 644 / fail 0 (5
+  'ath-examples|plot-methods|scheme-plots|plots'` → pass 679 / fail 0 (5
   pre-existing warnings); all 9 vignettes rendered via `rmarkdown::render()`
   (RC=0); `Rscript dev/check-docs.R` → `ok: docs graph is consistent`;
   `Rscript dev/artifacts.R --write` refreshed 41 artifact hashes after the real
@@ -346,7 +349,8 @@ runtime.
   in-silico PCR products now drawn in every generic ideogram (coordinate
   fallback + "PCR" colour) and stored KASP products remain visible; trap rows
   now label homolog/chromosome/base/product widths and mark real hits in red
-  (`H1 Chr1 C HIT 1mm` in `snp.svg`); primer core is a two-primer map with
+  (`H1 Chr1 C HIT 1mm` in `snp.svg`; generic rows show `H1 Chr4 clear` plus
+  chromosome and hit/clear state); primer core is a two-primer map with
   `Primer pair` title; ASQ and lax figures have honest titles and lax carries
   the population rows; SSR no longer invents an ALT (+1 unit) allele; haplotype
   panels state `constructed phasing, freq = NA`; sequence letters use the
@@ -354,3 +358,13 @@ runtime.
   by the cached JSON `display_name` (`AT5G60390`); new regression tests cover
   alt2 labels, generic ideogram products, trap HIT labels, all-scheme row
   order, two-primer map, SSR real-only readout and constructed-phasing titles.
+- Third red-team pass (after eb97a6ea): capped the gallery canvas (12 in, duplex
+  13 in) and added generic wrapped `map_sequence_lanes()` for spans >180 bp so
+  wide figures (`sanger`, `arms`, `ssr`, `snapshot`, `lamp`, `crispr`, `rpa`,
+  `indel_size`) show full sequences in readable 1-based lanes (relative mono
+  text 5.2–5.6 px at 900 px display); corrected the primer core to a
+  reference-matching pair (`as_ref` + `com`, verified against TAIR10 and
+  `in_silico_pcr()` in the gallery), so `primer.svg` has a real reference PCR
+  product; aligned wording/test counts (679 assertions) and removed dead test
+  branch. KASP wheat invariant remains unchanged (`md5
+  6fcb3505bee4df53d8477700ad66e06d`).

@@ -363,7 +363,9 @@ gallery_plot_span <- function(m, scheme) {
 
 gallery_ideo_chroms <- function(m) {
   io <- tryCatch(marker_ideogram(m, genome), error = function(e) NULL)
-  if (is.null(io)) return(character())
+  if (is.null(io)) {
+    return(character())
+  }
   vals <- unlist(lapply(io$layers %||% list(), function(l) {
     d <- tryCatch(l$data, error = function(e) NULL)
     if (is.data.frame(d) && "chrom" %in% names(d)) as.character(d$chrom) else NULL
@@ -377,7 +379,9 @@ gallery_order_ok <- function(m, scheme) {
     return(TRUE)
   }
   spec <- tryCatch(marker_map_spec(m, scheme), error = function(e) NULL)
-  if (is.null(spec) || !nrow(spec)) return(TRUE)
+  if (is.null(spec) || !nrow(spec)) {
+    return(TRUE)
+  }
   lv <- rev(unique(spec$feature))
   y <- as.integer(factor(spec$feature, levels = lv))
   names(y) <- spec$feature
@@ -396,9 +400,13 @@ gallery_short_labels_ok <- function(m, scheme) {
     if (inherits(m, "marker_assay")) plot_checks(m) else plot_marker_checks(m, scheme, genome),
     error = function(e) NULL
   )
-  if (is.null(chk)) return(TRUE)
+  if (is.null(chk)) {
+    return(TRUE)
+  }
   d <- tryCatch(chk$data, error = function(e) NULL)
-  if (!is.data.frame(d) || !"name" %in% names(d)) return(TRUE)
+  if (!is.data.frame(d) || !"name" %in% names(d)) {
+    return(TRUE)
+  }
   nm <- as.character(d$name)
   all(nchar(nm) <= 16L) && !any(nm %in% marker_criteria()$label[nchar(marker_criteria()$label) > 16L])
 }
@@ -415,12 +423,24 @@ gallery_save <- function(name, p, width = 13, height = 13) {
 gallery_figure_size <- function(m, scheme) {
   sp <- gallery_plot_span(m, scheme)
   span <- diff(sp) + 1
-  letter_size <- if (span > 150) 1.9 else 2.6
-  # enough panel width per base that the readable letter floor does not overlap
-  width <- max(12, ceiling(0.0478 * letter_size * span * 10) / 10)
-  height <- 13
-  if (scheme %in% c("ssr", "indel_size")) height <- 14
+  # cap the canvas at vignette width; long spans wrap sequence letters into lanes
+  width <- if (identical(scheme, "duplex")) 13 else 12
+  height <- if (span > 180 || scheme %in% c("ssr", "indel_size")) 14 else 13
   c(width = width, height = height)
+}
+
+gallery_svg_min_text_px <- function(path, display_px = 900) {
+  txt <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  hdr <- regmatches(txt, regexpr("<svg[^>]*>", txt))
+  w <- as.numeric(sub(".*width='([0-9.]+)pt'.*", "\\1", hdr))
+  sizes <- as.numeric(sub(
+    ".*font-size: ([0-9.]+)px.*", "\\1",
+    regmatches(txt, gregexpr("font-size: [0-9.]+px", txt))[[1L]]
+  ))
+  if (!is.finite(w) || !length(sizes) || !length(w)) {
+    return(NA_real_)
+  }
+  min(sizes) * display_px / w
 }
 
 # Shared real-data pipeline for one selected marker.
@@ -483,6 +503,27 @@ gallery_render_marker <- function(figure, scheme, marker, target, haps, traps, e
   dims <- gallery_figure_size(marker, scheme)
   p <- plot(plot_marker, variants = variants, genome = genome, features = exons)
   files <- gallery_save(figure, p, dims[["width"]], dims[["height"]])
+  min_px <- gallery_svg_min_text_px(files$svg)
+  if (!is.finite(min_px) || min_px < 5) {
+    stop(figure, ": text too small at vignette width (", round(min_px, 2), " px)", call. = FALSE)
+  }
+  if (identical(figure, "primer")) {
+    sp <- marker_map_spec(marker, "primer")
+    f <- sp[sp$feature == "forward", , drop = FALSE]
+    r <- sp[sp$feature == "reverse", , drop = FALSE]
+    fseq <- as.character(genome_seq(genome, target$chrom, f$start[[1L]], f$end[[1L]]))
+    rseq <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(
+      as.character(genome_seq(genome, target$chrom, r$start[[1L]], r$end[[1L]]))
+    )))
+    if (!identical(toupper(fseq), toupper(f$seq[[1L]])) ||
+      !identical(toupper(rseq), toupper(r$seq[[1L]]))) {
+      stop(figure, ": primer-core pair does not match the TAIR10 reference", call. = FALSE)
+    }
+    pr <- in_silico_pcr(f$seq[[1L]], r$seq[[1L]], genome)
+    if (is.null(pr) || !nrow(pr)) {
+      stop(figure, ": primer-core pair has no real reference PCR product", call. = FALSE)
+    }
+  }
   list(
     scenario = "gallery",
     figure = figure,
@@ -691,7 +732,8 @@ gallery_render_duplex <- function() {
   )
   t0 <- proc.time()[["elapsed"]]
   d <- design_duplex(
-    genome, loci, readout = "presence-absence", homologous = FALSE,
+    genome, loci,
+    readout = "presence-absence", homologous = FALSE,
     flank = 150L, cores = 1L
   )
   dt <- round(proc.time()[["elapsed"]] - t0, 1)
@@ -750,13 +792,19 @@ gallery_render_duplex <- function() {
     if (!setequal(io, chroms)) stop("gallery duplex: locus ", i, " ideogram is incomplete", call. = FALSE)
     sp <- marker_map_spec(a, "kasp")
     ok <- if (nrow(sp) && "amplicon" %in% sp$feature) {
-      lv <- rev(unique(sp$feature)); y <- as.integer(factor(sp$feature, levels = lv)); names(y) <- sp$feature
+      lv <- rev(unique(sp$feature))
+      y <- as.integer(factor(sp$feature, levels = lv))
+      names(y) <- sp$feature
       oligo <- sp$feature[sp$kind %in% c("primer", "seq", "probe", "guide", "blocker")]
       all(y[oligo] > y[["amplicon"]])
-    } else TRUE
+    } else {
+      TRUE
+    }
     if (!ok) stop("gallery duplex: locus ", i, " row order is wrong", call. = FALSE)
-    list(nh = nh, n_trap = nrow(tr), n_hit = if (!is.null(a$trap_hits) && is.data.frame(a$trap_hits)) nrow(a$trap_hits) else 0L,
-         n_feat = nrow(feat), n_ex = nrow(ex), names = feat$name, note = attr(hap_tbl, "note") %||% "constructed phasing from real cached alleles; frequencies unmeasured (NA)")
+    list(
+      nh = nh, n_trap = nrow(tr), n_hit = if (!is.null(a$trap_hits) && is.data.frame(a$trap_hits)) nrow(a$trap_hits) else 0L,
+      n_feat = nrow(feat), n_ex = nrow(ex), names = feat$name, note = attr(hap_tbl, "note") %||% "constructed phasing from real cached alleles; frequencies unmeasured (NA)"
+    )
   })
   ideo_chroms <- gallery_ideo_chroms(d)
   if (!setequal(ideo_chroms, chroms)) stop("gallery duplex: ideogram must show all seven TAIR10 sequences", call. = FALSE)
@@ -765,22 +813,36 @@ gallery_render_duplex <- function() {
   if (!has_pcr_d) stop("gallery duplex: ideogram has no visible in-silico PCR product", call. = FALSE)
   order_ok <- all(vapply(1:2, function(i) {
     sp <- marker_map_spec(d$assays[[i]], "kasp")
-    if (!nrow(sp) || !"amplicon" %in% sp$feature) return(TRUE)
-    lv <- rev(unique(sp$feature)); y <- as.integer(factor(sp$feature, levels = lv)); names(y) <- sp$feature
+    if (!nrow(sp) || !"amplicon" %in% sp$feature) {
+      return(TRUE)
+    }
+    lv <- rev(unique(sp$feature))
+    y <- as.integer(factor(sp$feature, levels = lv))
+    names(y) <- sp$feature
     all(y[sp$feature[sp$kind %in% c("primer", "seq", "probe", "guide", "blocker")]] > y[["amplicon"]])
   }, logical(1)))
   if (!order_ok) stop("gallery duplex: row order is wrong", call. = FALSE)
-  short_ok <- tryCatch({
-    chk <- plot_marker_checks(d, "duplex", genome)
-    if (is.null(chk)) TRUE else {
-      nm <- as.character(chk$data$name)
-      all(nchar(nm) <= 16L) && !any(nm %in% marker_criteria()$label[nchar(marker_criteria()$label) > 16L])
-    }
-  }, error = function(e) FALSE)
+  short_ok <- tryCatch(
+    {
+      chk <- plot_marker_checks(d, "duplex", genome)
+      if (is.null(chk)) {
+        TRUE
+      } else {
+        nm <- as.character(chk$data$name)
+        all(nchar(nm) <= 16L) && !any(nm %in% marker_criteria()$label[nchar(marker_criteria()$label) > 16L])
+      }
+    },
+    error = function(e) FALSE
+  )
   if (!isTRUE(short_ok)) stop("gallery duplex: tumbler labels are not short", call. = FALSE)
-  width <- 13; height <- 15
+  width <- 13
+  height <- 15
   p <- plot(d, variants = variants, genome = genome, features = exons)
   files <- gallery_save("duplex", p, width, height)
+  min_px <- gallery_svg_min_text_px(files$svg)
+  if (!is.finite(min_px) || min_px < 5) {
+    stop("gallery duplex: text too small at vignette width (", round(min_px, 2), " px)", call. = FALSE)
+  }
   data.frame(
     scenario = "gallery", figure = "duplex", scheme = "duplex",
     gene_id = paste(vapply(specs, `[[`, character(1), "gene_id"), collapse = ";"),
@@ -809,8 +871,12 @@ gallery_render_duplex <- function() {
 }
 
 gallery_render_special <- function(figure) {
-  if (identical(figure, "lax")) return(gallery_render_lax())
-  if (identical(figure, "duplex")) return(gallery_render_duplex())
+  if (identical(figure, "lax")) {
+    return(gallery_render_lax())
+  }
+  if (identical(figure, "duplex")) {
+    return(gallery_render_duplex())
+  }
   stop("special figure not configured: ", figure, call. = FALSE)
 }
 
@@ -835,7 +901,8 @@ gallery_render_one <- function(figure) {
       ref = spec$ref, alt = spec$alt
     )
     m <- suppressWarnings(suppressMessages(assemble_kasp_assay(
-      genome, snp, flank = 150L, cores = 1L, scheme = "primer"
+      genome, snp,
+      flank = 150L, cores = 1L, scheme = "primer"
     )))
     if (is.null(m) || inherits(m, "marker_doomed")) {
       stop("gallery primer: real primer pair design failed", call. = FALSE)
@@ -913,7 +980,8 @@ if (nrow(rows)) {
       " traps=", rows$trap_loci[[i]], " hits=", rows$trap_hits[[i]],
       " chroms=", rows$ideogram_chroms[[i]],
       " order=", rows$order_ok[[i]], " labels=", rows$short_labels_ok[[i]],
-      "\n", sep = ""
+      "\n",
+      sep = ""
     )
   }
 }

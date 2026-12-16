@@ -28,7 +28,7 @@ shared row order and the same tumbler as for KASP. These schemes read
 **product size** or the **melting curve**, not real-time fluorescence. The risk they share is therefore signal resolvability: bands/peaks
 must be clearly distinguishable and the primers must not create side products.
 The package designs the construct, but does not simulate the gel/melting
-(`marker_readout()` says so explicitly).
+(`marker_readout()` says so explicitly). Where a sequence is longer than single-line display width, its sequence letters are wrapped below the map in labelled 1-based lanes at readable size.
 
 ## CAPS and dCAPS
 
