@@ -55,9 +55,11 @@ test_that("map_spec is the only amplicon/primer row constructor", {
     features = map_pair_rows(m, 10L, 100L),
     sequences = list(forward = "ACGT", reverse = "TGCA")
   )
-  expect_equal(spec$feature, c("amplicon", "forward", "reverse"))
-  expect_equal(spec$seq, c(NA_character_, "ACGT", "TGCA"))
-  expect_equal(spec$start, c(10L, 10L, 97L))
+  # Shared ordering rule (ADR 0238 section 2 / user QA): oligo rows sit above
+  # the amplicon, which is the last map row before variants/feature.
+  expect_equal(spec$feature, c("forward", "reverse", "amplicon"))
+  expect_equal(spec$seq, c("ACGT", "TGCA", NA_character_))
+  expect_equal(spec$start, c(10L, 97L, 10L))
 })
 
 test_that("only primers inherit the 3' clamp", {
@@ -137,11 +139,14 @@ test_that("generic map draws amplicon letters, primer letters and site motif wit
       y = as.numeric(d$y), colour = as.character(d$colour)
     )
   }))
-  # amplicon row carries all 60 sequence letters
-  amp_y <- max(texts$y)
+  # amplicon row carries all 60 sequence letters and sits under the primers
+  rows_n <- table(texts$y)
+  amp_y <- as.numeric(names(rows_n)[rows_n == 60L])
+  expect_length(amp_y, 1L)
   amp <- texts[texts$y == amp_y, , drop = FALSE]
   expect_equal(nrow(amp), 60L)
   expect_equal(paste(amp$label[order(amp$x)], collapse = ""), seq)
+  expect_true(all(texts$y[grepl("^[ACGT]{18}$", texts$label)] > amp_y))
   # site motif letters and the cut base highlighted
   ys <- unique(texts$y)
   hit <- vapply(ys, function(yy) {

@@ -19,6 +19,12 @@ library(tidymarkers)
 library(knitr)
 ```
 
+Marker figures throughout the tikz-free vignettes are real selected Arabidopsis
+thaliana TAIR10 / 1001 Genomes markers rendered by `dev/render-gallery.R` from
+the cached 20-gene set: real canonical gene models/exons and symbols, surrounding
+cached variants, constructed haplotypes from real alleles (`freq = NA`), real
+TAIR10 trap loci, and the seven-sequence ideogram.
+
 ## Four questions for an assay
 
 1. **Can it be designed at all?** Did a `marker_assay` or a `marker_doomed`

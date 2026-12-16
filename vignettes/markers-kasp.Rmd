@@ -32,10 +32,13 @@ General primer rules (Tm, GC, 3' complementarity, specificity):
 [Dieffenbach et al. (1993)](https://doi.org/10.1101/gr.3.3.S30).
 
 The figures below are drawn by `plot(marker)`; they were produced by
-`dev/render-gallery.R` on a synthetic 600–800 bp matrix, so the coordinates are
-arbitrary. Each one shows sequence letters (primers and amplicon), a variant
-track, the genome-wide off-site panel and, on the right, the same tumbler as
-KASP: short names, ok/broken colours, formatted observed values.
+`dev/render-gallery.R` from the real cached Arabidopsis thaliana TAIR10 and
+1001 Genomes data over the 20-gene set. Each is a real selected marker on its
+canonical gene model and exons with the cached gene symbol, real surrounding
+variants, constructed haplotypes from real cached alleles (`freq = NA`),
+real TAIR10 homolog trap loci, the full seven-sequence TAIR10 ideogram, and the
+shared plot and check tumbler: sequence letters (primers and amplicon),
+variants, haplotype and trap panels, short names and formatted observed values.
 
 ## SNP KASP
 
@@ -50,7 +53,8 @@ knitr::include_graphics("figures/snp.svg")
 ```
 
 ```{r, eval = FALSE}
-snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
+# the gallery figure uses the real cached ACT2 exon SNP Chr3:6475771 C>T
+snp <- tibble::tibble(chrom = "Chr3", pos = 6475771L, ref = "C", alt = "T")
 plan <- marker_plan(genome) +
   marker_targets(snp) +
   marker_tech(preset = "kasp")
@@ -70,8 +74,9 @@ knitr::include_graphics("figures/indel.svg")
 ```
 
 ```{r, eval = FALSE}
-# VCF-anchored insertion: ALT = REF base + inserted bases (gallery fixture)
-ins <- tibble::tibble(chrom = "Chr1", pos = 218L, ref = "C", alt = "CGGG")
+# VCF-anchored insertion: the gallery figure uses the real cached GAPC2
+# insertion at Chr1:4608093 (ALT = REF anchor + inserted T)
+ins <- tibble::tibble(chrom = "Chr1", pos = 4608093L, ref = "C", alt = "CT")
 plan <- marker_plan(genome) +
   marker_targets(ins) +
   marker_tech(preset = "kasp")
@@ -100,11 +105,13 @@ knitr::include_graphics("figures/duplex.svg")
 ```
 
 ```{r, eval = FALSE}
+# the gallery duplex uses real cached WUS and KNAT1 exon targets
 loci <- tibble::tibble(
-  chrom = c("Chr1", "Chr1"), pos = c(250L, 550L),
-  ref = c("A", "G"), alt = c("G", "A")
+  chrom = c("Chr2", "Chr4"), pos = c(7809160L, 5148008L),
+  ref = c("G", "A"), alt = c("C", "G")
 )
-design_duplex(genome, loci, flank = 150)
+design_duplex(genome, loci, readout = "presence-absence",
+              homologous = FALSE, flank = 150)
 ```
 
 ## Haplotype (lax) KASP
@@ -123,7 +130,9 @@ knitr::include_graphics("figures/lax.svg")
 
 ### Example with known haplotypes and frequencies
 
-The table defines three haplotypes with explicit frequencies. `H1` and `H2`
+The illustrative table below defines three haplotypes with explicit
+frequencies (the gallery `lax.svg` above is instead built from real cached
+Arabidopsis alleles with constructed phasing and unmeasured `freq = NA`). `H1` and `H2`
 carry the ALT at the target, but `H1` additionally carries a linked variant at
 310; `H0` is REF. `marker_context(haplotypes = )` (or the lax KASP preset for a
 real haplotype design) adds `$population`, and the map draws a haplotype track

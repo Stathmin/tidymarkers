@@ -545,56 +545,6 @@ plot_fragment_readout <- function(marker, scheme, genome = NULL) {
     )
 }
 
-marker_composite <- function(primary, marker, scheme, title = NULL, genome = NULL,
-                             offsite = TRUE) {
-  checks <- plot_marker_checks(marker, scheme, genome)
-  add_off <- offsite && marker_has_offtarget_concept(marker, scheme)
-  add_off <- add_off && !figure_has_ideogram(primary)
-  off <- if (add_off) marker_ideogram(marker, genome) else NULL
-  # the off-site ideogram goes BELOW the map, not beside it: the map keeps its
-  # full width for sequence letters
-  if (!is.null(off)) {
-    primary <- patchwork::wrap_plots(
-      primary, off,
-      ncol = 1,
-      heights = c(MARKER_BODY_PANEL_HEIGHT, MARKER_IDEOGRAM_PANEL_HEIGHT)
-    )
-  }
-  p <- if (is.null(checks)) {
-    primary
-  } else {
-    patchwork::wrap_plots(primary, checks, widths = c(1, MARKER_CHECK_COLUMN_WIDTH))
-  }
-  if (!is.null(title)) {
-    p <- p + patchwork::plot_annotation(title = title)
-  }
-  p
-}
-
-# Every `plot.marker_*` method should be this call.  `above`/`below` are the
-# only scheme-specific panels (a gel, a fragment readout); the map, ideogram and
-# check column are always the shared bricks.
-marker_figure <- function(marker, scheme, variants = NULL, genome = NULL,
-                          features = NULL, above = NULL, below = NULL,
-                          heights = NULL, title = NULL) {
-  map <- plot_marker_map(marker, scheme, variants, genome, features)
-  panels <- c(
-    if (!is.null(above)) list(above),
-    list(map),
-    if (!is.null(below)) list(below)
-  )
-  primary <- if (length(panels) == 1L) {
-    panels[[1L]]
-  } else {
-    patchwork::wrap_plots(panels, ncol = 1, heights = heights)
-  }
-  if (is.null(title)) {
-    lab <- tryCatch(marker_scheme(scheme)$label, error = function(e) NULL)
-    title <- lab %||% scheme
-  }
-  marker_composite(primary, marker, scheme, title, genome = genome)
-}
-
 spec_row <- function(feature, start, end, strand = "+", kind = "primer",
                      status = "ok", label = NA_character_, cut = NA_integer_) {
   bad <- is.null(start) || is.null(end) || length(start) != 1L || length(end) != 1L
@@ -729,11 +679,16 @@ map_pair_spec <- function(forward, reverse, start, end) {
 # sequence of each row; the renderer supplies geometry, colour, letter size and
 # labels.  No scheme method should rebuild the amplicon row itself.
 map_spec_rows <- function(amplicon, features = list(), sequences = list()) {
-  rows <- c(
-    list(spec_row("amplicon", amplicon[1L], amplicon[2L], "+", "amplicon")),
-    features
-  )
-  spec <- spec_bind(rows)
+  # Shared ordering rule for every scheme: oligo rows (primers, probes, guides,
+  # blockers) sit above the amplicon letters; site/tract/readout blocks sit
+  # below the amplicon; plot_marker_map() puts variants/feature rows at the
+  # bottom.  KASP plot_primers() keeps its own layout.
+  amp <- spec_row("amplicon", amplicon[1L], amplicon[2L], "+", "amplicon")
+  feat <- spec_bind(features)
+  oligo_kinds <- c("primer", "seq", "probe", "guide", "blocker")
+  above <- if (nrow(feat)) feat[feat$kind %in% oligo_kinds, , drop = FALSE] else feat
+  below <- if (nrow(feat)) feat[!feat$kind %in% oligo_kinds, , drop = FALSE] else feat
+  spec <- spec_bind(list(above, amp, below))
   spec$seq <- NA_character_
   for (nm in names(sequences)) {
     spec <- map_set_seq(spec, nm, sequences[[nm]])
@@ -1039,9 +994,10 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
     )
     lab_feat <- feat[!is.na(feat$name), ]
     if (nrow(lab_feat)) {
+      lab_feat$x <- (pmax(lab_feat$start, span[1L]) + pmin(lab_feat$end, span[2L])) / 2
       p <- p + ggplot2::geom_text(
         data = lab_feat,
-        ggplot2::aes(x = (.data$start + .data$end) / 2, y = feat_y, label = .data$name),
+        ggplot2::aes(x = .data$x, y = feat_y, label = .data$name),
         size = 2.1, fontface = "bold"
       )
     }
@@ -1097,6 +1053,20 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
         )
       parts <- c(parts, list(pv))
       heights <- c(heights, 0.25)
+    }
+  }
+  if (!is.null(marker$traps) || !is.null(marker$trap_hits)) {
+    p_trap <- trap_layers(marker, snp, span, genome)
+    if (!is.null(p_trap)) {
+      n_trap <- if (is.data.frame(marker$traps)) {
+        nrow(marker$traps)
+      } else if (is.data.frame(marker$trap_hits)) {
+        length(unique(marker$trap_hits$homolog_id))
+      } else {
+        1L
+      }
+      parts <- c(parts, list(p_trap))
+      heights <- c(heights, 0.22 * max(1L, n_trap))
     }
   }
   if (length(parts) > 1L) {
@@ -1180,8 +1150,14 @@ marker_plot_layout <- function(spec, x, variants = NULL, genome = NULL, features
       return(empty_plot())
     }
     if (inherits(x$base, "marker_assay")) {
+      base <- x$base
+      if (is.null(base$haplotypes) && !is.null(x$haplotypes)) {
+        base$haplotypes <- x$haplotypes
+      }
+      if (is.null(base$traps) && !is.null(x$traps)) base$traps <- x$traps
+      if (is.null(base$trap_hits) && !is.null(x$trap_hits)) base$trap_hits <- x$trap_hits
       return(plot_primers(
-        x$base, variants %||% empty_variants(), x$base$snp,
+        base, variants %||% empty_variants(), base$snp,
         genome = genome, features = features
       ))
     }

@@ -19,9 +19,12 @@ library(tidymarkers)
 library(knitr)
 ```
 
-Every figure shows sequence letters (spacer/PAM, primers and amplicon), the
-variant track, the genomic off-site panel and, on the right, the same tumbler as
-for KASP.
+Every figure is a real selected Arabidopsis thaliana marker produced by
+`dev/render-gallery.R` from cached TAIR10 / 1001 Genomes data: the real
+canonical gene model/exons and symbol, surrounding cached variants, constructed
+haplotypes from real cached alleles (`freq = NA`), real TAIR10 trap loci, the
+seven-sequence ideogram, sequence letters (spacer/PAM, primers and amplicon),
+shared row order, and on the right the same tumbler as for KASP.
 Two schemes at opposite ends of the spectrum: CRISPR-Dx gives a
 binary/fluorescent signal through collateral cleavage, Sanger reads the base
 directly. Both require a unique target and a careful oligo geometry.
@@ -46,7 +49,8 @@ knitr::include_graphics("figures/crispr.svg")
 ```
 
 ```{r, eval = FALSE}
-snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "T", alt = "A")
+# the gallery CRISPR figure uses real cached CRY2 exon SNP Chr1:1187161 G>A
+snp <- tibble::tibble(chrom = "Chr1", pos = 1187161L, ref = "G", alt = "A")
 plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "crispr")
 marker_solve(plan, flank = 200, cas = "cas12a", progress = FALSE)$report$marker[[1]]
 ```
@@ -67,6 +71,8 @@ knitr::include_graphics("figures/sanger.svg")
 ```
 
 ```{r, eval = FALSE}
+# the gallery Sanger figure uses real cached KNAT1 exon SNP Chr4:5150018 G>A
+snp <- tibble::tibble(chrom = "Chr4", pos = 5150018L, ref = "G", alt = "A")
 plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "sanger")
 marker_solve(plan, flank = 500, progress = FALSE)$report$marker[[1]]
 ```

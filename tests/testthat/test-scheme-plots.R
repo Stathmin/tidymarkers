@@ -337,3 +337,68 @@ test_that("LAMP map features loop primers and the loop feature only when carried
   expect_false(any(c("LF", "LB") %in% spec0$feature))
   expect_true("loop" %in% spec0$feature)
 })
+
+test_that("one shared row order puts oligo rows above the amplicon and site blocks below", {
+  for (sc in c("caps", "ssr", "taqman")) {
+    m <- scheme_plot_fixture(sc)
+    spec <- marker_map_spec(m, sc)
+    lv <- rev(unique(spec$feature))
+    y <- as.integer(factor(spec$feature, levels = lv))
+    names(y) <- spec$feature
+    oligo <- spec$feature[spec$kind %in% c("primer", "seq", "probe", "guide", "blocker")]
+    expect_true(all(y[oligo] > y[["amplicon"]]), info = sc)
+    below <- spec$feature[spec$kind %in% c("site", "tract")]
+    if (length(below)) {
+      expect_true(all(y[["amplicon"]] > y[below]), info = sc)
+    }
+  }
+})
+
+test_that("non-KASP markers draw trap, haplotype and real feature panels generically", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+  m <- scheme_plot_fixture("caps")
+  m$traps <- tibble::tibble(
+    homolog_id = c("H1", "H2"), chrom = "Chr1",
+    start = c(100L, 200L), end = c(300L, 400L),
+    sequence = c(
+      as.character(Biostrings::subseq(genome[["Chr1"]], 100L, 300L)),
+      as.character(Biostrings::subseq(genome[["Chr1"]], 200L, 400L))
+    )
+  )
+  m$trap_hits <- tibble::tibble(
+    primer = c("forward", "reverse"), homolog_id = c("H1", "H1"),
+    chrom = "Chr1", start = c(120L, 130L), end = c(140L, 150L),
+    strand = c("+", "-"), mismatches = c(0L, 1L),
+    class = c("exact", "mismatch"), cause = NA_character_, bind = c(TRUE, FALSE)
+  )
+  p_trap <- tidymarkers:::trap_layers(m, m$snp, c(450L, 550L), genome)
+  expect_s3_class(p_trap, "ggplot")
+  expect_s3_class(plot_marker_map(m, "caps", genome = genome), "patchwork")
+
+  m0 <- scheme_plot_fixture("caps")
+  expect_s3_class(plot_marker_map(m0, "caps", genome = genome), "ggplot")
+  hap <- tibble::tibble(
+    haplotype = c("H1", "H2", "H3", "H4"),
+    freq = NA_real_, chrom = "Chr1",
+    pos = c(500L, 510L, 500L, 520L),
+    ref = c("A", "C", "A", "G"),
+    alt = c("G", "T", "A", "C")
+  )
+  m_hap <- marker_attach_haplotypes(m0, hap, m0$snp)
+  p_hap <- tidymarkers:::haplotype_layers(m_hap, m_hap$snp, c(450L, 550L))
+  expect_s3_class(p_hap, "ggplot")
+  ylab <- ggplot2::ggplot_build(p_hap)$layout$panel_params[[1L]]$y$get_labels()
+  expect_true(all(grepl("^H[0-9] [ACGT]$", ylab)))
+  expect_s3_class(plot_marker_map(m_hap, "caps", genome = genome), "patchwork")
+
+  feat <- tibble::tibble(
+    chrom = "Chr1", start = 470L, end = 530L, strand = "+", name = "FLC exon 1",
+    type = "exon"
+  )
+  p_feat <- plot_marker_map(m0, "caps", genome = genome, features = feat)
+  expect_s3_class(p_feat, "ggplot")
+  has_name <- any(vapply(p_feat$layers, function(l) {
+    "name" %in% names(l$data) && any(l$data$name == "FLC exon 1", na.rm = TRUE)
+  }, logical(1)))
+  expect_true(has_name)
+})

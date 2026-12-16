@@ -19,9 +19,12 @@ library(tidymarkers)
 library(knitr)
 ```
 
-Every figure shows the sequence letters (primers and amplicon), the variant
-track, the genomic off-site panel, and on the right the same tumbler as for
-KASP. Isothermal schemes have no denaturation/annealing step: the reaction runs
+Every figure is a real selected Arabidopsis thaliana marker produced by
+`dev/render-gallery.R` from cached TAIR10 / 1001 Genomes data: the real
+canonical gene model/exons and symbol, surrounding cached variants, constructed
+haplotypes from real cached alleles (`freq = NA`), real TAIR10 trap loci, the
+seven-sequence ideogram, sequence letters (primers and amplicon), shared row
+order, and on the right the same tumbler as for KASP. Isothermal schemes have no denaturation/annealing step: the reaction runs
 at a constant temperature, and discrimination and primer geometry are built
 differently from PCR. The package designs the construct; it does not simulate
 reaction kinetics.
@@ -45,7 +48,8 @@ knitr::include_graphics("figures/lamp.svg")
 ```
 
 ```{r, eval = FALSE}
-snp <- tibble::tibble(chrom = "Chr1", pos = 300L, ref = "G", alt = "A")
+# the gallery LAMP figure uses real cached EF-Tu exon SNP Chr5:24289562 G>A
+snp <- tibble::tibble(chrom = "Chr5", pos = 24289562L, ref = "G", alt = "A")
 plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "lamp")
 marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
 ```
@@ -68,6 +72,8 @@ knitr::include_graphics("figures/rpa.svg")
 ```
 
 ```{r, eval = FALSE}
+# the gallery RPA figure uses real cached PHYB exon SNP Chr2:8142241 A>T
+snp <- tibble::tibble(chrom = "Chr2", pos = 8142241L, ref = "A", alt = "T")
 plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "rpa")
 marker_solve(plan, flank = 200, design_probe = TRUE, progress = FALSE)$report$marker[[1]]
 ```

@@ -121,9 +121,6 @@ least one cached SNP/indel target.
   (freq NA, labelled as constructed phasing); `design_system()` on
   `Chr5:3150019 A>T` with the Chr5 cached variant context reports the system
   rows; region targets remain enumerated through the region layer.
-- [ ] **C6 — multi-chemistry on complex genes.** Run `design_system()` across
-  multiple chemistries for FLC, DCL1 and FRI; report per-chemistry verdicts and
-  causes.
 - [x] **C6 — multi-chemistry on complex genes.** `dev/ath-examples.R c6` runs
   all 17 `marker_schemes()$scheme` chemistries through `design_system()` on one
   real cached coding missense SNP per gene: FLC `AT5G10140:3171565 T>G`
@@ -134,14 +131,6 @@ least one cached SNP/indel target.
   not invented. The scenario avoids passing a `cores` knob through
   `design_system()` (not a layer change) and records the pre-existing KASP
   warning honestly; no package layer logic was changed for this example.
-- [ ] **C7 — extras.** MNP, transition/transversion, degenerate ALT primer,
-  multi-locus/panel, dimer compatibility and generic plots/ideogram (figures in
-  ignored `dev/out/ath-examples/`).
-- [ ] **All 20 genes.** Each gene has at least one executed design with its
-  verdict or cause recorded in the matrix below.
-- [ ] **Evidence row.** Record fresh command output, runtime and verdict counts
-  from `dev/ath-examples.R`; gate green; whole-RDS diff rc=0; KASP figures
-  unchanged.
 - [x] **C7 — extras.** `dev/ath-examples.R c7` exercises a real cached MNP
   (FRI `AT4G00650:269187 AT>GT`, `variant_type = MNP`, verdict fail cause
   `as: No AS primer survived even the relaxed constraints.`), transition
@@ -156,6 +145,22 @@ least one cached SNP/indel target.
   ignored `dev/out/ath-examples/` (`c7_transition_plot.png`,
   `c7_degenerate_plot.png`). Generic plots use the real cached marker data and are
   checked for readability in the gallery work.
+- [x] **Gallery figures (ADR 0238).** `dev/render-gallery.R` renders all 20
+  vignette marker schemes from real cached Arabidopsis TAIR10 / 1001 Genomes
+  data into `vignettes/figures/*.svg` (plus ignored PNGs for review): real
+  canonical transcript exons and gene symbols, real surrounding cached
+  variants, constructed haplotypes from real cached alleles (`freq = NA`,
+  labelled constructed phasing), real TAIR10 exact-18-mer-seed homolog trap
+  loci through `marker_traps()` + `marker_trap_policy("report")`, the full
+  seven-sequence TAIR10 ideogram (Chr1..Chr5, ChrC, ChrM), shared row order
+  (oligo rows above amplicon, site/readout blocks below, variants/feature at
+  bottom; fixed in `map_spec_rows()` and tested for caps/ssr/taqman),
+  short tumbler labels, and real selected markers for every slot including
+  `lax.svg` (TSF, verdict pass) and `duplex.svg` (WUS + KNAT1, verdict pass).
+  `dev/check-gallery.R` skips clearly when the Arabidopsis cache is absent;
+  on the server it renders every figure and checks the semantic layers and
+  ordering per figure, not only hashes. The manifest is
+  `dev/out/ath-examples/gallery_manifest.csv` (ignored).
 - [x] **All 20 genes.** `dev/ath-examples.R all20` selects one real cached
   biallelic coding SNP per gene, verifies REF against TAIR10, and executes a
   KASP `marker_solve()` for all 20 genes in parallel (5 cores): 20/20 pass,
@@ -185,7 +190,7 @@ runtime.
   cached coding/frameshift ins/del rows (`dev/out/ath-examples/c3_indels.csv`,
   `c3_candidate_indels.csv`, both ignored). `Rscript dev/test.R
   'ath-examples'` → pass 53 / fail 0.
-- **C4 evidence (fresh, `Rscript dev/ath-examples.R c4`):** RC=0, 38.1 s;
+- **C4 evidence (fresh after rework, `Rscript dev/ath-examples.R c4`):** RC=0, 28.9 s;
   `AT4G20370:11001034 C>T`, KASP verdict `pass`, cause `NA`, real SNP window
   rows 922, `pop_freq = NA` (cache lacks frequencies), haplotypes 3, linked
   positions `11000831;11001007;11001011`, baked 2, skipped 1; depth
@@ -195,16 +200,16 @@ runtime.
   `c4_variants.csv` (all ignored).
 - **C2 evidence (fresh, `Rscript dev/ath-examples.R c2`):** RC=0; baseline
   KASP design `AT3G18780:6476218 C>T` (cached ACT2 SNP, REF verified against
-  TAIR10) 22.6 s, verdict `pass`. `homolog_trap_hits()` at `max_mismatch = 1`
+  TAIR10) 28 s, verdict `pass`. `homolog_trap_hits()` at `max_mismatch = 1`
   finds 3 primer hits, all on H1 (`Chr1`): AS_ref `18217312-18217335` (-, 1
   mismatch), COM `18217236-18217257` (+, 1 mismatch), AS_alt gapped indel at
   gap 110 (no bind); H2/H3 0 hits. Plan policies: `reject` verdict `fail`,
   cause `homolog trap: AS_ref hits homolog H1 (1 mismatch); COM hits homolog
   H1 (1 mismatch); trap_scope = plan` (0.3 s); `penalise` verdict `warn`, ok
-  TRUE (0.1 s); `report` verdict `pass`, ok TRUE, trap hits recorded (0.1 s).
+  TRUE (0.2 s); `report` verdict `pass`, ok TRUE, trap hits recorded (0.1 s).
   `design_system(traps=, policy=)` per policy: `reject` alt row fail/trap
-  cause (19.5 s), `penalise` alt row ok TRUE with `marker_verdict = warn`
-  (69.8 s), `report` alt row ok TRUE with `marker_verdict = pass` (63.3 s);
+  cause (19.7 s), `penalise` alt row ok TRUE with `marker_verdict = warn`
+  (71.6 s), `report` alt row ok TRUE with `marker_verdict = pass` (64.9 s);
   system-table `verdict` comes from `evaluation_verdict()` and is `fail` even
   when `ok` TRUE (recorded beside `marker_verdict`). Target-scoped
   (labels): T1 own set `trap_scope = target`, fail; T2 empty set
@@ -213,12 +218,19 @@ runtime.
   verdict `pass`; first scoped solve 33.9 s, cached second 0.1 s. Outputs:
   `dev/out/ath-examples/c2_traps.csv`, `c2_seed_hits.csv`, `c2_trap_hits.csv`,
   `c2_policies.csv`, `c2_design_system.csv`, `c2_target_scoped.csv` (ignored).
-- **C5 evidence (reworked, pending fresh rerun):** region targets Chr4 6219 /
-  Chr5 4364 (cached rows 6874/4949); four real selected targets; depth
-  unavailable (`NULL`; cache has no depth track); constructed haplotypes from
-  real cached alleles (freq NA); outputs `c5_region_summary.csv`,
-  `c5_region_designs.csv`, `c5_design_system.csv`, `c5_region_results.csv`
-  (ignored).
+- **C5 evidence (fresh after rework, `Rscript dev/ath-examples.R c5`):** RC=0;
+  region targets Chr4 6219 / Chr5 4364 (cached rows 6874/4949); four real
+  selected targets; depth unavailable (`NULL`; cache has no depth track; no
+  synthetic depth fixture); `marker_solve` 160.4 s: 3/4 pass, `Chr4:230003
+  A>G` fail cause `as: No AS primer survived even the relaxed constraints.`,
+  linked target `Chr5:3150019 A>T` positions `3150040;3150050;3150232`, baked
+  2 offsets `172;182`, skipped 1; `design_system` 126.9 s: alt ok TRUE, system
+  verdict `warn`, `marker_verdict = pass`, discrimination 0.8986; signals 9
+  rows with `within_phased_block = TRUE`; `region_results` 0 rows because the
+  reworked context carries cached variants, not a regional target request.
+  Outputs: `dev/out/ath-examples/c5_region_summary.csv`,
+  `c5_region_designs.csv`, `c5_design_system.csv`, `c5_region_results.csv`,
+  `c5_signals.csv` (ignored).
 - **C6 evidence (fresh, `Rscript dev/ath-examples.R c6`):** RC=0;
   `Rscript dev/test.R 'ath-examples'` → pass 109 / fail 0; root-rule fix tests
   Targets:
@@ -237,13 +249,13 @@ runtime.
   amplicon_window answered fail (FALSE)`; `ssr`: no repeat;
   `indel_size`: not an InDel size polymorphism; `primer`/`duplex`: designer
   returned no marker object; `hrm`/`castpcr`/`dpcr`: no fragment vector /
-  primer pair; `taqman`: no hydrolysis probe). Per-gene runtime 203.6 s / 189.1
-  s / 179.3 s (3 genes run in parallel on 3 cores). No layer changes are made for this example; the fresh run records the
+  primer pair; `taqman`: no hydrolysis probe). Per-gene runtime 206.9 s / 177.1
+  s / 187.2 s (3 genes run in parallel on 3 cores). No layer changes are made for this example; the fresh run records the
   pre-existing KASP warning and all 17 chemistries/causes. Outputs:
   `dev/out/ath-examples/c6_system.csv`, `c6_summary.csv`, `c6_matrices.csv`,
   `c6_arms.csv`, `c6_matrix_notes.csv` (ignored).
 - **C7 evidence (fresh, `Rscript dev/ath-examples.R c7`):** RC=0; solve
-  165.6 s for 4 real cached targets, panel 15.4 s (cached); FRI MNP
+  163.2 s for 4 real cached targets, panel 15.1 s (cached); FRI MNP
   `AT4G00650:269187 AT>GT` fail (`as: No AS primer survived even the relaxed
   constraints.`); ACT2 transition `AT3G18780:6476691 A>G` pass KASP
   (discrimination 0.9947); FLC transversion `AT5G10140:3171565 T>G` pass KASP
@@ -256,22 +268,54 @@ runtime.
   `dev/out/ath-examples/c7_targets.csv`, `c7_primers.csv`, `c7_tubes.csv`,
   `c7_dimer.csv`, `c7_panel.csv`, `c7_panel_pots.csv`, `c7_figures.csv`,
   `c7_transition_plot.png`, `c7_degenerate_plot.png` (ignored).
+- **Gallery evidence (fresh, `Rscript dev/render-gallery.R`):** all 20 figures
+  rendered and passed semantic QC (exons/symbol, >=4 haplotypes, real trap
+  loci, 7 ideogram sequences, shared row order, short labels; `lax` pass with
+  5 haplotypes and 4 trap loci; `duplex` WUS+KNAT1 pass with 6 trap loci).
+  Figures and per-figure manifest: `vignettes/figures/{figure}.svg` and ignored
+  `dev/out/ath-examples/gallery_manifest.csv`.
+
+| Figure | Scheme | Gene | Target | Exons shown/total | Haplotypes | Trap loci/hits | Ideogram chroms | Order | Short labels |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `snp` | kasp | ACT2 | AT3G18780:6475771 C>T | 1/3 | 6 | 4/1 | 7 | TRUE | TRUE |
+| `indel` | kasp | GAPC2 | AT1G13440:4608093 C>CT | 1/11 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `multi` | kasp | UBQ10 | AT4G05320:2718618 C>T | 1/2 | 7 | 1/0 | 7 | TRUE | TRUE |
+| `asq` | asq | FLC | AT5G10140:3174826 C>A | 1/7 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `primer` | primer | TUA2 | AT1G50010:18518883 A>T | 1/4 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `caps` | caps | GAPC2 | AT1G13440:4609975 T>A | 1/11 | 6 | 2/0 | 7 | TRUE | TRUE |
+| `arms` | arms | AP1 | AT1G69120:25984382 C>G | 3/8 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `hrm` | hrm | AG | AT4G18960:10383929 T>C | 1/9 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `ssr` | ssr | FT | AT1G65480:24331428 A>G | 1/4 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `indel_size` | indel_size | TUA2 | AT1G50010:18519835 TCTTG>T | 1/4 | 6 | 2/0 | 7 | TRUE | TRUE |
+| `taqman` | taqman | UBQ10 | AT4G05320:2719390 C>T | 1/2 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `dpcr` | dpcr | SEP1 | AT5G15800:5152720 G>A | 1/7 | 6 | 1/1 | 7 | TRUE | TRUE |
+| `snapshot` | snapshot | WUS | AT2G17950:7809391 T>G | 2/3 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `castpcr` | castpcr | TSF | AT4G20370:11002770 T>C | 1/4 | 6 | 4/0 | 7 | TRUE | TRUE |
+| `lamp` | lamp | EF-Tu | AT5G60390:24289562 G>A | 1/2 | 6 | 4/0 | 7 | TRUE | TRUE |
+| `rpa` | rpa | PHYB | AT2G18790:8142241 A>T | 1/4 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `crispr` | crispr | CRY2 | AT1G04400:1187161 G>A | 2/5 | 6 | 4/0 | 7 | TRUE | TRUE |
+| `sanger` | sanger | KNAT1 | AT4G08150:5150018 G>A | 3/5 | 6 | 1/0 | 7 | TRUE | TRUE |
+| `duplex` | duplex | WUS;KNAT1 | AT2G17950:7809160 G>C;AT4G08150:5148008 A>G | 2/8 | 6 | 6/0 | 7 | TRUE | TRUE |
+| `lax` | lax | TSF | AT4G20370:11001231 T>C | 1/4 | 5 | 4/0 | 7 | TRUE | TRUE |
+
 - **All-20 evidence (fresh, `Rscript dev/ath-examples.R all20`):** RC=0;
-  `all20:20genes20ok0fail; runtime167s` on 5 cores; all 20 genes KASP pass,
+  `all20:20genes20ok0fail; runtime155.9s` on 5 cores; all 20 genes KASP pass,
   cause `NA`; per-gene rows in the 20-gene table and
   `dev/out/ath-examples/all20_genes.csv` (ignored).
-- **Final evidence row (fresh after red-team fixes):** `Rscript dev/test.R
-  'ath-examples'` → pass 195 / fail 0 / warn 0; `'chain'` → pass 37 / fail 0;
-  `'plot-methods|silent-drops'` → pass 89 / fail 0 (3 pre-existing stub
-  warnings); `'plots'` → pass 363 / fail 0 (2 pre-existing warnings);
-  `Rscript dev/check.R` → `all checks passed`; `Rscript dev/rht-system.R`
-  regenerated `dev/out/rht-b1p-kasp.png` with `md5sum` →
-  `6fcb3505bee4df53d8477700ad66e06d`; `Rscript dev/rht-diff.R
-  dev/out/rht-system.rds` → rc=0 (`whole RDS identical to golden except
-  allowlisted runtime fields`). Run totals: C2 solve 22.6 s (policies
-  0.3/0.1/0.1 s); C5 158.8 s solve + 151.1 s system; C6
-  211.8/182.2/184.1 s per gene (17 chemistries each); C7 165.6 s solve +
-  15.4 s panel; all20 167 s for 20/20 genes.
+- **Final evidence row (fresh after ADR 0238 / QA rework):** `Rscript
+  dev/render-gallery.R` rendered all 20 real Arabidopsis gallery figures with
+  0 failed and semantic QC true on every figure (see gallery table above);
+  `Rscript dev/test.R 'ath-examples'` → pass 187 / fail 0 / warn 0;
+  `'scheme-plots'` → pass 236 / fail 0; `'plots'` → pass 378 / fail 0 (2
+  pre-existing warnings); all 9 vignettes rendered via `rmarkdown::render()`
+  (RC=0); `Rscript dev/check-docs.R` → `ok: docs graph is consistent`;
+  `Rscript dev/artifacts.R --write` refreshed 41 artifact hashes after the real
+  SVGs; `Rscript dev/check.R` → `all checks passed`; `Rscript
+  dev/rht-diff.R dev/out/rht-system.rds` → rc=0; `md5sum
+  dev/out/rht-b1p-kasp.png` → `6fcb3505bee4df53d8477700ad66e06d`. Run totals:
+  C2 baseline 28 s (policies 0.3/0.2/0.1 s); C4 28.9 s; C5 160.4 s solve +
+  126.9 s system; C6 206.9/177.1/187.2 s per gene (17 chemistries each); C7
+  163.2 s solve + 15.1 s panel; all20 155.9 s for 20/20 genes.
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;
@@ -281,10 +325,15 @@ runtime.
 
 ## Red-team review
 
-- Criteria: every claim is reproducible from the command recorded; no scenario
-  silently substitutes synthetic data; no layer logic is changed merely to
-  bless an example; cache-only outputs stay ignored; KASP/RDS invariants remain
-  clean; the red team opens/renders every vignette figure against the ADR 0238
-  checklist (real exons/symbols, real-allele haplotypes, real trap loci, full
-  seven-sequence ideogram, primer-above-amplicon order, short labels, readable
-  letters, real selected markers only).
+- QA/red-team criteria: every claim is reproducible from the command recorded;
+  no scenario silently substitutes synthetic data; no layer logic is changed
+  merely to bless an example; cache-only outputs stay ignored; KASP/RDS
+  invariants remain clean; the red team opens/renders every vignette figure
+  against the ADR 0238 checklist (real exons/symbols, real-allele haplotypes,
+  real trap loci, full seven-sequence ideogram, primer-above-amplicon order,
+  short labels, readable letters, real selected markers only).
+- This cycle removed the synthetic depth fixtures from C4/C5, reworked the
+  gallery onto real cached Arabidopsis data, fixed the shared generic map row
+  order (tests updated with the ADR 0238 justification), added generic
+  non-KASP trap/haplotype/feature panels, and refreshed the vignette prose,
+  SVGs, and artifact hashes. Final re-review awaits the pinned red-team check.

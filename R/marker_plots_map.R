@@ -177,7 +177,15 @@ haplotype_layers <- function(assay, snp, span) {
   tgt <- tibble::tibble(x = snp$pos, y = seq_along(haps))
   hits <- assay$haplotype_hits
   lab <- if (is.null(hits)) {
-    haps
+    base <- vapply(haps, function(hp) {
+      tgt <- h[h$haplotype == hp & h$pos == snp$pos, , drop = FALSE]
+      if (nrow(tgt)) {
+        as.character(tgt$alt[[1L]])
+      } else {
+        as.character(snp$ref[[1L]])
+      }
+    }, character(1))
+    paste(haps, base)
   } else {
     hits$y <- match(hits$haplotype, haps)
     haplotype_label(
@@ -227,10 +235,10 @@ haplotype_layers <- function(assay, snp, span) {
 trap_layers <- function(assay, snp, span, genome = NULL) {
   tr <- assay$traps %||% attr(assay, "traps")
   av <- assay$avoid %||% attr(assay, "avoid")
-  if (is.null(tr) || !nrow(tr)) {
+  if (!is.data.frame(tr) || !nrow(tr)) {
     tr <- NULL
   }
-  if (is.null(av) || !nrow(av)) {
+  if (!is.data.frame(av) || !nrow(av)) {
     av <- NULL
   }
   if (is.null(tr) && is.null(av)) {
@@ -266,14 +274,54 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
     target <- as.character(genome_seq(genome, snp$chrom, lo, hi))
     span <- c(lo, hi)
   }
-  ref_p <- assay$assay$as_ref[1L]
-  alt_p <- assay$assay$as_alt[1L]
-  com <- assay$assay$com[1L]
-  if (any(is.na(c(ref_p, alt_p, com)))) {
-    return(NULL)
+  kasp_like <- is.data.frame(assay$assay) &&
+    all(c("as_ref", "as_alt", "com") %in% names(assay$assay))
+  if (kasp_like) {
+    ref_p <- assay$assay$as_ref[1L]
+    alt_p <- assay$assay$as_alt[1L]
+    com <- assay$assay$com[1L]
+    if (any(is.na(c(ref_p, alt_p, com)))) {
+      return(NULL)
+    }
+  } else {
+    ref_p <- alt_p <- com <- NULL
   }
   rows <- list()
-  if (!is.null(tr)) {
+  if (!kasp_like) {
+    hits <- assay$trap_hits
+    if (!is.data.frame(hits)) hits <- NULL
+    if (!is.null(tr)) {
+      for (i in seq_len(nrow(tr))) {
+        hid <- as.character(tr$homolog_id[[i]] %||% paste0("H", i))
+        h <- if (!is.null(hits)) hits[hits$homolog_id == hid, , drop = FALSE] else NULL
+        hit <- if (!is.null(h) && nrow(h) && "bind" %in% names(h)) any(h$bind %in% TRUE) else FALSE
+        rows[[length(rows) + 1L]] <- tibble::tibble(
+          y = -i, label = hid, product = hit,
+          col = if (hit) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
+          chrom = tr$chrom[[i]] %||% NA_character_,
+          start = tr$start[[i]] %||% NA_integer_,
+          end = tr$end[[i]] %||% NA_integer_,
+          snp_base = NA_character_, ref_bp = NA_real_, alt_bp = NA_real_,
+          x = snp$pos
+        )
+      }
+    } else if (!is.null(hits) && nrow(hits)) {
+      hids <- unique(as.character(hits$homolog_id))
+      for (i in seq_along(hids)) {
+        h <- hits[hits$homolog_id == hids[[i]], , drop = FALSE]
+        hit <- "bind" %in% names(h) && any(h$bind %in% TRUE)
+        rows[[length(rows) + 1L]] <- tibble::tibble(
+          y = -i, label = hids[[i]], product = hit,
+          col = if (hit) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
+          chrom = h$chrom[[1L]] %||% NA_character_,
+          start = h$start[[1L]] %||% NA_integer_,
+          end = h$end[[1L]] %||% NA_integer_,
+          snp_base = NA_character_, ref_bp = NA_real_, alt_bp = NA_real_,
+          x = snp$pos
+        )
+      }
+    }
+  } else if (!is.null(tr)) {
     for (i in seq_len(nrow(tr))) {
       seq <- toupper(as.character(tr$sequence[[i]]))
       if (is.na(seq) || !nzchar(seq)) next
@@ -307,7 +355,7 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
   }
   # an avoid allele is one more negative row: the same colour rule, the same
   # short label; its base is applied to the target window before the screen
-  if (!is.null(av)) {
+  if (!is.null(av) && kasp_like) {
     for (i in seq_len(nrow(av))) {
       p0 <- as.integer(av$pos[[i]]) - span[1L] + 1L
       base <- as.character(av$alt[[i]])
@@ -1043,4 +1091,54 @@ plot_variant_landscape <- function(gene, variants, snp, assay) {
     ) +
     ggforce::facet_zoom(xlim = win, zoom.size = 1) +
     ggplot2::theme_minimal()
+}
+
+marker_composite <- function(primary, marker, scheme, title = NULL, genome = NULL,
+                             offsite = TRUE) {
+  checks <- plot_marker_checks(marker, scheme, genome)
+  add_off <- offsite && marker_has_offtarget_concept(marker, scheme)
+  add_off <- add_off && !figure_has_ideogram(primary)
+  off <- if (add_off) marker_ideogram(marker, genome) else NULL
+  # the off-site ideogram goes BELOW the map, not beside it: the map keeps its
+  # full width for sequence letters
+  if (!is.null(off)) {
+    primary <- patchwork::wrap_plots(
+      primary, off,
+      ncol = 1,
+      heights = c(MARKER_BODY_PANEL_HEIGHT, MARKER_IDEOGRAM_PANEL_HEIGHT)
+    )
+  }
+  p <- if (is.null(checks)) {
+    primary
+  } else {
+    patchwork::wrap_plots(primary, checks, widths = c(1, MARKER_CHECK_COLUMN_WIDTH))
+  }
+  if (!is.null(title)) {
+    p <- p + patchwork::plot_annotation(title = title)
+  }
+  p
+}
+
+# Every `plot.marker_*` method should be this call.  `above`/`below` are the
+# only scheme-specific panels (a gel, a fragment readout); the map, ideogram and
+# check column are always the shared bricks.
+marker_figure <- function(marker, scheme, variants = NULL, genome = NULL,
+                          features = NULL, above = NULL, below = NULL,
+                          heights = NULL, title = NULL) {
+  map <- plot_marker_map(marker, scheme, variants, genome, features)
+  panels <- c(
+    if (!is.null(above)) list(above),
+    list(map),
+    if (!is.null(below)) list(below)
+  )
+  primary <- if (length(panels) == 1L) {
+    panels[[1L]]
+  } else {
+    patchwork::wrap_plots(panels, ncol = 1, heights = heights)
+  }
+  if (is.null(title)) {
+    lab <- tryCatch(marker_scheme(scheme)$label, error = function(e) NULL)
+    title <- lab %||% scheme
+  }
+  marker_composite(primary, marker, scheme, title, genome = genome)
 }

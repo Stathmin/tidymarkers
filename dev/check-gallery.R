@@ -36,6 +36,11 @@ status <- system2(
   env = env
 )
 lines <- readLines(log, warn = FALSE)
+skip <- lines[grepl("^gallery render list: skip", lines)]
+if (length(skip)) {
+  message(skip[[1L]])
+  quit(status = 0L)
+}
 if (any(grepl("PLOT FAIL|^SKIP ", lines))) {
   cat(lines[grepl("PLOT FAIL|^SKIP ", lines)], sep = "\n")
   stop("gallery render list contains a failed or skipped scheme", call. = FALSE)

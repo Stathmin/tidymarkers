@@ -533,6 +533,7 @@ fields:
   - marker_chain.R
   - marker_checks_generic.R
   - marker_checks.R
+  - marker_plot_methods.R
   - marker_plots_map.R
   - marker_solve.R
   - marker_system.R
