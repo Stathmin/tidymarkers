@@ -130,7 +130,7 @@ scripts:
 
   - name: soy-handoff-accept.R
     kind: example
-    usage: "Rscript dev/soy-handoff-accept.R"
+    usage: "Rscript dev/soy-handoff-accept.R [--schemes kasp,caps]"
     internals: []
 
   - name: rht-diff.R

@@ -84,11 +84,21 @@ handoff_context_outputs <- function(designs, groups) {
     g <- ctx$groups
     if (is.data.frame(g) && nrow(g)) {
       disp_ids <- if (is.data.frame(ctx$display)) as.character(ctx$display$group_id) else character()
+      g <- haplotype_context_labels(g)
+      sig_variants_text <- vapply(seq_len(nrow(g)), function(i) {
+        vv <- g$signature_variants[[i]]
+        if (!is.data.frame(vv) || !nrow(vv)) {
+          return("")
+        }
+        paste(paste0(vv$pos, ":", vv$ref, ">", vv$alt, "[", vv$class, "]"), collapse = ";")
+      }, character(1))
       g_out <- tibble::tibble(
         representative_locus = rep,
         chrom = as.character(g$chrom %||% rep(NA_character_, nrow(g))),
         group_id = as.character(g$group_id),
+        signature_id = as.character(g$signature_id),
         signature = as.character(g$signature),
+        signature_variants = sig_variants_text,
         representative_haplotype = as.character(g$representative),
         target_allele = as.character(g$target_allele),
         primer = as.character(g$primer),
@@ -122,6 +132,7 @@ handoff_context_outputs <- function(designs, groups) {
           if (!nrow(m)) next
           m$representative_locus <- rep
           m$group_id <- g$group_id[[i]]
+          m$signature_id <- g$signature_id[[i]]
           m$signature <- g$signature[[i]]
           for (locus in loci) {
             sm[[length(sm) + 1L]] <- dplyr::bind_cols(
@@ -137,11 +148,13 @@ handoff_context_outputs <- function(designs, groups) {
     chrom = character(), pos = integer(), ref = character(), alt = character(),
     pop_freq = numeric(), maf = numeric(), ld_r2 = numeric(),
     is_target = logical(), is_candidate = logical(), linked = logical(),
-    consequence = character(), in_window = logical(), distance_bp = integer()
+    variant_class = character(), consequence = character(),
+    in_window = logical(), distance_bp = integer()
   )
   empty_g <- tibble::tibble(
     locus = character(), representative_locus = character(), chrom = character(),
-    group_id = character(), signature = character(),
+    group_id = character(), signature_id = character(), signature = character(),
+    signature_variants = character(),
     representative_haplotype = character(), target_allele = character(),
     primer = character(), frequency = numeric(), n_haplotypes = integer(),
     n_sample_haplotypes = integer(), n_samples = integer(),
@@ -154,7 +167,8 @@ handoff_context_outputs <- function(designs, groups) {
   )
   empty_sm <- tibble::tibble(
     locus = character(), representative_locus = character(), group_id = character(),
-    signature = character(), sample = character(), haplotype_index = integer(),
+    signature_id = character(), signature = character(),
+    sample = character(), haplotype_index = integer(),
     chrom = character(), haplotype = character()
   )
   list(
@@ -301,7 +315,15 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
         fields$risk <- as.character(scr$risk %||% NA_character_)
         fields$disc_risk <- as.character(scr$disc_risk %||% NA_character_)
         fields$readout_simulated <- if (is.null(scr$readout_simulated)) NA else isTRUE(scr$readout_simulated)
-        fields$trap_effect <- fields$trap_effect
+        for (nm in c(
+          "off_target_exact_sites", "off_target_body_sites",
+          "off_target_seed_sites", "in_silico_products",
+          "tolerant_in_silico_products", "exact_in_silico_products",
+          "evaluation_severity", "evaluation_warnings",
+          "evaluation_blocking_fails"
+        )) {
+          if (!is.null(scr[[nm]])) fields[[nm]] <- scr[[nm]]
+        }
       }
     }
     if (identical(status, "accepted") && !is.null(scr)) {

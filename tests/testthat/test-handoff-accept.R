@@ -677,6 +677,12 @@ test_that("chemistry selection uses marker_tech and records the chosen scheme", 
   expect_identical(res$counts$loci_accepted, 0L)
   expect_true(all(res$acceptance$marker_scheme[res$acceptance$locus != "shared:yield_c_per_ha:L05"] == "caps"))
   expect_true(all(grepl("assay verdict: warn", res$acceptance$cause[res$acceptance$status == "failed"])))
+  caps_rows <- !is.na(res$acceptance$marker_scheme) &
+    res$acceptance$marker_scheme == "caps"
+  expect_true(any(caps_rows))
+  expect_true(all(!is.na(res$acceptance$off_target_exact_sites[caps_rows])))
+  expect_true(all(!is.na(res$acceptance$evaluation_warnings[caps_rows])))
+  expect_true(all(res$acceptance$readout_class[caps_rows] == "caps"))
   expect_identical(res$policy$task, "codominant")
 
   fx2 <- handoff_fixture_tables()
@@ -1047,4 +1053,216 @@ test_that("HRM gate requires resolvable dTm and penalise accepts warned traps", 
   rej <- tidymarkers:::handoff_screen_decision(m, list(trap_policy = "reject"))
   expect_false(rej$ok)
   expect_match(rej$cause, "homolog trap", fixed = TRUE)
+})
+
+test_that("pooled homolog search drops BLAST subjects outside genome chrom_map", {
+  skip_if_not(tidymarkers::has_blast(), "BLAST+ not installed")
+  set.seed(19)
+  rand_dna <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  target_seq <- rand_dna(120L)
+  copy <- target_seq
+  substr(copy, 60L, 60L) <- if (substr(copy, 60L, 60L) == "A") "C" else "A"
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(
+    c(">chr1", paste0(target_seq, rand_dna(180L)), ">scaffold", copy),
+    fa
+  )
+  db <- marker_blast_index(read_genome_fasta(fa), path = withr::local_tempfile(fileext = ".fa"))
+  genome <- marker_genome(
+    fa,
+    chrom_map = c(chr1 = "1"), build = "test", blast_db = db
+  )
+  targets <- tibble::tibble(
+    target_id = "t1", chrom = "1", start = 1L, end = 120L
+  )
+  res <- tidymarkers:::competitive_homologs_pool(
+    targets, genome,
+    max_homologs = 10L, min_identity = 0.9, method = "blast"
+  )
+  expect_false(any(res$raw_hits$chrom == "scaffold"))
+  expect_true(all(res$raw_hits$chrom == "1"))
+  expect_identical(nrow(res$sets[["t1"]]), 0L)
+})
+
+test_that("crate_usable treats ungraded AS mismatch as advisory but keeps other warnings", {
+  ev <- tidymarkers:::marker_evaluation_table(
+    stage = c("assay", "assay"),
+    criterion = c("AS Tm (C)", "AS 3' mismatch base pair"),
+    observed = c(58, NA_real_),
+    limit = c("[52, 64]", "strong / medium / weak"),
+    pass = c(TRUE, NA),
+    level = c("assay", "feature"),
+    textual = "AS 3' mismatch base pair"
+  )
+  marker <- structure(
+    list(evaluation = ev),
+    class = c("marker_kasp", "marker")
+  )
+  expect_identical(evaluation_verdict(marker), "warn")
+  expect_identical(tidymarkers:::crate_usable(marker), "usable")
+
+  ev_warn <- dplyr::bind_rows(
+    ev,
+    tidymarkers:::marker_evaluation_table(
+      stage = "assay", criterion = "inverted repeat (arms>=4, loop<=6)",
+      observed = 1, limit = "<= 0", pass = FALSE, level = "feature"
+    )
+  )
+  marker_warn <- structure(
+    list(evaluation = ev_warn),
+    class = c("marker_kasp", "marker")
+  )
+  expect_identical(evaluation_verdict(marker_warn), "warn")
+  expect_identical(tidymarkers:::crate_usable(marker_warn), "warn")
+})
+
+test_that("context signature short labels are deterministic, reversible and kept in RDS", {
+  snp <- tibble::tibble(chrom = "1", pos = 100L, ref = "A", alt = "G")
+  make_rows <- function(ids, pos, ref, alt, freq) {
+    tibble::tibble(
+      haplotype = ids, freq = freq, chrom = "1", pos = as.integer(pos),
+      ref = ref, alt = alt
+    )
+  }
+  haps <- dplyr::bind_rows(
+    make_rows("h1", 100L, "A", "G", 0.4),
+    make_rows("h1", 70L, "T", "C", 0.4),
+    make_rows("h2", 100L, "A", "A", 0.3),
+    make_rows("h2", 60L, "AC", "GT", 0.3),
+    make_rows("h3", 100L, "A", "G", 0.2),
+    make_rows("h3", 80L, "A", "AT", 0.2),
+    make_rows("h4", 100L, "A", "A", 0.1),
+    make_rows("h4", 90L, "AT", "A", 0.1)
+  )
+  comp <- tidymarkers:::haplotype_context_compress(
+    haps, snp,
+    window = c(50L, 150L)
+  )
+  expect_identical(comp$groups$signature_id, c("S01", "S02", "S03", "S04"))
+  map <- haplotype_signature_lookup(comp$groups)
+  expect_identical(map$signature_id, comp$groups$signature_id)
+  expect_identical(map$signature, comp$groups$signature)
+  expect_identical(
+    haplotype_signature_lookup(comp$groups, map$signature_id)$signature,
+    map$signature
+  )
+  expect_identical(
+    haplotype_signature_lookup(comp$groups, map$signature)$signature_id,
+    map$signature_id
+  )
+  shuffled <- haps[rev(seq_len(nrow(haps))), ]
+  comp2 <- tidymarkers:::haplotype_context_compress(
+    shuffled, snp,
+    window = c(50L, 150L)
+  )
+  expect_identical(
+    haplotype_signature_lookup(comp2$groups)$signature_id,
+    map$signature_id
+  )
+  expect_identical(
+    haplotype_signature_lookup(comp2$groups)$signature,
+    map$signature
+  )
+  ids <- tidymarkers:::haplotype_signature_ids(105L)
+  expect_identical(length(unique(ids)), 105L)
+  expect_true(all(grepl("^S[0-9]{3}$", ids)))
+
+  # old cached groups without the new columns derive the same map on demand
+  old_groups <- comp$groups[, setdiff(names(comp$groups), "signature_id")]
+  old_groups$signature_variants <- NULL
+  old_map <- haplotype_signature_lookup(old_groups)
+  expect_identical(old_map$signature, map$signature)
+  expect_identical(old_map$signature_id, map$signature_id)
+
+  marker <- list(
+    haplotype_context_groups = comp$groups,
+    haplotype_context_display = comp$display,
+    haplotype_signature_map = map
+  )
+  class(marker) <- c("marker_kasp", "marker")
+  rds <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(marker, rds)
+  back <- readRDS(rds)
+  expect_identical(haplotype_signature_lookup(back)$signature, map$signature)
+  expect_true(all(c(
+    "signature", "signature_variants", "member_haplotypes",
+    "member_samples", "freq"
+  ) %in% names(back$haplotype_context_groups)))
+  expect_identical(
+    back$haplotype_context_groups$member_haplotypes[[1L]], "h1"
+  )
+  expect_identical(
+    back$haplotype_context_groups$member_samples[[1L]], character()
+  )
+  present <- unlist(lapply(
+    back$haplotype_signature_map$variants, function(v) v$class
+  ))
+  expect_true(all(c("SNP", "insertion", "deletion", "MNP") %in% present))
+})
+
+test_that("context drawing marks SNP, insertion, deletion, MNP and complex alleles", {
+  snp <- tibble::tibble(chrom = "1", pos = 100L, ref = "A", alt = "G")
+  row <- function(hp, f, pos, ref, alt) {
+    tibble::tibble(
+      haplotype = hp, freq = f, chrom = "1", pos = as.integer(pos),
+      ref = ref, alt = alt
+    )
+  }
+  haps <- dplyr::bind_rows(
+    row("h1", 0.4, 100L, "A", "G"),
+    row("h1", 0.4, 70L, "T", "C"),
+    row("h1", 0.4, 80L, "A", "AT"),
+    row("h2", 0.3, 90L, "AT", "A"),
+    row("h2", 0.3, 60L, "AC", "GT"),
+    row("h3", 0.2, 110L, "CC", "GTT"),
+    row("h3", 0.2, 500L, "A", "G"),
+    row("h4", 0.1, 100L, "A", "G"),
+    row("h4", 0.1, 70L, "T", "C")
+  )
+  comp <- tidymarkers:::haplotype_context_compress(
+    haps, snp,
+    window = c(50L, 150L)
+  )
+  expect_true(any(grepl("70>T>C", comp$groups$signature, fixed = TRUE)))
+  expect_true(any(grepl("80>A>AT", comp$groups$signature, fixed = TRUE)))
+  expect_true(any(grepl("90>AT>A", comp$groups$signature, fixed = TRUE)))
+  expect_true(any(grepl("60>AC>GT", comp$groups$signature, fixed = TRUE)))
+  expect_true(any(grepl("110>CC>GTT", comp$groups$signature, fixed = TRUE)))
+  expect_false(any(grepl("500>", comp$groups$signature, fixed = TRUE)))
+  classes <- unique(unlist(lapply(
+    comp$signature_map$variants, function(v) v$class[!v$is_target]
+  )))
+  expect_setequal(classes, c("SNP", "insertion", "deletion", "MNP", "complex"))
+
+  assay <- list(
+    snp = snp, haplotypes = haps, haplotype_hits = NULL, traps = NULL,
+    context_window = c(50L, 150L),
+    haplotype_context_groups = comp$groups,
+    haplotype_context_display = comp$display,
+    haplotype_context_window = comp$window,
+    haplotype_context_measured = comp$measured
+  )
+  p <- tidymarkers:::haplotype_layers(assay, snp, span = c(50L, 150L))
+  expect_s3_class(p, "ggplot")
+  built <- ggplot2::ggplot_build(p)
+  labels <- vapply(built$data, function(d) {
+    if ("label" %in% names(d)) paste(d$label, collapse = " ") else ""
+  }, character(1))
+  all_labels <- paste(labels, collapse = " ")
+  expect_match(all_labels, "+T", fixed = TRUE)
+  expect_match(all_labels, "-T", fixed = TRUE)
+  expect_match(all_labels, "AC>GT", fixed = TRUE)
+  expect_match(all_labels, "CC>GTT", fixed = TRUE)
+  xs <- unlist(lapply(built$data, function(d) {
+    if ("label" %in% names(d) && "x" %in% names(d)) d$x else numeric()
+  }))
+  expect_true(all(c(60, 70, 80, 90, 110) %in% xs))
+  expect_false(500 %in% xs)
+  ylabels <- built$layout$panel_params[[1L]]$y$get_labels()
+  expect_true(all(grepl("^S0[1-4] ", ylabels)))
+  expect_false(any(grepl(";", ylabels, fixed = TRUE)))
+  expect_match(p$labels$caption, "haplotype_signature_lookup", fixed = TRUE)
+  marks <- built$data[[2L]]
+  expect_true(all(c("x", "y") %in% names(marks)))
+  expect_identical(sort(unique(marks$x)), c(60, 70, 80, 90, 110))
 })

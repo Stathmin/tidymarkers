@@ -69,6 +69,22 @@
   `readout_simulated = FALSE`, `readout_note`, а приёмка требует прохождения
   критерия `family_hrm_resolvable` (`discrimination_*`), иначе fail с причиной
   `hrm_discrimination_not_established`. Аудит L05: G/T dTm mean 0.5187 C pass.
+- Исправления после полного kasp+caps прогона: pooled BLAST/minimap2 ловушки
+  фильтруют контиги вне `chrom_map` генома; `crate_usable()` принимает
+  ungraded `AS 3' mismatch base pair` и при verdict `warn` (если это
+  единственная non-pass строка); отфильтрованные по screen маркеры сохраняют
+  off-target/evaluation/readout поля в `acceptance.csv`. Скрипт
+  `dev/soy-handoff-accept.R` проверяет полные входные счётчики и требует
+  явного `--smoke`/`TIDYMARKERS_SOY_SMOKE=1` для частичного фикстура.
+- Короткие имена и рисунок контекста: группы контекстных сигнатур получают
+  детерминированные метки `S01`, `S02`, ... (по частоте/сигнатуре), полная
+  сигнатура и таблица `pos/ref/alt/class` остаются в объекте/RDS
+  (`haplotype_signature_map`, `signature_id`, `signature_variants`);
+  `haplotype_signature_lookup()` обратимо переводит метка <-> сигнатура.
+  График использует компактные подписи (`S01 G AS_alt 0.35 n=247`) и рисует
+  все варианты окна на строках групп (SNP, insertion, deletion, MNP, complex
+  с разными формами/цветами) плюс компактную дорожку позиций; реальные
+  соевые таблицы SNP-only, indel/MNP/complex покрыты фикстурами.
 
 ### Удалено (архив `deprecated/`)
 

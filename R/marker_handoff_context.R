@@ -62,6 +62,7 @@ handoff_context_variants <- function(tables, rep, row, window_bp) {
     }
   }
   v$linked <- v$is_candidate & !v$is_target
+  v$variant_class <- haplotype_variant_class(v$ref, v$alt)
   v$consequence <- ifelse(
     v$is_target, "target",
     ifelse(v$linked, "linked_candidate", ifelse(v$is_candidate, "candidate", "context"))
@@ -103,11 +104,17 @@ handoff_context_summary <- function(ctx) {
   comp <- ctx$comp %||% NULL
   groups <- ctx$groups %||% if (!is.null(comp)) comp$groups else NULL
   display <- ctx$display %||% if (!is.null(comp)) comp$display else groups
+  signature_map <- if (is.data.frame(groups) && nrow(groups)) {
+    haplotype_signature_map(groups)
+  } else {
+    haplotype_signature_map(NULL)
+  }
   list(
     window = ctx$window,
     variants = ctx$variants,
     groups = groups,
     display = display,
+    signature_map = ctx$signature_map %||% signature_map,
     frequency_sum = if (!is.null(ctx$comp)) comp$frequency_sum else ctx$frequency_sum,
     measured = if (!is.null(ctx$comp)) comp$measured else ctx$measured,
     sample_map = ctx$sample_map %||% NULL,
@@ -182,11 +189,7 @@ handoff_screen_decision <- function(m, settings) {
   trap_hit_n <- if (is.data.frame(m$trap_hits)) nrow(m$trap_hits) else 0L
   trap_warn <- identical(settings$trap_policy, "penalise") &&
     trap_hit_n > 0L && identical(m$verdict, "warn")
-  penalised_ok <- identical(settings$trap_policy, "penalise") && trap_hit_n > 0L
-  if (penalised_ok) {
-    penalised_ok <- ev_verdict %in% c("usable", "warn") && !identical(m$verdict, "fail")
-  }
-  accepted <- identical(ev_verdict, "usable") || penalised_ok
+  accepted <- identical(ev_verdict, "usable")
   cause <- if (!accepted) paste0("assay verdict: ", ev_verdict) else NA_character_
   if (identical(m$verdict, "fail")) {
     accepted <- FALSE

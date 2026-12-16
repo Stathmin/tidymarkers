@@ -56,30 +56,41 @@ plot_context_variants_strip <- function(variants, snp, window) {
     return(NULL)
   }
   v$kind <- if ("consequence" %in% names(v)) as.character(v$consequence) else "context"
-  v$label <- paste0(v$pos, " ", v$ref, ">", v$alt)
   v$is_target <- if ("is_target" %in% names(v)) v$is_target %in% TRUE else v$pos == snp$pos[[1L]]
+  v$class <- if ("variant_class" %in% names(v)) {
+    as.character(v$variant_class)
+  } else {
+    haplotype_variant_class(v$ref, v$alt)
+  }
+  v$shape_class <- ifelse(v$is_target, "target", v$class)
+  v$label <- haplotype_variant_short_label(
+    v$pos, v$ref, v$alt, snp$pos[[1L]], v$class
+  )
   cols <- c(
     target = "firebrick", linked_candidate = "#d95f02",
     candidate = "#d95f02", context = "#4477aa"
   )
   ggplot2::ggplot(v, ggplot2::aes(.data$pos, 1, colour = .data$kind)) +
     ggplot2::geom_hline(yintercept = 1, colour = "grey88", linewidth = 0.3) +
-    ggplot2::geom_point(ggplot2::aes(shape = .data$is_target), size = 2.2) +
+    ggplot2::geom_point(ggplot2::aes(shape = .data$shape_class), size = 2.2) +
     ggrepel::geom_text_repel(
       ggplot2::aes(label = .data$label),
-      size = 2.2, min.segment.length = 0,
+      size = 2.0, min.segment.length = 0,
       max.overlaps = Inf, seed = 1, show.legend = FALSE
     ) +
     ggplot2::scale_colour_manual(values = cols, guide = "none", drop = TRUE) +
-    ggplot2::scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 18), guide = "none") +
+    ggplot2::scale_shape_manual(
+      values = HAPLOTYPE_VARIANT_SHAPE, guide = "none", drop = TRUE
+    ) +
     ggplot2::scale_y_continuous(limits = c(0.6, 1.4), breaks = NULL) +
     ggplot2::coord_cartesian(xlim = range(window)) +
     ggplot2::labs(
       x = NULL, y = NULL,
       title = sprintf(
-        "Context SNPs in %d..%d (n=%d; %s)",
+        "Context variants in %d..%d (n=%d; %s; classes: %s)",
         as.integer(window[[1L]]), as.integer(window[[2L]]), nrow(v),
-        paste(sort(unique(v$kind)), collapse = ", ")
+        paste(sort(unique(v$kind)), collapse = ", "),
+        paste(sort(unique(v$class)), collapse = ", ")
       )
     ) +
     ggplot2::theme_minimal(base_size = 7) +

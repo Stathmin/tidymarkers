@@ -548,11 +548,11 @@ crate_rank <- function(rows, maf_min, ld_min) {
 # cost a locus its place in the crate.  Any other `unknown` row still does.
 crate_usable <- function(assay) {
   verdict <- evaluation_verdict(assay)
-  if (!identical(verdict, "unknown")) {
-    return(verdict)
-  }
   ev <- assay$evaluation
   if (is.null(ev) || !nrow(ev)) {
+    ev <- tryCatch(marker_design_checks(assay), error = function(e) NULL)
+  }
+  if (is.null(ev) || !nrow(ev) || !verdict %in% c("unknown", "warn")) {
     return(verdict)
   }
   ev <- marker_with_population_checks(ev, assay)

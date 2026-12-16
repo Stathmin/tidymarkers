@@ -30,6 +30,140 @@ haplotype_context_window <- function(snp, window = NULL) {
   c(lo, hi)
 }
 
+#' Classify a variant allele pair (SNP, insertion, deletion, MNP or complex)
+#' @keywords internal
+#' @noRd
+haplotype_variant_class <- function(ref, alt) {
+  ref <- toupper(as.character(ref))
+  alt <- toupper(as.character(alt))
+  n_ref <- nchar(ref)
+  n_alt <- nchar(alt)
+  out <- rep("complex", length(ref))
+  ok <- !is.na(ref) & !is.na(alt)
+  out[ok & n_ref == 1L & n_alt == 1L] <- "SNP"
+  ins <- ok & n_alt > n_ref & startsWith(alt, ref)
+  out[ins] <- "insertion"
+  del <- ok & n_ref > n_alt & startsWith(ref, alt)
+  out[del] <- "deletion"
+  out[ok & n_ref == n_alt & n_ref > 1L] <- "MNP"
+  out[!ok] <- NA_character_
+  out
+}
+
+haplotype_short_allele <- function(x, max_chars = 8L) {
+  x <- as.character(x)
+  vapply(x, function(v) {
+    if (is.na(v) || !nzchar(v) || nchar(v) <= max_chars) {
+      return(v)
+    }
+    paste0(substr(v, 1L, max_chars), "~")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+#' One compact allele glyph for a variant on a haplotype row
+#' @keywords internal
+#' @noRd
+haplotype_variant_allele_label <- function(ref, alt, class) {
+  vapply(seq_along(ref), function(i) {
+    r <- toupper(as.character(ref[[i]]))
+    a <- toupper(as.character(alt[[i]]))
+    cl <- as.character(class[[i]])
+    if (identical(cl, "SNP")) {
+      return(a)
+    }
+    if (identical(cl, "insertion") && startsWith(a, r)) {
+      return(paste0("+", haplotype_short_allele(substring(a, nchar(r) + 1L))))
+    }
+    if (identical(cl, "deletion") && startsWith(r, a)) {
+      return(paste0("-", haplotype_short_allele(substring(r, nchar(a) + 1L))))
+    }
+    paste0(haplotype_short_allele(r), ">", haplotype_short_allele(a))
+  }, character(1), USE.NAMES = FALSE)
+}
+
+haplotype_variant_short_label <- function(pos, ref, alt, target_pos, class = NULL) {
+  pos <- as.integer(pos)
+  target_pos <- as.integer(target_pos[[1L]])
+  if (is.null(class)) class <- haplotype_variant_class(ref, alt)
+  delta <- pos - target_pos
+  offset <- vapply(delta, function(d) {
+    if (is.na(d)) {
+      return("")
+    }
+    if (d == 0L) {
+      return("target")
+    }
+    if (abs(d) < 1000L) sprintf("%+d bp", d) else sprintf("%+.1f kb", d / 1000)
+  }, character(1))
+  paste0(
+    offset, " ", haplotype_short_allele(toupper(ref), 6L), ">",
+    haplotype_short_allele(toupper(alt), 6L)
+  )
+}
+
+haplotype_empty_variants <- function() {
+  tibble::tibble(
+    pos = integer(), ref = character(), alt = character(),
+    is_target = logical(), class = character(),
+    ref_len = integer(), alt_len = integer(), length_delta = integer(),
+    change = character()
+  )
+}
+
+haplotype_variant_table <- function(pos, ref, alt, is_target = FALSE) {
+  if (!length(pos)) {
+    return(haplotype_empty_variants())
+  }
+  ref <- toupper(as.character(ref))
+  alt <- toupper(as.character(alt))
+  out <- tibble::tibble(
+    pos = as.integer(pos),
+    ref = ref,
+    alt = alt,
+    is_target = as.logical(is_target)
+  )
+  cls <- haplotype_variant_class(out$ref, out$alt)
+  cls[out$is_target %in% TRUE] <- "target"
+  out$class <- cls
+  out$ref_len <- nchar(out$ref)
+  out$alt_len <- nchar(out$alt)
+  out$length_delta <- out$alt_len - out$ref_len
+  out$change <- paste0(out$ref, ">", out$alt)
+  out
+}
+
+haplotype_parse_signature <- function(signature) {
+  sig <- as.character(signature[[1L]])
+  if (is.na(sig) || !nzchar(sig) || startsWith(sig, "other")) {
+    return(haplotype_empty_variants())
+  }
+  parts <- strsplit(sig, ";", fixed = TRUE)[[1L]]
+  rows <- lapply(parts, function(part) {
+    is_tgt <- grepl(":", part, fixed = TRUE)
+    if (is_tgt) {
+      bits <- strsplit(part, ":", fixed = TRUE)[[1L]]
+      pos <- suppressWarnings(as.integer(bits[[1L]]))
+      allele <- strsplit(bits[[2L]], ">", fixed = TRUE)[[1L]]
+    } else {
+      bits <- strsplit(part, ">", fixed = TRUE)[[1L]]
+      pos <- suppressWarnings(as.integer(bits[[1L]]))
+      allele <- bits[-1L]
+    }
+    if (is.na(pos) || length(allele) < 2L) {
+      return(NULL)
+    }
+    tibble::tibble(
+      pos = pos, ref = allele[[1L]], alt = allele[[2L]], is_target = is_tgt
+    )
+  })
+  rows <- Filter(Negate(is.null), rows)
+  if (!length(rows)) {
+    return(haplotype_empty_variants())
+  }
+  v <- dplyr::bind_rows(rows)
+  haplotype_variant_table(v$pos, v$ref, v$alt, v$is_target)
+}
+
 #' The context signature of one haplotype
 #' @keywords internal
 #' @noRd
@@ -56,7 +190,177 @@ haplotype_context_signature <- function(h, hp, snp, lo, hi) {
     c(paste0(snp$pos, ":", toupper(as.character(snp$ref[[1L]])), ">", base), flank),
     collapse = ";"
   )
-  list(base = base, flank = flank, signature = sig)
+  variants <- haplotype_variant_table(
+    c(as.integer(snp$pos[[1L]]), if (nrow(d)) as.integer(d$pos) else integer()),
+    c(toupper(as.character(snp$ref[[1L]])), if (nrow(d)) toupper(as.character(d$ref)) else character()),
+    c(base, if (nrow(d)) toupper(as.character(d$alt)) else character()),
+    c(TRUE, rep(FALSE, if (nrow(d)) nrow(d) else 0L))
+  )
+  list(base = base, flank = flank, signature = sig, variants = variants)
+}
+
+#' Short deterministic labels for context-signature groups and a reversible map
+#' @keywords internal
+#' @noRd
+haplotype_signature_ids <- function(n) {
+  n <- suppressWarnings(as.integer(n[[1L]]))
+  if (is.na(n) || n < 1L) {
+    return(character())
+  }
+  width <- max(2L, nchar(n))
+  sprintf(paste0("S%0", width, "d"), seq_len(n))
+}
+
+haplotype_context_labels <- function(groups) {
+  if (!is.data.frame(groups) || !nrow(groups)) {
+    if (is.data.frame(groups) && !"signature_id" %in% names(groups)) {
+      groups$signature_id <- character()
+    }
+    if (is.data.frame(groups) && !"signature_variants" %in% names(groups)) {
+      groups$signature_variants <- list()
+    }
+    return(groups)
+  }
+  remainder <- if ("remainder" %in% names(groups)) {
+    groups$remainder %in% TRUE
+  } else {
+    rep(FALSE, nrow(groups))
+  }
+  has_id <- "signature_id" %in% names(groups)
+  ids <- if (has_id) as.character(groups$signature_id) else rep(NA_character_, nrow(groups))
+  nonrem <- which(!remainder)
+  bad_id <- !has_id || anyNA(ids[nonrem]) || any(!nzchar(ids[nonrem])) ||
+    anyDuplicated(ids[nonrem]) > 0L
+  if (bad_id && length(nonrem)) {
+    freq <- if ("freq" %in% names(groups)) {
+      suppressWarnings(as.numeric(groups$freq[nonrem]))
+    } else {
+      rep(NA_real_, length(nonrem))
+    }
+    ord <- order(
+      if (all(is.na(freq))) rep(0, length(nonrem)) else -freq,
+      as.character(groups$signature[nonrem])
+    )
+    ids[nonrem[ord]] <- haplotype_signature_ids(length(nonrem))
+    groups$signature_id <- ids
+  } else if (!has_id) {
+    groups$signature_id <- ids
+  }
+  if (any(remainder)) {
+    groups$signature_id[remainder] <- "OTHER"
+  }
+  if (!"signature_variants" %in% names(groups)) {
+    groups$signature_variants <- rep(list(NULL), nrow(groups))
+  }
+  missing <- vapply(groups$signature_variants, function(x) !is.data.frame(x), logical(1))
+  for (i in which(missing)) {
+    groups$signature_variants[[i]] <- if (remainder[[i]]) {
+      haplotype_empty_variants()
+    } else {
+      haplotype_parse_signature(groups$signature[[i]])
+    }
+  }
+  groups
+}
+
+haplotype_signature_map <- function(groups) {
+  empty <- tibble::tibble(
+    signature_id = character(), signature = character(), group_id = character(),
+    target_allele = character(), primer = character(), freq = numeric(),
+    n_haplotypes = integer(), n_sample_haplotypes = integer(),
+    n_samples = integer(), variants = list()
+  )
+  if (!is.data.frame(groups) || !nrow(groups)) {
+    return(empty)
+  }
+  groups <- haplotype_context_labels(groups)
+  rem <- if ("remainder" %in% names(groups)) groups$remainder %in% TRUE else rep(FALSE, nrow(groups))
+  g <- groups[!rem, , drop = FALSE]
+  if (!nrow(g)) {
+    return(empty)
+  }
+  n <- nrow(g)
+  tibble::tibble(
+    signature_id = as.character(g$signature_id),
+    signature = as.character(g$signature),
+    group_id = if ("group_id" %in% names(g)) as.character(g$group_id) else rep(NA_character_, n),
+    target_allele = if ("target_allele" %in% names(g)) as.character(g$target_allele) else rep(NA_character_, n),
+    primer = if ("primer" %in% names(g)) as.character(g$primer) else rep(NA_character_, n),
+    freq = if ("freq" %in% names(g)) as.numeric(g$freq) else rep(NA_real_, n),
+    n_haplotypes = if ("n_haplotypes" %in% names(g)) as.integer(g$n_haplotypes) else rep(NA_integer_, n),
+    n_sample_haplotypes = if ("n_sample_haplotypes" %in% names(g)) {
+      as.integer(g$n_sample_haplotypes)
+    } else {
+      rep(NA_integer_, n)
+    },
+    n_samples = if ("n_samples" %in% names(g)) as.integer(g$n_samples) else rep(NA_integer_, n),
+    variants = lapply(g$signature_variants, function(v) {
+      if (is.data.frame(v)) v else haplotype_empty_variants()
+    })
+  )
+}
+
+#' Look up short context-signature labels and their full allele signatures
+#'
+#' Context-signature groups carry a short deterministic label (`S01`, `S02`, ...)
+#' and the full allele signature string in `$signature` plus the per-variant
+#' `pos`/`ref`/`alt`/`class` table in `$signature_variants`.  This helper returns
+#' the reversible map from a marker, a group table or a cached RDS marker.  With
+#' `query`, either short labels or full signature strings can be supplied in
+#' either direction; the result follows the query order and errors on an unknown
+#' value instead of returning a silent empty answer.
+#'
+#' @param x a marker object (with `$haplotype_signature_map` or
+#'   `$haplotype_context_groups`), a context group/display table, or a
+#'   compressed-context result list.
+#' @param query optional character vector of short labels (`S01`) or full
+#'   signature strings; `NULL` returns the whole map.
+#' @return a tibble with `signature_id`, `signature`, `group_id`,
+#'   `target_allele`, `primer`, `freq`, `n_haplotypes`,
+#'   `n_sample_haplotypes`, `n_samples` and the list-column `variants`
+#'   (`pos`, `ref`, `alt`, `is_target`, `class`, `ref_len`, `alt_len`,
+#'   `length_delta`, `change`).
+#' @family haplotypes
+#' @export
+haplotype_signature_lookup <- function(x, query = NULL) {
+  map <- NULL
+  if (is.data.frame(x)) {
+    map <- haplotype_signature_map(x)
+  } else if (is.list(x)) {
+    map_ok <- is.data.frame(x$haplotype_signature_map) &&
+      all(c("signature_id", "signature") %in% names(x$haplotype_signature_map))
+    if (map_ok) {
+      map <- tibble::as_tibble(x$haplotype_signature_map)
+    } else if (is.data.frame(x$haplotype_context_groups)) {
+      map <- haplotype_signature_map(x$haplotype_context_groups)
+    } else if (is.data.frame(x$groups)) {
+      map <- haplotype_signature_map(x$groups)
+    } else if (is.data.frame(x$haplotypes)) {
+      comp <- marker_haplotype_context(x)
+      map <- if (is.null(comp)) {
+        haplotype_signature_map(NULL)
+      } else {
+        haplotype_signature_map(comp$groups)
+      }
+    }
+  }
+  if (is.null(map)) {
+    abort_msg("`x` must carry context-signature groups, a signature map or haplotypes.")
+  }
+  if (is.null(query)) {
+    return(map)
+  }
+  key <- as.character(query)
+  if (!length(key)) {
+    return(map[integer(), , drop = FALSE])
+  }
+  id_hit <- match(toupper(key), toupper(as.character(map$signature_id)))
+  sig_hit <- match(key, as.character(map$signature))
+  idx <- ifelse(is.na(id_hit), sig_hit, id_hit)
+  if (anyNA(idx)) {
+    abort_msg("Unknown context signature label or signature: {key[is.na(idx)][[1L]]}.")
+  }
+  tibble::as_tibble(map[idx, , drop = FALSE])
 }
 
 #' Compress haplotypes to unique context-signature groups
@@ -176,8 +480,10 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
 
   if (!length(hp_universe)) {
     out <- tibble::tibble(
-      chrom = character(), group_id = character(), signature = character(), representative = character(),
-      target_allele = character(), primer = character(), freq = numeric(),
+      chrom = character(), group_id = character(), signature_id = character(),
+      signature = character(), signature_variants = list(),
+      representative = character(), target_allele = character(),
+      primer = character(), freq = numeric(),
       n_haplotypes = integer(), n_sample_haplotypes = integer(),
       n_samples = integer(), member_haplotypes = list(),
       member_samples = list(), context_snps = character(),
@@ -192,6 +498,7 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
     return(list(
       groups = out, display = out, window = win, measured = measured,
       frequency_sum = 0, sample_map = map,
+      signature_map = haplotype_signature_map(out),
       input_haplotypes = character(), input_sample_haplotypes = 0L,
       input_freq_sum = if (measured) 0 else NA_real_
     ))
@@ -227,6 +534,7 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
     tibble::tibble(
       chrom = chrom,
       signature = key,
+      signature_variants = list(first$variants),
       representative = members[[1L]],
       target_allele = first$base,
       primer = primer,
@@ -245,7 +553,8 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
   groups <- dplyr::bind_rows(rows)
   groups$group_id <- paste0("sig", seq_len(nrow(groups)))
   groups <- groups[, c(
-    "chrom", "group_id", "signature", "representative", "target_allele", "primer",
+    "chrom", "group_id", "signature", "signature_variants",
+    "representative", "target_allele", "primer",
     "freq", "n_haplotypes", "n_sample_haplotypes", "n_samples",
     "member_haplotypes", "member_samples", "context_snps",
     "n_context_variants", "primer_role", "flanking_primers",
@@ -286,6 +595,7 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
           chrom = chrom,
           group_id = paste0("sig", nrow(groups) + 1L),
           signature = base_sig$signature,
+          signature_variants = list(base_sig$variants),
           representative = "all-REF",
           target_allele = base_sig$base,
           primer = NA_character_,
@@ -310,6 +620,15 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
     groups$signature
   )
   groups <- groups[ordered, , drop = FALSE]
+  groups <- haplotype_context_labels(groups)
+  groups <- groups[, c(
+    "chrom", "group_id", "signature_id", "signature", "signature_variants",
+    "representative", "target_allele", "primer",
+    "freq", "n_haplotypes", "n_sample_haplotypes", "n_samples",
+    "member_haplotypes", "member_samples", "context_snps",
+    "n_context_variants", "primer_role", "flanking_primers",
+    "readout_class", "readout_simulated", "remainder"
+  ), drop = FALSE]
   display <- haplotype_context_display(groups, max_groups = max_groups)
   attr(groups, "window") <- win
   attr(groups, "measured") <- measured
@@ -318,6 +637,7 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
   list(
     groups = groups,
     display = display,
+    signature_map = haplotype_signature_map(groups),
     window = win,
     measured = measured,
     frequency_sum = if (measured) sum(groups$freq) else NA_real_,
@@ -333,6 +653,7 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
 #' @noRd
 haplotype_context_display <- function(groups, max_groups = 8L) {
   max_groups <- as.integer(max_groups[[1L]])
+  groups <- haplotype_context_labels(groups)
   if (nrow(groups) <= max_groups) {
     return(groups)
   }
@@ -347,7 +668,9 @@ haplotype_context_display <- function(groups, max_groups = 8L) {
   remain <- tibble::tibble(
     chrom = if ("chrom" %in% names(rest)) rest$chrom[[1L]] else NA_character_,
     group_id = "other",
+    signature_id = "OTHER",
     signature = paste0("other (", nrow(rest), " signatures)"),
+    signature_variants = list(haplotype_empty_variants()),
     representative = paste0(nrow(rest), " signatures"),
     target_allele = NA_character_,
     primer = NA_character_,
@@ -494,6 +817,7 @@ handoff_attach_context <- function(marker, raw_haps, sample_map, snp,
   comp$display <- haplotype_context_display(comp$groups, max_groups = 8L)
   marker$haplotype_context_groups <- comp$groups
   marker$haplotype_context_display <- comp$display
+  marker$haplotype_signature_map <- haplotype_signature_map(comp$groups)
   marker$haplotype_context_window <- comp$window
   marker$haplotype_context_measured <- comp$measured
   marker$haplotype_context_frequency_sum <- comp$frequency_sum
@@ -512,6 +836,7 @@ handoff_attach_context <- function(marker, raw_haps, sample_map, snp,
     groups <- haplotype_context_primer_meta(groups, meta)
     marker$haplotype_context_groups <- groups
     marker$haplotype_context_display <- haplotype_context_display(groups, 8L)
+    marker$haplotype_signature_map <- haplotype_signature_map(groups)
   }
   marker
 }

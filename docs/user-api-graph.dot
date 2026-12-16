@@ -48,6 +48,7 @@ digraph user_api {
     "find_dcaps_enzymes" [label="find_dcaps_enzymes", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "haplotype_cover" [label="haplotype_cover", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "haplotype_groups" [label="haplotype_groups", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
+    "haplotype_signature_lookup" [label="haplotype_signature_lookup", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_attach_haplotypes" [label="marker_attach_haplotypes", shape=ellipse, style="filled,dashed", fillcolor="#d9f2d9"];
     "marker_context" [label="marker_context", shape=invhouse, style="filled", fillcolor="#d9f2d9"];
     "marker_crate" [label="marker_crate", shape=box, style="filled,dashed", fillcolor="#d9f2d9"];
@@ -264,6 +265,7 @@ digraph user_api {
   "assay_amplicons" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "export_primers" [color="#222222", penwidth=2.2];
+  "assemble_kasp_assay" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "assemble_kasp_assay" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -291,6 +293,7 @@ digraph user_api {
   "assemble_kasp_assay" -> "marker_screen_system" [color="#c8c8c8", penwidth=0.6];
   "kasp_assemble" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "kasp_assemble" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_assemble" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "kasp_assemble" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "kasp_assemble" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "kasp_assemble" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -318,6 +321,7 @@ digraph user_api {
   "kasp_assemble" -> "marker_screen_system" [color="#c8c8c8", penwidth=0.6];
   "kasp_design" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "kasp_design" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
+  "kasp_design" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "kasp_design" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "kasp_design" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "kasp_design" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -345,6 +349,7 @@ digraph user_api {
   "kasp_design" -> "marker_screen_system" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "assay_amplicons" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "export_primers" [color="#c8c8c8", penwidth=0.6];
+  "assemble_primer_assay" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "assemble_primer_assay" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -406,6 +411,7 @@ digraph user_api {
   "ath_genome" -> "marker_screen_system" [color="#c8c8c8", penwidth=0.6];
   "blast_primers" -> "offtarget_profile" [color="#c8c8c8", penwidth=0.6];
   "blast_primers" -> "specificity_verdict" [color="#c8c8c8", penwidth=0.6];
+  "design_duplex" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "design_duplex" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "design_duplex" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "design_duplex" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
@@ -498,9 +504,11 @@ digraph user_api {
   "genome_seq" -> "primer_tm" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "terminal_dg" [color="#c8c8c8", penwidth=0.6];
   "genome_seq" -> "thermo_crosscheck" [color="#c8c8c8", penwidth=0.6];
+  "haplotype_groups" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "haplotype_cover" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "haplotype_groups" [color="#c8c8c8", penwidth=0.6];
+  "haplotypes_from_alignment" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "marker_context" [color="#c8c8c8", penwidth=0.6];
   "haplotypes_from_alignment" -> "marker_informativeness" [color="#c8c8c8", penwidth=0.6];
@@ -520,6 +528,7 @@ digraph user_api {
   "marker_artefact_read" -> "marker_replay" [color="#c8c8c8", penwidth=0.6];
   "marker_artefact_read" -> "marker_trace_from_artefact" [color="#c8c8c8", penwidth=0.6];
   "marker_artefact_read" -> "marker_trace_payload" [color="#c8c8c8", penwidth=0.6];
+  "marker_attach_haplotypes" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "marker_attach_haplotypes" -> "marker_decision_graph" [color="#c8c8c8", penwidth=0.6];
   "marker_attach_haplotypes" -> "marker_defensive_publication" [color="#c8c8c8", penwidth=0.6];
   "marker_attach_haplotypes" -> "marker_design_checks" [color="#c8c8c8", penwidth=0.6];
@@ -712,6 +721,7 @@ digraph user_api {
   "read_transcripts" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
   "read_transcripts" -> "haplotype_cover" [color="#c8c8c8", penwidth=0.6];
   "read_transcripts" -> "haplotype_groups" [color="#c8c8c8", penwidth=0.6];
+  "read_transcripts" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "read_transcripts" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "read_transcripts" -> "marker_context" [color="#c8c8c8", penwidth=0.6];
   "read_transcripts" -> "marker_informativeness" [color="#c8c8c8", penwidth=0.6];
@@ -783,6 +793,7 @@ digraph user_api {
   "marker_phase_locus" -> "assemble_kasp_assay" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "haplotype_cover" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "haplotype_groups" [color="#c8c8c8", penwidth=0.6];
+  "marker_phase_locus" -> "haplotype_signature_lookup" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "marker_attach_haplotypes" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "marker_context" [color="#c8c8c8", penwidth=0.6];
   "marker_phase_locus" -> "marker_informativeness" [color="#c8c8c8", penwidth=0.6];

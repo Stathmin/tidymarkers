@@ -41,6 +41,7 @@ genome_seq,export,ingest,TRUE,genome;chrom,start;end,genome;region,sequence,sequ
 hairpin_dg_thermo,export,criteria,FALSE,seq,conditions;BPPARAM,sequence;conditions,numeric,numeric,FALSE,TRUE,dG шпильки,internal
 haplotype_cover,export,design,FALSE,haplotypes;snp;design,window,haplotypes;variant,primer_candidates,primer_candidates,FALSE,FALSE,ALT на группу,internal
 haplotype_groups,export,design,FALSE,haplotypes;snp,window,haplotypes;variant,groups,groups,FALSE,TRUE,группы по окну,internal
+haplotype_signature_lookup,export,design,FALSE,x,query,marker;groups;haplotypes,signature_map,signature_map,FALSE,TRUE,обратимая карта метка<->сигнатура,internal
 haplotypes_from_alignment,export,ingest,TRUE,seqs,reference;chrom;freq;maf;...,sequences,haplotypes,haplotypes,TRUE,FALSE,вызов гаплотипов,ingest
 has_blast,export,service,FALSE,,,none,logical,logical,FALSE,TRUE,проверка движка,internal
 has_oligoarrayaux,export,service,FALSE,,,none,logical,logical,FALSE,TRUE,проверка движка,internal

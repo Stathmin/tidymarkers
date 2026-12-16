@@ -7,6 +7,13 @@
 #  wrapper over the same engine code and `competitive_homologs_pool()` returns
 #  target-scoped `homolog_set`s plus the parsed raw alignment table.
 
+homolog_keep_genome_chroms <- function(fit, genome) {
+  if (!nrow(fit)) {
+    return(fit)
+  }
+  fit[fit$chrom %in% genome_chroms(genome), , drop = FALSE]
+}
+
 homolog_empty_fit <- function() {
   tibble::tibble(
     target_id = character(), homolog_id = character(), chrom = character(),
@@ -34,7 +41,7 @@ homolog_blast_parse <- function(out, genome, query_map = NULL) {
     mapped <- unname(query_map[qid])
     qid <- ifelse(is.na(mapped), qid, mapped)
   }
-  tibble::tibble(
+  fit <- tibble::tibble(
     target_id = qid,
     homolog_id = NA_character_,
     chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 2L)),
@@ -47,6 +54,7 @@ homolog_blast_parse <- function(out, genome, query_map = NULL) {
     n_del = vapply(ops, `[[`, integer(1), "n_del"),
     indel_positions = lapply(ops, `[[`, "positions")
   )
+  homolog_keep_genome_chroms(fit, genome)
 }
 
 homolog_blast_execute <- function(seqs, genome, max_homologs) {
@@ -101,7 +109,7 @@ homolog_minimap2_parse <- function(out, genome, query_map = NULL) {
     mapped <- unname(query_map[qid])
     qid <- ifelse(is.na(mapped), qid, mapped)
   }
-  tibble::tibble(
+  fit <- tibble::tibble(
     target_id = qid,
     homolog_id = NA_character_,
     chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 6L)[ok]),
@@ -111,6 +119,7 @@ homolog_minimap2_parse <- function(out, genome, query_map = NULL) {
     source = "minimap2", build = index_genome_build(genome),
     sequence = NA_character_
   )
+  homolog_keep_genome_chroms(fit, genome)
 }
 
 homolog_minimap2_execute <- function(seqs, genome, threads = 1L) {

@@ -23,7 +23,18 @@ marker_handoff_accept(
 
 `tech` carries [marker_tech()] options (`schemes`, `task`, `exclude`, `costs`,
 `priors`, `max_seconds_per_locus` default 20 s) and `traps` carries homolog-trap
-options (`policy`, `method`, `min_identity`, `flank`).  The public layer seams
+options (`policy`, `method`, `min_identity`, `flank`).  The entry script
+`dev/soy-handoff-accept.R` selects the allowed chemistries from
+`--schemes kasp,caps` (or `--schemes=kasp,caps`), `TIDYMARKERS_SOY_SCHEMES`,
+or `TIDYMARKERS_SOY_CONFIG` (JSON with `schemes`), in that precedence order,
+falling back to `kasp,caps,arms,hrm`; the chosen set is passed as
+`tech = list(schemes = ..., task = "codominant")` with explicit
+`traps = list(policy = "penalise")`.  The script verifies the full real input
+counts before designing (81 GWAS rows, 67 unique positions, 12 shared
+positions/26 alias rows, 2 blocked, 81 KASP rows, 732 candidates, 81 dossiers,
+686 context rows, 76,428 haplotypes, 22,800 sample-map rows) and refuses a
+partial fixture unless `--smoke` or `TIDYMARKERS_SOY_SMOKE=1` is explicit.  The
+public layer seams
 are `marker_screen_policy(defer = TRUE)` (plan layer deferring specificity and
 the seed screen to one pooled screen), `marker_screen_system(designs, genome,
 BPPARAM = NULL)` (one pooled whole-primer screen over products/off-targets) and
@@ -80,13 +91,21 @@ Analysis-level haplotype compression (`haplotype_context_compress()` in
 - context window: target +/- `context_window_bp` from provenance (50,000 bp),
   documented as `window_start..window_end`, target base included; variants
   outside that window never split a group;
-- each unique context signature becomes one group carrying `signature`
-  (`pos:ref>alt` for the target and every context SNP), `chrom`, representative
-  haplotype, `target_allele`, AS primer label (when the chemistry has one),
-  summed `freq` (validated to sum to 1 when measured; `NA` for an unmeasured
-  cohort; no invented frequency), `n_haplotypes`, `n_sample_haplotypes`,
-  `n_samples`, `member_haplotypes` and `member_samples` (real sample IDs from
-  the mapping);
+- each unique context signature becomes one group carrying the full `signature`
+  (`pos:ref>alt` for the target and every context variant), a deterministic
+  short label `signature_id` (`S01`, `S02`, ... ordered by frequency then
+  signature; zero-padded and collision-free beyond 99), the full per-variant
+  table `signature_variants` (`pos`, `ref`, `alt`, `class`, `ref_len`,
+  `alt_len`, `length_delta`, `change`), `chrom`, representative haplotype,
+  `target_allele`, AS primer label (when the chemistry has one), summed `freq`
+  (validated to sum to 1 when measured; `NA` for an unmeasured cohort; no
+  invented frequency), `n_haplotypes`, `n_sample_haplotypes`, `n_samples`,
+  `member_haplotypes` and `member_samples` (real sample IDs from the mapping).
+  The marker also stores `haplotype_signature_map`; exported
+  `haplotype_signature_lookup()` round-trips short label <-> full signature and
+  exposes the full `pos/ref/alt/class` variants, so the RDS/object carries both
+  the compact label and every full allele detail. `haplotype-groups.csv` adds
+  `signature_id` and `signature_variants` while keeping the full `signature`;
 - the compressed long table is used in the design plan context (instead of
   210/1521-row arbitrary haplotypes), while `$haplotypes_full` and the sample
   map stay on the marker/cache and full member/sample lists are written under
@@ -95,7 +114,18 @@ Analysis-level haplotype compression (`haplotype_context_compress()` in
 - display/plot uses at most 8 rows: the top groups by frequency/signature plus
   a clearly labelled `other (N signatures)` remainder; small already-unique
   tables (4 rht haplotypes, no explicit group table) keep the historical path so
-  the wheat KASP figure stays byte-identical.
+  the wheat KASP figure stays byte-identical. Compressed row labels are compact
+  (`S01 G AS_alt 0.35 n=247`) instead of embedding the long multi-SNP string;
+  the caption points to `marker$haplotype_signature_map` /
+  `haplotype_signature_lookup()`. Every displayed row draws its context-window
+  alleles at their real x coordinate over the full context window, with
+  distinct shape/fill classes for SNP, insertion, deletion, MNP and complex
+  variants, plus a compact offset-labelled context-variant track above; the
+  target stays highlighted with the dashed line. Variants outside the window
+  never split or draw. The real soybean callset/context tables are SNP-only
+  (57,322 `king.bcf` records, 686 context records and 76,428 haplotype rows are
+  all single-base SNPs); insertion/deletion/MNP/complex signatures and marks
+  are covered by fixtures.
 
 Surrounding context variants are not dropped: `context-snps.tsv` alleles plus
 measured `candidate-frequencies.tsv` MAF/LD enter `marker_context()` and the
@@ -222,15 +252,42 @@ over the real population/sample-map tables:
 
 The full 81-locus run is paused pending user approval.
 
+Full 81-locus kasp+caps run findings and generic fixes: the first run exposed
+that BLAST pooled trap parsing kept unplaced-scaffold subjects outside the
+genome `chrom_map` and failed at sequence fetch; `homolog_blast_parse()` and
+`homolog_minimap2_parse()` now keep only genome chromosomes, with tests.  A
+second run exposed that `crate_usable()` only rescued an ungraded
+`AS 3' mismatch base pair` row when the verdict was `unknown`, while the
+registry makes it `warn`; it now rescues both verdicts when the row is the
+only non-pass check, with a test.  Screened markers that fail now also keep
+their off-target/evaluation/readout fields in `acceptance.csv` (tested).
+
+Short-label/context re-render from the frozen 81-locus checkpoint (no design
+rerun, no selection change; plain `plot(m)` on the cached marker objects):
+
+| Marker | Output PNG | md5 |
+| --- | --- | --- |
+| `all:yield_c_per_ha:L13` (accepted KASP) | `/tmp/opencode/soy-short-context/l13-kasp-short.png` | `0ce054f3dd029c71df5a8a275036dd20` |
+| `all:protein_pct:L03` (warn KASP) | `/tmp/opencode/soy-short-context/protein-pct-l03-short.png` | `df93ad0c72fa60a47243aa957527bed4` |
+| `all:yield_c_per_ha:L03` (warn KASP) | `/tmp/opencode/soy-short-context/yield-l03-short.png` | `9e8b72460aeebdc909eb7e967e94c1ff` |
+| `all:days_emergence_to_flowering_start:L04` (warn KASP) | `/tmp/opencode/soy-short-context/days-emergence-l04-short.png` | `f1be58ac0a24d602418f9db5dd0e1375` |
+
+Example lookup on L13: `S01 -> 1611724:A>G;1579104>T>C;1612797>T>C`
+(with variants `1611724:A>G[target]`, `1579104:T>C[SNP]`,
+`1612797:T>C[SNP]`); L13 panel labels are `S01 G AS_alt 0.35 n=247`, ...,
+8 rows total including `other (7 signatures) 0.04 n=34`. Complete maps and
+lookup RDS sidecars for all four renders sit next to the PNGs
+(`*-map.csv`, `*-lookup.rds`).
+
 ## Gate and invariants
 
 - `Rscript dev/check.R` -> `all checks passed` (after splitting
   `marker_handoff.R` and `marker_plots_map.R` below the 1200-line limit):
   roxygen sync, styler, lintr, all ledgers, check-wheat, figures sync,
   gallery 20/20, install smoke.
-- Focused `Rscript dev/test.R handoff` -> 191 pass / 0 fail / 0 error / 0 warn
+- Focused `Rscript dev/test.R handoff` -> 260 pass / 0 fail / 0 error / 0 warn
   / 1 skip (the cache-gated full-suite test); `Rscript dev/test.R haplotypes` ->
-  91 pass / 0 fail.
+  91 pass; `scheme-plots` -> 300 pass; `plots` -> 144 pass.
 - `Rscript dev/rht-system.R kasp,caps` rc=0; `Rscript dev/rht-diff.R
   dev/out/rht-system.rds` rc=0 (25 top-level fields identical); md5
   `dev/out/rht-b1p-kasp.png` = `6fcb3505bee4df53d8477700ad66e06d`.

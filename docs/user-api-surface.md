@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (169 узлов, 594 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (170 узлов, 604 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,12 +23,12 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **168** |
+| Экспортов в `NAMESPACE` | **169** |
 | S3-методов (включая `+.marker_plan`) | **56** |
-| Всего записей в CSV | **224** |
+| Всего записей в CSV | **225** |
 | Пользовательских (`user_facing = TRUE`) | **48** |
-| Служебных (`user_facing = FALSE`) | **176** |
-| Типизированных рёбер в графе | **594** |
+| Служебных (`user_facing = FALSE`) | **177** |
+| Типизированных рёбер в графе | **604** |
 | Точек входа (нет типизированных входов) | **41** |
 
 ## Tier (ADR 0237 section 4 / T10)
@@ -41,7 +41,7 @@ stays exported, only what it promises changes. The CSV wins; `dev/check-user-api
 proves the arguments and names, `dev/check-api-size.R` proves the counts and
 rejects an internal row marked user-facing. No gate compares this prose with
 the CSV row by row.
-| Листьев (нет типизированных потребителей) | **92** |
+| Листьев (нет типизированных потребителей) | **93** |
 | Изолятов (ни входа, ни выхода по классам) | **25** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
@@ -110,6 +110,7 @@ the CSV row by row.
 | `find_dcaps_enzymes()` | да | genome, snp | flank, enzymes, min_gap | `genome + variant + enzyme_table` → `enzyme_table` | dCAPS: an enzyme the primer can turn on for one allele |
 | `haplotype_cover()` | да | haplotypes, snp, design | window | `haplotypes + variant` → `primers` | Design one ALT primer per primer-window group, merging by footprint |
 | `haplotype_groups()` | да | haplotypes, snp | window | `haplotypes + variant` → `groups` | Group haplotypes by the alleles within a window around the target |
+| `haplotype_signature_lookup()` | — | x | query | `marker + groups + haplotypes` → `signature_map` | Reversible short-label / full-signature context map retained in the marker/RDS |
 | `marker_attach_haplotypes()` | да | marker, haplotypes | snp, min_alt_freq | `marker + haplotypes` → `marker` | Attach known population haplotypes to any designed marker |
 | `marker_context()` | да | — | variants, haplotypes, depth, min_depth, min_weight | `variants + haplotypes + depth` → `context` | Add variant / haplotype context to a plan |
 | `marker_crate()` | да | plan | run, dir, created | `plan + solved` → `crate directory` | Solved plan -> panel artefact + RO-Crate |

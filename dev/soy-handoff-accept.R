@@ -11,11 +11,184 @@
 #  and flushed to acceptance.csv as it is accepted (gitignored dev/out).
 #  Re-running without TIDYMARKERS_SOY_FRESH=1 resumes from the checkpoints.
 #
+#  Allowed chemistries can be selected three ways (highest precedence first):
+#    --schemes kasp,caps  (or --schemes=kasp,caps)
+#    TIDYMARKERS_SOY_SCHEMES=kasp,caps
+#    TIDYMARKERS_SOY_CONFIG=/path/config.json  with {"schemes":["kasp","caps"]}
+#  Without any of them the script uses the default co-dominant four-chemistry
+#  set kasp,caps,arms,hrm.  The selected set goes to marker_handoff_accept()
+#  as tech = list(schemes = ..., task = "codominant") and traps =
+#  list(policy = "penalise").
+#
+#  A full run verifies the real handoff input counts before designing (81
+#  GWAS rows, 67 unique positions, 12 shared positions, 2 blocked, 81 KASP
+#  rows, 732 candidates, 81 dossiers, 686 context rows, 76,428 haplotypes,
+#  22,800 sample-map rows).  A smaller fixture is refused unless explicitly
+#  marked as a smoke run with --smoke or TIDYMARKERS_SOY_SMOKE=1.
+#
 #  Run:
 #    TIDYMARKERS_SOY_FRESH=1 Rscript dev/soy-handoff-accept.R
+#    TIDYMARKERS_SOY_FRESH=1 Rscript dev/soy-handoff-accept.R --schemes kasp,caps
+#    TIDYMARKERS_SOY_FRESH=1 \
+#      TIDYMARKERS_SOY_SCHEMES=kasp,caps Rscript dev/soy-handoff-accept.R
 # =============================================================================
 
 pkgload::load_all(".", quiet = TRUE)
+
+soy_parse_schemes <- function(x, origin) {
+  if (is.null(x) || !length(x)) {
+    return(NULL)
+  }
+  out <- trimws(unlist(strsplit(as.character(x), ",", fixed = TRUE)))
+  out <- out[nzchar(out)]
+  if (!length(out)) {
+    stop("The schemes from ", origin, " are empty.")
+  }
+  unique(out)
+}
+
+soy_cli_options <- function(args) {
+  out <- list(schemes = NULL, smoke = NULL)
+  i <- 1L
+  while (i <= length(args)) {
+    arg <- args[[i]]
+    if (identical(arg, "--args")) {
+      # Rscript may pass the `--args` separator through; ignore it.
+    } else if (identical(arg, "--smoke")) {
+      out$smoke <- TRUE
+    } else if (grepl("^--schemes=", arg)) {
+      out$schemes <- sub("^--schemes=", "", arg)
+    } else if (identical(arg, "--schemes")) {
+      if (i == length(args)) {
+        stop("--schemes needs a comma-separated value.")
+      }
+      i <- i + 1L
+      out$schemes <- args[[i]]
+    } else {
+      stop("Unknown argument: ", arg)
+    }
+    i <- i + 1L
+  }
+  out
+}
+
+soy_config <- function() {
+  path <- Sys.getenv("TIDYMARKERS_SOY_CONFIG", "")
+  if (!nzchar(path)) {
+    return(NULL)
+  }
+  if (!fs::file_exists(path)) {
+    stop("TIDYMARKERS_SOY_CONFIG does not exist: ", path)
+  }
+  cfg <- jsonlite::fromJSON(path, simplifyVector = TRUE)
+  if (is.list(cfg)) cfg else list()
+}
+
+soy_cli <- soy_cli_options(commandArgs(trailingOnly = TRUE))
+soy_cfg <- soy_config()
+soy_schemes <- soy_parse_schemes(soy_cli$schemes, "command line")
+if (is.null(soy_schemes)) {
+  env_schemes <- Sys.getenv("TIDYMARKERS_SOY_SCHEMES", "")
+  if (nzchar(env_schemes)) {
+    soy_schemes <- soy_parse_schemes(env_schemes, "TIDYMARKERS_SOY_SCHEMES")
+  }
+}
+if (is.null(soy_schemes)) {
+  soy_schemes <- soy_parse_schemes(soy_cfg$schemes, "TIDYMARKERS_SOY_CONFIG")
+}
+if (is.null(soy_schemes)) {
+  soy_schemes <- c("kasp", "caps", "arms", "hrm")
+}
+soy_smoke <- if (!is.null(soy_cli$smoke)) {
+  isTRUE(soy_cli$smoke)
+} else if (nzchar(Sys.getenv("TIDYMARKERS_SOY_SMOKE", ""))) {
+  identical(Sys.getenv("TIDYMARKERS_SOY_SMOKE"), "1")
+} else {
+  isTRUE(soy_cfg$smoke)
+}
+soy_tech <- list(schemes = soy_schemes, task = "codominant")
+soy_traps <- list(policy = "penalise")
+
+soy_verify_inputs <- function(handoff_dir, population_dir, smoke) {
+  h <- fs::path(handoff_dir)
+  p <- fs::path(population_dir)
+  need <- c(
+    file.path(h, "marker_crate", "gwas-loci.tsv"),
+    file.path(h, "marker_crate", "blocked-loci.tsv"),
+    file.path(h, "marker_crate", "candidates.tsv"),
+    file.path(h, "exports", "tidymarkers", "kasp-candidates.tsv"),
+    file.path(p, "context-snps.tsv"),
+    file.path(p, "population-haplotypes.csv"),
+    file.path(p, "population-sample-haplotypes.tsv")
+  )
+  missing <- need[!fs::file_exists(need)]
+  if (length(missing)) {
+    stop("Missing handoff/population input(s): ", paste(missing, collapse = ", "))
+  }
+  gwas <- utils::read.delim(
+    file.path(h, "marker_crate", "gwas-loci.tsv"),
+    stringsAsFactors = FALSE
+  )
+  keys <- paste(gwas$chrom, gwas$pos, sep = ":")
+  tab_keys <- table(keys)
+  counts <- list(
+    gwas_rows = nrow(gwas),
+    unique_positions = length(tab_keys),
+    shared_positions = sum(tab_keys > 1L),
+    shared_alias_rows = sum(tab_keys[tab_keys > 1L]),
+    blocked_rows = nrow(utils::read.delim(
+      file.path(h, "marker_crate", "blocked-loci.tsv"),
+      stringsAsFactors = FALSE
+    )),
+    kasp_rows = nrow(utils::read.delim(
+      file.path(h, "exports", "tidymarkers", "kasp-candidates.tsv"),
+      stringsAsFactors = FALSE
+    )),
+    candidate_rows = nrow(utils::read.delim(
+      file.path(h, "marker_crate", "candidates.tsv"),
+      stringsAsFactors = FALSE
+    )),
+    dossier_files = length(fs::dir_ls(
+      file.path(h, "exports", "tidymarkers", "dossiers"),
+      glob = "*.json"
+    )),
+    context_rows = length(readLines(file.path(p, "context-snps.tsv"), warn = FALSE)) - 1L,
+    haplotype_rows = length(readLines(file.path(p, "population-haplotypes.csv"), warn = FALSE)) - 1L,
+    sample_map_rows = length(readLines(
+      file.path(p, "population-sample-haplotypes.tsv"), warn = FALSE
+    )) - 1L
+  )
+  expected <- list(
+    gwas_rows = 81L, unique_positions = 67L, shared_positions = 12L,
+    shared_alias_rows = 26L, blocked_rows = 2L, kasp_rows = 81L,
+    candidate_rows = 732L, dossier_files = 81L, context_rows = 686L,
+    haplotype_rows = 76428L, sample_map_rows = 22800L
+  )
+  if (!smoke) {
+    bad <- names(expected)[vapply(names(expected), function(nm) {
+      !identical(as.integer(counts[[nm]]), expected[[nm]])
+    }, logical(1))]
+    if (length(bad)) {
+      got <- paste0(
+        bad, "=", vapply(bad, function(nm) as.character(counts[[nm]]), character(1)),
+        collapse = ", "
+      )
+      want <- paste0(
+        bad, "=", vapply(bad, function(nm) as.character(expected[[nm]]), character(1)),
+        collapse = ", "
+      )
+      stop(
+        "Full-run input verification failed; got ", got, " but expected ", want,
+        ". This looks like a partial/smoke fixture; pass --smoke or ",
+        "TIDYMARKERS_SOY_SMOKE=1 explicitly to run it."
+      )
+    }
+  }
+  list(
+    mode = if (smoke) "smoke_explicit" else "full_verified",
+    counts = counts
+  )
+}
 
 clock <- function(expr) system.time(expr)[["elapsed"]]
 
@@ -28,6 +201,7 @@ population_dir <- Sys.getenv(
   "/root/development/GWASILIY/data/processed/tidymarkers"
 )
 out_root <- Sys.getenv("TIDYMARKERS_SOY_OUT", "dev/out/soy-handoff")
+input_verification <- soy_verify_inputs(handoff_dir, population_dir, soy_smoke)
 if (identical(Sys.getenv("TIDYMARKERS_SOY_FRESH", "0"), "1")) {
   unlink(out_root, recursive = TRUE)
 }
@@ -62,7 +236,8 @@ created <- Sys.getenv("TIDYMARKERS_SOY_CREATED", "2026-12-16T00:00:00Z")
 run_seconds <- clock(
   accepted <- marker_handoff_accept(
     handoff_dir, population_dir, genome,
-    out_dir = out_root, created = created, flank = 80L
+    out_dir = out_root, created = created, flank = 80L,
+    tech = soy_tech, traps = soy_traps
   )
 )
 
@@ -92,6 +267,7 @@ summary <- list(
   build = accepted$build,
   created = created,
   runtime_seconds = round(run_seconds, 2),
+  input_verification = input_verification,
   screen = list(
     engine = accepted$screen$engine,
     counters = accepted$screen$counters,
@@ -162,6 +338,8 @@ cat("  designs run/reused: ", accepted$counts$designs_run,
   "/", accepted$counts$designs_reused,
   " screen engine: ", accepted$counts$screen_engine,
   " genome screens: ", accepted$counts$screen_genome_screens, "\n", sep = "")
+cat("  input verification: ", input_verification$mode, "\n", sep = "")
+cat("  allowed schemes: ", paste(soy_schemes, collapse = ","), "\n", sep = "")
 cat("  schemes: ", paste0(names(accepted$counts$schemes), "=", accepted$counts$schemes, collapse = ", "), "\n", sep = "")
 cat("  traps copies/hits/rejected/empty: ", accepted$counts$traps_total, "/",
   accepted$counts$trap_hits, "/", accepted$counts$trap_rejected, "/",

@@ -60,6 +60,7 @@ Other haplotypes:
 \code{\link[=chunk_weight]{chunk_weight()}},
 \code{\link[=haplotype_cover]{haplotype_cover()}},
 \code{\link[=haplotype_groups]{haplotype_groups()}},
+\code{\link[=haplotype_signature_lookup]{haplotype_signature_lookup()}},
 \code{\link[=haplotypes_from_alignment]{haplotypes_from_alignment()}},
 \code{\link[=marker_beagle_jar]{marker_beagle_jar()}},
 \code{\link[=marker_chunk]{marker_chunk()}},

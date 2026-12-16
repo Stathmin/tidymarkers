@@ -589,6 +589,7 @@ fields:
   - marker_lax.R
   - marker_layer_screen.R
   - marker_phase.R
+  - marker_plots_haplotypes.R
   - marker_plots_map.R
   - marker_region.R
   - marker_result_registry.R

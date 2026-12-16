@@ -7,6 +7,18 @@ entries:
     reason: "`window` is checked numeric and clamped around the validated target pos; floor/ceiling only widen the whole-bp window."
   - symbol: haplotype_context_long
     reason: "positions come from the validated haplotype table and the validated target row."
+  - symbol: haplotype_track_variants
+    reason: "positions come from the validated haplotype/context table; the cast only canonicalises them before filtering to the context window."
+  - symbol: haplotype_track_variants/collect
+    reason: "the nested collector casts the same validated variant positions before the context-window filter."
+  - symbol: haplotype_variant_short_label
+    reason: "positions come from the validated signature/variant table; the cast only canonicalises whole bp coordinates for labels."
+  - symbol: haplotype_variant_table
+    reason: "positions come from the validated haplotype/context rows or parsed signatures; the cast only canonicalises whole bp coordinates."
+  - symbol: haplotype_context_signature
+    reason: "the target position is the validated snp row and flank positions are the normalised haplotype table; casts only canonicalise."
+  - symbol: haplotype_signature_points
+    reason: "positions come from the validated signature_variants table; the cast only canonicalises whole bp coordinates for drawing."
   - symbol: marker_context_span
     reason: "the amplicon/assay coordinates are whole genome positions stored on the designed marker."
   - symbol: readout_signal

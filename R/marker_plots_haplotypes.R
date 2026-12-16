@@ -5,6 +5,18 @@
 #  One compressed context-signature row per unique haplotype pattern, <=8 rows
 #  displayed with a labelled remainder; small already-unique tables keep the
 #  legacy one-row-per-haplotype path (the wheat KASP figure stays identical).
+#  Every displayed row draws all context-window variants it carries as a
+#  class-shaped mark (SNP, insertion, deletion, MNP, complex); the short S01..
+#  label is reversible through marker$haplotype_signature_map / lookup.
+
+HAPLOTYPE_VARIANT_SHAPE <- c(
+  SNP = 21L, insertion = 24L, deletion = 25L,
+  MNP = 23L, complex = 22L, target = 18L
+)
+HAPLOTYPE_VARIANT_FILL <- c(
+  SNP = "#e6ab02", insertion = "#1b9e77", deletion = "#d95f02",
+  MNP = "#7570b3", complex = "#666666", target = "#b2182b"
+)
 
 #' One haplotype label: the allele, its base at the target, then the arm
 #'
@@ -42,16 +54,21 @@ haplotype_plot_groups <- function(assay, span) {
     return(list(legacy = TRUE, n = length(uniq), groups = NULL, display = NULL))
   }
   if (has_groups) {
-    groups <- assay$haplotype_context_groups
-    display <- assay$haplotype_context_display %||%
+    groups <- haplotype_context_labels(assay$haplotype_context_groups)
+    has_display <- is.data.frame(assay$haplotype_context_display) &&
+      nrow(assay$haplotype_context_display) > 0L
+    display <- if (has_display) {
+      haplotype_context_labels(assay$haplotype_context_display)
+    } else {
       haplotype_context_display(groups, 8L)
+    }
     window <- assay$haplotype_context_window %||%
       attr(groups, "window") %||% marker_context_span(assay, span)
     return(list(
       legacy = FALSE, n = nrow(display), groups = groups,
       display = display, window = window,
       measured = isTRUE(assay$haplotype_context_measured %||% attr(groups, "measured")),
-      total = nrow(groups)
+      total = nrow(groups), variants = assay$variants %||% NULL
     ))
   }
   comp <- tryCatch(
@@ -68,7 +85,8 @@ haplotype_plot_groups <- function(assay, span) {
   list(
     legacy = FALSE, n = nrow(comp$display), groups = comp$groups,
     display = comp$display, window = comp$window,
-    measured = comp$measured, total = nrow(comp$groups)
+    measured = comp$measured, total = nrow(comp$groups),
+    variants = assay$variants %||% NULL
   )
 }
 
@@ -81,64 +99,125 @@ haplotype_panel_rows <- function(assay, span) {
 }
 
 haplotype_group_label <- function(g) {
-  freq <- g$freq[[1L]]
-  ftxt <- if (is.na(freq) || !is.finite(freq)) "" else paste0(" ", format(round(freq, 3), nsmall = 3))
-  base <- if (is.na(g$target_allele[[1L]])) "" else paste0(" ", g$target_allele[[1L]])
-  primer <- if (is.na(g$primer[[1L]]) || !nzchar(g$primer[[1L]])) {
+  bad_id <- !"signature_id" %in% names(g) ||
+    is.na(g$signature_id[[1L]]) || !nzchar(as.character(g$signature_id[[1L]]))
+  if (bad_id) {
+    g <- haplotype_context_labels(g)
+  }
+  remainder <- "remainder" %in% names(g) && isTRUE(g$remainder[[1L]])
+  id <- if (remainder) {
+    as.character(g$signature[[1L]])
+  } else {
+    as.character(g$signature_id[[1L]])
+  }
+  base <- if (is.na(g$target_allele[[1L]])) "" else as.character(g$target_allele[[1L]])
+  primer <- if (is.na(g$primer[[1L]]) || !nzchar(as.character(g$primer[[1L]]))) {
     ""
   } else {
-    paste0(" -> ", g$primer[[1L]])
+    as.character(g$primer[[1L]])
   }
-  counts <- paste0(
-    " [", g$n_haplotypes[[1L]], " haps",
-    if (!is.na(g$n_sample_haplotypes[[1L]])) {
-      paste0(", ", g$n_sample_haplotypes[[1L]], " sample-haps")
-    } else {
-      ""
-    },
-    if (!is.na(g$n_samples[[1L]])) paste0(", ", g$n_samples[[1L]], " samples") else "",
-    "]"
-  )
-  sig <- as.character(g$signature[[1L]])
-  if (isTRUE(g$remainder[[1L]])) {
-    paste0(sig, ftxt, counts)
+  freq <- suppressWarnings(as.numeric(g$freq[[1L]]))
+  ftxt <- if (is.na(freq) || !is.finite(freq)) "" else sprintf("%.2f", freq)
+  n_txt <- if (!is.na(g$n_samples[[1L]])) {
+    paste0("n=", as.integer(g$n_samples[[1L]]))
+  } else if (!is.na(g$n_sample_haplotypes[[1L]])) {
+    paste0("n=", as.integer(g$n_sample_haplotypes[[1L]]), " haps")
+  } else if (!is.na(g$n_haplotypes[[1L]])) {
+    paste0("n=", as.integer(g$n_haplotypes[[1L]]), " haps")
   } else {
-    paste0(sig, base, ftxt, primer, counts)
+    ""
   }
+  paste(Filter(nzchar, c(id, base, primer, ftxt, n_txt)), collapse = " ")
 }
 
 haplotype_signature_points <- function(g, y, target_pos, span) {
-  sig <- g$signature[[1L]]
-  if (is.na(sig) || isTRUE(g$remainder[[1L]])) {
+  has_variants <- "signature_variants" %in% names(g) &&
+    is.data.frame(g$signature_variants[[1L]])
+  vv <- if (has_variants) {
+    g$signature_variants[[1L]]
+  } else {
+    haplotype_parse_signature(g$signature[[1L]])
+  }
+  if (!nrow(vv)) {
     return(NULL)
   }
-  parts <- strsplit(sig, ";", fixed = TRUE)[[1L]]
-  parts <- parts[grepl(">", parts, fixed = TRUE)]
-  if (!length(parts)) {
-    return(NULL)
-  }
-  pos <- suppressWarnings(as.integer(sub(":.*$", "", parts)))
-  alt <- sub("^.*>", "", parts)
-  ok <- !is.na(pos) & nzchar(alt) & pos != target_pos & pos >= span[[1L]] & pos <= span[[2L]]
+  ok <- !(vv$is_target %in% TRUE) & vv$pos != target_pos &
+    vv$pos >= span[[1L]] & vv$pos <= span[[2L]]
   if (!any(ok)) {
     return(NULL)
   }
-  tibble::tibble(pos = pos[ok], alt = alt[ok], y = rep(y, sum(ok)))
+  v <- vv[ok, , drop = FALSE]
+  cls <- as.character(v$class)
+  tibble::tibble(
+    pos = as.integer(v$pos), ref = as.character(v$ref),
+    alt = as.character(v$alt), class = cls,
+    label = haplotype_variant_allele_label(v$ref, v$alt, cls),
+    y = rep(as.integer(y[[1L]]), nrow(v))
+  )
+}
+
+haplotype_track_variants <- function(pg, snp, win) {
+  target_pos <- as.integer(snp$pos[[1L]])
+  collect <- function(v) {
+    if (!is.data.frame(v) || !all(c("pos", "ref", "alt") %in% names(v))) {
+      return(NULL)
+    }
+    v <- v[!is.na(v$pos), c("pos", "ref", "alt"), drop = FALSE]
+    if (!nrow(v)) {
+      return(NULL)
+    }
+    v$pos <- as.integer(v$pos)
+    v$ref <- toupper(as.character(v$ref))
+    v$alt <- toupper(as.character(v$alt))
+    v <- v[v$pos >= win[[1L]] & v$pos <= win[[2L]] & v$pos != target_pos, , drop = FALSE]
+    if (!nrow(v)) NULL else v
+  }
+  pieces <- list()
+  if (!is.null(pg$variants)) {
+    v <- pg$variants
+    if (all(c("chrom", "pos", "ref", "alt") %in% names(v))) {
+      v <- v[as.character(v$chrom) == as.character(snp$chrom[[1L]]), , drop = FALSE]
+    }
+    pieces[[length(pieces) + 1L]] <- collect(v)
+  }
+  if (is.data.frame(pg$groups) && nrow(pg$groups)) {
+    groups <- haplotype_context_labels(pg$groups)
+    for (i in seq_len(nrow(groups))) {
+      pieces[[length(pieces) + 1L]] <- collect(groups$signature_variants[[i]])
+    }
+  }
+  pieces <- Filter(Negate(is.null), pieces)
+  if (!length(pieces)) {
+    return(NULL)
+  }
+  out <- dplyr::bind_rows(pieces)
+  out <- out[!duplicated(paste(out$pos, out$ref, out$alt, sep = "\r")), , drop = FALSE]
+  out <- out[order(out$pos, out$ref, out$alt), , drop = FALSE]
+  out$class <- haplotype_variant_class(out$ref, out$alt)
+  out$label <- haplotype_variant_short_label(
+    out$pos, out$ref, out$alt, target_pos, out$class
+  )
+  out
 }
 
 haplotype_layers_compressed <- function(snp, span, pg) {
-  display <- pg$display
+  display <- haplotype_context_labels(pg$display)
   n <- nrow(display)
   y <- seq_len(n)
+  win <- pg$window %||% span
+  if (!is.numeric(win) || length(win) < 2L || any(!is.finite(win))) {
+    win <- span
+  }
   vari <- dplyr::bind_rows(lapply(seq_len(n), function(i) {
-    haplotype_signature_points(display[i, , drop = FALSE], y[[i]], snp$pos[[1L]], span)
+    haplotype_signature_points(display[i, , drop = FALSE], y[[i]], snp$pos[[1L]], win)
   }))
+  if (!is.null(vari) && nrow(vari) && !"y" %in% names(vari)) vari <- NULL
+  track <- haplotype_track_variants(pg, snp, win)
   tgt <- tibble::tibble(x = snp$pos, y = y)
   lab <- vapply(seq_len(n), function(i) {
     haplotype_group_label(display[i, , drop = FALSE])
   }, character(1))
-  base <- tibble::tibble(x = span[1L], xend = span[2L], y = y)
-  win <- pg$window %||% span
+  base <- tibble::tibble(x = win[[1L]], xend = win[[2L]], y = y)
   measured <- pg$measured
   title <- sprintf(
     "Haplotype context groups (%d of %d; window %d-%d%s)",
@@ -151,15 +230,32 @@ haplotype_layers_compressed <- function(snp, span, pg) {
       ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
       colour = "grey92"
     )
-  if (!is.null(vari) && nrow(vari)) {
+  if (nrow(vari)) {
     p <- p +
       ggplot2::geom_point(
-        data = vari, ggplot2::aes(.data$pos, .data$y),
-        shape = 21, fill = "#e6ab02", colour = "white", size = 1.8
+        data = vari,
+        ggplot2::aes(.data$pos, .data$y, fill = .data$class, shape = .data$class),
+        colour = "grey20", size = 2.0, stroke = 0.3
       ) +
       ggplot2::geom_text(
-        data = vari, ggplot2::aes(.data$pos, .data$y, label = .data$alt),
-        vjust = -0.9, size = 1.9, family = "mono", colour = "#7f6000"
+        data = vari,
+        ggplot2::aes(.data$pos, .data$y, label = .data$label),
+        vjust = -0.9, size = 1.8, family = "mono", colour = "#292524"
+      )
+  }
+  if (!is.null(track) && nrow(track)) {
+    track_y <- 0.15
+    p <- p +
+      ggplot2::geom_point(
+        data = track,
+        ggplot2::aes(.data$pos, track_y, fill = .data$class, shape = .data$class),
+        colour = "grey25", size = 1.7, stroke = 0.25
+      ) +
+      ggrepel::geom_text_repel(
+        data = track,
+        ggplot2::aes(.data$pos, track_y, label = .data$label),
+        size = 1.7, min.segment.length = 0, max.overlaps = Inf,
+        seed = 1, colour = "#292524"
       )
   }
   p +
@@ -167,14 +263,27 @@ haplotype_layers_compressed <- function(snp, span, pg) {
       data = tgt, ggplot2::aes(.data$x, .data$y),
       shape = 21, fill = "firebrick", colour = "white", size = 2.0
     ) +
-    ggplot2::geom_vline(xintercept = snp$pos, linetype = "dashed", colour = "grey65") +
+    ggplot2::geom_vline(xintercept = snp$pos, linetype = "dashed", colour = "grey50") +
+    ggplot2::scale_fill_manual(
+      values = HAPLOTYPE_VARIANT_FILL, name = "variant class", drop = TRUE
+    ) +
+    ggplot2::scale_shape_manual(
+      values = HAPLOTYPE_VARIANT_SHAPE, name = "variant class", drop = TRUE
+    ) +
     ggplot2::scale_y_reverse(breaks = y, labels = lab) +
-    ggplot2::coord_cartesian(xlim = span) +
-    ggplot2::labs(x = NULL, y = NULL, title = title) +
+    ggplot2::coord_cartesian(xlim = win) +
+    ggplot2::labs(
+      x = NULL, y = NULL, title = title,
+      caption = paste(
+        "Short labels S01..: full allele signatures and variant ref>alt/class",
+        "are in marker$haplotype_signature_map / haplotype_signature_lookup()."
+      )
+    ) +
     ggplot2::theme_minimal(base_size = 8) +
     ggplot2::theme(
       panel.grid.major.y = ggplot2::element_blank(),
-      axis.text = ggplot2::element_text(colour = "black")
+      axis.text = ggplot2::element_text(colour = "black"),
+      plot.caption = ggplot2::element_text(size = 6, hjust = 0)
     )
 }
 
