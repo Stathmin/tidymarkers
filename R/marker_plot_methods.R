@@ -397,18 +397,22 @@ marker_ideogram <- function(marker, genome = NULL) {
     length = vapply(chroms, function(ch) genome_length(genome, ch), numeric(1))
   )
   marker_ideogram_cache_bars(marker, bars)
-  stored <- marker$ideogram
-  stored_hits <- if (is.list(stored) && "hits" %in% names(stored)) {
+  primer_core <- identical(marker$scheme, "primer")
+  stored <- if (primer_core) NULL else marker$ideogram
+  stored_hits <- if (!primer_core && is.list(stored) && "hits" %in% names(stored)) {
     stored$hits
-  } else {
+  } else if (!primer_core) {
     marker_stored_ideogram_hits(marker)
   }
-  stored_prods <- if (is.list(stored) && "products" %in% names(stored)) {
+  stored_prods <- if (!primer_core && is.list(stored) && "products" %in% names(stored)) {
     stored$products
-  } else {
+  } else if (!primer_core) {
     marker_stored_products(marker)
   }
   if (!is.null(stored_hits) || !is.null(stored_prods)) {
+    if ((is.null(stored_prods) || !nrow(stored_prods)) && !is.null(genome)) {
+      stored_prods <- marker_ideogram_products(marker, primers, genome, snp)
+    }
     if (is.null(stored_hits)) {
       stored_hits <- tibble::tibble(
         primer = character(), chrom = character(), pos = integer(),
@@ -443,19 +447,7 @@ marker_ideogram <- function(marker, genome = NULL) {
   signal[is.na(signal)] <- hits$primer[is.na(signal)]
   hits$signal <- signal
   # paired markers also get the in-silico PCR products, as in the KASP ideogram
-  fwd <- if ("forward" %in% names(primers)) primers[["forward"]] else NULL
-  rev <- if ("reverse" %in% names(primers)) primers[["reverse"]] else NULL
-  if (is.null(fwd) && "PCR_F" %in% names(primers)) fwd <- primers[["PCR_F"]]
-  if (is.null(rev) && "PCR_R" %in% names(primers)) rev <- primers[["PCR_R"]]
-  if (is.null(fwd) && "outer F" %in% names(primers)) fwd <- primers[["outer F"]]
-  if (is.null(rev) && "outer R" %in% names(primers)) rev <- primers[["outer R"]]
-  prods <- tibble::tibble()
-  if (!is.null(fwd) && !is.null(rev)) {
-    pr <- tryCatch(in_silico_pcr(fwd, rev, genome), error = function(e) NULL)
-    if (!is.null(pr) && nrow(pr)) {
-      prods <- tibble::tibble(start = pr$start, end = pr$end, signal = "PCR")
-    }
-  }
+  prods <- marker_ideogram_products(marker, primers, genome, snp)
   fake <- list(
     ideogram = list(bars = bars, hits = hits, products = prods),
     snp = snp
@@ -500,13 +492,14 @@ plot_fragment_readout <- function(marker, scheme, genome = NULL) {
       unit <- rp$unit[1L]
       motif <- ssr_motif(rp, genome, marker$snp$chrom[1L])
       unit_seq <- ssr_unit_seq(rp, motif, unit)
+      # only the reference repeat is in the cache; do not invent an ALT repeat
       d <- tibble::tibble(
-        allele = c("REF", "ALT (+1 unit)"),
-        copies = c(rp$copies[1L], rp$copies[1L] + 1L),
-        size = c(ref, ref + unit),
-        delta = c(0L, unit)
+        allele = "REF",
+        copies = rp$copies[1L],
+        size = ref,
+        delta = 0L
       )
-      d$formula <- if (is.null(unit_seq)) d$allele else ssr_formula(unit_seq, d$copies)
+      d$formula <- if (is.null(unit_seq)) "REF" else ssr_formula(unit_seq, d$copies)
     }
   } else if (identical(scheme, "indel_size")) {
     amp <- marker$amplicon
@@ -523,9 +516,12 @@ plot_fragment_readout <- function(marker, scheme, genome = NULL) {
     return(NULL)
   }
   d$label <- paste0(d$formula, " \u00b7 ", d$size, " bp")
-  d$label[d$delta > 0L] <- paste0(d$label[d$delta > 0L], " (+", d$delta[d$delta > 0L], ")")
+  d$label[d$delta != 0L] <- paste0(
+    d$label[d$delta != 0L], " (",
+    ifelse(d$delta[d$delta != 0L] > 0L, "+", ""), d$delta[d$delta != 0L], ")"
+  )
   d$allele <- factor(d$allele, levels = d$allele)
-  fills <- c(REF = "#E7E5E4", "ALT (+1 unit)" = "#FECACA", ALT = "#FECACA")
+  fills <- c(REF = "#E7E5E4", ALT = "#FECACA")
   lo <- min(d$size) - max(1, diff(range(d$size)) * 0.08)
   ggplot2::ggplot(d, ggplot2::aes(x = .data$size, y = .data$allele)) +
     ggplot2::geom_segment(
@@ -807,6 +803,27 @@ map_set_seq <- function(spec, feature, value) {
 #' @noRd
 marker_map_assay <- function(marker, scheme = NULL, ...) {
   aa <- marker$assay[1L, ]
+  if (identical(marker$scheme %||% scheme, "primer")) {
+    strand <- as.character(aa$strand[[1L]] %||% "+")
+    rows <- list(
+      spec_row("forward", aa$as_alt_start[1L], aa$as_alt_end[1L], strand, "primer"),
+      spec_row(
+        "reverse", aa$com_start[1L], aa$com_end[1L],
+        if (identical(strand, "+")) "-" else "+", "primer"
+      )
+    )
+    return(map_spec_rows(
+      amplicon = c(
+        min(aa$as_alt_start[1L], aa$com_start[1L]),
+        max(aa$as_alt_end[1L], aa$com_end[1L])
+      ),
+      features = rows,
+      sequences = list(
+        forward = as.character(aa$as_alt[[1L]]),
+        reverse = as.character(aa$com[[1L]])
+      )
+    ))
+  }
   map_spec_rows(
     amplicon = c(
       min(aa$as_start, aa$as_alt_start, aa$com_start),
@@ -844,7 +861,7 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   }
   snp_pos <- marker$snp$pos[1L]
   span <- range(c(spec$start, spec$end))
-  letter_size <- letter_size_for_span(span)
+  letter_size <- letter_size_for_map(span)
   pad <- max(1L, round(diff(span) * 0.03))
   has_hap <- !is.null(marker$haplotypes) && nrow(marker$haplotypes) > 0L
   # A haplotype table is richer than a SNP strip: when it exists, replace the
@@ -1119,6 +1136,12 @@ MARKER_PLOT_LAYOUTS <- list(
 marker_plot_layout <- function(spec, x, variants = NULL, genome = NULL, features = NULL) {
   custom <- spec$custom
   if (identical(custom, "assay")) {
+    if (identical(x$scheme, "primer")) {
+      return(marker_figure(
+        x, "primer", variants %||% empty_variants(), genome, features,
+        title = "Primer pair: local map + primer checks"
+      ))
+    }
     # plot_primers() already carries the ideogram AND the check column
     return(plot_primers(
       x, variants %||% empty_variants(), x$snp,
@@ -1156,6 +1179,7 @@ marker_plot_layout <- function(spec, x, variants = NULL, genome = NULL, features
       }
       if (is.null(base$traps) && !is.null(x$traps)) base$traps <- x$traps
       if (is.null(base$trap_hits) && !is.null(x$trap_hits)) base$trap_hits <- x$trap_hits
+      base$scheme <- "lax"
       return(plot_primers(
         base, variants %||% empty_variants(), base$snp,
         genome = genome, features = features

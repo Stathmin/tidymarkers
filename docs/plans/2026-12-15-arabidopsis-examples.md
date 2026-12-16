@@ -231,9 +231,8 @@ runtime.
   Outputs: `dev/out/ath-examples/c5_region_summary.csv`,
   `c5_region_designs.csv`, `c5_design_system.csv`, `c5_region_results.csv`,
   `c5_signals.csv` (ignored).
-- **C6 evidence (fresh, `Rscript dev/ath-examples.R c6`):** RC=0;
-  `Rscript dev/test.R 'ath-examples'` → pass 109 / fail 0; root-rule fix tests
-  Targets:
+- **C6 evidence (fresh, `Rscript dev/ath-examples.R c6`):** RC=0; 17
+  chemistries per gene. Targets:
   FLC `AT5G10140:3171565 T>G`, DCL1 `AT1G01040:23547 C>A`, FRI
   `AT4G00650:266939 A>C` (all real cached missense SNPs, REF checked against
   TAIR10). Chemistries 17 per gene, 34 system rows per gene (102 rows total).
@@ -271,7 +270,9 @@ runtime.
 - **Gallery evidence (fresh, `Rscript dev/render-gallery.R`):** all 20 figures
   rendered and passed semantic QC (exons/symbol, >=4 haplotypes, real trap
   loci, 7 ideogram sequences, shared row order, short labels; `lax` pass with
-  5 haplotypes and 4 trap loci; `duplex` WUS+KNAT1 pass with 6 trap loci).
+  5 haplotypes and 4 trap loci; `duplex` WUS+KNAT1 pass with 6 trap loci). The
+  gene symbol comes from the cached gene JSON `display_name` (`AT5G60390` for
+  the EF-Tu locus, matching the cache rather than a hardcoded alias).
   Figures and per-figure manifest: `vignettes/figures/{figure}.svg` and ignored
   `dev/out/ath-examples/gallery_manifest.csv`.
 
@@ -291,7 +292,7 @@ runtime.
 | `dpcr` | dpcr | SEP1 | AT5G15800:5152720 G>A | 1/7 | 6 | 1/1 | 7 | TRUE | TRUE |
 | `snapshot` | snapshot | WUS | AT2G17950:7809391 T>G | 2/3 | 6 | 1/0 | 7 | TRUE | TRUE |
 | `castpcr` | castpcr | TSF | AT4G20370:11002770 T>C | 1/4 | 6 | 4/0 | 7 | TRUE | TRUE |
-| `lamp` | lamp | EF-Tu | AT5G60390:24289562 G>A | 1/2 | 6 | 4/0 | 7 | TRUE | TRUE |
+| `lamp` | lamp | AT5G60390 | AT5G60390:24289562 G>A | 1/2 | 6 | 4/0 | 7 | TRUE | TRUE |
 | `rpa` | rpa | PHYB | AT2G18790:8142241 A>T | 1/4 | 6 | 1/0 | 7 | TRUE | TRUE |
 | `crispr` | crispr | CRY2 | AT1G04400:1187161 G>A | 2/5 | 6 | 4/0 | 7 | TRUE | TRUE |
 | `sanger` | sanger | KNAT1 | AT4G08150:5150018 G>A | 3/5 | 6 | 1/0 | 7 | TRUE | TRUE |
@@ -302,11 +303,14 @@ runtime.
   `all20:20genes20ok0fail; runtime155.9s` on 5 cores; all 20 genes KASP pass,
   cause `NA`; per-gene rows in the 20-gene table and
   `dev/out/ath-examples/all20_genes.csv` (ignored).
-- **Final evidence row (fresh after ADR 0238 / QA rework):** `Rscript
+- **Final evidence row (fresh after QA/red-team rework):** `Rscript
   dev/render-gallery.R` rendered all 20 real Arabidopsis gallery figures with
-  0 failed and semantic QC true on every figure (see gallery table above);
-  `Rscript dev/test.R 'ath-examples'` → pass 187 / fail 0 / warn 0;
-  `'scheme-plots'` → pass 236 / fail 0; `'plots'` → pass 378 / fail 0 (2
+  0 failed and semantic QC true on every figure (real exons/symbol, >=4
+  haplotypes, real trap rows with visible HIT labels, 7 ideogram sequences,
+  visible in-silico PCR products, shared row order, readable mono letters
+  >=5.41 px, short labels; `lax` pass with 5 haplotypes and 4 trap loci;
+  `duplex` WUS+KNAT1 pass with 6 trap loci). `Rscript dev/test.R
+  'ath-examples|plot-methods|scheme-plots|plots'` → pass 644 / fail 0 (5
   pre-existing warnings); all 9 vignettes rendered via `rmarkdown::render()`
   (RC=0); `Rscript dev/check-docs.R` → `ok: docs graph is consistent`;
   `Rscript dev/artifacts.R --write` refreshed 41 artifact hashes after the real
@@ -336,4 +340,17 @@ runtime.
   gallery onto real cached Arabidopsis data, fixed the shared generic map row
   order (tests updated with the ADR 0238 justification), added generic
   non-KASP trap/haplotype/feature panels, and refreshed the vignette prose,
-  SVGs, and artifact hashes. Final re-review awaits the pinned red-team check.
+  SVGs, and artifact hashes.
+- Second QA/red-team pass (after 4c745867): fixed multiallelic `alt2` haplotype
+  allele/primer labels (`R/marker_haplotypes.R`, `haplotype_hits()`);
+  in-silico PCR products now drawn in every generic ideogram (coordinate
+  fallback + "PCR" colour) and stored KASP products remain visible; trap rows
+  now label homolog/chromosome/base/product widths and mark real hits in red
+  (`H1 Chr1 C HIT 1mm` in `snp.svg`); primer core is a two-primer map with
+  `Primer pair` title; ASQ and lax figures have honest titles and lax carries
+  the population rows; SSR no longer invents an ALT (+1 unit) allele; haplotype
+  panels state `constructed phasing, freq = NA`; sequence letters use the
+  readable 1.9 floor with wide gallery canvases; hardcoded gene symbol replaced
+  by the cached JSON `display_name` (`AT5G60390`); new regression tests cover
+  alt2 labels, generic ideogram products, trap HIT labels, all-scheme row
+  order, two-primer map, SSR real-only readout and constructed-phasing titles.

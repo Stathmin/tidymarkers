@@ -8,8 +8,6 @@ entries:
     reason: "documented 'or an empty tibble'; the check consumer reads it only after `nrow()`."
   - symbol: marker_primer_checks
     reason: "internal sentinel: no literal primer means this marker has no primer rows to grade; the caller tests `nrow()` before binding."
-  - symbol: marker_ideogram
-    reason: "local `prods` accumulator: an empty table means no PCR product, and `assay_ideogram()` reads it only after `nrow()`; the function's answer is a plot, not this table."
   - symbol: trace_empty_decisions
     reason: "the literal is the nested empty `attempts` field of a record built by `artefact_decisions()`, not the function's answer."
 

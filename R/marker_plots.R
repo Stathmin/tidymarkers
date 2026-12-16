@@ -595,9 +595,8 @@ map_pair_rows <- function(marker, start, end) {
 }
 
 letter_size_for_feature <- function(width, max_size = LETTER_SIZE_DEFAULT) {
-  # a short block (PAM, restriction site) cannot use the amplicon-scale font:
-  # shrink the glyphs so the letters stay inside the block
-  min(max_size, 0.45 + 0.11 * width)
+  # a short block (PAM, restriction site) keeps the readable floor (ADR 0238)
+  min(max_size, max(LETTER_SIZE_MIN, 0.45 + 0.11 * width))
 }
 
 letters_layer <- function(d, size = LETTER_SIZE_DEFAULT) {
@@ -629,6 +628,7 @@ letters_layer <- function(d, size = LETTER_SIZE_DEFAULT) {
 # size: it shares the amplicon/reference scale, so a 600 bp Sanger product and
 # its 20 bp primers cannot end up in two different typographic worlds.
 LETTER_SIZE_DEFAULT <- 2.6
+LETTER_SIZE_MIN <- 1.9
 letter_size_for_span <- function(span) {
   n <- diff(range(span)) + 1L
   if (n > 500L) {
@@ -640,6 +640,16 @@ letter_size_for_span <- function(span) {
   } else {
     LETTER_SIZE_DEFAULT
   }
+}
+# Generic map figures keep readable sequence letters (ADR 0238); the KASP
+# plot_primers() sizing stays byte-compatible with the wheat invariant.
+letter_size_for_map <- function(span) {
+  n <- diff(range(span)) + 1L
+  if (n > 150L) LETTER_SIZE_MIN else LETTER_SIZE_DEFAULT
+}
+is_legacy_trap_table <- function(tr) {
+  is.data.frame(tr) && "source" %in% names(tr) &&
+    !any(grepl("TAIR10 exact 18-mer seed", as.character(tr$source)))
 }
 
 primer_letters <- function(assay, clamp_n = 5L) {
@@ -680,6 +690,86 @@ assay_ideogram_data <- function(assay, genome, BPPARAM = NULL, hits = NULL, prod
   }) |>
     purrr::list_rbind()
   list(bars = bars, hits = hits, products = prods)
+}
+
+# Find the amplification pair for an ideogram product on any marker class
+marker_ideogram_pair <- function(marker, primers) {
+  if (inherits(marker, "marker_duplex")) {
+    return(NULL)
+  }
+  pair <- tryCatch(layer_primer_pair(marker), error = function(e) NULL)
+  ok_pair <- !is.null(pair) && all(c("F", "R") %in% names(pair)) &&
+    all(!is.na(pair[c("F", "R")]) & nzchar(pair[c("F", "R")]))
+  if (ok_pair) {
+    return(c(F = as.character(pair[["F"]]), R = as.character(pair[["R"]])))
+  }
+  for (nm in list(
+    c("forward", "reverse"), c("PCR_F", "PCR_R"),
+    c("outer_forward", "outer_reverse"), c("outer F", "outer R"),
+    c("F3", "B3")
+  )) {
+    if (all(nm %in% names(primers))) {
+      return(stats::setNames(as.character(primers[nm]), c("F", "R")))
+    }
+  }
+  NULL
+}
+
+# In-silico PCR products for the genome ideogram on any marker class
+marker_ideogram_products <- function(marker, primers, genome, snp) {
+  empty <- tibble::tibble(start = integer(), end = integer(), signal = character(), chrom = character())
+  if (is.null(genome)) {
+    return(empty)
+  }
+  chrom <- if (!is.null(snp) && nrow(snp)) as.character(snp$chrom[[1L]]) else NA_character_
+  amp_of <- function(m) {
+    amp <- m$amplicon
+    if (is.data.frame(amp) && nrow(amp) && all(c("start", "end") %in% names(amp))) {
+      return(c(amp$start[[1L]], amp$end[[1L]]))
+    }
+    a <- m$assay
+    if (is.data.frame(a) && nrow(a) && all(c("as_start", "com_end") %in% names(a))) {
+      alt_st <- a$as_alt_start[[1L]] %||% a$as_start[[1L]]
+      alt_en <- a$as_alt_end[[1L]] %||% a$as_end[[1L]]
+      lo <- min(a$as_start[[1L]], alt_st, a$com_start[[1L]])
+      hi <- max(a$as_end[[1L]], alt_en, a$com_end[[1L]])
+      return(c(lo, hi))
+    }
+    NULL
+  }
+  if (inherits(marker, "marker_duplex")) {
+    spans <- lapply(marker$assays, amp_of)
+  } else {
+    spans <- list(amp_of(marker))
+  }
+  out <- purrr::list_rbind(lapply(spans, function(sp) {
+    if (is.null(sp)) {
+      return(NULL)
+    }
+    tibble::tibble(start = sp[[1L]], end = sp[[2L]], signal = "PCR", chrom = chrom)
+  }))
+  if (is.null(out) || !nrow(out)) {
+    # fall back to virtual PCR when a marker carries no amplicon coordinates
+    pairs <- if (inherits(marker, "marker_duplex")) {
+      lapply(marker$assays, function(a) marker_ideogram_pair(a, marker_primers(a)))
+    } else {
+      list(marker_ideogram_pair(marker, primers))
+    }
+    out <- purrr::list_rbind(lapply(pairs, function(pair) {
+      if (is.null(pair)) {
+        return(NULL)
+      }
+      pr <- tryCatch(in_silico_pcr(pair[["F"]], pair[["R"]], genome), error = function(e) NULL)
+      if (is.null(pr) || !nrow(pr)) {
+        return(NULL)
+      }
+      tibble::tibble(
+        start = pr$start, end = pr$end, signal = "PCR",
+        chrom = if ("chrom" %in% names(pr)) as.character(pr$chrom) else rep(chrom, nrow(pr))
+      )
+    }))
+  }
+  if (is.null(out) || !nrow(out)) empty else out
 }
 
 #' Where every primer matches the genome, from one grouped scan
@@ -792,8 +882,11 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
   bars <- dat$bars
   hits <- dat$hits
   prods <- dat$products
-  sig_cols <- c("AS-ref" = "#4477aa", "AS-alt" = "#66c2a5", "COM" = "#8da0cb")
-  extra <- setdiff(unique(hits$signal), names(sig_cols))
+  sig_cols <- c(
+    "AS-ref" = "#4477aa", "AS-alt" = "#66c2a5", "COM" = "#8da0cb",
+    "PCR" = "#1b9e77"
+  )
+  extra <- setdiff(unique(c(hits$signal, prods$signal)), names(sig_cols))
   if (length(extra)) {
     more <- c("#e78ac3", "#a6d854", "#ffd92f", "#fc8d62", "#66c2a5")
     sig_cols <- c(sig_cols, stats::setNames(rep(more, length.out = length(extra)), extra))
@@ -851,5 +944,6 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
       legend.text = ggplot2::element_text(size = 6)
     )
   attr(p, "tidymarkers_ideogram") <- TRUE
+  attr(p, "tidymarkers_pcr_products") <- if (is.data.frame(prods)) nrow(prods) else 0L
   p
 }

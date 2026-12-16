@@ -262,8 +262,8 @@ knitr::include_graphics("figures/decision-castpcr.svg")
 - **Probe Tm vs primers.** *Visible:* in TaqMan the ordering "probe above the
   primers" stays tier2 (not a gate), in dPCR/castPCR it is a hard +8 °C
   (**threshold**, not a measured offset). SVG:
-  TaqMan probes 59.4/61.3 °C with primers at 58.7 (+0.7/+2.6); dPCR
-  57.2/58.1 with 48.8 (+8.4/+9.3); castPCR 67.7 with ASP 59.0 (+8.7).
+  TaqMan probes PREF/PALT 57.8/56.2 °C with primers at 58.8 (-1.0/-2.6); dPCR
+  56.5/53.9 with 48.3 (+8.2/+5.6); castPCR 65.0 with ASP 56.2 (+8.8).
   *Weak spot:* `probes$tm[1L]` holds a single Tm for both allelic probes; the
   ALT probe is not recomputed; add its Tm to the gate/tier.
 
@@ -329,8 +329,8 @@ A separate point about the evidence of the figure: the Tm panel is scored by
 `marker_tm_window()` (58–62 °C for dPCR primers, 65–72 °C for probes), not by
 the gates (dPCR primers 44–50 °C; TaqMan probe 56–72 °C). Both sets are
 **thresholds**; the Tm they colour is **model** output. Hence the red rows
-in the SVG: dPCR primers at 48.8 °C and probes at 57.2/58.1 °C get `broken`
-even though the gates let them through; in TaqMan the probes at 59.4/61.3 °C
+in the SVG: dPCR primers at 48.3 °C and probes at 56.5/53.9 °C get `broken`
+even though the gates let them through; in TaqMan the probes at 57.8/56.2 °C
 are also `broken` although the gate is [56, 72]. Fix the mapping table or label
 the colour as a heuristic.
 

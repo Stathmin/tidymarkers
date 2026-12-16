@@ -211,8 +211,9 @@ test_that("a fragment readout names the repeat formula and the observed sizes", 
   p <- plot_fragment_readout(x, "ssr")
   expect_s3_class(p, "ggplot")
   expect_true(any(grepl("(AC)5", p$data$label, fixed = TRUE)))
-  expect_true(any(grepl("(AC)6", p$data$label, fixed = TRUE)))
-  expect_setequal(p$data$size, c(100L, 102L))
+  # ADR 0238: no cached ALT repeat exists; do not invent (+1 unit)
+  expect_false(any(grepl("(AC)6|\\+1 unit", p$data$label)))
+  expect_equal(p$data$size, 100L)
 })
 
 test_that("a doomed marker still plots its target context", {

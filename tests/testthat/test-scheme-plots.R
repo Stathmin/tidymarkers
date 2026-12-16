@@ -339,19 +339,30 @@ test_that("LAMP map features loop primers and the loop feature only when carried
 })
 
 test_that("one shared row order puts oligo rows above the amplicon and site blocks below", {
-  for (sc in c("caps", "ssr", "taqman")) {
-    m <- scheme_plot_fixture(sc)
-    spec <- marker_map_spec(m, sc)
+  for (sc in setdiff(marker_schemes()$scheme, "duplex")) {
+    m <- if (sc %in% c("primer", "kasp", "asq")) {
+      scheme_plot_fixture(sc)
+    } else {
+      scheme_plot_fixture(sc)
+    }
+    map_marker <- if (sc == "duplex") m$assays[[1L]] else m
+    spec <- marker_map_spec(map_marker, sc)
+    if (!nrow(spec) || !"amplicon" %in% spec$feature) next
     lv <- rev(unique(spec$feature))
     y <- as.integer(factor(spec$feature, levels = lv))
     names(y) <- spec$feature
     oligo <- spec$feature[spec$kind %in% c("primer", "seq", "probe", "guide", "blocker")]
-    expect_true(all(y[oligo] > y[["amplicon"]]), info = sc)
+    if (length(oligo)) expect_true(all(y[oligo] > y[["amplicon"]]), info = sc)
     below <- spec$feature[spec$kind %in% c("site", "tract")]
-    if (length(below)) {
-      expect_true(all(y[["amplicon"]] > y[below]), info = sc)
-    }
+    if (length(below)) expect_true(all(y[["amplicon"]] > y[below]), info = sc)
   }
+})
+
+test_that("the primer scheme map is a two-primer pair, not a KASP triple", {
+  m <- scheme_plot_fixture("primer")
+  spec <- marker_map_spec(m, "primer")
+  expect_setequal(spec$feature, c("forward", "reverse", "amplicon"))
+  expect_false(any(c("AS-ref", "AS-alt", "COM") %in% spec$feature))
 })
 
 test_that("non-KASP markers draw trap, haplotype and real feature panels generically", {
@@ -373,6 +384,10 @@ test_that("non-KASP markers draw trap, haplotype and real feature panels generic
   )
   p_trap <- tidymarkers:::trap_layers(m, m$snp, c(450L, 550L), genome)
   expect_s3_class(p_trap, "ggplot")
+  expect_true(any(grepl("HIT", p_trap$data$label)))
+  expect_true(any(grepl("Chr1", p_trap$data$label)))
+  expect_true(any(grepl("Homolog traps", p_trap$labels$title)))
+  expect_setequal(p_trap$data$col[p_trap$data$product], MARKER_STATUS[["broken"]])
   expect_s3_class(plot_marker_map(m, "caps", genome = genome), "patchwork")
 
   m0 <- scheme_plot_fixture("caps")
@@ -401,4 +416,58 @@ test_that("non-KASP markers draw trap, haplotype and real feature panels generic
     "name" %in% names(l$data) && any(l$data$name == "FLC exon 1", na.rm = TRUE)
   }, logical(1)))
   expect_true(has_name)
+})
+
+test_that("alt2 haplotypes keep their real allele and AS_alt label", {
+  snp <- tibble::tibble(chrom = "Chr1", pos = 500L, ref = "A", alt = "G", alt2 = "T")
+  h <- tidymarkers:::normalise_haplotypes(tibble::tibble(
+    haplotype = c("H_REF", "H_ALT", "H_ALT2"),
+    freq = NA_real_, chrom = "Chr1", pos = 500L, ref = "A",
+    alt = c("A", "G", "T")
+  ))
+  hv <- tidymarkers:::haplotype_variants(h, snp)
+  expect_setequal(hv$alt, c("H_ALT", "H_ALT2"))
+  hits <- tidymarkers:::haplotype_hits(h, snp, 450L, 470L, alt_hap = hv$alt)
+  expect_equal(
+    hits$target_allele[match(c("H_REF", "H_ALT", "H_ALT2"), hits$haplotype)],
+    c("A", "G", "T")
+  )
+  expect_identical(hits$primer[hits$haplotype == "H_ALT2"], "AS_alt")
+})
+
+test_that("generic ideogram draws in-silico PCR products with a PCR colour", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+  m <- scheme_plot_fixture("caps")
+  io <- marker_ideogram(m, genome)
+  expect_s3_class(io, "ggplot")
+  has_pcr <- any(vapply(io$layers, function(l) {
+    is.data.frame(l$data) && "signal" %in% names(l$data) &&
+      any(l$data$signal == "PCR", na.rm = TRUE)
+  }, logical(1)))
+  expect_true(has_pcr)
+  built <- ggplot2::ggplot_build(io)$data
+  pcr_cols <- unlist(lapply(built, function(d) {
+    if (is.data.frame(d) && "shape" %in% names(d) && "colour" %in% names(d)) {
+      as.character(d$colour[d$shape == 18])
+    } else {
+      NULL
+    }
+  }))
+  expect_true(any(tolower(pcr_cols) == "#1b9e77"))
+})
+
+test_that("haplotype panel states constructed phasing and freq = NA", {
+  genome <- Biostrings::DNAStringSet(c(Chr1 = strrep("ACGT", 300L)))
+  m <- scheme_plot_fixture("caps")
+  hap <- tibble::tibble(
+    haplotype = c("H1", "H2", "H3", "H4"),
+    freq = NA_real_, chrom = "Chr1",
+    pos = c(500L, 510L, 500L, 520L),
+    ref = c("A", "C", "A", "G"), alt = c("G", "T", "A", "C")
+  )
+  m_hap <- marker_attach_haplotypes(m, hap, m$snp)
+  p_hap <- tidymarkers:::haplotype_layers(m_hap, m_hap$snp, c(450L, 550L))
+  expect_match(p_hap$labels$title, "constructed phasing", fixed = TRUE)
+  expect_match(p_hap$labels$title, "freq = NA", fixed = TRUE)
+  expect_false(grepl("AS primer", p_hap$labels$title, fixed = TRUE))
 })

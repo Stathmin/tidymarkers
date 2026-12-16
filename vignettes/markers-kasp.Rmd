@@ -479,12 +479,15 @@ Duplex is the opposite case: a missing
 (`ok & !is.na(m) & m >= bars[[g]]`), so the pairing is rejected rather than
 passed and the HARD node `duplex targets` reads as a failed gate.
 `duplex_selection()` still has exactly one candidate, so neither tier can rank
-anything. The vacuous gates are noted above; the consequence for the figures is
-new: `vignettes/figures/duplex.svg` shows a per-primer checklist but not the
-four compatibility gates, and `lax.svg` is captioned "KASP assay" and has no
-`haplotype coverage` node. These stages are absent from the figures themselves:
-they are visible only in `vignettes/figures/decision-*.txt` and
-`man/figures/decision-*.svg`; the graph is built in `marker_decision_schema()`.
+anything. The vacuous gates are noted above; in the gallery figures
+`duplex.svg` shows the two real locus maps plus the shared per-primer checklist
+(the four compatibility gates remain in `duplex_compatibility()` and the
+decision graph), while `lax.svg` is titled "Lax KASP: local map + haplotype
+checks" and carries the population rows `ALT freq`, `haplotypes`, `ALT
+haplotypes` and `ALT cover` (its `lax: gate_lax_coverage` node is in the
+decision graph). The compatibility gates are visible in
+`vignettes/figures/decision-*.txt` and `man/figures/decision-*.svg`; the graph
+is built in `marker_decision_schema()`.
 
 **How to read it.** If `assay$evaluation` contains `pass == FALSE`, treat the
 marker as a candidate, not a pass, regardless of a green `assay:verdict`; look

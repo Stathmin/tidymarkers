@@ -286,8 +286,9 @@ knitr::include_graphics("figures/decision-sanger.svg")
 - **Executed conditionally; a refinement.** For `marker_genome` only the cheap
   3'-seed pre-screen is skipped (`m_unique = NA`); `gate_sanger_unique` is still
   closed by `in_silico_pcr()` in `confirm()`. Uniqueness is not "skipped". The
-  figure has no in-silico product: `marker_ideogram()` looks for
-  `forward`/`reverse`, while Sanger returns `PCR_F`/`PCR_R`.
+  gallery figure carries the in-silico PCR product in its ideogram:
+  `marker_ideogram_pair()` accepts the Sanger `PCR_F`/`PCR_R` names as well as
+  `forward`/`reverse`.
 - **Partially executed.** `pair_structure_ok()` does not check the cross-dimer
   and returns `TRUE` without OligoArrayAux; the tumbler in `sanger.svg` shows the
   cross-dimer, so the figure is stricter than the gate. Nested read primers are
@@ -296,7 +297,7 @@ knitr::include_graphics("figures/decision-sanger.svg")
   is found, `nested = FALSE`, but the other side stays nested; this is not "the
   whole pair fell back to the flanking one".
 - **Not modelled / absent from the figure.** The input is one `snp`; the figure
-  draws one `T>A` track, so phase, mixed peaks and contamination cannot be proven
+  draws one `G>A` track, so phase, mixed peaks and contamination cannot be proven
   from it. `marker_readout()` already marks Sanger as `simulated = FALSE`;
   `read F`/`read R` show primer placement, not a chromatogram.
 

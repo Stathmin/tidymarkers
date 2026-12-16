@@ -48,7 +48,7 @@ knitr::include_graphics("figures/lamp.svg")
 ```
 
 ```{r, eval = FALSE}
-# the gallery LAMP figure uses real cached EF-Tu exon SNP Chr5:24289562 G>A
+# the gallery LAMP figure uses real cached AT5G60390 exon SNP Chr5:24289562 G>A
 snp <- tibble::tibble(chrom = "Chr5", pos = 24289562L, ref = "G", alt = "A")
 plan <- marker_plan(genome) + marker_targets(snp) + marker_tech(schemes = "lamp")
 marker_solve(plan, flank = 150, progress = FALSE)$report$marker[[1]]
@@ -253,15 +253,15 @@ implemented. None of this needs reworking.
 | Node / check | What executes | What the figure shows | Weak spot |
 |---|---|---|---|
 | LAMP `gate_lamp_variant` | constant `TRUE`; FIP 3' = REF base | FIP 3' ends on the variant | ALT is not read; REF/ALT are not compared |
-| LAMP inner Tm | `pmax` of the two arm Tms in [55, 65] (**threshold**) | Tm of FIP 73.6, BIP 74.9 (red, **model**) | this is the Tm of the whole 40–48 nt fusion, not of an arm; the arm ΔTm is not gated, and with an equal loop `pmax` ranking may prefer 55/60 over the pair 59/61 |
-| LAMP outer Tm | soft [55, 62] (**threshold**), relaxation +3 °C | Tm of F3 57.2, B3 57.3 (red, **model**) | `marker_tm_window()` colours them by [58, 65] |
-| LAMP structure / dimers | `has_palindrome()` (hard) + pooled `primer_set_compatibility()`: cross < 8 bp (**threshold**), self <= 6 (**threshold**) | inv. repeat 0; dimer -5.6, homodimer -5.4 (green, **model** dG) | dG37 at 37 °C, not at 60–65 °C; the 3' end is not checked separately; the amplicon is not checked |
+| LAMP inner Tm | `pmax` of the two arm Tms in [55, 65] (**threshold**) | Tm of FIP 71.5, BIP 72.4 (red, **model**) | this is the Tm of the whole 40–48 nt fusion, not of an arm; the arm ΔTm is not gated, and with an equal loop `pmax` ranking may prefer 55/60 over the pair 59/61 |
+| LAMP outer Tm | soft [55, 62] (**threshold**), relaxation +3 °C | Tm of F3 57.3, B3 56.9 (red, **model**) | `marker_tm_window()` colours them by [58, 65] |
+| LAMP structure / dimers | `has_palindrome()` (hard) + pooled `primer_set_compatibility()`: cross < 8 bp (**threshold**), self <= 6 (**threshold**) | inv. repeat 0; dimer -5.7, hairpin -2.2, homodimer -5.4 (green, **model** dG) | dG37 at 37 °C, not at 60–65 °C; the 3' end is not checked separately; the amplicon is not checked |
 | LAMP loop | loop between arms >= 16 nt; LF/LB 15–24 nt; optional | no LF/LB in the figure | six-primer geometry is not gated; the loop may abut an arm |
 | RPA primer length | gated on the caller's `primer_len` | the DAG states [30, 35] | `primer_len = 20:25` passes; relaxation is ±3 around the input (17–28), not 27–38 (for the default 30–35) |
 | RPA `gate_rpa_variant` | constant `TRUE`; in probe mode the primers flank the variant | variant under the probe | a hard node cannot fire; ALT is not read |
-| RPA Tm | `RPA_NO_TM`; Tm only ranks the pair ΔTm (**model**, ranking only) | Tm of F/R 69.5 (blue, neutral) | no absolute window and no ΔTm threshold; the probe Tm is neither gated nor shown |
+| RPA Tm | `RPA_NO_TM`; Tm only ranks the pair ΔTm (**model**, ranking only) | Tm of F/R NA (blue, neutral; not gated for RPA) | no absolute window and no ΔTm threshold; the probe Tm is neither gated nor shown |
 | RPA probe | 46–52 nt; THF >= 30/>= 15; FQ <= 4 (all **thresholds**); THF = clamp(variant, [31, len-15]) | X about 11 nt from the variant | if the THF lands on the variant, the base is replaced by X — there is no allele contrast; the mismatch–THF distance is not gated; the probe may abut a primer |
-| RPA structure | `rpa_structure_ok(pair)`: dG37 of the pair only (**model**) | dimer -4.8, hairpin 0.0, homodimer -4.8 (pair, **model**) | the probe with `X` is excluded from `marker_primer_checks()`; without OligoArrayAux the gate is `NA` and the DAG has no "unknown" status |
+| RPA structure | `rpa_structure_ok(pair)`: dG37 of the pair only (**model**) | dimer -4.3, hairpin -0.4, homodimer -3.0 (pair, **model**) | the probe with `X` is excluded from `marker_primer_checks()`; without OligoArrayAux the gate is `NA` and the DAG has no "unknown" status |
 | Off-target | exact hits of each primer, `max(table(primer))` | off-target 1 | no paired/in-silico product; for RPA the probe is not searched |
 
 Both smoke examples pass the composition checks (run 3 < 4, SSR 0, inverted

@@ -93,9 +93,13 @@ cache_env <- new.env(parent = emptyenv())
 gallery_gene_record <- function(gid) {
   path <- ath_env$ath_gene_file(gid, cache)
   j <- jsonlite::fromJSON(readr::read_file(path), simplifyDataFrame = FALSE)
+  cached_symbol <- as.character(j$display_name %||% "")
+  if (!length(cached_symbol) || is.na(cached_symbol) || !nzchar(cached_symbol)) {
+    cached_symbol <- unname(ath_env$ATH_GENES[[gid]]) %||% gid
+  }
   list(
     gene_id = gid,
-    symbol = unname(ath_env$ATH_GENES[[gid]]) %||% j$display_name %||% gid,
+    symbol = cached_symbol,
     chrom = paste0("Chr", j$seq_region_name),
     start = as.integer(j$start),
     end = as.integer(j$end),
@@ -402,7 +406,7 @@ gallery_short_labels_ok <- function(m, scheme) {
 gallery_save <- function(name, p, width = 13, height = 13) {
   f_png <- fs::path(out, paste0(name, ".png"))
   f_svg <- fs::path(out, paste0(name, ".svg"))
-  ggplot2::ggsave(f_png, p, width = width, height = height, dpi = 130, bg = "white")
+  ggplot2::ggsave(f_png, p, width = width, height = height, dpi = 130, bg = "white", limitsize = FALSE)
   svglite::svglite(f_svg, width = width, height = height, bg = "white")
   tryCatch(print(p), finally = grDevices::dev.off())
   list(png = as.character(f_png), svg = as.character(f_svg))
@@ -410,7 +414,10 @@ gallery_save <- function(name, p, width = 13, height = 13) {
 
 gallery_figure_size <- function(m, scheme) {
   sp <- gallery_plot_span(m, scheme)
-  width <- max(12, min(20, 10 + (diff(sp) / 120)))
+  span <- diff(sp) + 1
+  letter_size <- if (span > 150) 1.9 else 2.6
+  # enough panel width per base that the readable letter floor does not overlap
+  width <- max(12, ceiling(0.0478 * letter_size * span * 10) / 10)
   height <- 13
   if (scheme %in% c("ssr", "indel_size")) height <- 14
   c(width = width, height = height)
@@ -442,10 +449,17 @@ gallery_render_marker <- function(figure, scheme, marker, target, haps, traps, e
   if (is.null(p_trap)) {
     stop(figure, ": trap panel did not render", call. = FALSE)
   }
+  if (n_hits > 0L) {
+    td <- p_trap$data
+    if (!any(grepl("HIT", td$label)) || !any(td$product %in% TRUE)) {
+      stop(figure, ": real trap hits are not visibly marked", call. = FALSE)
+    }
+  }
   p_hap <- tryCatch(haplotype_layers(marker, marker$snp, span), error = function(e) NULL)
   if (is.null(p_hap)) {
     stop(figure, ": haplotype panel did not render", call. = FALSE)
   }
+  io <- tryCatch(marker_ideogram(marker, genome), error = function(e) NULL)
   io_chroms <- gallery_ideo_chroms(marker)
   if (!setequal(io_chroms, chroms)) {
     stop(
@@ -453,6 +467,10 @@ gallery_render_marker <- function(figure, scheme, marker, target, haps, traps, e
       paste(io_chroms, collapse = ","),
       call. = FALSE
     )
+  }
+  has_pcr <- !is.null(io) && isTRUE((attr(io, "tidymarkers_pcr_products") %||% 0L) > 0L)
+  if (!has_pcr) {
+    stop(figure, ": ideogram has no visible in-silico PCR product", call. = FALSE)
   }
   order_ok <- gallery_order_ok(marker, scheme)
   if (!isTRUE(order_ok)) {
@@ -742,6 +760,9 @@ gallery_render_duplex <- function() {
   })
   ideo_chroms <- gallery_ideo_chroms(d)
   if (!setequal(ideo_chroms, chroms)) stop("gallery duplex: ideogram must show all seven TAIR10 sequences", call. = FALSE)
+  io_d <- tryCatch(marker_ideogram(d, genome), error = function(e) NULL)
+  has_pcr_d <- !is.null(io_d) && isTRUE((attr(io_d, "tidymarkers_pcr_products") %||% 0L) > 0L)
+  if (!has_pcr_d) stop("gallery duplex: ideogram has no visible in-silico PCR product", call. = FALSE)
   order_ok <- all(vapply(1:2, function(i) {
     sp <- marker_map_spec(d$assays[[i]], "kasp")
     if (!nrow(sp) || !"amplicon" %in% sp$feature) return(TRUE)

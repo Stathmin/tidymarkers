@@ -93,13 +93,32 @@ normalise_haplotypes <- function(haplotypes) {
 #' Also reports which haplotypes carry the ALT allele at the target.
 #' @keywords internal
 #' @noRd
+haplotype_target_alts <- function(snp) {
+  alts <- c(
+    as.character(unlist(snp$alt)),
+    if ("alt2" %in% names(snp)) as.character(snp$alt2) else character(0)
+  )
+  alts <- toupper(alts[!is.na(alts) & nzchar(alts)])
+  ref <- toupper(as.character(snp$ref)[1L])
+  unique(setdiff(alts, ref))
+}
+
+haplotype_alt_haps <- function(h, snp) {
+  alts <- haplotype_target_alts(snp)
+  target <- h[h$pos == snp$pos, , drop = FALSE]
+  if (!nrow(target)) {
+    return(character(0))
+  }
+  unique(as.character(target$haplotype[toupper(as.character(target$alt)) %in% alts]))
+}
+
 haplotype_variants <- function(haplotypes, snp) {
   h <- normalise_haplotypes(haplotypes)
   freqs <- h |>
     dplyr::distinct(.data$haplotype, .data$freq) |>
     tibble::deframe()
   all_hap <- names(freqs)
-  alt_hap <- unique(h$haplotype[h$pos == snp$pos & h$alt == snp$alt])
+  alt_hap <- haplotype_alt_haps(h, snp)
 
   v <- h[h$pos != snp$pos, , drop = FALSE]
   v$w <- unname(freqs[v$haplotype])
@@ -300,7 +319,7 @@ marker_as_footprint.marker_assay <- function(marker, ...) {
 #' @export
 haplotype_cover <- function(haplotypes, snp, design, window = NULL) {
   h <- normalise_haplotypes(haplotypes)
-  alt_hap <- unique(h$haplotype[h$pos == snp$pos & h$alt == snp$alt])
+  alt_hap <- haplotype_alt_haps(h, snp)
   empty <- tibble::tibble(haplotype = character(), group = character(), design = list())
   if (!length(alt_hap)) {
     return(list(groups = empty, designs = list(), uncovered = character()))
@@ -379,6 +398,11 @@ haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = characte
   freqs <- h |>
     dplyr::distinct(.data$haplotype, .data$freq) |>
     tibble::deframe()
+  target_rows <- h[h$pos == snp$pos, , drop = FALSE]
+  target_allele <- function(nm) {
+    at <- target_rows[as.character(target_rows$haplotype) == nm, , drop = FALSE]
+    if (nrow(at)) as.character(at$alt[[1L]]) else as.character(snp$ref[[1L]])
+  }
   purrr::imap(freqs, function(f, nm) {
     carries_alt <- nm %in% alt_hap
     a <- if (carries_alt) alt_start else as_start
@@ -387,7 +411,7 @@ haplotype_hits <- function(haplotypes, snp, as_start, as_end, alt_hap = characte
     if (carries_alt && length(alt_baked)) own <- setdiff(own, alt_baked)
     tibble::tibble(
       haplotype = nm, freq = f,
-      target_allele = if (carries_alt) snp$alt else snp$ref,
+      target_allele = target_allele(nm),
       primer = if (carries_alt) "AS_alt" else "AS_ref",
       n_variants = length(own),
       footprint_variants = count_variants_in(IRanges::IRanges(a, b), own),

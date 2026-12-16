@@ -193,6 +193,21 @@ haplotype_layers <- function(assay, snp, span) {
     )
   }
   base <- tibble::tibble(x = span[1L], xend = span[2L], y = seq_along(haps))
+  legacy_style <- is_legacy_trap_table(assay$traps %||% attr(assay, "traps"))
+  freq_na <- all(is.na(h$freq))
+  hap_title <- if (legacy_style) {
+    "haplotypes (freq -> AS primer)"
+  } else if (freq_na) {
+    if (is.null(hits)) {
+      "Haplotypes: constructed phasing, freq = NA (base)"
+    } else {
+      "Haplotypes: constructed phasing, freq = NA (base -> AS primer)"
+    }
+  } else if (is.null(hits)) {
+    "haplotypes (base)"
+  } else {
+    "haplotypes (freq -> AS primer)"
+  }
   ggplot2::ggplot() +
     ggplot2::geom_segment(
       data = base,
@@ -214,7 +229,7 @@ haplotype_layers <- function(assay, snp, span) {
     ggplot2::geom_vline(xintercept = snp$pos, linetype = "dashed", colour = "grey65") +
     ggplot2::scale_y_reverse(breaks = seq_along(haps), labels = lab) +
     ggplot2::coord_cartesian(xlim = span) +
-    ggplot2::labs(x = NULL, y = NULL, title = "haplotypes (freq -> AS primer)") +
+    ggplot2::labs(x = NULL, y = NULL, title = hap_title) +
     ggplot2::theme_minimal(base_size = 8) +
     ggplot2::theme(
       panel.grid.major.y = ggplot2::element_blank(),
@@ -244,9 +259,7 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
   if (is.null(tr) && is.null(av)) {
     return(NULL)
   }
-  # the object carries the template window it was designed on, so the layer is
-  # drawn from the object alone: a saved design plots without the genome, which
-  # is what "self-describing" has to mean for a figure
+  # draw from the object's own template window when it has one; else use genome
   target <- NULL
   if (!is.null(assay$template) && !is.null(assay$template$seq)) {
     win <- assay$template$seq
@@ -287,18 +300,33 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
     ref_p <- alt_p <- com <- NULL
   }
   rows <- list()
+  legacy_trap <- is_legacy_trap_table(tr)
+  hits <- assay$trap_hits
+  if (!is.data.frame(hits)) hits <- NULL
+  trap_hit_label <- function(hid, chrom) {
+    h <- if (!is.null(hits)) hits[hits$homolog_id == hid, , drop = FALSE] else NULL
+    hb <- if (!is.null(h) && nrow(h) && "bind" %in% names(h)) h[h$bind %in% TRUE, , drop = FALSE] else NULL
+    if (!is.null(hb) && nrow(hb)) {
+      mm_vals <- suppressWarnings(as.integer(hb$mismatches))
+      mm_vals <- mm_vals[!is.na(mm_vals)]
+      mm <- if (length(mm_vals)) min(mm_vals) else NA_integer_
+      mm_txt <- if (is.finite(mm)) paste0(mm, "mm") else "hit"
+      paste0(" HIT ", mm_txt)
+    } else {
+      ""
+    }
+  }
   if (!kasp_like) {
-    hits <- assay$trap_hits
-    if (!is.data.frame(hits)) hits <- NULL
     if (!is.null(tr)) {
       for (i in seq_len(nrow(tr))) {
         hid <- as.character(tr$homolog_id[[i]] %||% paste0("H", i))
-        h <- if (!is.null(hits)) hits[hits$homolog_id == hid, , drop = FALSE] else NULL
-        hit <- if (!is.null(h) && nrow(h) && "bind" %in% names(h)) any(h$bind %in% TRUE) else FALSE
+        chrom <- as.character(tr$chrom[[i]] %||% "?")
+        hit <- nzchar(trap_hit_label(hid, chrom))
         rows[[length(rows) + 1L]] <- tibble::tibble(
-          y = -i, label = hid, product = hit,
+          y = -i, label = paste0(hid, " ", chrom, trap_hit_label(hid, chrom), if (!hit) " clear" else ""),
+          product = hit,
           col = if (hit) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
-          chrom = tr$chrom[[i]] %||% NA_character_,
+          chrom = chrom,
           start = tr$start[[i]] %||% NA_integer_,
           end = tr$end[[i]] %||% NA_integer_,
           snp_base = NA_character_, ref_bp = NA_real_, alt_bp = NA_real_,
@@ -310,10 +338,12 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
       for (i in seq_along(hids)) {
         h <- hits[hits$homolog_id == hids[[i]], , drop = FALSE]
         hit <- "bind" %in% names(h) && any(h$bind %in% TRUE)
+        chrom <- as.character(h$chrom[[1L]] %||% "?")
         rows[[length(rows) + 1L]] <- tibble::tibble(
-          y = -i, label = hids[[i]], product = hit,
+          y = -i, label = paste0(hids[[i]], " ", chrom, trap_hit_label(hids[[i]], chrom), if (!hit) " clear" else ""),
+          product = hit,
           col = if (hit) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
-          chrom = h$chrom[[1L]] %||% NA_character_,
+          chrom = chrom,
           start = h$start[[1L]] %||% NA_integer_,
           end = h$end[[1L]] %||% NA_integer_,
           snp_base = NA_character_, ref_bp = NA_real_, alt_bp = NA_real_,
@@ -333,14 +363,30 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
       pos <- cumsum(ref != "-")
       col <- which(pos == (snp$pos - span[1L] + 1L))[1]
       base <- if (length(col)) msa["trap", col] else "?"
-      r_prod <- product_width(seq, ref_p, com)
-      a_prod <- product_width(seq, alt_p, com)
+      mm_use <- if (legacy_trap) 0L else 1L
+      r_prod <- product_width(seq, ref_p, com, max_mismatch = mm_use)
+      a_prod <- product_width(seq, alt_p, com, max_mismatch = mm_use)
       product <- !is.na(r_prod) || !is.na(a_prod)
-      # the row label stays short: the coordinates, the SNP base and the product
-      # widths are data (the trap table), not pixels
+      hid <- as.character(tr$homolog_id[[i]] %||% paste0("H", i))
+      chrom <- as.character(tr$chrom[[i]] %||% "?")
+      hit_txt <- trap_hit_label(hid, chrom)
+      hit <- nzchar(hit_txt)
+      if (legacy_trap) {
+        row_lab <- hid
+      } else {
+        width_txt <- if (!is.na(r_prod) || !is.na(a_prod)) {
+          paste0(" ", if (is.na(r_prod)) "-" else r_prod, "/", if (is.na(a_prod)) "-" else a_prod, "bp")
+        } else {
+          ""
+        }
+        base_txt <- if (!is.na(base)) paste0(" ", base) else ""
+        row_lab <- paste0(hid, " ", chrom, base_txt, width_txt, hit_txt)
+        if (!hit && !product) row_lab <- paste0(row_lab, " clear")
+        product <- product || hit
+      }
       rows[[length(rows) + 1L]] <- tibble::tibble(
         y = -i,
-        label = tr$homolog_id[[i]] %||% paste0("H", i),
+        label = row_lab,
         product = product,
         col = if (product) MARKER_STATUS[["broken"]] else MARKER_STATUS[["ok"]],
         chrom = tr$chrom[[i]] %||% NA_character_,
@@ -397,7 +443,10 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
     ggplot2::scale_colour_identity() +
     ggplot2::scale_y_reverse(breaks = d$y, labels = d$label) +
     ggplot2::coord_cartesian(xlim = span) +
-    ggplot2::labs(x = NULL, y = NULL) +
+    ggplot2::labs(
+      x = NULL, y = NULL,
+      title = if (legacy_trap) NULL else "Homolog traps (TAIR10): red = hit/product"
+    ) +
     ggplot2::theme_minimal(base_size = 8) +
     ggplot2::theme(
       panel.grid.major.y = ggplot2::element_blank(),
@@ -408,11 +457,12 @@ trap_layers <- function(assay, snp, span, genome = NULL) {
 
 # Product width for one primer pair on one sequence, or NA when the pair does
 # not sit on this copy at a size inside the assay's window.
-product_width <- function(seq, fwd, rev, slack = 60L) {
+product_width <- function(seq, fwd, rev, slack = 60L, max_mismatch = 0L) {
   s <- Biostrings::DNAString(seq)
-  f <- Biostrings::matchPattern(Biostrings::DNAString(fwd), s)
+  f <- Biostrings::matchPattern(Biostrings::DNAString(fwd), s, max.mismatch = max_mismatch)
   r <- Biostrings::matchPattern(
-    Biostrings::reverseComplement(Biostrings::DNAString(rev)), s
+    Biostrings::reverseComplement(Biostrings::DNAString(rev)), s,
+    max.mismatch = max_mismatch
   )
   if (!length(f) || !length(r)) {
     return(NA_integer_)
@@ -739,7 +789,13 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
     widths = c(1, MARKER_CHECK_COLUMN_WIDTH)
   ) +
     patchwork::plot_annotation(
-      title = "KASP assay: local map + acceptance checks",
+      title = switch(assay$scheme %||% "kasp",
+        kasp = "KASP assay: local map + acceptance checks",
+        asq = "ASQ assay: local map + acceptance checks",
+        primer = "Primer pair: local map + primer checks",
+        lax = "Lax KASP: local map + haplotype checks",
+        paste0(assay$scheme, " assay: local map + acceptance checks")
+      ),
       subtitle = glue::glue(
         "target {snp$chrom}:{snp$pos} ({snp_label(snp)}) on strand {strand}"
       )

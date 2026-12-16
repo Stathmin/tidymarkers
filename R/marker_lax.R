@@ -146,7 +146,7 @@ lax_ref_leakage <- function(haplotypes, snp, linked_positions) {
   if (!length(linked_positions)) {
     return(0)
   }
-  alt_hap <- unique(h$haplotype[h$pos == snp$pos & h$alt == snp$alt])
+  alt_hap <- haplotype_alt_haps(h, snp)
   ref_hap <- setdiff(unique(h$haplotype), alt_hap)
   if (!length(ref_hap)) {
     return(0)

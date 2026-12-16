@@ -9,6 +9,9 @@ test_that("one letter size rule covers primers and the amplicon they sit on", {
   expect_equal(letter_size_for_span(c(1L, 100L)), LETTER_SIZE_DEFAULT)
   expect_lt(letter_size_for_span(c(1L, 600L)), letter_size_for_span(c(1L, 100L)))
   expect_equal(letter_size_for_span(c(1L, 600L)), 0.9)
+  # ADR 0238 readability: the generic map keeps the readable letter floor (1.9)
+  expect_equal(letter_size_for_map(c(1L, 600L)), LETTER_SIZE_MIN)
+  expect_equal(LETTER_SIZE_MIN, 1.9)
 })
 
 test_that("every registered criterion and cap Tm row has a short tumbler label", {
