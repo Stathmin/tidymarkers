@@ -40,67 +40,6 @@ ideogram_panel_height <- function(p) {
   }
 }
 
-plot_context_variants_strip <- function(variants, snp, window) {
-  if (!is.data.frame(variants) || !nrow(variants) || is.null(snp) || !nrow(snp) || length(window) < 2L) {
-    return(NULL)
-  }
-  if (!all(c("chrom", "pos", "ref", "alt") %in% names(variants))) {
-    return(NULL)
-  }
-  v <- variants[
-    as.character(variants$chrom) == as.character(snp$chrom[[1L]]) &
-      variants$pos >= window[[1L]] & variants$pos <= window[[2L]], ,
-    drop = FALSE
-  ]
-  if (!nrow(v)) {
-    return(NULL)
-  }
-  v$kind <- if ("consequence" %in% names(v)) as.character(v$consequence) else "context"
-  v$is_target <- if ("is_target" %in% names(v)) v$is_target %in% TRUE else v$pos == snp$pos[[1L]]
-  v$class <- if ("variant_class" %in% names(v)) {
-    as.character(v$variant_class)
-  } else {
-    haplotype_variant_class(v$ref, v$alt)
-  }
-  v$shape_class <- ifelse(v$is_target, "target", v$class)
-  v$label <- haplotype_variant_short_label(
-    v$pos, v$ref, v$alt, snp$pos[[1L]], v$class
-  )
-  cols <- c(
-    target = "firebrick", linked_candidate = "#d95f02",
-    candidate = "#d95f02", context = "#4477aa"
-  )
-  ggplot2::ggplot(v, ggplot2::aes(.data$pos, 1, colour = .data$kind)) +
-    ggplot2::geom_hline(yintercept = 1, colour = "grey88", linewidth = 0.3) +
-    ggplot2::geom_point(ggplot2::aes(shape = .data$shape_class), size = 2.2) +
-    ggrepel::geom_text_repel(
-      ggplot2::aes(label = .data$label),
-      size = 2.0, min.segment.length = 0,
-      max.overlaps = Inf, seed = 1, show.legend = FALSE
-    ) +
-    ggplot2::scale_colour_manual(values = cols, guide = "none", drop = TRUE) +
-    ggplot2::scale_shape_manual(
-      values = HAPLOTYPE_VARIANT_SHAPE, guide = "none", drop = TRUE
-    ) +
-    ggplot2::scale_y_continuous(limits = c(0.6, 1.4), breaks = NULL) +
-    ggplot2::coord_cartesian(xlim = range(window)) +
-    ggplot2::labs(
-      x = NULL, y = NULL,
-      title = sprintf(
-        "Context variants in %d..%d (n=%d; %s; classes: %s)",
-        as.integer(window[[1L]]), as.integer(window[[2L]]), nrow(v),
-        paste(sort(unique(v$kind)), collapse = ", "),
-        paste(sort(unique(v$class)), collapse = ", ")
-      )
-    ) +
-    ggplot2::theme_minimal(base_size = 7) +
-    ggplot2::theme(
-      panel.grid.major.y = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      axis.text.y = ggplot2::element_blank()
-    )
-}
-
 normalise_features <- function(features, span, chrom = NULL) {
   if (is.character(features) && length(features) == 1L && fs::file_exists(features)) {
     features <- marker_features(features, chrom = chrom)
@@ -739,12 +678,35 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
   p_hap <- haplotype_layers(assay, snp, span)
   p_trap <- trap_layers(assay, snp, span, genome)
 
+  context_scope <- !is.null(p_ctx) ||
+    (!is.null(p_hap) && identical(attr(p_hap, "tidymarkers_x_scope"), "context_categorical"))
+  if (context_scope) {
+    p_map <- p_map +
+      ggplot2::labs(
+        x = glue::glue(
+          "local scale: {snp$chrom}:{span[1]}-{span[2]} bp (not aligned to context columns)"
+        ),
+        y = NULL
+      ) +
+      ggplot2::theme(
+        panel.border = ggplot2::element_rect(colour = "grey55", fill = NA, linewidth = 0.35)
+      )
+    p_var <- p_var +
+      ggplot2::theme(
+        panel.border = ggplot2::element_rect(colour = "grey55", fill = NA, linewidth = 0.35)
+      )
+  }
+  attr(p_map, "tidymarkers_x_scope") <- "local_genomic"
+  attr(p_map, "tidymarkers_x_range") <- as.integer(span)
+  attr(p_var, "tidymarkers_x_scope") <- "local_genomic"
+  attr(p_var, "tidymarkers_x_range") <- as.integer(span)
+
   # primer rows are packed tight; the feature row sits at the bottom
   parts <- list(p_map, p_var)
   heights <- c(MARKER_MAP_PANEL_HEIGHT, MARKER_VARIANT_PANEL_HEIGHT)
   if (!is.null(p_ctx)) {
     parts <- c(parts, list(p_ctx))
-    heights <- c(heights, 0.65)
+    heights <- c(heights, 0.95)
   }
   if (!is.null(p_hap)) {
     parts <- c(parts, list(p_hap))
@@ -763,7 +725,7 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
 
   # the tumbler needs room for its criterion labels and observed values; a
   # width below ~0.2 clips them into the map panel on the left
-  patchwork::wrap_plots(
+  out <- patchwork::wrap_plots(
     panels, plot_checks(assay),
     widths = c(1, MARKER_CHECK_COLUMN_WIDTH)
   ) +
@@ -779,6 +741,26 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
         "target {snp$chrom}:{snp$pos} ({snp_label(snp)}) on strand {strand}"
       )
     )
+  attr(out, "tidymarkers_x_scopes") <- list(
+    local = list(scope = "local_genomic", x_range = as.integer(span)),
+    context = if (!is.null(p_ctx)) {
+      list(
+        scope = attr(p_ctx, "tidymarkers_x_scope"),
+        window = attr(p_ctx, "tidymarkers_context_window")
+      )
+    } else {
+      NULL
+    },
+    haplotype = if (!is.null(p_hap)) {
+      list(
+        scope = attr(p_hap, "tidymarkers_x_scope"),
+        window = attr(p_hap, "tidymarkers_context_window")
+      )
+    } else {
+      NULL
+    }
+  )
+  out
 }
 
 #' Format one acceptance criterion's observed value for the tumbler column

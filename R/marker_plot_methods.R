@@ -861,6 +861,7 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
       panel.grid.minor = ggplot2::element_blank(),
       axis.text.y = ggplot2::element_text(colour = "black", size = 7)
     )
+  p_hap <- NULL
   parts <- list(p)
   heights <- 2.5
   if (long_span) {
@@ -873,10 +874,25 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   if (has_hap) {
     p_hap <- haplotype_layers(marker, snp, span)
     if (!is.null(p_hap)) {
+      if (identical(attr(p_hap, "tidymarkers_x_scope"), "context_categorical")) {
+        p <- p +
+          ggplot2::labs(
+            x = glue::glue(
+              "local scale: {marker$snp$chrom[1L]}:{span[1]}-{span[2]} bp (not aligned to context columns)"
+            ),
+            y = NULL
+          ) +
+          ggplot2::theme(
+            panel.border = ggplot2::element_rect(colour = "grey55", fill = NA, linewidth = 0.35)
+          )
+        parts[[1L]] <- p
+      }
       parts <- c(parts, list(p_hap))
       heights <- c(heights, 0.22 * max(1L, haplotype_panel_rows(marker, span)))
     }
   }
+  attr(p, "tidymarkers_x_scope") <- "local_genomic"
+  attr(p, "tidymarkers_x_range") <- as.integer(span)
   if (!has_hap && !is.null(variants) && nrow(variants)) {
     vw <- variants_in_window(variants, marker$snp$chrom[1L], span)
     if (nrow(vw)) {
@@ -919,11 +935,23 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
       heights <- c(heights, 0.22 * max(1L, n_trap))
     }
   }
-  if (length(parts) > 1L) {
+  out <- if (length(parts) > 1L) {
     patchwork::wrap_plots(parts, ncol = 1, heights = heights)
   } else {
     p
   }
+  attr(out, "tidymarkers_x_scopes") <- list(
+    local = list(scope = "local_genomic", x_range = as.integer(span)),
+    haplotype = if (!is.null(p_hap)) {
+      list(
+        scope = attr(p_hap, "tidymarkers_x_scope"),
+        window = attr(p_hap, "tidymarkers_context_window")
+      )
+    } else {
+      NULL
+    }
+  )
+  out
 }
 
 # One row per result class: either a `marker_figure()` layout (`kind`, optional

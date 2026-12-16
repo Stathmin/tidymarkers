@@ -187,6 +187,7 @@ layers:
     - R/marker_performance.R
     - R/marker_phase.R
     - R/marker_plot_methods.R
+    - R/marker_plots_context.R
     - R/marker_plots_haplotypes.R
     - R/marker_plots_map.R
     - R/marker_plots_output.R
@@ -429,6 +430,8 @@ fields:
   - marker_gate.R
   - marker_layer_screen.R
   - marker_plot_methods.R
+  - marker_plots_context.R
+  - marker_plots_haplotypes.R
   - marker_plots_map.R
   - marker_pool.R
   - marker_schemes.R

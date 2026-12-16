@@ -479,6 +479,68 @@ genome_chroms <- function(genome) {
   if (inherits(genome, "marker_genome")) names(genome$seqnames) else names(genome)
 }
 
+# Natural, locale-independent chromosome ordering for plots and display tables.
+chromosome_natural_key <- function(x) {
+  x <- as.character(x)
+  vapply(x, function(v) {
+    if (is.na(v) || !nzchar(v)) {
+      return("")
+    }
+    tokens <- regmatches(v, gregexpr("[0-9]+|[^0-9]+", v, perl = TRUE))[[1L]]
+    if (!length(tokens)) {
+      return("")
+    }
+    paste(vapply(tokens, function(tok) {
+      if (grepl("^[0-9]+$", tok)) {
+        paste0(strrep("0", max(0L, 12L - nchar(tok))), tok)
+      } else {
+        tok
+      }
+    }, character(1)), collapse = "")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+chromosome_key <- function(x) {
+  x <- as.character(x)
+  lower <- tolower(x)
+  lower[is.na(lower)] <- ""
+  is_num <- !is.na(x) & grepl("^[0-9]+$", x)
+  is_chrnum <- !is.na(x) & grepl("^(chr|chromosome)[0-9]+[a-z]*$", lower)
+  is_named <- !is.na(x) & !is_num & !is_chrnum & grepl("^[a-z]+$", lower)
+  rank <- ifelse(
+    is.na(x), 5L,
+    ifelse(is_num, 1L, ifelse(is_chrnum, 2L, ifelse(is_named, 3L, 4L)))
+  )
+  num_part <- ifelse(
+    is_num, x,
+    ifelse(is_chrnum, sub("^(chr|chromosome)", "", lower), "")
+  )
+  named_part <- ifelse(is_named, sub("^chr", "", lower), "")
+  key <- ifelse(
+    rank %in% c(1L, 2L),
+    chromosome_natural_key(num_part),
+    ifelse(rank == 3L, named_part, chromosome_natural_key(lower))
+  )
+  key[is.na(x)] <- ""
+  raw <- x
+  raw[is.na(raw)] <- ""
+  list(rank = rank, key = key, lower = lower, raw = raw)
+}
+
+chromosome_order <- function(x) {
+  k <- chromosome_key(x)
+  order(k$rank, k$key, k$lower, k$raw, na.last = TRUE, method = "radix")
+}
+
+chromosome_levels <- function(x) {
+  u <- unique(as.character(x))
+  u[chromosome_order(u)]
+}
+
+chromosome_factor <- function(x) {
+  factor(as.character(x), levels = chromosome_levels(x))
+}
+
 #' Translate raw FASTA subject names to the genome's chromosome names
 #'
 #' BLAST/minimap2 report the FASTA defline (for example a RefSeq accession),

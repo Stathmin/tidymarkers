@@ -117,15 +117,30 @@ Analysis-level haplotype compression (`haplotype_context_compress()` in
   the wheat KASP figure stays byte-identical. Compressed row labels are compact
   (`S01 G AS_alt 0.35 n=247`) instead of embedding the long multi-SNP string;
   the caption points to `marker$haplotype_signature_map` /
-  `haplotype_signature_lookup()`. Every displayed row draws its context-window
-  alleles at their real x coordinate over the full context window, with
-  distinct shape/fill classes for SNP, insertion, deletion, MNP and complex
-  variants, plus a compact offset-labelled context-variant track above; the
-  target stays highlighted with the dashed line. Variants outside the window
-  never split or draw. The real soybean callset/context tables are SNP-only
-  (57,322 `king.bcf` records, 686 context records and 76,428 haplotype rows are
-  all single-base SNPs); insertion/deletion/MNP/complex signatures and marks
-  are covered by fixtures.
+  `haplotype_signature_lookup()`. The context-variant strip and haplotype
+  matrix use evenly spaced categorical columns ordered by genomic position,
+  labelled compactly by offset and allele (`-145 bp G>T`, `target C>A`,
+  `+15.3 kb G>T`), not a shared genomic x-scale with the local primer map.
+  Each displayed row draws all context-window alleles it carries with distinct
+  shape/fill classes for SNP, insertion, deletion, MNP and complex variants;
+  the target column is highlighted with a dashed line and red mark. Variants
+  outside the window never split or draw. The local primer/amplicon panel keeps
+  its own framed local x-axis (`local scale: chrom:start-end bp (not aligned to
+  context columns)`), the two context panels use a distinct blue frame/header,
+  and the plot carries `attr(p, "tidymarkers_x_scopes")` with local genomic
+  range vs `context_categorical` window; no screen-vertical alignment between
+  the two scales is implied. The real soybean callset/context tables are
+  SNP-only (57,322 `king.bcf` records, 686 context records and 76,428
+  haplotype rows are all single-base SNPs); insertion/deletion/MNP/complex
+  signatures and marks are covered by fixtures.
+- chromosome display order: `chromosome_levels()` / `chromosome_factor()` /
+  `chromosome_order()` in `R/marker_genome.R` give locale-independent natural
+  order (pure numeric `1,2,...,20`, then `Chr1..Chr10` naturally, named/
+  organellar `ChrC, ChrM, X`, then non-numeric scaffolds naturally; wheat
+  `chr1A..chr7D,chrUn` preserved). The ideogram facet is built from these
+  factor levels, so cached soybean plots show `1,2,...,20` instead of
+  `1,10,11,...,2,20`; stored bars/RDS keep their original order for the
+  golden rht diff.
 
 Surrounding context variants are not dropped: `context-snps.tsv` alleles plus
 measured `candidate-frequencies.tsv` MAF/LD enter `marker_context()` and the
@@ -267,17 +282,22 @@ rerun, no selection change; plain `plot(m)` on the cached marker objects):
 
 | Marker | Output PNG | md5 |
 | --- | --- | --- |
-| `all:yield_c_per_ha:L13` (accepted KASP) | `/tmp/opencode/soy-short-context/l13-kasp-short.png` | `0ce054f3dd029c71df5a8a275036dd20` |
-| `all:protein_pct:L03` (warn KASP) | `/tmp/opencode/soy-short-context/protein-pct-l03-short.png` | `df93ad0c72fa60a47243aa957527bed4` |
-| `all:yield_c_per_ha:L03` (warn KASP) | `/tmp/opencode/soy-short-context/yield-l03-short.png` | `9e8b72460aeebdc909eb7e967e94c1ff` |
-| `all:days_emergence_to_flowering_start:L04` (warn KASP) | `/tmp/opencode/soy-short-context/days-emergence-l04-short.png` | `f1be58ac0a24d602418f9db5dd0e1375` |
+| `all:yield_c_per_ha:L13` (accepted KASP) | `/tmp/opencode/soy-short-context/l13-kasp-short.png` | `aca9bc46cc54bce132a61141ba098415` |
+| `all:protein_pct:L03` (warn KASP) | `/tmp/opencode/soy-short-context/protein-pct-l03-short.png` | `f44cdf7154a1fc48c4512495e3007be2` |
+| `all:yield_c_per_ha:L03` (warn KASP) | `/tmp/opencode/soy-short-context/yield-l03-short.png` | `7f7d95667a83dc42db9e6553291bf07d` |
+| `all:days_emergence_to_flowering_start:L04` (warn KASP) | `/tmp/opencode/soy-short-context/days-emergence-l04-short.png` | `8ca75166a2b91b624f5feb385909c70c` |
 
 Example lookup on L13: `S01 -> 1611724:A>G;1579104>T>C;1612797>T>C`
 (with variants `1611724:A>G[target]`, `1579104:T>C[SNP]`,
 `1612797:T>C[SNP]`); L13 panel labels are `S01 G AS_alt 0.35 n=247`, ...,
 8 rows total including `other (7 signatures) 0.04 n=34`. Complete maps and
 lookup RDS sidecars for all four renders sit next to the PNGs
-(`*-map.csv`, `*-lookup.rds`).
+(`*-map.csv`, `*-lookup.rds`). All four cached soybean plots now show the
+ideogram in numeric chromosome order `1,2,...,20`. `protein_pct:L03` has local
+range `13602172-13602247` vs categorical context window `13552197-13652197`;
+its COM footprint `13602221-13602247` contains 0 context variants, while the
+far columns `+15.0/+15.1/+15.3/+15.4/+15.4 kb` are columns 7-11 of 11 in the
+context panels, clearly separate from the local COM row.
 
 ## Gate and invariants
 
@@ -285,9 +305,10 @@ lookup RDS sidecars for all four renders sit next to the PNGs
   `marker_handoff.R` and `marker_plots_map.R` below the 1200-line limit):
   roxygen sync, styler, lintr, all ledgers, check-wheat, figures sync,
   gallery 20/20, install smoke.
-- Focused `Rscript dev/test.R handoff` -> 260 pass / 0 fail / 0 error / 0 warn
+- Focused `Rscript dev/test.R handoff` -> 272 pass / 0 fail / 0 error / 0 warn
   / 1 skip (the cache-gated full-suite test); `Rscript dev/test.R haplotypes` ->
-  91 pass; `scheme-plots` -> 300 pass; `plots` -> 144 pass.
+  91 pass; `plots` (includes `scheme-plots`) -> 446 pass; `chrom-order` -> 9
+  pass.
 - `Rscript dev/rht-system.R kasp,caps` rc=0; `Rscript dev/rht-diff.R
   dev/out/rht-system.rds` rc=0 (25 top-level fields identical); md5
   `dev/out/rht-b1p-kasp.png` = `6fcb3505bee4df53d8477700ad66e06d`.

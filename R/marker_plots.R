@@ -882,6 +882,16 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
   bars <- dat$bars
   hits <- dat$hits
   prods <- dat$products
+  lev <- chromosome_levels(c(
+    as.character(bars$chrom),
+    if ("chrom" %in% names(hits)) as.character(hits$chrom),
+    if ("chrom" %in% names(prods)) as.character(prods$chrom),
+    if ("chrom" %in% names(snp)) as.character(snp$chrom)
+  ))
+  bars$chrom <- factor(as.character(bars$chrom), levels = lev)
+  if ("chrom" %in% names(hits)) hits$chrom <- factor(as.character(hits$chrom), levels = lev)
+  if ("chrom" %in% names(prods)) prods$chrom <- factor(as.character(prods$chrom), levels = lev)
+  if ("chrom" %in% names(snp)) snp$chrom <- factor(as.character(snp$chrom), levels = lev)
   sig_cols <- c(
     "AS-ref" = "#4477aa", "AS-alt" = "#66c2a5", "COM" = "#8da0cb",
     "PCR" = "#1b9e77"
@@ -1051,7 +1061,7 @@ marker_derived_ideogram_bars <- function(marker, hits = NULL, prods = NULL) {
   if (!nrow(entries)) {
     return(NULL)
   }
-  chroms <- unique(entries$chrom)
+  chroms <- chromosome_levels(entries$chrom)
   lens <- vapply(chroms, function(ch) max(entries$pos[entries$chrom == ch]), numeric(1))
   tibble::tibble(chrom = chroms, length = pmax(lens, 1))
 }

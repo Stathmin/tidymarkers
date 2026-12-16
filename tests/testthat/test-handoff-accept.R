@@ -1253,16 +1253,42 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
   expect_match(all_labels, "-T", fixed = TRUE)
   expect_match(all_labels, "AC>GT", fixed = TRUE)
   expect_match(all_labels, "CC>GTT", fixed = TRUE)
-  xs <- unlist(lapply(built$data, function(d) {
-    if ("label" %in% names(d) && "x" %in% names(d)) d$x else numeric()
-  }))
-  expect_true(all(c(60, 70, 80, 90, 110) %in% xs))
-  expect_false(500 %in% xs)
+  cols <- attr(p, "tidymarkers_context_columns")
+  expect_true(is.data.frame(cols))
+  expect_identical(cols$pos, c(60L, 70L, 80L, 90L, 100L, 110L))
+  expect_false(500L %in% cols$pos)
+  expect_identical(attr(p, "tidymarkers_x_scope"), "context_categorical")
+  expect_identical(attr(p, "tidymarkers_context_window"), c(50L, 150L))
+  expect_match(p$labels$title, "categorical columns", fixed = TRUE)
+  expect_match(p$labels$title, "not local map scale", fixed = TRUE)
+  xlab <- built$layout$panel_params[[1L]]$x$get_labels()
+  expect_true(any(grepl("^target", xlab)))
+  expect_true(any(grepl("^\\+10 bp", xlab)))
   ylabels <- built$layout$panel_params[[1L]]$y$get_labels()
   expect_true(all(grepl("^S0[1-4] ", ylabels)))
   expect_false(any(grepl(";", ylabels, fixed = TRUE)))
   expect_match(p$labels$caption, "haplotype_signature_lookup", fixed = TRUE)
   marks <- built$data[[2L]]
   expect_true(all(c("x", "y") %in% names(marks)))
-  expect_identical(sort(unique(marks$x)), c(60, 70, 80, 90, 110))
+  expect_identical(
+    as.integer(sort(unique(marks$x))), cols$col[cols$pos != 100L]
+  )
+
+  variants <- tibble::tibble(
+    chrom = "1", pos = c(100L, 60L, 70L, 90L, 110L),
+    ref = c("A", "AC", "T", "AT", "CC"),
+    alt = c("G", "GT", "C", "A", "GTT"),
+    consequence = c("target", "linked_candidate", "context", "context", "context")
+  )
+  p_ctx <- tidymarkers:::plot_context_variants_strip(
+    variants, snp, c(50L, 150L)
+  )
+  expect_s3_class(p_ctx, "ggplot")
+  expect_identical(attr(p_ctx, "tidymarkers_x_scope"), "context_categorical")
+  expect_identical(attr(p_ctx, "tidymarkers_context_window"), c(50L, 150L))
+  expect_match(p_ctx$labels$title, "not local primer map scale", fixed = TRUE)
+  expect_identical(
+    attr(p_ctx, "tidymarkers_context_columns")$pos,
+    c(60L, 70L, 90L, 100L, 110L)
+  )
 })

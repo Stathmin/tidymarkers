@@ -81,25 +81,6 @@ haplotype_variant_allele_label <- function(ref, alt, class) {
   }, character(1), USE.NAMES = FALSE)
 }
 
-haplotype_variant_short_label <- function(pos, ref, alt, target_pos, class = NULL) {
-  pos <- as.integer(pos)
-  target_pos <- as.integer(target_pos[[1L]])
-  if (is.null(class)) class <- haplotype_variant_class(ref, alt)
-  delta <- pos - target_pos
-  offset <- vapply(delta, function(d) {
-    if (is.na(d)) {
-      return("")
-    }
-    if (d == 0L) {
-      return("target")
-    }
-    if (abs(d) < 1000L) sprintf("%+d bp", d) else sprintf("%+.1f kb", d / 1000)
-  }, character(1))
-  paste0(
-    offset, " ", haplotype_short_allele(toupper(ref), 6L), ">",
-    haplotype_short_allele(toupper(alt), 6L)
-  )
-}
 
 haplotype_empty_variants <- function() {
   tibble::tibble(

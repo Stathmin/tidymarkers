@@ -362,7 +362,7 @@ handoff_sample_haplotypes <- function(map, haplotypes, prov) {
       paste(utils::head(missing_map, 3L), collapse = ", ")
     ))
   }
-  chroms <- sort(unique(as.character(haplotypes$chrom)))
+  chroms <- chromosome_levels(haplotypes$chrom)
   if (!setequal(unique(out$chrom), chroms)) {
     abort_msg("`population-sample-haplotypes.tsv` chromosomes disagree with the haplotype table.")
   }

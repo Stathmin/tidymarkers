@@ -447,7 +447,17 @@ test_that("the assay plots render and carry the two-level vocabulary", {
 
   expect_s3_class(plot_checks(m$assay), "ggplot")
   expect_s3_class(plot_primers(m$assay, m$variants, m$snp), "patchwork")
-  expect_s3_class(plot_primers(m$assay, m$variants, m$snp, genome = m$genome), "patchwork")
+  p_plot <- plot_primers(m$assay, m$variants, m$snp, genome = m$genome)
+  expect_s3_class(p_plot, "patchwork")
+  scopes <- attr(p_plot, "tidymarkers_x_scopes")
+  expect_identical(scopes$local$scope, "local_genomic")
+  expect_identical(length(scopes$local$x_range), 2L)
+  if (!is.null(scopes$context)) {
+    expect_identical(scopes$context$scope, "context_categorical")
+  }
+  if (!is.null(scopes$haplotype)) {
+    expect_identical(scopes$haplotype$scope, "context_categorical")
+  }
 
   # an optional pop_freq weights the footprint load and sizes the markers
   expect_true("w_var" %in% names(m$assay$assay))
