@@ -1,7 +1,7 @@
 # Soybean GWASILIY handoff acceptance (plan-native layer)
 
-Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@2`,
-analysis version `haplotype-context-signature@2`); limited 2-locus smoke passed
+Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@3`,
+analysis version `haplotype-context-signature@3`); limited 2-locus smoke passed
 and full 81-locus run paused for review · Scope: 81 field loci exported by
 GWASILIY; the 159 digital Merovingen dossiers stay an explicit not-yet-accepted
 gap.
@@ -121,17 +121,48 @@ Chemistry: default co-dominant set `kasp`, `caps`, `arms`, `hrm` (from
 `marker_schemes_for("codominant")$scheme`) ordered by `marker_costs()`
 (`kasp=1, duplex=2, hrm=3, arms=4, caps=5, ...`), with `tech` overrides
 (`schemes`, `task`, `exclude`, `costs`, `priors`, `max_seconds_per_locus`).
-Traps: `competitive_homologs()` around the locus (cached Wm82 BLAST+,
-min identity 0.9, flank 250), `marker_traps()` + `marker_trap_policy()`
-(`reject`/`penalise`/`report`), cached in checkpoint.  Off-targets: one pooled
+Traps: one **pooled** `competitive_homologs_pool()` query covers every unique
+active target window (target +/- 250 bp; one BLAST+ query against the cached
+Wm82 database, one minimap2 pass for a FASTA genome, k-mer fallback for an
+in-memory genome), parsed once and split back into target-scoped
+`homolog_set`s with the same method/min-identity provenance (raw parsed hits
+are in `raw_hits`; `competitive_homologs()` uses the same execute/parse
+helpers). The pooled raw + sets + per-locus summaries are cached at
+`marker_cache_dir()/soy-handoff/<signature>/checkpoint/traps-pooled.rds`
+signature over targets/windows/method/min_identity/flank/max_homologs/build;
+per-locus `traps-*.rds` files remain for compatibility and resume emits
+`cached=true`. No-hit loci get an honest empty set. Default trap policy is
+**`penalise`** (`reject`/`report` still selectable): a trap hit becomes a
+warn marker, `trap_warn = TRUE`, and is accepted when the assay otherwise
+clears; `reject` still fails it explicitly. The handoff tries later ranked
+candidates for a trap-free marker when one exists and keeps the first
+penalised fallback if none does.  Off-targets: one pooled
 BLAST+ `marker_screen_system()` pass with exact/body/seed sites, in-silico PCR
 products, tolerant products, verdict/severity/warnings.
+
+HRM semantics (audit of L05): HRM is a melt chemistry with two flanking
+primers and no AS primer by design, so `primer` stays `NA` for HRM; its
+`primer_role = "flanking_amplicon"`, `flanking_primers` carries
+`forward=...;reverse=...`, `readout_class = "melt"` and `readout_simulated =
+FALSE` with note `melting curve not modelled (needs a uMELT/PolyMelt-class
+model)`.  Acceptance does not silently accept HRM: it requires the
+`family_hrm_resolvable` evaluation row to be `pass`, and records
+`discrimination_criterion`, `discrimination_observed`, `discrimination_limit`,
+`discrimination_status` and `discrimination_detail`; a missing/failed row is
+`failed` with cause `hrm_discrimination_not_established`.  L05's audit:
+G/T bimorphism, observed dTm mean 0.5187 C (limit >= 0.5 C class mean), detail
+`G/T: resolvable; dTm min 0.37 C, mean 0.52 C; measured (LightCycler 96, JSBBS
+2018)`, pass; therefore accepted with recorded evidence, not as an
+allele-specific KASP assay. HRM remains the cost-3 fallback in the default
+`kasp,caps,arms,hrm` ladder with this explicit gate; it is not treated as an
+AS assay. KASP readout fields similarly record AS primer role/readout class
+and `discrimination` criterion when present.
 
 Incremental/resume: per-position design and trap RDS checkpoints plus atomic
 acceptance rows in `marker_cache_dir()/soy-handoff/<signature>/` and `out_dir`;
 signature includes schema `@2`, analysis version
 `haplotype-context-signature@2`, input hashes, paths, created, flank, chemistry
-and trap settings — stale `@1` checkpoints cannot be reused.
+and trap settings — stale `@1`/`@2` checkpoints cannot be reused.
 
 ## Tests
 
@@ -155,7 +186,7 @@ The earlier fresh 81-locus run under schema `@1` in `dev/out/soy-handoff` and
 analysis-level compression and per-locus variants, and its cache signature is
 invalidated by schema `@2` + analysis version.  Do not reuse it.
 
-### Limited smoke (schema `@2`, allowed after review pre-checks)
+### Limited smoke (schema `@3`, allowed after review pre-checks)
 
 A contract-valid 2-locus slice (`all:yield_c_per_ha:L05`, `all:yield_c_per_ha:L13`)
 over the real population/sample-map tables:
@@ -163,7 +194,8 @@ over the real population/sample-map tables:
 - 2 accepted, 0 failed, 0 blocked; 2 unique positions; designs 2/0;
   schemes `hrm=1, kasp=1`; one pooled BLAST+ screen (40 unique primers);
   runtime **18.99 s**;
-- traps: 4 copies, 0 hits, 0 rejected, 1 empty; off-target exact/body/seed
+- traps: pooled query `targets=2 hits=16 method=blast`, 4 copies, 0 hits,
+  0 rejected, 1 empty; off-target exact/body/seed
   1/0/0, 2 products; context-variants/haplotype-groups/sample-map rows
   46/77/2400 (2,400 = 2 loci x 600 samples x 2 haplotypes);
 - L13 marker: 22 per-locus context variants on chr17 (4 in +/-50 kb window:
@@ -172,11 +204,17 @@ over the real population/sample-map tables:
   signatures)`.  Example top group: signature
   `1611724:A>G;1579104>T>C;1612797>T>C`, `target_allele=G`, `primer=AS_alt`,
   summed frequency `0.348333333329`, `n_haplotypes=42`,
-  `n_sample_haplotypes=418`, `n_samples=247`; member samples include
+  `n_sample_haplotypes=418`, `n_samples=247`; L05 HRM accepted with
+  `primer_role=flanking_amplicon`, `readout_class=melt`,
+  `readout_simulated=FALSE`, `family_hrm_resolvable` observed `0.5187` pass;
+  member samples include
   `SBS_115;SBS_121;SBS_123;...;SEM_1;SEM_10;...`;
 - L05 marker (HRM): 63 unique signature groups, sums 0.999999999984; top group
   `47539383:G>T;47539524>C>A;47543203>C>T;47581657>T>A`, frequency `0.17167`,
   14 haplotypes / 206 sample-haplotypes / 117 samples;
+- pooled trap smoke timing: **18.19 s** vs 18.99 s before pooling for these
+  2 loci (-0.80 s, 2 -> 1 BLAST query; expected full-run win comes from 65
+  blastn launches collapsing to one pooled query over all 65 windows);
 - accepted L13 KASP picture rendered with plain `plot(m)` to
   `/tmp/opencode/l13-kasp-marker.png` (135,767 bytes, md5
   `e278c34dfb65ed2ecb46266514610f0e`); no wave/chain bypass; groups displayed

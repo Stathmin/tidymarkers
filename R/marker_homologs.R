@@ -151,13 +151,6 @@ homolog_genome_fasta <- function(genome) {
   path
 }
 
-homolog_query_fasta <- function(seq, path) {
-  Biostrings::writeXStringSet(
-    Biostrings::DNAStringSet(stats::setNames(seq, "target")),
-    path
-  )
-  path
-}
 
 # ---------------------------------------------------------------------------
 #  k-mer engine: exact seeds vote for a diagonal, then ungapped identity
@@ -277,89 +270,27 @@ homolog_mmi_index <- function(genome) {
 }
 
 homolog_minimap2 <- function(target, genome) {
-  genome_fa <- homolog_genome_fasta(genome)
-  target_fa <- tempfile(fileext = ".fa")
-  on.exit(unlink(target_fa), add = TRUE)
-  homolog_query_fasta(homolog_target_seq(target, genome), target_fa)
-  ref <- homolog_mmi_index(genome)
-  out <- system2(
-    "minimap2",
-    c("-c", "-x", "asm10", "-t", "1", shQuote(if (is.null(ref)) genome_fa else ref), shQuote(target_fa)),
-    stdout = TRUE, stderr = FALSE
+  seq <- stats::setNames(homolog_target_seq(target, genome), "target")
+  fit <- homolog_minimap2_parse(
+    homolog_minimap2_execute(seq, genome, threads = 1L), genome
   )
-  if (!length(out)) {
+  if (!nrow(fit)) {
     return(empty_homologs())
   }
-  f <- strsplit(out, "\t", fixed = TRUE)
-  f <- f[lengths(f) >= 12L]
-  if (!length(f)) {
-    return(empty_homologs())
-  }
-  nmatch <- as.integer(vapply(f, `[[`, character(1), 10L))
-  alen <- as.integer(vapply(f, `[[`, character(1), 11L))
-  tstart <- as.integer(vapply(f, `[[`, character(1), 8L))
-  tend <- as.integer(vapply(f, `[[`, character(1), 9L))
-  ok <- !is.na(alen) & alen > 0L
-  tibble::tibble(
-    homolog_id = NA_character_,
-    chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 6L)[ok]),
-    start = tstart[ok] + 1L, end = tend[ok],
-    strand = vapply(f, `[[`, character(1), 5L)[ok],
-    identity = nmatch[ok] / alen[ok],
-    source = "minimap2", build = index_genome_build(genome),
-    sequence = NA_character_
-  )
+  fit$target_id <- NULL
+  fit
 }
 
 homolog_blast <- function(target, genome, max_homologs) {
-  # `blast_db` is the index the rest of the package already uses (specificity,
-  # the KASP scan); scanning the FASTA with `-subject` ignored it and re-read a
-  # genome-sized file on every call.  Build it once beside the FASTA when absent.
-  db <- index_attached(genome, "blast_db")
-  if (is.null(db)) {
-    db <- marker_blast_index(genome)
-  }
-  target_fa <- tempfile(fileext = ".fa")
-  on.exit(unlink(target_fa), add = TRUE)
-  homolog_query_fasta(homolog_target_seq(target, genome), target_fa)
-  out <- system2(
-    "blastn",
-    c(
-      "-task", "blastn", "-query", shQuote(target_fa), "-db", shQuote(db),
-      "-outfmt", shQuote(paste(
-        "6 qseqid sseqid pident length mismatch gapopen qstart qend",
-        "sstart send evalue bitscore qseq sseq"
-      )),
-      "-evalue", "1e-5", "-max_target_seqs", as.character(max_homologs * 4L),
-      # T22 step 3: blastn is the whole 17 s traps stage; let it use the
-      # screen's thread budget instead of one core
-      "-num_threads", as.character(blast_threads())
-    ),
-    stdout = TRUE, stderr = FALSE
+  seq <- stats::setNames(homolog_target_seq(target, genome), "target")
+  fit <- homolog_blast_parse(
+    homolog_blast_execute(seq, genome, max_homologs), genome
   )
-  if (!length(out)) {
+  if (!nrow(fit)) {
     return(empty_homologs())
   }
-  f <- strsplit(out, "\t", fixed = TRUE)
-  f <- f[lengths(f) >= 14L]
-  if (!length(f)) {
-    return(empty_homologs())
-  }
-  sstart <- as.integer(vapply(f, `[[`, character(1), 9L))
-  send <- as.integer(vapply(f, `[[`, character(1), 10L))
-  ops <- lapply(f, function(row) blast_gap_ops(row[[13L]], row[[14L]]))
-  tibble::tibble(
-    homolog_id = NA_character_,
-    chrom = genome_chrom_names(genome, vapply(f, `[[`, character(1), 2L)),
-    start = pmin(sstart, send), end = pmax(sstart, send),
-    strand = ifelse(sstart <= send, "+", "-"),
-    identity = as.numeric(vapply(f, `[[`, character(1), 3L)) / 100,
-    source = "blast", build = index_genome_build(genome),
-    sequence = NA_character_,
-    n_ins = vapply(ops, `[[`, integer(1), "n_ins"),
-    n_del = vapply(ops, `[[`, integer(1), "n_del"),
-    indel_positions = lapply(ops, `[[`, "positions")
-  )
+  fit$target_id <- NULL
+  fit
 }
 
 #' Gaps of one BLAST alignment, relative to the subject sequence

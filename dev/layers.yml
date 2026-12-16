@@ -161,11 +161,13 @@ layers:
     - R/marker_handoff_context.R
     - R/marker_handoff_inputs.R
     - R/marker_handoff_output.R
+    - R/marker_handoff_traps.R
     - R/marker_handoff.R
     - R/marker_haplotype_context.R
     - R/marker_haplotypes.R
     - R/marker_hash.R
     - R/marker_homeolog.R
+    - R/marker_homologs_pool.R
     - R/marker_homologs.R
     - R/marker_i18n.R
     - R/marker_indel_size.R
@@ -543,6 +545,7 @@ fields:
   readers:
   - marker_chain.R
   - marker_crate.R
+  - marker_handoff_context.R
   - marker_handoff_output.R
   - marker_handoff.R
   - marker_solve.R

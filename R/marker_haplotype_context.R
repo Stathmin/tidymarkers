@@ -181,7 +181,9 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
       n_haplotypes = integer(), n_sample_haplotypes = integer(),
       n_samples = integer(), member_haplotypes = list(),
       member_samples = list(), context_snps = character(),
-      n_context_variants = integer()
+      n_context_variants = integer(), primer_role = character(),
+      flanking_primers = character(), readout_class = character(),
+      readout_simulated = logical()
     )
     attr(out, "window") <- win
     attr(out, "measured") <- measured
@@ -235,7 +237,9 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
       member_haplotypes = list(members),
       member_samples = list(member_samples),
       context_snps = key,
-      n_context_variants = length(first$flank)
+      n_context_variants = length(first$flank),
+      primer_role = NA_character_, flanking_primers = NA_character_,
+      readout_class = NA_character_, readout_simulated = NA
     )
   })
   groups <- dplyr::bind_rows(rows)
@@ -244,7 +248,8 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
     "chrom", "group_id", "signature", "representative", "target_allele", "primer",
     "freq", "n_haplotypes", "n_sample_haplotypes", "n_samples",
     "member_haplotypes", "member_samples", "context_snps",
-    "n_context_variants"
+    "n_context_variants", "primer_role", "flanking_primers",
+    "readout_class", "readout_simulated"
   )]
   groups$remainder <- FALSE
   if (is.null(map)) {
@@ -292,6 +297,8 @@ haplotype_context_compress <- function(haplotypes, snp, window = NULL,
           member_samples = list(character()),
           context_snps = base_sig$signature,
           n_context_variants = length(base_sig$flank),
+          primer_role = NA_character_, flanking_primers = NA_character_,
+          readout_class = NA_character_, readout_simulated = NA,
           remainder = FALSE
         ))
       }
@@ -360,6 +367,8 @@ haplotype_context_display <- function(groups, max_groups = 8L) {
     member_samples = list(sort(unique(unlist(rest$member_samples, use.names = FALSE)))),
     context_snps = NA_character_,
     n_context_variants = NA_integer_,
+    primer_role = NA_character_, flanking_primers = NA_character_,
+    readout_class = NA_character_, readout_simulated = NA,
     remainder = TRUE
   )
   out <- dplyr::bind_rows(keep, remain)
@@ -480,6 +489,9 @@ handoff_attach_context <- function(marker, raw_haps, sample_map, snp,
     hits = NULL, max_groups = 8L
   )
   marker$sample_haplotypes <- sample_map
+  meta <- marker_primer_context(marker)
+  comp$groups <- haplotype_context_primer_meta(comp$groups, meta)
+  comp$display <- haplotype_context_display(comp$groups, max_groups = 8L)
   marker$haplotype_context_groups <- comp$groups
   marker$haplotype_context_display <- comp$display
   marker$haplotype_context_window <- comp$window
@@ -497,8 +509,62 @@ handoff_attach_context <- function(marker, raw_haps, sample_map, snp,
       if (is.null(val) || is.na(val)) "" else val
     }, character(1))
     groups$primer[!nzchar(groups$primer)] <- NA_character_
+    groups <- haplotype_context_primer_meta(groups, meta)
     marker$haplotype_context_groups <- groups
     marker$haplotype_context_display <- haplotype_context_display(groups, 8L)
   }
   marker
+}
+
+#' Primer role and readout metadata for a chemistry's haplotype groups
+#' @keywords internal
+#' @noRd
+marker_primer_context <- function(marker) {
+  scheme <- tryCatch(marker_scheme_of(marker), error = function(e) NULL)
+  if (is.null(scheme)) scheme <- as.character(marker$scheme %||% NA_character_)
+  p <- tryCatch(marker_primers(marker), error = function(e) character())
+  if (is.list(p)) p <- unlist(p)
+  p <- p[!is.na(p) & nzchar(as.character(p))]
+  flank_names <- intersect(names(p), c("forward", "reverse", "F", "R"))
+  flanking <- if (length(flank_names)) {
+    paste(paste0(flank_names, "=", as.character(p[flank_names])), collapse = ";")
+  } else if (length(p)) {
+    paste(paste0(names(p), "=", as.character(p)), collapse = ";")
+  } else {
+    ""
+  }
+  has_as <- any(c("AS_ref", "AS_alt") %in% names(p))
+  role <- if (identical(scheme, "hrm")) {
+    "flanking_amplicon"
+  } else if (has_as) {
+    "AS_primer"
+  } else if (nzchar(flanking)) {
+    "flanking_primers"
+  } else {
+    NA_character_
+  }
+  readout <- tryCatch(marker_readout(marker), error = function(e) {
+    list(scheme = scheme, simulated = FALSE, model = NA_character_, note = NA_character_)
+  })
+  list(
+    primer_role = role,
+    flanking_primers = if (nzchar(flanking)) flanking else NA_character_,
+    readout_class = if (identical(scheme, "hrm")) "melt" else as.character(scheme),
+    readout_simulated = isTRUE(readout$simulated),
+    readout_model = as.character(readout$model %||% NA_character_),
+    readout_note = as.character(readout$note %||% NA_character_)
+  )
+}
+
+#' Add primer/readout columns to a group table (display and full)
+#' @keywords internal
+#' @noRd
+haplotype_context_primer_meta <- function(groups, meta) {
+  if (!is.data.frame(groups) || !nrow(groups)) {
+    return(groups)
+  }
+  for (nm in names(meta)) {
+    groups[[nm]] <- rep(meta[[nm]], nrow(groups))
+  }
+  groups
 }

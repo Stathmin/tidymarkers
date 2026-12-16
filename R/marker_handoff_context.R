@@ -115,3 +115,89 @@ handoff_context_summary <- function(ctx) {
     n_input_sample_haplotypes = if (!is.null(ctx$comp)) comp$input_sample_haplotypes else NA_integer_
   )
 }
+
+handoff_evaluation_table <- function(m) {
+  if (is.data.frame(m$evaluation) && nrow(m$evaluation)) {
+    return(m$evaluation)
+  }
+  tryCatch(marker_design_checks(m), error = function(e) NULL)
+}
+
+handoff_discrimination_fields <- function(m) {
+  ev <- handoff_evaluation_table(m)
+  empty <- list(
+    discrimination_criterion = NA_character_,
+    discrimination_observed = NA_real_,
+    discrimination_limit = NA_character_,
+    discrimination_status = NA_character_,
+    discrimination_detail = NA_character_
+  )
+  if (!is.data.frame(ev) || !nrow(ev)) {
+    return(empty)
+  }
+  crit <- as.character(ev$criterion)
+  idx <- which(crit == "family_hrm_resolvable")
+  if (!length(idx)) {
+    idx <- grep("discriminat", crit, ignore.case = TRUE)
+  }
+  if (!length(idx)) {
+    return(empty)
+  }
+  row <- ev[idx[[1L]], , drop = FALSE]
+  list(
+    discrimination_criterion = as.character(row$criterion[[1L]]),
+    discrimination_observed = suppressWarnings(as.numeric(row$observed[[1L]])),
+    discrimination_limit = as.character(row$limit[[1L]] %||% NA_character_),
+    discrimination_status = as.character(row$status[[1L]] %||% row$pass[[1L]] %||% NA_character_),
+    discrimination_detail = as.character(row$detail[[1L]] %||% NA_character_)
+  )
+}
+
+handoff_hrm_gate <- function(m, disc = handoff_discrimination_fields(m)) {
+  scheme <- tryCatch(marker_scheme_of(m), error = function(e) NULL)
+  if (is.null(scheme)) scheme <- as.character(m$scheme %||% NA_character_)
+  if (!identical(scheme, "hrm")) {
+    return(list(ok = TRUE, cause = NA_character_))
+  }
+  pass <- identical(disc$discrimination_criterion, "family_hrm_resolvable") &&
+    identical(disc$discrimination_status, "pass")
+  if (pass) {
+    return(list(ok = TRUE, cause = NA_character_))
+  }
+  detail <- disc$discrimination_detail %||% disc$discrimination_status %||% "no HRM resolvability row"
+  list(
+    ok = FALSE,
+    cause = paste0(
+      "hrm_discrimination_not_established: ", detail,
+      " (HRM melt readout simulated = FALSE; requires family_hrm_resolvable pass)"
+    )
+  )
+}
+
+handoff_screen_decision <- function(m, settings) {
+  ev_verdict <- tryCatch(crate_usable(m), error = function(e) "unknown")
+  disc <- handoff_discrimination_fields(m)
+  hrm <- handoff_hrm_gate(m, disc)
+  meta <- marker_primer_context(m)
+  trap_hit_n <- if (is.data.frame(m$trap_hits)) nrow(m$trap_hits) else 0L
+  trap_warn <- identical(settings$trap_policy, "penalise") &&
+    trap_hit_n > 0L && identical(m$verdict, "warn")
+  penalised_ok <- identical(settings$trap_policy, "penalise") && trap_hit_n > 0L
+  if (penalised_ok) {
+    penalised_ok <- ev_verdict %in% c("usable", "warn") && !identical(m$verdict, "fail")
+  }
+  accepted <- identical(ev_verdict, "usable") || penalised_ok
+  cause <- if (!accepted) paste0("assay verdict: ", ev_verdict) else NA_character_
+  if (identical(m$verdict, "fail")) {
+    accepted <- FALSE
+    cause <- as.character(m$trap_note %||% m$layer_note %||% "assay verdict: fail")
+  }
+  if (!isTRUE(hrm$ok)) {
+    accepted <- FALSE
+    cause <- hrm$cause
+  }
+  list(
+    ok = accepted, verdict = ev_verdict, cause = cause,
+    trap_warn = trap_warn, hrm = hrm, meta = meta, disc = disc
+  )
+}

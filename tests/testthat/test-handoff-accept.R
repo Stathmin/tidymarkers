@@ -270,7 +270,7 @@ test_that("handoff acceptance maps shared aliases and keeps blocked loci explici
   expect_true(any(grepl("\\[accept 3/3\\] shared:yield_c_per_ha:L05 status=blocked", run$messages)))
 
   expect_s3_class(res, "marker_handoff_acceptance")
-  expect_identical(res$schema, "tidymarkers/handoff-acceptance@2")
+  expect_identical(res$schema, "tidymarkers/handoff-acceptance@3")
   expect_identical(res$build, "Wm82.a4.v1")
   acc <- res$acceptance
   expect_identical(acc$locus, fx$gwas$locus)
@@ -731,7 +731,7 @@ test_that("zero traps and off-target metrics are recorded honestly", {
   expect_true(all(acc$traps_total[ok] == 0L))
   expect_true(all(acc$trap_effect[ok] == "empty"))
   expect_true(all(acc$trap_scope[ok] == "empty"))
-  expect_true(all(acc$trap_policy[ok] == "reject"))
+  expect_true(all(acc$trap_policy[ok] == "penalise"))
   expect_true(all(is.finite(acc$off_target_exact_sites[ok])))
   expect_true(all(acc$off_target_exact_sites[ok] == 0L))
   expect_true(all(acc$in_silico_products[ok] >= 1L))
@@ -759,8 +759,9 @@ test_that("homolog traps reject or report according to marker_trap_policy and ca
   expect_true(rej$counts$trap_rejected > 0L)
   expect_identical(rej$designs$trap_effect[[1L]], "rejected")
   expect_match(rej$designs$cause[[1L]], "homolog trap", fixed = TRUE)
-  trap_files <- list.files(file.path(rej$cache_dir, "checkpoint"), pattern = "^traps-.*[.]rds$")
+  trap_files <- list.files(file.path(rej$cache_dir, "checkpoint"), pattern = "^traps-all_")
   expect_identical(length(trap_files), 1L)
+  expect_true(file.exists(file.path(rej$cache_dir, "checkpoint", "traps-pooled.rds")))
 
   out_report <- withr::local_tempdir()
   rep <- marker_handoff_accept(
@@ -953,4 +954,97 @@ test_that("haplotype_layers draws at most 8 context groups for a 210-haplotype m
   labels <- ggplot2::ggplot_build(p)$layout$panel_params[[1L]]$y$get_labels()
   expect_true(length(labels) <= 8L)
   expect_true(any(grepl("sample-haps", labels, fixed = TRUE)) || all(!grepl("sample-haps", labels, fixed = TRUE)))
+})
+
+test_that("competitive_homologs_pool runs one query and splits target-scoped sets", {
+  skip_if_not(tidymarkers::has_blast(), "BLAST+ not installed")
+  skip_if_not(requireNamespace("rBLAST", quietly = TRUE), "rBLAST not installed")
+  set.seed(7)
+  rand_dna <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
+  t1 <- rand_dna(120L)
+  t2 <- rand_dna(120L)
+  copy <- t1
+  substr(copy, 60L, 60L) <- if (substr(copy, 60L, 60L) == "A") "C" else "A"
+  chr1 <- paste0(t1, rand_dna(180L), t2)
+  chr2 <- paste0(copy, rand_dna(180L))
+  fa <- withr::local_tempfile(fileext = ".fa")
+  writeLines(c(">chr1", chr1, ">chr2", chr2), fa)
+  db <- marker_blast_index(read_genome_fasta(fa), path = withr::local_tempfile(fileext = ".fa"))
+  genome <- marker_genome(fa, build = "test", blast_db = db)
+  targets <- tibble::tibble(
+    target_id = c("near-hit", "no-hit"),
+    chrom = c("chr1", "chr1"), start = c(1L, 301L), end = c(120L, 420L)
+  )
+  res <- tidymarkers:::competitive_homologs_pool(
+    targets, genome,
+    max_homologs = 10L, min_identity = 0.9, method = "blast"
+  )
+  expect_identical(res$method, "blast")
+  expect_identical(res$n_queries, 2L)
+  expect_identical(res$counters$blast_calls, 1L)
+  expect_identical(names(res$sets), c("near-hit", "no-hit"))
+  expect_true(nrow(res$sets[["near-hit"]]) >= 1L)
+  expect_true(all(res$sets[["near-hit"]]$chrom == "chr2"))
+  expect_identical(nrow(res$sets[["no-hit"]]), 0L)
+  expect_setequal(unique(res$raw_hits$target_id), c("near-hit", "no-hit"))
+  expect_true(any(res$raw_hits$target_id == "near-hit" & res$raw_hits$chrom == "chr2"))
+  expect_identical(attr(res$sets[["near-hit"]], "method"), "blast")
+})
+
+test_that("HRM gate requires resolvable dTm and penalise accepts warned traps", {
+  ev <- function(status) {
+    tibble::tibble(
+      criterion = "family_hrm_resolvable", status = status,
+      observed = 0.519, limit = ">= 0.5 C class mean dTm",
+      detail = "G/T: resolvable; dTm min 0.37 C, mean 0.52 C"
+    )
+  }
+  hrm_marker <- function(status) {
+    structure(list(
+      scheme = "hrm", snp = tibble::tibble(chrom = "1", pos = 10L, ref = "G", alt = "T"),
+      primers = list(forward = "AGTCTCCCTCCCTCGCTGTT", reverse = "GAGCTCGATTCCCTTGAGGTCC"),
+      evaluation = ev(status)
+    ), class = c("marker_hrm", "marker"))
+  }
+  m_ok <- hrm_marker("pass")
+  meta <- tidymarkers:::marker_primer_context(m_ok)
+  expect_identical(meta$primer_role, "flanking_amplicon")
+  expect_identical(meta$readout_class, "melt")
+  expect_false(meta$readout_simulated)
+  expect_match(meta$flanking_primers, "forward=", fixed = TRUE)
+  expect_identical(tidymarkers:::handoff_hrm_gate(m_ok)$ok, TRUE)
+  m_bad <- hrm_marker("fail")
+  expect_identical(tidymarkers:::handoff_hrm_gate(m_bad)$ok, FALSE)
+  expect_match(tidymarkers:::handoff_hrm_gate(m_bad)$cause,
+    "hrm_discrimination_not_established",
+    fixed = TRUE
+  )
+
+  # a penalised trap hit is accepted with warning, reject keeps it failed
+  fx <- handoff_fixture_tables()
+  paths <- write_handoff_fixture(fx)
+  res <- marker_handoff_accept(
+    paths$handoff, paths$population, fixture_genome(),
+    out_dir = withr::local_tempdir(), created = "2026-01-06T00:00:00Z",
+    flank = 80L, traps = list(flank = 40L)
+  )
+  withr::defer(unlink(res$cache_dir, recursive = TRUE))
+  expect_identical(res$policy$trap_policy, "penalise")
+  design_file <- list.files(
+    file.path(res$cache_dir, "checkpoint"),
+    pattern = "^locus-.*[.]rds$",
+    full.names = TRUE
+  )[[1L]]
+  m <- readRDS(design_file)$marker
+  m$verdict <- "warn"
+  m$trap_hits <- tibble::tibble(primer = "AS_ref", homolog_id = "H1", mismatches = 0L)
+  m$trap_policy <- "penalise"
+  m$trap_note <- "homolog trap: AS_ref hits homolog H1 (0 mismatches)"
+  pen <- tidymarkers:::handoff_screen_decision(m, list(trap_policy = "penalise"))
+  expect_true(pen$ok)
+  expect_true(pen$trap_warn)
+  m$verdict <- "fail"
+  rej <- tidymarkers:::handoff_screen_decision(m, list(trap_policy = "reject"))
+  expect_false(rej$ok)
+  expect_match(rej$cause, "homolog trap", fixed = TRUE)
 })

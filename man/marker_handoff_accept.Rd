@@ -47,8 +47,8 @@ The solver selects the cheapest allowed chemistry that designs and passes
 the screen; the chosen scheme is recorded per locus and counted in
 \code{counts$schemes}.}
 
-\item{traps}{optional list of homolog-trap options: \code{policy} (\code{"reject"}
-default, \code{"penalise"} or \code{"report"}), \code{method} (\code{"auto"} default,
+\item{traps}{optional list of homolog-trap options: \code{policy} (\code{"penalise"}
+default, \code{"reject"} or \code{"report"}), \code{method} (\code{"auto"} default,
 \code{"blast"}, \code{"minimap2"} or \code{"kmer"}), \code{min_identity} (default 0.9) and
 \code{flank} (default 250 bases around the locus for the query region).  For
 every unique active target \code{\link[=competitive_homologs]{competitive_homologs()}} builds a target-scoped

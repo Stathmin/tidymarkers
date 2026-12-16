@@ -88,11 +88,6 @@ entries:
           session temp directory; the name is random and only the external
           engine reads it.  The path is passed on and removed by the caller.
 
-    - symbol: homolog_query_fasta
-      reason: >-
-          Writes the target query into a `tempfile()` whose name the caller
-          created; the name is random and only the external engine reads it.
-
     - symbol: specificity_blast/fast_run
       reason: >-
           Writes the seed query FASTA and the tabular blastn report to two

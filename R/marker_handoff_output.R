@@ -100,6 +100,10 @@ handoff_context_outputs <- function(designs, groups) {
         member_samples = vapply(g$member_samples, paste, character(1), collapse = ";"),
         context_snps = as.character(g$context_snps),
         n_context_variants = as.integer(g$n_context_variants),
+        primer_role = as.character(g$primer_role %||% rep(NA_character_, nrow(g))),
+        flanking_primers = as.character(g$flanking_primers %||% rep(NA_character_, nrow(g))),
+        readout_class = as.character(g$readout_class %||% rep(NA_character_, nrow(g))),
+        readout_simulated = as.logical(g$readout_simulated %||% rep(NA, nrow(g))),
         remainder = as.logical(g$remainder),
         displayed = as.character(g$group_id) %in% disp_ids,
         window_start = if (length(ctx$window) >= 1L) as.integer(ctx$window[[1L]]) else NA_integer_,
@@ -143,6 +147,8 @@ handoff_context_outputs <- function(designs, groups) {
     n_sample_haplotypes = integer(), n_samples = integer(),
     member_haplotypes = character(), member_samples = character(),
     context_snps = character(), n_context_variants = integer(),
+    primer_role = character(), flanking_primers = character(),
+    readout_class = character(), readout_simulated = logical(),
     remainder = logical(), displayed = logical(), window_start = integer(),
     window_end = integer()
   )
@@ -206,7 +212,14 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       haplotype_frequency_sum = NA_real_, haplotype_measured = NA,
       haplotype_input_haplotypes = NA_integer_,
       haplotype_input_sample_haplotypes = NA_integer_,
-      haplotype_samples = NA_integer_
+      haplotype_samples = NA_integer_,
+      trap_warn = NA,
+      primer_role = NA_character_, flanking_primers = NA_character_,
+      readout_class = NA_character_, readout_model = NA_character_,
+      readout_note = NA_character_,
+      discrimination_criterion = NA_character_,
+      discrimination_observed = NA_real_, discrimination_limit = NA_character_,
+      discrimination_status = NA_character_, discrimination_detail = NA_character_
     )
     if (!is.null(blocked_reason[rep]) && !is.na(blocked_reason[rep])) {
       status <- "blocked"
@@ -260,7 +273,15 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
         haplotype_frequency_sum = NA_real_, haplotype_measured = NA,
         haplotype_input_haplotypes = NA_integer_,
         haplotype_input_sample_haplotypes = NA_integer_,
-        haplotype_samples = NA_integer_
+        haplotype_samples = NA_integer_,
+        trap_warn = NA, primer_role = NA_character_,
+        flanking_primers = NA_character_, readout_class = NA_character_,
+        readout_model = NA_character_, readout_note = NA_character_,
+        discrimination_criterion = NA_character_,
+        discrimination_observed = NA_real_,
+        discrimination_limit = NA_character_,
+        discrimination_status = NA_character_,
+        discrimination_detail = NA_character_
       )
     }
     if (!is.null(des) && isTRUE(des$ok) && !is.null(des$selection) && (status != "accepted")) {
@@ -283,12 +304,34 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
         fields$trap_effect <- fields$trap_effect
       }
     }
+    if (identical(status, "accepted") && !is.null(scr)) {
+      for (nm in c(
+        "primer_role", "flanking_primers", "readout_class", "readout_model",
+        "readout_note", "discrimination_criterion", "discrimination_observed",
+        "discrimination_limit", "discrimination_status", "discrimination_detail",
+        "trap_warn"
+      )) {
+        if (!is.null(scr[[nm]])) fields[[nm]] <- scr[[nm]]
+      }
+    }
     if (!is.null(des)) {
       tm <- handoff_trap_hit_metrics(des, if (isTRUE(des$ok)) des$marker else NULL)
       for (nm in names(tm)) fields[[nm]] <- tm[[nm]]
       if (!is.null(des$context)) {
         cf <- handoff_context_fields(des$context)
         for (nm in names(cf)) fields[[nm]] <- cf[[nm]]
+      }
+      fields$trap_warn <- isTRUE(tm$trap_effect == "warned") ||
+        (identical(tm$trap_policy, "penalise") && isTRUE(tm$trap_hits > 0L))
+    }
+    if (!is.null(scr) && !identical(status, "accepted")) {
+      for (nm in c(
+        "primer_role", "flanking_primers", "readout_class", "readout_model",
+        "readout_note", "discrimination_criterion", "discrimination_observed",
+        "discrimination_limit", "discrimination_status", "discrimination_detail",
+        "trap_warn"
+      )) {
+        if (!is.null(scr[[nm]])) fields[[nm]] <- scr[[nm]]
       }
     }
     n <- length(loci)
@@ -352,6 +395,17 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       haplotype_input_haplotypes = rep(fields$haplotype_input_haplotypes, n),
       haplotype_input_sample_haplotypes = rep(fields$haplotype_input_sample_haplotypes, n),
       haplotype_samples = rep(fields$haplotype_samples, n),
+      trap_warn = rep(fields$trap_warn, n),
+      primer_role = rep(fields$primer_role, n),
+      flanking_primers = rep(fields$flanking_primers, n),
+      readout_class = rep(fields$readout_class, n),
+      readout_model = rep(fields$readout_model, n),
+      readout_note = rep(fields$readout_note, n),
+      discrimination_criterion = rep(fields$discrimination_criterion, n),
+      discrimination_observed = rep(fields$discrimination_observed, n),
+      discrimination_limit = rep(fields$discrimination_limit, n),
+      discrimination_status = rep(fields$discrimination_status, n),
+      discrimination_detail = rep(fields$discrimination_detail, n),
       cause = rep(cause, n)
     )
   })
@@ -378,7 +432,11 @@ handoff_cols <- function() {
     "context_signature_count", "context_signatures", "haplotype_groups_total",
     "haplotype_groups_displayed", "haplotype_frequency_sum",
     "haplotype_measured", "haplotype_input_haplotypes",
-    "haplotype_input_sample_haplotypes", "haplotype_samples", "cause"
+    "haplotype_input_sample_haplotypes", "haplotype_samples", "trap_warn",
+    "primer_role", "flanking_primers", "readout_class", "readout_model",
+    "readout_note", "discrimination_criterion", "discrimination_observed",
+    "discrimination_limit", "discrimination_status", "discrimination_detail",
+    "cause"
   )
 }
 
@@ -463,12 +521,25 @@ handoff_designs_table <- function(designs) {
       context_variants_window = integer(), context_signature_count = integer(),
       haplotype_groups_total = integer(), haplotype_groups_displayed = integer(),
       haplotype_frequency_sum = numeric(), haplotype_samples = integer(),
+      trap_warn = logical(), readout_class = character(),
+      discrimination_criterion = character(), discrimination_status = character(),
       cause = character()
     ))
   }
   dplyr::bind_rows(lapply(designs, function(x) {
     tm <- handoff_trap_hit_metrics(x, if (isTRUE(x$ok)) x$marker else NULL)
     cf <- handoff_context_fields(x$context)
+    gate_m <- if (isTRUE(x$ok) && !is.null(x$marker)) x$marker else NULL
+    meta_m <- if (is.null(gate_m)) {
+      list(readout_class = NA_character_)
+    } else {
+      marker_primer_context(gate_m)
+    }
+    disc_m <- if (is.null(gate_m)) {
+      list(discrimination_criterion = NA_character_, discrimination_status = NA_character_)
+    } else {
+      handoff_discrimination_fields(gate_m)
+    }
     tibble::tibble(
       representative = x$rep,
       ok = isTRUE(x$ok),
@@ -495,6 +566,11 @@ handoff_designs_table <- function(designs) {
       haplotype_groups_displayed = as.integer(cf$haplotype_groups_displayed %||% NA_integer_),
       haplotype_frequency_sum = as.numeric(cf$haplotype_frequency_sum %||% NA_real_),
       haplotype_samples = as.integer(cf$haplotype_samples %||% NA_integer_),
+      trap_warn = isTRUE(tm$trap_effect == "warned") ||
+        (identical(tm$trap_policy, "penalise") && isTRUE(tm$trap_hits > 0L)),
+      readout_class = as.character(meta_m$readout_class),
+      discrimination_criterion = as.character(disc_m$discrimination_criterion),
+      discrimination_status = as.character(disc_m$discrimination_status),
       cause = as.character(x$cause %||% NA_character_)
     )
   }))

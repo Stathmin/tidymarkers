@@ -56,6 +56,19 @@
   member/sample списки. `screens` добавлен в chain как представляемая запись
   `plot.marker`; plot сжатых гаплотипов работает для всех химий, wheat
   golden/KASP png инварианты сохранены.
+- Пул ловушек гомологов: `competitive_homologs_pool()` — один BLAST+ запрос
+  на все уникальные активные окна целей (с split/parse обратно в target-scoped
+  `homolog_set`), raw+sets кэшируются в `checkpoint/traps-pooled.rds`;
+  `competitive_homologs()` переиспользует те же execute/parse helpers.
+  Дефолт `trap_policy = "penalise"`: попадание ловушки даёт warn/`trap_warn`
+  и принимается при прочих pass-критериях, а не отклоняется; `reject` остаётся
+  явным. Схема `@3` / `haplotype-context-signature@3`.
+- HRM семантика: HRM — фланкирующая melt-химия без AS-праймера (не баг);
+  `primer` для HRM остаётся `NA`, записываются `primer_role =
+  flanking_amplicon`, `flanking_primers`, `readout_class = melt`,
+  `readout_simulated = FALSE`, `readout_note`, а приёмка требует прохождения
+  критерия `family_hrm_resolvable` (`discrimination_*`), иначе fail с причиной
+  `hrm_discrimination_not_established`. Аудит L05: G/T dTm mean 0.5187 C pass.
 
 ### Удалено (архив `deprecated/`)
 

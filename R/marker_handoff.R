@@ -14,14 +14,14 @@
 #  handoff/population tables.
 # =============================================================================
 
-HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@2"
+HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@3"
 HANDOFF_BUILD <- "Wm82.a4.v1"
 HANDOFF_TAXID <- "3847"
 HANDOFF_CROP <- "soybean"
 HANDOFF_LD_MIN <- 0.9
 HANDOFF_MAF_MIN <- 0.2
 HANDOFF_CONTEXT_BP <- 50000L
-HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@2"
+HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@3"
 
 #' Accept a GWASILIY marker-crate handoff through the plan grammar
 #'
@@ -90,8 +90,8 @@ HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@2"
 #'   The solver selects the cheapest allowed chemistry that designs and passes
 #'   the screen; the chosen scheme is recorded per locus and counted in
 #'   `counts$schemes`.
-#' @param traps optional list of homolog-trap options: `policy` (`"reject"`
-#'   default, `"penalise"` or `"report"`), `method` (`"auto"` default,
+#' @param traps optional list of homolog-trap options: `policy` (`"penalise"`
+#'   default, `"reject"` or `"report"`), `method` (`"auto"` default,
 #'   `"blast"`, `"minimap2"` or `"kmer"`), `min_identity` (default 0.9) and
 #'   `flank` (default 250 bases around the locus for the query region).  For
 #'   every unique active target [competitive_homologs()] builds a target-scoped
@@ -176,7 +176,7 @@ marker_handoff_accept <- function(handoff, population, genome,
     }
   }
   trap_policy <- match.arg(
-    traps$policy %||% "reject",
+    traps$policy %||% "penalise",
     c("reject", "penalise", "report")
   )
   trap_method <- match.arg(
@@ -232,7 +232,7 @@ marker_handoff_accept <- function(handoff, population, genome,
   designs <- handoff_design_all(
     active, genome, tables, check, settings
   )
-  screen <- handoff_screen_all(designs, genome, check)
+  screen <- handoff_screen_all(designs, genome, check, settings)
   acceptance <- handoff_acceptance_table(tables, groups, refs, designs, screen)
   handoff_write_acceptance(acceptance, check)
   shared <- handoff_shared_table(groups, acceptance)
@@ -509,6 +509,7 @@ handoff_design_file <- function(check, rep) {
 handoff_design_all <- function(active, genome, tables, check, settings) {
   cache <- new.env(parent = emptyenv())
   designs <- list()
+  trap_bundle <- handoff_traps_pooled(check, active, genome, settings)
   n <- nrow(active)
   reused <- 0L
   for (i in seq_len(n)) {
@@ -529,10 +530,7 @@ handoff_design_all <- function(active, genome, tables, check, settings) {
       ))
       next
     }
-    traps_obj <- handoff_traps_for(
-      check, rep, key, active$chrom[[i]], active$pos[[i]],
-      genome, settings, i, n
-    )
+    traps_obj <- trap_bundle$loci[[rep]]
     if (!isTRUE(traps_obj$ok)) {
       res <- list(
         rep = rep, key = key, ok = FALSE, attempts = 0L,
@@ -625,116 +623,6 @@ handoff_attempt_plan <- function(genome, rep, row, tables, settings, traps_obj) 
     marker_trap_policy(settings$trap_policy)
   attr(plan, "handoff_context") <- ctx
   plan
-}
-
-handoff_trap_file <- function(check, rep) {
-  file.path(
-    check$design_dir,
-    paste0(
-      "traps-", gsub("[^A-Za-z0-9]+", "_", rep), "_",
-      substr(hash_object(rep), 1L, 8L), ".rds"
-    )
-  )
-}
-
-handoff_trap_method <- function(genome, method) {
-  if (!identical(method, "auto")) {
-    return(method)
-  }
-  if (inherits(genome, "marker_genome") && !is.null(genome$blast_db) && nzchar(as.character(genome$blast_db))) {
-    return("blast")
-  }
-  if (inherits(genome, "marker_genome") && !is.null(genome$path) && nzchar(Sys.which("minimap2"))) {
-    return("minimap2")
-  }
-  "kmer"
-}
-
-handoff_traps_for <- function(check, rep, key, chrom, pos, genome, settings,
-                              i, n) {
-  path <- handoff_trap_file(check, rep)
-  if (fs::file_exists(path)) {
-    cached <- tryCatch(readRDS(path), error = function(e) NULL)
-    if (is.list(cached) && identical(cached$rep, rep) && identical(cached$key, key) && isTRUE(cached$ok)) {
-      cached$reused <- TRUE
-      message(sprintf(
-        "[traps %d/%d] %s copies=%d method=%s cached=true",
-        i, n, rep, as.integer(cached$n), as.character(cached$method)
-      ))
-      return(cached)
-    }
-  }
-  method <- handoff_trap_method(genome, settings$trap_method)
-  len <- tryCatch(genome_length(genome, chrom), error = function(e) NA_real_)
-  if (is.na(len)) {
-    return(list(
-      rep = rep, key = key, ok = FALSE, n = 0L, method = method,
-      min_identity = settings$trap_min_identity, reused = FALSE,
-      target = NULL, traps = NULL,
-      cause = paste0(
-        "homolog_trap_failed: chromosome ", chrom,
-        " is not in the genome"
-      )
-    ))
-  }
-  pos <- check_coord(pos, "pos")
-  flank_pad <- settings$trap_flank
-  start <- max(1L, pos - flank_pad)
-  end <- min(as.integer(len), pos + flank_pad)
-  target <- tibble::tibble(chrom = chrom, start = start, end = end)
-  message(sprintf(
-    "[traps %d/%d] %s region=%s:%d-%d method=%s min_identity=%s ...",
-    i, n, rep, chrom, start, end, method,
-    format(settings$trap_min_identity, trim = TRUE)
-  ))
-  flush.console()
-  traps <- tryCatch(
-    competitive_homologs(
-      target, genome,
-      min_identity = settings$trap_min_identity,
-      method = method
-    ),
-    error = function(e) e
-  )
-  if (inherits(traps, "error")) {
-    return(list(
-      rep = rep, key = key, ok = FALSE, n = 0L, method = method,
-      min_identity = settings$trap_min_identity, reused = FALSE,
-      target = target, traps = NULL,
-      cause = paste0("homolog_trap_failed: ", conditionMessage(traps))
-    ))
-  }
-  out <- list(
-    rep = rep, key = key, ok = TRUE, n = as.integer(nrow(traps)),
-    method = attr(traps, "method") %||% method,
-    min_identity = settings$trap_min_identity, reused = FALSE,
-    target = target, traps = traps
-  )
-  handoff_atomic_save_rds(out, path)
-  message(sprintf(
-    "[traps %d/%d] %s copies=%d method=%s",
-    i, n, rep, out$n, as.character(out$method)
-  ))
-  out
-}
-
-handoff_trap_summary <- function(traps_obj, policy = NA_character_) {
-  list(
-    ok = isTRUE(traps_obj$ok), n = as.integer(traps_obj$n %||% 0L),
-    method = as.character(traps_obj$method %||% NA_character_),
-    min_identity = as.numeric(traps_obj$min_identity %||% NA_real_),
-    reused = isTRUE(traps_obj$reused),
-    target = if (is.null(traps_obj$target)) {
-      NA_character_
-    } else {
-      paste0(
-        traps_obj$target$chrom[[1L]], ":", traps_obj$target$start[[1L]], "-",
-        traps_obj$target$end[[1L]]
-      )
-    },
-    cause = as.character(traps_obj$cause %||% NA_character_),
-    policy = as.character(policy)
-  )
 }
 
 handoff_design_locus <- function(rep, key, genome, tables, flank,
@@ -890,7 +778,7 @@ handoff_eval_severity <- function(ev) {
 
 handoff_eval_metrics <- function(m) {
   verdict <- tryCatch(evaluation_verdict(m), error = function(e) "unknown")
-  ev <- m$evaluation
+  ev <- handoff_evaluation_table(m)
   st <- handoff_eval_status(ev)
   sev <- handoff_eval_severity(ev)
   warnings <- if (length(st)) {
@@ -1025,7 +913,7 @@ handoff_trap_hit_metrics <- function(des, m) {
   )
 }
 
-handoff_screen_all <- function(designs, genome, check) {
+handoff_screen_all <- function(designs, genome, check, settings) {
   if (check$resume && fs::file_exists(check$screen_file)) {
     cached <- tryCatch(readRDS(check$screen_file), error = function(e) NULL)
     if (is.list(cached) && isTRUE(cached$ok)) {
@@ -1087,7 +975,8 @@ handoff_screen_all <- function(designs, genome, check) {
     }
     ev <- handoff_eval_metrics(m)
     verdict <- ev$assay_verdict
-    usable <- identical(crate_usable(m), "usable")
+    decision <- handoff_screen_decision(m, settings)
+    usable <- isTRUE(decision$ok)
     rk <- tryCatch(marker_risk(m), error = function(e) NULL)
     ro <- tryCatch(marker_readout(m), error = function(e) NULL)
     off <- handoff_offtarget_metrics(m)
@@ -1106,12 +995,15 @@ handoff_screen_all <- function(designs, genome, check) {
     groups[[rep]] <- c(
       list(
         ok = usable, verdict = verdict,
-        cause = if (usable) NA_character_ else paste0("assay verdict: ", verdict),
+        cause = if (usable) NA_character_ else as.character(decision$cause),
         risk = if (is.null(rk)) NA_character_ else as.character(rk$risk[[1L]]),
         disc_risk = if (is.null(rk)) NA_character_ else as.character(rk$disc_risk[[1L]]),
-        readout_simulated = if (is.null(ro)) NA else isTRUE(ro$simulated)
+        readout_simulated = if (is.null(ro)) NA else isTRUE(ro$simulated),
+        trap_warn = isTRUE(decision$trap_warn)
       ),
       ev[setdiff(names(ev), "assay_verdict")],
+      decision$meta,
+      decision$disc,
       off
     )
     sp <- m$specificity
