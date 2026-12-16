@@ -1847,4 +1847,5 @@ Rscript dev/graphify-health.R --check   # code-graph invariants (skips without a
   answers the whole genome the same way at 1, 5 and 50 Mb: the off-target hits
   and in-silico PCR products are compared byte for byte.
 - [ADR 0237](adr/0237-sequence-features-constraints-palette.md) — sequence features are classes, cover/exclude/separate is the grammar, the lab enzyme palette is an input layer, and a positive constraint is refused at routing rather than filtered after the design.
+- [ADR 0238](adr/0238-worked-examples-marker-figures-real-arabidopsis-data.md) — worked examples and vignette marker figures use real cached Arabidopsis TAIR10 data (gene models/exons, variant alleles, real-allele haplotypes, TAIR10 trap loci, full chromosome ideogram), one shared plot row order, and semantic tests rather than hash-only approval.
 - [Layer-screen memory, 2026-12-14](metrics/layer-screen-mem-2026-12-14.md) — one profiled wheat run: memory fields, design_screens, matrices and the two follow-ups.
