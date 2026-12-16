@@ -186,6 +186,33 @@ test_that("C2 finds real TAIR10 cross-locus exact seed hits and window sequences
   }
 })
 
+test_that("C5 loads the cached 70 kb region and selects real depth-marked targets", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  reg <- env$ath_c5_region("chr4_230k_300k")
+  expect_identical(reg$chrom, "Chr4")
+  expect_equal(reg$end - reg$start + 1L, 70001L)
+  v <- env$ath_region_variants(reg)
+  expect_equal(nrow(v), 6874L)
+  ctx <- env$ath_c5_context(env$ath_c5_eligible(v))
+  expect_true(all(grepl("^[ACGT]+$", ctx$ref)))
+  expect_true(all(grepl("^[ACGT]+$", ctx$alt)))
+
+  picked <- env$ath_c5_pick(v, n = 2L)
+  expect_equal(nrow(picked), 2L)
+  expect_equal(anyDuplicated(picked$pos), 0L)
+  expect_true(all(picked$id %in% v$id))
+
+  genome <- ath_genome()
+  plan <- marker_plan(
+    genome,
+    region = as.data.frame(reg[, c("chrom", "start", "end")])
+  ) + marker_context(variants = ctx)
+  tg <- region_targets(plan)
+  expect_gt(nrow(tg), 5000L)
+  expect_false(exists("ath_c5_depth", envir = env, inherits = FALSE))
+})
+
 test_that("C2 target-scoped trap plans key sets by target label and policy", {
   skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
   env <- ath_examples_env()

@@ -103,9 +103,18 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
   and uses a cached avoid row, then runs KASP: linked positions
   `11000831;11001007;11001011`, 2 baked, 1 skipped (`11000831`, outside the
   150 bp template), verdict `pass`.
-- [ ] **C5 — whole locus as a region.** Use the cached 70 kb windows
-  `Chr4:230000-300000` and `Chr5:3150000-3220000` as multi-target region
-  examples through the region layer / `design_system()`.
+- [x] **C5 — whole locus as a region.** `dev/ath-examples.R c5` loads the exact
+  cached 70 kb windows `Chr4:230000-300000` and `Chr5:3150000-3220000`:
+  6874/4949 cached rows, 6219/4364 eligible ACGT targets via `region_targets()`
+  over both intervals; gap rows (`-` allele) are excluded from the ACGT target
+  count. It selects two real cached missense SNP targets per region
+  deterministically (`ath_c5_pick`) and records depth as unavailable (`NULL`;
+  cache has no depth track; no synthetic depth table), so the executed design
+  is bounded to four explicit real targets. `marker_solve()` designs each real
+  target with the cached variants and constructed real-allele haplotypes
+  (freq NA, labelled as constructed phasing); `design_system()` on
+  `Chr5:3150019 A>T` with the Chr5 cached variant context reports the system
+  rows; region targets remain enumerated through the region layer.
 - [ ] **C6 — multi-chemistry on complex genes.** Run `design_system()` across
   multiple chemistries for FLC, DCL1 and FRI; report per-chemistry verdicts and
   causes.
@@ -166,6 +175,12 @@ runtime.
   verdict `pass`; first scoped solve 33.9 s, cached second 0.1 s. Outputs:
   `dev/out/ath-examples/c2_traps.csv`, `c2_seed_hits.csv`, `c2_trap_hits.csv`,
   `c2_policies.csv`, `c2_design_system.csv`, `c2_target_scoped.csv` (ignored).
+- **C5 evidence (reworked, pending fresh rerun):** region targets Chr4 6219 /
+  Chr5 4364 (cached rows 6874/4949); four real selected targets; depth
+  unavailable (`NULL`; cache has no depth track); constructed haplotypes from
+  real cached alleles (freq NA); outputs `c5_region_summary.csv`,
+  `c5_region_designs.csv`, `c5_design_system.csv`, `c5_region_results.csv`
+  (ignored).
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;

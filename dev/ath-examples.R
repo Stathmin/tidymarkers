@@ -792,7 +792,9 @@ ath_c2_report_row <- function(solved, i, target_label, policy, call, runtime_s) 
   } else {
     att <- solved$attempts[solved$attempts$label == solved$report$label[[i]], , drop = FALSE]
     hit <- which(!att$ok)
-    if (length(hit)) as.character(att$cause[hit[[1L]]]) else if (!is.null(m$trap_note)) {
+    if (length(hit)) {
+      as.character(att$cause[hit[[1L]]])
+    } else if (!is.null(m$trap_note)) {
       as.character(m$trap_note)
     } else {
       NA_character_
@@ -996,6 +998,313 @@ ath_c2_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
   ))
 }
 
+ath_c5_region <- function(label = "chr4_230k_300k") {
+  hit <- ATH_REGIONS[ATH_REGIONS$label == label, , drop = FALSE]
+  if (nrow(hit) != 1L) {
+    stop("unknown C5 region label: ", label, call. = FALSE)
+  }
+  hit
+}
+
+ath_c5_eligible <- function(v) {
+  v[!is.na(v$ref) & !is.na(v$alt) &
+    grepl("^[ACGT]+$", v$ref) & grepl("^[ACGT]+$", v$alt) &
+    v$ref != v$alt, , drop = FALSE]
+}
+
+ath_c5_context <- function(v) {
+  tibble::tibble(
+    chrom = as.character(v$chrom),
+    pos = as.integer(v$pos),
+    ref = as.character(v$ref),
+    alt = as.character(v$alt)
+  )
+}
+
+ath_c5_pick <- function(v, n = 2L) {
+  e <- ath_c5_eligible(v)
+  cand <- e[e$variant_class == "snp" & grepl("missense_variant", e$consequence), , drop = FALSE]
+  if (!nrow(cand)) {
+    cand <- e[e$variant_class == "snp", , drop = FALSE]
+  }
+  if (!nrow(cand)) {
+    cand <- e
+  }
+  if (!nrow(cand)) {
+    stop("no eligible cached variant in the region window", call. = FALSE)
+  }
+  cand <- cand[order(cand$pos, cand$ref, cand$alt), , drop = FALSE]
+  cand <- cand[!duplicated(cand$pos), , drop = FALSE]
+  idx <- unique(round(seq(1L, nrow(cand), length.out = min(as.integer(n), nrow(cand)))))
+  cand[idx, , drop = FALSE]
+}
+
+ath_c5_haplotypes <- function(v, target) {
+  e <- ath_c5_eligible(v)
+  snps <- e[e$variant_class == "snp" & e$pos != target$pos &
+    grepl("^[ACGT]$", e$ref) & grepl("^[ACGT]$", e$alt), , drop = FALSE]
+  if (!nrow(snps)) {
+    return(NULL)
+  }
+  near <- snps[abs(snps$pos - target$pos) <= 120L, , drop = FALSE]
+  near <- near[order(abs(near$pos - target$pos), near$pos), , drop = FALSE]
+  near <- near[!duplicated(near$pos), , drop = FALSE]
+  near <- utils::head(near, 2L)
+  far <- snps[abs(snps$pos - target$pos) > 200L &
+    abs(snps$pos - target$pos) <= 400L, , drop = FALSE]
+  far <- far[order(abs(far$pos - target$pos), far$pos), , drop = FALSE]
+  far <- far[!duplicated(far$pos), , drop = FALSE]
+  far <- utils::head(far, 1L)
+  linked <- dplyr::bind_rows(near, far)
+  if (!nrow(linked)) {
+    return(NULL)
+  }
+  hap <- function(name, target_alt, extra) {
+    out <- tibble::tibble(
+      haplotype = name, freq = NA_real_, chrom = target$chrom,
+      pos = as.integer(target$pos), ref = target$ref, alt = target_alt
+    )
+    if (nrow(extra)) {
+      out <- dplyr::bind_rows(out, tibble::tibble(
+        haplotype = name, freq = NA_real_, chrom = extra$chrom,
+        pos = as.integer(extra$pos), ref = extra$ref, alt = extra$alt
+      ))
+    }
+    out
+  }
+  out <- dplyr::bind_rows(
+    hap("H_REF", target$ref, linked[0L, , drop = FALSE]),
+    hap("H_ALT1", target$alt, linked),
+    hap("H_ALT2", target$alt, linked)
+  )
+  attr(out, "note") <- "constructed phasing from real cached alleles; frequencies unmeasured (NA)"
+  attr(out, "linked_positions") <- as.integer(linked$pos)
+  out
+}
+
+ath_c5_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
+                       genome = ath_genome()) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  ath_require_cache(file.path(cache, ATH_GENOME_FILE), "TAIR10 genome")
+  reg4 <- ath_c5_region("chr4_230k_300k")
+  reg5 <- ath_c5_region("chr5_3150k_3220k")
+  v4 <- ath_region_variants(reg4, cache)
+  v5 <- ath_region_variants(reg5, cache)
+  ctx4 <- ath_c5_context(ath_c5_eligible(v4))
+  ctx5 <- ath_c5_context(ath_c5_eligible(v5))
+
+  enum_plan <- function(region, ctx) {
+    marker_plan(genome, region = as.data.frame(region[, c("chrom", "start", "end")])) +
+      marker_context(variants = ctx)
+  }
+  tg4 <- region_targets(enum_plan(reg4, ctx4))
+  tg5 <- region_targets(enum_plan(reg5, ctx5))
+
+  pick4 <- ath_c5_pick(v4, n = 2L)
+  pick5 <- ath_c5_pick(v5, n = 2L)
+  pick4$region_label <- reg4$label
+  pick5$region_label <- reg5$label
+  selected <- dplyr::bind_rows(pick4, pick5)
+  v_all <- dplyr::bind_rows(v4, v5)
+  ctx_all <- dplyr::bind_rows(ctx4, ctx5)
+  depth_note <- "unavailable (NA; cache has no depth track; no synthetic depth fixture)"
+
+  haps <- ath_c5_haplotypes(v5, pick5[1L, , drop = FALSE])
+  target_tbl <- tibble::tibble(
+    label = paste0(selected$chrom, ":", selected$pos, " ", selected$ref, ">", selected$alt),
+    chrom = as.character(selected$chrom),
+    pos = as.integer(selected$pos),
+    ref = as.character(selected$ref),
+    alt = as.character(selected$alt)
+  )
+  plan <- marker_plan(genome) +
+    marker_targets(data = target_tbl) +
+    marker_context(variants = ctx_all, haplotypes = haps) +
+    marker_tech(schemes = "kasp")
+  t0 <- proc.time()[["elapsed"]]
+  solved <- marker_solve(plan, flank = 150L, progress = FALSE)
+  dt_solve <- round(proc.time()[["elapsed"]] - t0, 1)
+
+  designs <- dplyr::bind_rows(lapply(seq_len(nrow(solved$report)), function(i) {
+    ok <- isTRUE(solved$report$ok[[i]])
+    m <- solved$report$marker[[i]]
+    verdict <- if (!is.null(m) && !is.null(m$verdict)) {
+      as.character(m$verdict)
+    } else if (ok) {
+      "pass"
+    } else {
+      "fail"
+    }
+    cause <- if (ok) {
+      NA_character_
+    } else {
+      att <- solved$attempts[solved$attempts$label == solved$report$label[[i]], , drop = FALSE]
+      hit <- which(!att$ok)
+      if (length(hit)) as.character(att$cause[hit[[1L]]]) else NA_character_
+    }
+    linked <- if (!is.null(m) && !is.null(m$selection$linked)) m$selection$linked else NULL
+    phase_target <- as.integer(pick5$pos[[1L]])
+    is_phase_target <- identical(as.integer(solved$report$pos[[i]]), phase_target)
+    linked_positions <- if (is_phase_target && !is.null(haps)) {
+      attr(haps, "linked_positions") %||% integer()
+    } else {
+      integer()
+    }
+    tibble::tibble(
+      scenario = "C5",
+      region = selected$region_label[match(solved$report$chrom[[i]], selected$chrom)][1L],
+      target = as.character(solved$report$label[[i]]),
+      chrom = as.character(solved$report$chrom[[i]]),
+      pos = as.integer(solved$report$pos[[i]]),
+      ref = as.character(solved$report$ref[[i]]),
+      alt = as.character(solved$report$alt[[i]]),
+      scheme = as.character(solved$report$scheme[[i]]),
+      ok = ok,
+      verdict = verdict,
+      cause = cause,
+      tried = as.character(solved$report$tried[[i]]),
+      linked_positions = if (!length(linked_positions)) {
+        NA_character_
+      } else {
+        paste(linked_positions, collapse = ";")
+      },
+      linked_offsets = if (is.null(linked) || !nrow(linked)) {
+        NA_character_
+      } else {
+        paste(as.integer(linked$offset), collapse = ";")
+      },
+      linked_baked = if (is.null(linked)) NA_integer_ else as.integer(nrow(linked)),
+      linked_skipped = if (!is.null(m) && !is.null(m$selection$linked_skipped)) {
+        as.integer(m$selection$linked_skipped)
+      } else {
+        NA_integer_
+      },
+      runtime_s = dt_solve
+    )
+  }))
+
+  signals <- if (is.null(solved$signals)) {
+    tibble::tibble()
+  } else {
+    solved$signals
+  }
+
+  target_sys <- pick5[1L, , drop = FALSE]
+  allele_target <- tibble::tibble(
+    label = paste0(reg5$label, ":", target_sys$pos, " ", target_sys$ref, ">", target_sys$alt),
+    chrom = as.character(target_sys$chrom), pos = as.integer(target_sys$pos),
+    ref = as.character(target_sys$ref), alt = as.character(target_sys$alt)
+  )
+  ctx_sys <- marker_plan(genome) + marker_context(variants = ctx5)
+  t0 <- proc.time()[["elapsed"]]
+  sys <- design_system(
+    ath_alleles_for(allele_target),
+    chemistries = "kasp",
+    context = ctx_sys,
+    task = "codominant",
+    flank = 150L,
+    cores = 1L,
+    progress = FALSE
+  )
+  dt_sys <- round(proc.time()[["elapsed"]] - t0, 1)
+  sys_rows <- dplyr::bind_rows(lapply(seq_len(nrow(sys$system)), function(i) {
+    key <- paste(sys$system$allele[[i]], sys$system$scheme[[i]], sep = "|")
+    m <- sys$markers[[key]]
+    m_verdict <- if (is.null(m)) {
+      NA_character_
+    } else if (!is.null(m$verdict)) {
+      as.character(m$verdict)
+    } else {
+      "pass"
+    }
+    tibble::tibble(
+      scenario = "C5",
+      region = reg5$label,
+      allele = as.character(sys$system$allele[[i]]),
+      role = as.character(sys$system$role[[i]]),
+      scheme = as.character(sys$system$scheme[[i]]),
+      ok = isTRUE(sys$system$ok[[i]]),
+      verdict = as.character(sys$system$verdict[[i]]),
+      marker_verdict = m_verdict,
+      cause = as.character(sys$system$cause[[i]]),
+      discrimination = suppressWarnings(as.numeric(sys$system$discrimination[[i]])),
+      runtime_s = dt_sys
+    )
+  }))
+  region_results <- if (is.null(sys$region_results) || !nrow(sys$region_results)) {
+    tibble::tibble(
+      label = character(), chrom = character(), pos = integer(),
+      ref = character(), alt = character(), scheme = character(),
+      ok = logical(), tried = character(), cause = character()
+    )
+  } else {
+    rr <- sys$region_results
+    dplyr::bind_rows(lapply(seq_len(nrow(rr)), function(i) {
+      at <- sys$attempts[
+        sys$attempts$label == rr$label[[i]] & sys$attempts$scheme == rr$scheme[[i]], ,
+        drop = FALSE
+      ]
+      tibble::tibble(
+        label = as.character(rr$label[[i]]),
+        chrom = as.character(rr$chrom[[i]]),
+        pos = as.integer(rr$pos[[i]]),
+        ref = as.character(rr$ref[[i]]),
+        alt = as.character(rr$alt[[i]]),
+        scheme = as.character(rr$scheme[[i]]),
+        ok = isTRUE(rr$ok[[i]]),
+        tried = as.character(rr$tried[[i]]),
+        cause = if (nrow(at) && !is.na(at$cause[[1L]])) {
+          as.character(at$cause[[1L]])
+        } else {
+          NA_character_
+        }
+      )
+    }))
+  }
+
+  summary <- tibble::tibble(
+    region = c(reg4$label, reg5$label),
+    chrom = c(reg4$chrom, reg5$chrom),
+    start = c(reg4$start, reg5$start),
+    end = c(reg4$end, reg5$end),
+    cached_rows = c(nrow(v4), nrow(v5)),
+    eligible_acgt_rows = c(nrow(ctx4), nrow(ctx5)),
+    targets_found = c(nrow(tg4), nrow(tg5)),
+    selected_design_targets = c(nrow(pick4), nrow(pick5)),
+    selected_positions = c(
+      paste(pick4$pos, collapse = ";"),
+      paste(pick5$pos, collapse = ";")
+    ),
+    selected_labels = c(
+      paste(paste0(pick4$chrom, ":", pick4$pos, " ", pick4$ref, ">", pick4$alt), collapse = " | "),
+      paste(paste0(pick5$chrom, ":", pick5$pos, " ", pick5$ref, ">", pick5$alt), collapse = " | ")
+    ),
+    depth_note = depth_note,
+    marker_solve_runtime_s = dt_solve,
+    design_system_runtime_s = c(NA_real_, dt_sys)
+  )
+
+  utils::write.csv(designs, file.path(out, "c5_region_designs.csv"), row.names = FALSE)
+  utils::write.csv(summary, file.path(out, "c5_region_summary.csv"), row.names = FALSE)
+  if (nrow(signals)) {
+    utils::write.csv(signals, file.path(out, "c5_signals.csv"), row.names = FALSE)
+  }
+  utils::write.csv(sys_rows, file.path(out, "c5_design_system.csv"), row.names = FALSE)
+  utils::write.csv(region_results, file.path(out, "c5_region_results.csv"), row.names = FALSE)
+  cat(
+    "C5: chr4 targets", nrow(tg4), "chr5 targets", nrow(tg5),
+    "selected", nrow(designs), "solved", sum(designs$ok),
+    "solve", dt_solve, "s design_system", dt_sys, "s",
+    "region_results", nrow(region_results), "signals", nrow(signals), "\n",
+    sep = ""
+  )
+  invisible(list(
+    summary = summary, designs = designs, signals = signals,
+    system = sys_rows, region_results = region_results, solved = solved,
+    design_system = sys
+  ))
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -1015,7 +1324,10 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (!length(args)) {
     return(ath_main())
   }
-  runners <- list(c1 = ath_c1_run, c2 = ath_c2_run, c3 = ath_c3_run, c4 = ath_c4_run)
+  runners <- list(
+    c1 = ath_c1_run, c2 = ath_c2_run, c3 = ath_c3_run, c4 = ath_c4_run,
+    c5 = ath_c5_run
+  )
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {
     stop("unknown scenario(s): ", paste(unknown, collapse = ", "), call. = FALSE)
