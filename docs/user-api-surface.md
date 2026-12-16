@@ -13,7 +13,7 @@
 [`user-api-graph.dot`](user-api-graph.dot). Проверка —
 `Rscript dev/check-user-api.R`.
 
-Отрисовка графа (170 узлов, 604 ребра): `dot -Tsvg docs/user-api-graph.dot
+Отрисовка графа (171 узлов, 604 ребра): `dot -Tsvg docs/user-api-graph.dot
 -o user-api-graph.svg`; для плотной раскладки читаемее `sfdp -Tsvg
 docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — производный,
 руками не правится: единственный генератор — `Rscript dev/check-user-api.R
@@ -23,13 +23,13 @@ docs/user-api-graph.dot -o user-api-graph.svg`. Файл `.dot` — произв
 
 | Что | Число |
 |---|---|
-| Экспортов в `NAMESPACE` | **169** |
+| Экспортов в `NAMESPACE` | **170** |
 | S3-методов (включая `+.marker_plan`) | **56** |
-| Всего записей в CSV | **225** |
-| Пользовательских (`user_facing = TRUE`) | **48** |
+| Всего записей в CSV | **226** |
+| Пользовательских (`user_facing = TRUE`) | **49** |
 | Служебных (`user_facing = FALSE`) | **177** |
 | Типизированных рёбер в графе | **604** |
-| Точек входа (нет типизированных входов) | **41** |
+| Точек входа (нет типизированных входов) | **42** |
 
 ## Tier (ADR 0237 section 4 / T10)
 
@@ -42,7 +42,7 @@ proves the arguments and names, `dev/check-api-size.R` proves the counts and
 rejects an internal row marked user-facing. No gate compares this prose with
 the CSV row by row.
 | Листьев (нет типизированных потребителей) | **93** |
-| Изолятов (ни входа, ни выхода по классам) | **25** |
+| Изолятов (ни входа, ни выхода по классам) | **26** |
 
 Типизированное ребро `A → B` означает: `output_class(A)` совпадает с одним из
 `inputs(B)`; `assay` считается подклассом `marker`. Всё, что имеет класс
@@ -80,6 +80,7 @@ the CSV row by row.
 | `marker_ingest_registry()` | — | — | registry | `—` → `registry` | The approved literature records |
 | `marker_txdb()` | да | — | package | `—` → `txdb` | Default Arabidopsis transcript annotation (TxDb) |
 | `panel_from_gwas()` | да | path | min_maf, min_effect, loci, chrom | `path + tibble` → `panel_candidates` | GWAS handoff → filtered candidate panel with provenance |
+| `soybean_annotation()` | да | chrom, start, end | gff, cache_dir, build, locus_id, extras | `character + integer + integer` → `soybean_annotation` | Real Wm82.a4.v1 gene/exon annotation for a handoff marker/window |
 | `panel_design_primers()` | нет | panel, genome | flank, on_failure, … | `panel + genome` → `assays` | Candidate panel → ARMS assays with primers, ready for the cross-dimer screen |
 | `read_genbank()` | да | path | region | `path` → `features` | Read a GenBank flat file through a cached feature index |
 | `read_transcripts()` | да | path | merge_accessions | `path` → `haplotypes` | Read a transcript FASTA into a haplotype set |
@@ -446,7 +447,7 @@ S3-методы не входят в граф как отдельные узлы
 Функции, которым нужны только данные (путь, строка, число), без объекта
 пакета:
 
-`ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
+`ath_genome()`, `ensembl_gene()`, `kasp_mix_recipe()`, `marker_artefact_read()`, `marker_bsgenome()`, `marker_criteria()`, `marker_decision_text()`, `marker_ensdb()`, `marker_example()`, `marker_features()`, `marker_genome()`, `marker_import_rocrate()`, `marker_outcome_corpus()`, `marker_schemes()`, `marker_trace_read()`, `marker_txdb()`, `read_genbank()`, `soybean_annotation()`, `read_transcripts()`, `read_variant_depth()`, `read_variants_vcf()`, `rescue_strategy()`, `specificity_policy()`, `variant_type()`.
 
 Кэш и фазирование входят сюда же: `marker_beagle_jar()`,
 `marker_genome_cache_dir()`, `marker_genome_fetch()`, `marker_genome_source()`,

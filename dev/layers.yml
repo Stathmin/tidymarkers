@@ -159,6 +159,7 @@ layers:
     - R/marker_genbank.R
     - R/marker_genome_fetch.R
     - R/marker_handoff_context.R
+    - R/marker_handoff_features.R
     - R/marker_handoff_inputs.R
     - R/marker_handoff_output.R
     - R/marker_handoff_traps.R
@@ -186,6 +187,7 @@ layers:
     - R/marker_patent.R
     - R/marker_performance.R
     - R/marker_phase.R
+    - R/marker_plot_features.R
     - R/marker_plot_methods.R
     - R/marker_plots_context.R
     - R/marker_plots_haplotypes.R

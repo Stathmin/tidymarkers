@@ -233,7 +233,12 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       readout_note = NA_character_,
       discrimination_criterion = NA_character_,
       discrimination_observed = NA_real_, discrimination_limit = NA_character_,
-      discrimination_status = NA_character_, discrimination_detail = NA_character_
+      discrimination_status = NA_character_, discrimination_detail = NA_character_,
+      feature_annotation_status = NA_character_, feature_genes = NA_character_,
+      feature_nearest_gene = NA_character_,
+      feature_nearest_gene_distance_bp = NA_integer_,
+      feature_source = NA_character_, feature_build = NA_character_,
+      feature_annotation_reason = NA_character_
     )
     if (!is.null(blocked_reason[rep]) && !is.na(blocked_reason[rep])) {
       status <- "blocked"
@@ -295,7 +300,12 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
         discrimination_observed = NA_real_,
         discrimination_limit = NA_character_,
         discrimination_status = NA_character_,
-        discrimination_detail = NA_character_
+        discrimination_detail = NA_character_,
+        feature_annotation_status = NA_character_,
+        feature_genes = NA_character_, feature_nearest_gene = NA_character_,
+        feature_nearest_gene_distance_bp = NA_integer_,
+        feature_source = NA_character_, feature_build = NA_character_,
+        feature_annotation_reason = NA_character_
       )
     }
     if (!is.null(des) && isTRUE(des$ok) && !is.null(des$selection) && (status != "accepted")) {
@@ -345,6 +355,13 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       }
       fields$trap_warn <- isTRUE(tm$trap_effect == "warned") ||
         (identical(tm$trap_policy, "penalise") && isTRUE(tm$trap_hits > 0L))
+      feats <- if (!is.null(des$marker)) {
+        des$marker$feature_annotation
+      } else {
+        des$feature_annotation
+      }
+      ff <- soybean_annotation_fields(feats)
+      for (nm in names(ff)) fields[[nm]] <- ff[[nm]]
     }
     if (!is.null(scr) && !identical(status, "accepted")) {
       for (nm in c(
@@ -428,6 +445,13 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       discrimination_limit = rep(fields$discrimination_limit, n),
       discrimination_status = rep(fields$discrimination_status, n),
       discrimination_detail = rep(fields$discrimination_detail, n),
+      feature_annotation_status = rep(fields$feature_annotation_status, n),
+      feature_genes = rep(fields$feature_genes, n),
+      feature_nearest_gene = rep(fields$feature_nearest_gene, n),
+      feature_nearest_gene_distance_bp = rep(fields$feature_nearest_gene_distance_bp, n),
+      feature_source = rep(fields$feature_source, n),
+      feature_build = rep(fields$feature_build, n),
+      feature_annotation_reason = rep(fields$feature_annotation_reason, n),
       cause = rep(cause, n)
     )
   })
@@ -458,7 +482,9 @@ handoff_cols <- function() {
     "primer_role", "flanking_primers", "readout_class", "readout_model",
     "readout_note", "discrimination_criterion", "discrimination_observed",
     "discrimination_limit", "discrimination_status", "discrimination_detail",
-    "cause"
+    "feature_annotation_status", "feature_genes", "feature_nearest_gene",
+    "feature_nearest_gene_distance_bp", "feature_source", "feature_build",
+    "feature_annotation_reason", "cause"
   )
 }
 
@@ -653,6 +679,18 @@ handoff_counts <- function(tables, groups, active, acceptance, designs, screen) 
     dossier_rows = nrow(tables$dossier),
     kasp_rows = nrow(tables$kasp),
     context_variants = nrow(tables$context),
+    context_window_bp = as.integer(tables$context_window_bp %||% NA_integer_),
+    context_provenance_schema = as.character(tables$provenance_schema %||% NA_character_),
+    context_variant_classes = if (nrow(tables$context) && "variant_class" %in% names(tables$context)) {
+      as.list(table(as.character(tables$context$variant_class)))
+    } else {
+      list()
+    },
+    context_origins = if (nrow(tables$context) && "context_origin" %in% names(tables$context)) {
+      as.list(table(as.character(tables$context$context_origin)))
+    } else {
+      list()
+    },
     haplotype_rows = nrow(tables$haplotypes),
     schemes = handoff_scheme_counts(acceptance),
     schemes_accepted = handoff_scheme_counts(

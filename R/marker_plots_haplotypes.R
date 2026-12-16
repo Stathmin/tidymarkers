@@ -346,11 +346,7 @@ haplotype_layers_compressed <- function(snp, span, pg) {
     ggplot2::coord_cartesian(xlim = c(0.4, ncols + 0.6)) +
     ggplot2::labs(
       x = NULL, y = NULL, title = title,
-      caption = paste(
-        "Categorical variant columns are ordered by genomic position (not aligned to the local primer map).",
-        "Short labels S01.. map to full signatures and variant ref>alt/class in",
-        "marker$haplotype_signature_map / haplotype_signature_lookup()."
-      )
+      caption = "S01 = context signature (full map in marker$haplotype_signature_map)"
     ) +
     ggplot2::theme_minimal(base_size = 8) +
     ggplot2::theme(
@@ -361,7 +357,7 @@ haplotype_layers_compressed <- function(snp, span, pg) {
       plot.background = ggplot2::element_rect(fill = "#f7fbff", colour = NA),
       axis.text = ggplot2::element_text(colour = "black"),
       axis.text.x = ggplot2::element_text(angle = 55, hjust = 1, size = 5.3),
-      plot.caption = ggplot2::element_text(size = 6, hjust = 0),
+      plot.caption = ggplot2::element_text(size = 5.5, hjust = 0),
       legend.position = "bottom"
     )
   attr(p, "tidymarkers_x_scope") <- "context_categorical"

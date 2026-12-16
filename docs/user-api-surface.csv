@@ -224,3 +224,4 @@ marker_blast_index,export,specificity,FALSE,genome,path,genome,path,path,FALSE,F
 marker_screen_policy,export,decision,TRUE,,defer,logical,screen policy,screen_policy,FALSE,FALSE,слой отложенной pooled-специфичности,grammar
 marker_crate_candidates,export,decision,FALSE,plan,,plan,crate candidates,crate_candidates,FALSE,FALSE,ранжирование lead/linked кандидатов crate-плана,internal
 marker_screen_system,export,specificity,TRUE,designs;genome,BPPARAM,marker;genome,pooled screen,screen_system,FALSE,TRUE,"один pooled screen праймеров, продуктов и офтаргетов",grammar
+soybean_annotation,export,ingest,TRUE,chrom;start;end,gff;cache_dir;build;locus_id;extras,character;integer;integer,soybean_annotation,soybean_annotation,TRUE,FALSE,"реальная аннотация генов/экзонов Wm82.a4.v1 для handoff-маркера и plot(m)",ingest

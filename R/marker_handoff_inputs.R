@@ -15,6 +15,13 @@ handoff_path <- function(dir, ...) {
 }
 
 handoff_read_inputs <- function(handoff, population) {
+  nearby_candidates <- c(
+    context = file.path(population, "nearby-variants.tsv"),
+    haplotypes = file.path(population, "nearby-haplotypes.csv"),
+    sample_haplotypes = file.path(population, "nearby-sample-haplotypes.tsv"),
+    provenance = file.path(population, "nearby-provenance.json")
+  )
+  use_nearby <- all(fs::file_exists(nearby_candidates))
   specs <- list(
     gwas = c(handoff, "marker_crate", "gwas-loci.tsv"),
     dossier = c(handoff, "marker_crate", "dossier.tsv"),
@@ -23,16 +30,35 @@ handoff_read_inputs <- function(handoff, population) {
     lead_frequencies = c(handoff, "marker_crate", "lead-frequencies.tsv"),
     candidate_frequencies = c(handoff, "marker_crate", "candidate-frequencies.tsv"),
     kasp = c(handoff, "exports", "tidymarkers", "kasp-candidates.tsv"),
-    context = c(population, "context-snps.tsv"),
-    haplotypes = c(population, "population-haplotypes.csv"),
-    sample_haplotypes = c(population, "population-sample-haplotypes.tsv")
+    context = if (use_nearby) {
+      c(population, "nearby-variants.tsv")
+    } else {
+      c(population, "context-snps.tsv")
+    },
+    haplotypes = if (use_nearby) {
+      c(population, "nearby-haplotypes.csv")
+    } else {
+      c(population, "population-haplotypes.csv")
+    },
+    sample_haplotypes = if (use_nearby) {
+      c(population, "nearby-sample-haplotypes.tsv")
+    } else {
+      c(population, "population-sample-haplotypes.tsv")
+    }
   )
+  if (use_nearby && fs::file_exists(file.path(population, "context-snps.tsv"))) {
+    specs$legacy_context <- c(population, "context-snps.tsv")
+  }
   paths <- lapply(specs, function(parts) do.call(handoff_path, as.list(parts)))
   inputs <- lapply(names(paths), function(name) {
     crate_input(paths[[name]], name)
   })
   names(inputs) <- names(paths)
-  prov_path <- handoff_path(population, "population-provenance.json")
+  prov_path <- if (use_nearby) {
+    handoff_path(population, "nearby-provenance.json")
+  } else {
+    handoff_path(population, "population-provenance.json")
+  }
   prov <- jsonlite::fromJSON(prov_path, simplifyVector = TRUE)
   dossier_dir <- handoff_path(handoff, "exports", "tidymarkers", "dossiers")
   dossier_files <- sort(list.files(dossier_dir, pattern = "\\.json$", full.names = TRUE))
@@ -44,6 +70,7 @@ handoff_read_inputs <- function(handoff, population) {
     paths = paths,
     provenance_path = prov_path,
     provenance = prov,
+    nearby = use_nearby,
     dossier_dir = dossier_dir,
     dossier_files = dossier_files
   )
@@ -85,8 +112,12 @@ handoff_admit_tables <- function(raw, handoff) {
   blocked <- handoff_blocked(raw$inputs$blocked$data, gwas)
   dossiers <- handoff_admit_dossiers(raw$dossier_files, gwas, kc)
 
-  context <- handoff_context(raw$inputs$context$data, gwas, cand)
-  haplotypes <- handoff_haplotypes(raw$inputs$haplotypes$data, context)
+  merge_legacy <- isTRUE(raw$nearby) && !is.null(raw$inputs$legacy_context)
+  context_primary <- handoff_context(
+    raw$inputs$context$data, gwas, cand,
+    require_targets = !merge_legacy
+  )
+  haplotypes <- handoff_haplotypes(raw$inputs$haplotypes$data, context_primary)
   sample_haplotypes <- handoff_sample_haplotypes(
     raw$inputs$sample_haplotypes$data, haplotypes, raw$provenance
   )
@@ -95,8 +126,37 @@ handoff_admit_tables <- function(raw, handoff) {
     raw$inputs$candidate_frequencies$data, cand
   )
   handoff_admit_provenance(
-    raw$provenance, gwas, context, haplotypes, cand_freq
+    raw$provenance, gwas, context_primary, haplotypes, cand_freq
   )
+  context <- context_primary
+  if (merge_legacy) {
+    legacy <- handoff_context(
+      raw$inputs$legacy_context$data, gwas, cand,
+      require_targets = FALSE
+    )
+    kp <- paste(context$chrom, context$pos, context$ref, context$alt, sep = "\r")
+    kl <- paste(legacy$chrom, legacy$pos, legacy$ref, legacy$alt, sep = "\r")
+    add <- legacy[!(kl %in% kp), , drop = FALSE]
+    if (nrow(add)) {
+      add$context_origin <- "legacy_king_context_snp_panel"
+      context <- dplyr::bind_rows(context, add)
+    }
+    context$context_origin[is.na(context$context_origin)] <-
+      "raw_all_merged_nearby"
+  }
+  need <- unique(rbind(
+    tibble::tibble(chrom = gwas$chrom, pos = gwas$pos, ref = gwas$ref, alt = gwas$alt),
+    tibble::tibble(chrom = cand$chrom, pos = cand$pos, ref = cand$ref, alt = cand$alt)
+  ))
+  nkey <- paste(need$chrom, need$pos, need$ref, need$alt, sep = "\r")
+  mkey <- paste(context$chrom, context$pos, context$ref, context$alt, sep = "\r")
+  missing <- setdiff(nkey, mkey)
+  if (length(missing)) {
+    abort_msg(gettextf(
+      "The nearby raw context plus legacy context-snps.tsv is missing %d GWAS/candidate allele row(s); first: %s.",
+      length(missing), sub("\r", ":", missing[[1L]], fixed = TRUE)
+    ))
+  }
   handoff_admit_record(handoff, gwas, dossier, cand, dossiers, blocked)
   list(
     gwas = gwas,
@@ -113,7 +173,12 @@ handoff_admit_tables <- function(raw, handoff) {
     sample_haplotypes = sample_haplotypes,
     lead_frequencies = lead_freq,
     candidate_frequencies = cand_freq,
-    build = unique(gwas$genome_build)
+    build = unique(gwas$genome_build),
+    context_window_bp = as.integer(
+      raw$provenance$source$context_bp %||%
+        raw$provenance$population$context_window_bp %||% NA_integer_
+    ),
+    provenance_schema = as.character(raw$provenance$schema %||% NA_character_)
   )
 }
 
@@ -276,7 +341,7 @@ handoff_num <- function(x, arg) {
   out
 }
 
-handoff_context <- function(context, gwas, cand) {
+handoff_context <- function(context, gwas, cand, require_targets = TRUE) {
   need_cols(context, c("chrom", "pos", "ref", "alt"), arg = "context-snps")
   out <- tibble::tibble(
     chrom = as.character(context$chrom),
@@ -289,8 +354,12 @@ handoff_context <- function(context, gwas, cand) {
       NA_real_
     }
   )
-  if (anyDuplicated(paste(out$chrom, out$pos))) {
-    abort_msg("`context-snps.tsv` repeats a chrom:pos site.")
+  extra <- setdiff(names(context), c("chrom", "pos", "ref", "alt", "pop_freq"))
+  for (nm in extra) {
+    out[[nm]] <- context[[nm]]
+  }
+  if (anyDuplicated(paste(out$chrom, out$pos, out$ref, out$alt, sep = "\r"))) {
+    abort_msg("`context-snps.tsv` repeats a chrom:pos:ref:alt variant.")
   }
   ckey <- paste(out$chrom, out$pos, out$ref, out$alt, sep = "\r")
   need <- rbind(
@@ -300,7 +369,7 @@ handoff_context <- function(context, gwas, cand) {
   need <- unique(need)
   nkey <- paste(need$chrom, need$pos, need$ref, need$alt, sep = "\r")
   missing <- setdiff(nkey, ckey)
-  if (length(missing)) {
+  if (isTRUE(require_targets) && length(missing)) {
     abort_msg(gettextf(
       "`context-snps.tsv` is missing %d GWAS/candidate allele row(s); first: %s.",
       length(missing), sub("\r", ":", missing[[1L]], fixed = TRUE)
@@ -381,22 +450,37 @@ handoff_sample_haplotypes <- function(map, haplotypes, prov) {
     }
   }
   ns <- length(unique(out$sample))
-  prov_samples <- prov$population$genotype_samples
+  nearby_prov <- identical(
+    prov$schema %||% "", "gwasiliy-tidymarkers-nearby-v1"
+  )
+  prov_samples <- if (nearby_prov) {
+    prov$source$sample_count
+  } else {
+    prov$population$genotype_samples
+  }
   if (!is.null(prov_samples) && ns != as.integer(prov_samples)) {
     abort_msg(gettextf(
       "`population-sample-haplotypes.tsv` has %d sample(s); provenance names %s.",
       ns, as.character(prov_samples)
     ))
   }
-  haps_prov <- prov$population$genotype_haplotypes
+  haps_prov <- if (nearby_prov) NULL else prov$population$genotype_haplotypes
   if (!is.null(haps_prov) && as.integer(haps_prov) != 2L * ns) {
     abort_msg("Population provenance haplotypes disagree with the sample map.")
   }
-  map_rows <- prov$haplotypes$sample_map$rows
+  map_rows <- if (nearby_prov) {
+    prov$selected$sample_haplotype_rows
+  } else {
+    prov$haplotypes$sample_map$rows
+  }
   if (!is.null(map_rows) && as.integer(map_rows) != nrow(out)) {
     abort_msg("Population provenance sample-map rows disagree with the sample map table.")
   }
-  map_samples <- prov$haplotypes$sample_map$samples
+  map_samples <- if (nearby_prov) {
+    prov$source$sample_count
+  } else {
+    prov$haplotypes$sample_map$samples
+  }
   if (!is.null(map_samples) && as.integer(map_samples) != ns) {
     abort_msg("Population provenance sample-map samples disagree with the sample map table.")
   }
@@ -489,10 +573,15 @@ handoff_candidate_frequencies <- function(cfreq, cand) {
 }
 
 handoff_admit_provenance <- function(prov, gwas, context, haplotypes, cand_freq) {
-  if (!identical(prov$schema, "gwasiliy-tidymarkers-population-v1")) {
+  schema <- as.character(prov$schema %||% "missing")
+  nearby_prov <- identical(schema, "gwasiliy-tidymarkers-nearby-v1")
+  if (!nearby_prov && !identical(schema, "gwasiliy-tidymarkers-population-v1")) {
     abort_msg(gettextf(
-      "Population provenance schema is %s, expected gwasiliy-tidymarkers-population-v1.",
-      as.character(prov$schema %||% "missing")
+      paste0(
+        "Population provenance schema is %s, expected ",
+        "gwasiliy-tidymarkers-nearby-v1 or gwasiliy-tidymarkers-population-v1."
+      ),
+      schema
     ))
   }
   if (!identical(as.character(prov$coordinate_build), HANDOFF_BUILD)) {
@@ -502,6 +591,31 @@ handoff_admit_provenance <- function(prov, gwas, context, haplotypes, cand_freq)
     ))
   }
   gwas_positions <- length(unique(paste(gwas$chrom, gwas$pos)))
+  if (nearby_prov) {
+    if (is.null(prov$selected$variants)) {
+      abort_msg("Nearby provenance is missing `selected.variants`.")
+    }
+    if (as.integer(prov$selected$variants) != nrow(context)) {
+      abort_msg("Nearby provenance `selected.variants` disagrees with nearby-variants.tsv.")
+    }
+    tv <- prov$selected$target_variants
+    if (!is.null(tv) && as.integer(tv) != gwas_positions) {
+      abort_msg("Nearby provenance `selected.target_variants` disagrees with the GWAS positions.")
+    }
+    hr <- prov$selected$haplotype_rows
+    if (!is.null(hr) && as.integer(hr) != nrow(haplotypes)) {
+      abort_msg("Nearby provenance `selected.haplotype_rows` disagrees with the haplotype table.")
+    }
+    sc <- prov$source$sample_count
+    if (!is.null(sc) && as.integer(sc) <= 0L) {
+      abort_msg("Nearby provenance sample_count is not positive.")
+    }
+    cb <- prov$source$context_bp
+    if (!is.null(cb) && as.integer(cb) <= 0L) {
+      abort_msg("Nearby provenance context_bp is not positive.")
+    }
+    return(invisible(TRUE))
+  }
   checks <- list(
     target_count = prov$population$target_count %||% nrow(gwas),
     selected_variants = prov$selected$variants %||% nrow(context),

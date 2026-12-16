@@ -31,6 +31,7 @@ digraph user_api {
     "marker_genome_source" [label="marker_genome_source", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_handoff_accept" [label="marker_handoff_accept", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
     "marker_phase_locus" [label="marker_phase_locus", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
+    "soybean_annotation" [label="soybean_annotation", shape=invhouse, style="filled", fillcolor="#cfe8ff"];
   }
   subgraph cluster_design {
     label="design"; style="rounded,dashed"; color="#cccccc";

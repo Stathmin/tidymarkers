@@ -828,21 +828,41 @@ plot_marker_map <- function(marker, scheme, variants = NULL, genome = NULL, feat
   } else {
     NULL
   }
-  if (!is.null(feat)) {
+  if (!is.null(features)) {
     feat_y <- spec$y[match("feature", as.character(spec$feature))]
-    p <- p + gggenes::geom_gene_arrow(
-      data = feat,
-      ggplot2::aes(xmin = .data$start, xmax = .data$end, y = feat_y, forward = .data$forward),
-      fill = "grey72", colour = "grey40"
-    )
-    lab_feat <- feat[!is.na(feat$name), ]
-    if (nrow(lab_feat)) {
-      lab_feat$x <- (pmax(lab_feat$start, span[1L]) + pmin(lab_feat$end, span[2L])) / 2
-      p <- p + ggplot2::geom_text(
-        data = lab_feat,
-        ggplot2::aes(x = .data$x, y = feat_y, label = .data$name),
-        size = 2.1, fontface = "bold"
+    if (is.null(feat)) {
+      note <- feature_annotation_note(features) %||% "no feature annotation"
+      p <- p + ggplot2::annotate("text",
+        x = mean(span), y = feat_y, label = note,
+        size = 2.1, colour = "grey55", fontface = "italic"
       )
+    } else {
+      ft <- feature_track_rows(feat)
+      if (nrow(ft$genes)) {
+        p <- p + gggenes::geom_gene_arrow(
+          data = ft$genes,
+          ggplot2::aes(xmin = .data$start, xmax = .data$end, y = feat_y, forward = .data$forward),
+          fill = "grey72", colour = "grey40"
+        )
+      }
+      if (nrow(ft$exons)) {
+        p <- p + gggenes::geom_gene_arrow(
+          data = ft$exons,
+          ggplot2::aes(xmin = .data$start, xmax = .data$end, y = feat_y, forward = .data$forward),
+          fill = "#44403c", colour = "white", linewidth = 0.15
+        )
+      }
+      lab_feat <- if (nrow(ft$genes)) ft$genes else ft$exons
+      lab_feat <- lab_feat[!is.na(lab_feat$name), , drop = FALSE]
+      if (nrow(lab_feat)) {
+        lab_feat <- lab_feat[!duplicated(lab_feat$name), , drop = FALSE]
+        lab_feat$x <- (pmax(lab_feat$start, span[1L]) + pmin(lab_feat$end, span[2L])) / 2
+        p <- p + ggplot2::geom_text(
+          data = lab_feat,
+          ggplot2::aes(x = .data$x, y = feat_y, label = .data$name),
+          size = 2.1, fontface = "bold"
+        )
+      }
     }
   }
   p <- p +

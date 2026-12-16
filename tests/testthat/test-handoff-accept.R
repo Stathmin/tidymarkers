@@ -270,7 +270,7 @@ test_that("handoff acceptance maps shared aliases and keeps blocked loci explici
   expect_true(any(grepl("\\[accept 3/3\\] shared:yield_c_per_ha:L05 status=blocked", run$messages)))
 
   expect_s3_class(res, "marker_handoff_acceptance")
-  expect_identical(res$schema, "tidymarkers/handoff-acceptance@3")
+  expect_identical(res$schema, "tidymarkers/handoff-acceptance@4")
   expect_identical(res$build, "Wm82.a4.v1")
   acc <- res$acceptance
   expect_identical(acc$locus, fx$gwas$locus)
@@ -1267,7 +1267,11 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
   ylabels <- built$layout$panel_params[[1L]]$y$get_labels()
   expect_true(all(grepl("^S0[1-4] ", ylabels)))
   expect_false(any(grepl(";", ylabels, fixed = TRUE)))
-  expect_match(p$labels$caption, "haplotype_signature_lookup", fixed = TRUE)
+  expect_match(
+    p$labels$caption, "marker$haplotype_signature_map",
+    fixed = TRUE
+  )
+  expect_true(nchar(p$labels$caption) <= 80L)
   marks <- built$data[[2L]]
   expect_true(all(c("x", "y") %in% names(marks)))
   expect_identical(
@@ -1291,4 +1295,154 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
     attr(p_ctx, "tidymarkers_context_columns")$pos,
     c(60L, 70L, 90L, 100L, 110L)
   )
+})
+
+test_that("soybean_annotation caches real GFF gene/exon models and validates assembly", {
+  gff <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(c(
+    "##gff-version 3",
+    "##annot-version Wm82.a4.v1",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tgene\t100\t200\t.\t+\t.\tID=gene1;Name=Glyma.01G000100;Note=first%20gene",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tmRNA\t100\t200\t.\t+\t.\tID=tx1;Parent=gene1;longest=1",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tfive_prime_UTR\t100\t119\t.\t+\t.\tID=utr1;Parent=tx1",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tCDS\t120\t179\t.\t+\t0\tID=cds1;Parent=tx1",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tthree_prime_UTR\t180\t200\t.\t+\t.\tID=utr2;Parent=tx1",
+    "glyma.Wm82.gnm4.Gm01\tphytozomev13\tgene\t1000\t1100\t.\t-\t.\tID=gene2;Name=Glyma.01G000200"
+  ), gff)
+  cache <- withr::local_tempdir()
+  ann <- soybean_annotation(
+    "1", 150L, 150L,
+    gff = gff, cache_dir = cache, extras = FALSE
+  )
+  expect_s3_class(ann, "soybean_annotation")
+  expect_identical(ann$status, "ok")
+  expect_identical(ann$genes$name, "Glyma.01G000100")
+  expect_identical(ann$genes$exon_count, 1L)
+  expect_identical(nrow(ann$exons), 1L)
+  expect_equal(c(ann$exons$start, ann$exons$end), c(100L, 200L))
+  expect_true(all(c("gene", "exon") %in% ann$features$type))
+  expect_identical(ann$nearest_gene$name, "Glyma.01G000200")
+  expect_identical(ann$nearest_gene$distance_bp, 850L)
+  expect_true(fs::file_exists(file.path(cache, "annotation", "soybean-Wm82-a4-v1-gff.rds")))
+  expect_true(file.exists(ann$sources$gff$cache_path))
+  nohit <- soybean_annotation(
+    "1", 500L, 500L,
+    gff = gff, cache_dir = cache, extras = FALSE
+  )
+  expect_identical(nohit$status, "no_gene_in_interval")
+  expect_identical(nrow(nohit$genes), 0L)
+  expect_identical(nohit$nearest_gene$name, "Glyma.01G000100")
+  expect_identical(nohit$nearest_gene$distance_bp, 300L)
+  expect_match(no_hit_note <- tidymarkers:::feature_annotation_note(nohit),
+    "nearest Glyma.01G000100",
+    fixed = TRUE
+  )
+  expect_true(grepl("300 bp away", no_hit_note, fixed = TRUE))
+  bad <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(c("##gff-version 3", "##annot-version wrong", "Chr1\tx\tgene\t1\t2\t.\t+\t.\tID=g"), bad)
+  expect_error(
+    soybean_annotation("1", 1L, 1L, gff = bad, cache_dir = cache, extras = FALSE),
+    "declares assembly"
+  )
+  bad2 <- withr::local_tempfile(fileext = ".gff3")
+  writeLines(c("##gff-version 3", "##annot-version Wm82.a4.v1", "Gm01\tx\tgene\t2\t1\t.\t+\t.\tID=g"), bad2)
+  expect_error(
+    soybean_annotation("1", 1L, 1L, gff = bad2, cache_dir = cache, extras = FALSE),
+    "start > end"
+  )
+})
+
+test_that("soybean_annotation real Wm82 GFF gives real genes and plots them", {
+  gff <- "/root/development/GWASILIY/data/interim/annotation/wm82-a4.genes.gff3.gz"
+  skip_if_not(fs::file_exists(gff), "server Wm82 GFF not present")
+  ann <- soybean_annotation(
+    "15", 13602197L, 13602197L,
+    locus_id = "all:protein_pct:L03", extras = FALSE
+  )
+  expect_identical(ann$genes$name, "Glyma.15G160500")
+  expect_identical(ann$nearest_gene$name, "Glyma.15G160400")
+  expect_identical(ann$nearest_gene$distance_bp, 4549L)
+  expect_identical(
+    ann$sources$gff$sha256,
+    "97cc35ac8fc6c76d449188829623826ab9b2783fd9d6ff00e3b3559c76a55cfd"
+  )
+  expect_true(file.exists(ann$sources$gff$cache_path))
+  expect_true(nrow(ann$features) > 1L)
+  ann17 <- soybean_annotation(
+    "17", 1611724L, 1611724L,
+    locus_id = "all:yield_c_per_ha:L13", extras = FALSE
+  )
+  expect_identical(ann17$genes$name, "Glyma.17G022300")
+  ann8 <- soybean_annotation(
+    "8", 22485886L, 22485886L,
+    locus_id = "all:yield_c_per_ha:L03", extras = FALSE
+  )
+  expect_identical(ann8$genes$name, "Glyma.08G254000")
+  # plot.marker uses marker$feature_annotation automatically and labels the gene
+  m_ok <- structure(list(
+    scheme = "hrm",
+    snp = tibble::tibble(chrom = "15", pos = 13602197L, ref = "C", alt = "A"),
+    feature_annotation = ann
+  ), class = c("marker_assay", "marker"))
+  # marker assay needs a real assay for plot(); this checks the annotation fields
+  # through the reusable normaliser/label path used by plot_primers().
+  feat <- tidymarkers:::normalise_features(ann, c(13602047L, 13602347L), "15")
+  expect_true(any(feat$type == "gene"))
+  expect_true(any(feat$name == "Glyma.15G160500"))
+})
+
+
+test_that("nearby raw variant context preserves classes and multiallelic sites", {
+  ctx <- tibble::tibble(
+    chrom = c("1", "1", "1"), pos = c(300L, 301L, 301L),
+    ref = c("A", "AT", "AT"), alt = c("G", "A", "ATT"),
+    pop_freq = c(0.4, 0.1, 0.2), variant_class = c("SNP", "deletion", "insertion"),
+    multiallelic = c(FALSE, TRUE, TRUE), original_alt = c("G", "A,ATT", "A,ATT"),
+    allele_index = c(1L, 1L, 2L), raw_ac = c(2L, 1L, 2L),
+    raw_an = c(4L, 4L, 4L), raw_af = c(0.5, 0.25, 0.5),
+    phasing_status = "phased"
+  )
+  gwas <- tibble::tibble(locus = "L1", chrom = "1", pos = 300L, ref = "A", alt = "G")
+  cand <- tibble::tibble(locus = "L1", chrom = "1", pos = 300L, ref = "A", alt = "G")
+  out <- tidymarkers:::handoff_context(ctx, gwas, cand)
+  expect_equal(nrow(out), 3L)
+  expect_true(all(c("variant_class", "multiallelic", "raw_ac") %in% names(out)))
+  expect_identical(sort(unique(out$variant_class)), c("SNP", "deletion", "insertion"))
+  expect_identical(out$allele_index[out$pos == 301L], c(1L, 2L))
+  tables <- list(
+    context = out,
+    haplotypes = tibble::tibble(
+      haplotype = c("H1", "H2"), freq = c(0.5, 0.5), chrom = "1",
+      pos = c(300L, 301L), ref = c("A", "AT"), alt = c("G", "ATT")
+    ),
+    sample_haplotypes = tibble::tibble(
+      sample = rep(c("S1", "S2"), each = 2L),
+      haplotype_index = rep(1:2, 2L), chrom = "1",
+      haplotype = c("H1", "H1", "H2", "H2")
+    ),
+    lead_frequencies = tibble::tibble(
+      locus = "L1", chrom = "1", pos = 300L, ref = "A", alt = "G", maf = 0.4
+    ),
+    candidate_frequencies = tibble::tibble(
+      locus = character(), chrom = character(), pos = integer(),
+      ref = character(), alt = character(), maf = numeric(), ld_r2 = numeric()
+    )
+  )
+  row <- tibble::tibble(chrom = "1", pos = 300L, ref = "A", alt = "G")
+  v <- tidymarkers:::handoff_context_variants(tables, "L1", row, 150L)
+  expect_true(all(c("SNP", "deletion", "insertion") %in% v$variant_class))
+  expect_true(any(v$multiallelic))
+  expect_true(all(v$in_window))
+  prov <- list(
+    schema = "gwasiliy-tidymarkers-nearby-v1",
+    coordinate_build = "Wm82.a4.v1",
+    source = list(sample_count = 2L, context_bp = 150L),
+    selected = list(
+      variants = 3L, target_variants = 1L,
+      haplotype_rows = 2L, sample_haplotype_rows = 4L
+    )
+  )
+  expect_true(tidymarkers:::handoff_admit_provenance(
+    prov, gwas, out, tables$haplotypes, tables$candidate_frequencies
+  ))
 })

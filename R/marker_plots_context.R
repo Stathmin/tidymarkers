@@ -49,7 +49,7 @@ plot_context_variants_strip <- function(variants, snp, window) {
     ggplot2::labs(
       x = NULL, y = NULL,
       title = sprintf(
-        "Context window %d..%d: %d variants (categorical columns by genomic position — not local primer map scale)",
+        "Context variants %d..%d (%d; categorical, not local primer map scale)",
         as.integer(window[[1L]]), as.integer(window[[2L]]), nrow(v)
       )
     ) +

@@ -20,13 +20,12 @@ handoff_context_variants <- function(tables, rep, row, window_bp) {
   chrom <- row$chrom[[1L]]
   pos <- row$pos[[1L]]
   ctx <- tables$context[as.character(tables$context$chrom) == chrom, , drop = FALSE]
-  v <- tibble::tibble(
-    chrom = as.character(ctx$chrom),
-    pos = as.integer(ctx$pos),
-    ref = toupper(as.character(ctx$ref)),
-    alt = toupper(as.character(ctx$alt)),
-    pop_freq = as.numeric(ctx$pop_freq)
-  )
+  v <- tibble::as_tibble(ctx)
+  v$chrom <- as.character(v$chrom)
+  v$pos <- as.integer(v$pos)
+  v$ref <- toupper(as.character(v$ref))
+  v$alt <- toupper(as.character(v$alt))
+  v$pop_freq <- as.numeric(v$pop_freq)
   v$maf <- NA_real_
   v$ld_r2 <- NA_real_
   v$is_target <- v$pos == pos & v$ref == row$ref & v$alt == row$alt
@@ -62,7 +61,14 @@ handoff_context_variants <- function(tables, rep, row, window_bp) {
     }
   }
   v$linked <- v$is_candidate & !v$is_target
-  v$variant_class <- haplotype_variant_class(v$ref, v$alt)
+  v$variant_class <- if ("variant_class" %in% names(v)) {
+    as.character(v$variant_class)
+  } else {
+    haplotype_variant_class(v$ref, v$alt)
+  }
+  if (!"ref_len" %in% names(v)) v$ref_len <- nchar(v$ref)
+  if (!"alt_len" %in% names(v)) v$alt_len <- nchar(v$alt)
+  if (!"length_delta" %in% names(v)) v$length_delta <- v$alt_len - v$ref_len
   v$consequence <- ifelse(
     v$is_target, "target",
     ifelse(v$linked, "linked_candidate", ifelse(v$is_candidate, "candidate", "context"))

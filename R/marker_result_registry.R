@@ -83,6 +83,7 @@ plot.marker <- function(x, variants = NULL, genome = NULL, features = NULL, ...)
   # still binds `variants` instead of being swallowed by the generic's `y`
   chain_require("plot.marker", x$chain)
   if (is.null(variants)) variants <- x$variants %||% NULL
+  if (is.null(features)) features <- x$features %||% x$feature_annotation
   marker_plot_layout(
     marker_registry_lookup(marker_plot_registry(), x, "plot"),
     x, variants, genome, features, ...

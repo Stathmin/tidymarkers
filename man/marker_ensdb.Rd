@@ -41,6 +41,7 @@ Other annotation:
 \code{\link[=annotate_variants]{annotate_variants()}},
 \code{\link[=marker_bsgenome]{marker_bsgenome()}},
 \code{\link[=marker_features]{marker_features()}},
-\code{\link[=marker_txdb]{marker_txdb()}}
+\code{\link[=marker_txdb]{marker_txdb()}},
+\code{\link[=soybean_annotation]{soybean_annotation()}}
 }
 \concept{annotation}

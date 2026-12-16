@@ -14,14 +14,14 @@
 #  handoff/population tables.
 # =============================================================================
 
-HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@3"
+HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@4"
 HANDOFF_BUILD <- "Wm82.a4.v1"
 HANDOFF_TAXID <- "3847"
 HANDOFF_CROP <- "soybean"
 HANDOFF_LD_MIN <- 0.9
 HANDOFF_MAF_MIN <- 0.2
 HANDOFF_CONTEXT_BP <- 50000L
-HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@3"
+HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@4"
 
 #' Accept a GWASILIY marker-crate handoff through the plan grammar
 #'
@@ -210,7 +210,8 @@ marker_handoff_accept <- function(handoff, population, genome,
   t0 <- proc.time()[["elapsed"]]
   raw <- handoff_read_inputs(handoff, population)
   settings$context_window_bp <- as.integer(
-    raw$provenance$population$context_window_bp %||% HANDOFF_CONTEXT_BP
+    raw$provenance$source$context_bp %||%
+      raw$provenance$population$context_window_bp %||% HANDOFF_CONTEXT_BP
   )
   if (is.na(settings$context_window_bp) || settings$context_window_bp <= 0L) {
     abort_msg("Population provenance `context_window_bp` must be one positive whole number.")
@@ -685,6 +686,7 @@ handoff_design_locus <- function(rep, key, genome, tables, flank,
         m, ctx_used$raw_haps, ctx_used$map, ctx_used$snp,
         ctx_used$variants, ctx_used$window
       )
+      m <- handoff_attach_features(m, rep)
       ctx_out <- handoff_context_summary(list(
         window = ctx_used$window, variants = ctx_used$variants,
         groups = m$haplotype_context_groups,

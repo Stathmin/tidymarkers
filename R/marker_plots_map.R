@@ -40,48 +40,6 @@ ideogram_panel_height <- function(p) {
   }
 }
 
-normalise_features <- function(features, span, chrom = NULL) {
-  if (is.character(features) && length(features) == 1L && fs::file_exists(features)) {
-    features <- marker_features(features, chrom = chrom)
-  }
-  if (is.null(features)) {
-    return(NULL)
-  }
-  features <- tibble::as_tibble(features)
-  if (!nrow(features) || !all(c("start", "end") %in% names(features))) {
-    return(NULL)
-  }
-  # the feature file is genome-wide; keep the chromosome being drawn
-  if (!is.null(chrom) && "chrom" %in% names(features)) {
-    features <- features[
-      !is.na(features$chrom) & as.character(features$chrom) == as.character(chrom), ,
-      drop = FALSE
-    ]
-  }
-  nm <- if ("name" %in% names(features)) {
-    features$name
-  } else if ("symbol" %in% names(features)) {
-    features$symbol
-  } else {
-    NA_character_
-  }
-  # `as.integer(10.5)` is 10: a fractional feature bound would move the
-  # annotation, so judge the spelling before the cast (ADR 0078).
-  bad <- bad_position(features$start) | bad_position(features$end)
-  if (any(bad)) {
-    abort_msg(
-      "`features` needs a positive whole `start`/`end` on every row."
-    )
-  }
-  feat <- tibble::tibble(
-    start = as.integer(features$start), end = as.integer(features$end),
-    forward = if ("strand" %in% names(features)) features$strand != "-" else TRUE,
-    name = nm
-  )
-  feat <- feat[feat$end >= span[1L] & feat$start <= span[2L], , drop = FALSE]
-  if (nrow(feat) == 0L) NULL else feat
-}
-
 #' Context plot for a doomed target
 #'
 #' A target no assay clears the gates for still deserves a picture: the local
@@ -105,8 +63,9 @@ plot_doomed_target <- function(assay, variants, snp, features = NULL) {
     )
   feat <- normalise_features(features, win, chrom = snp$chrom)
   if (is.null(feat)) {
+    note <- feature_annotation_note(features) %||% "no feature annotation"
     p <- p + ggplot2::annotate("text",
-      x = mean(win), y = 1, label = "no feature annotation",
+      x = mean(win), y = 1, label = note,
       size = 2.1, colour = "grey55", fontface = "italic"
     )
   } else {
@@ -516,23 +475,37 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
       colour = "grey72", linewidth = 0.3
     )
   if (is.null(feat)) {
+    note <- feature_annotation_note(features) %||% "no feature annotation"
     p_map <- p_map + ggplot2::annotate("text",
-      x = mean(span), y = "feature", label = "no feature annotation",
+      x = mean(span), y = "feature", label = note,
       size = 2.1, colour = "grey55", fontface = "italic"
     )
   } else {
-    p_map <- p_map +
-      gggenes::geom_gene_arrow(
-        data = feat,
-        ggplot2::aes(xmin = .data$start, xmax = .data$end, y = "feature", forward = .data$forward),
-        fill = "grey72", colour = "grey40"
-      )
-    if (any(!is.na(feat$name))) {
-      lab_feat <- feat[!is.na(feat$name), ]
+    ft <- feature_track_rows(feat)
+    if (nrow(ft$genes)) {
+      p_map <- p_map +
+        gggenes::geom_gene_arrow(
+          data = ft$genes,
+          ggplot2::aes(xmin = .data$start, xmax = .data$end, y = "feature", forward = .data$forward),
+          fill = "grey72", colour = "grey40"
+        )
+    }
+    if (nrow(ft$exons)) {
+      p_map <- p_map +
+        gggenes::geom_gene_arrow(
+          data = ft$exons,
+          ggplot2::aes(xmin = .data$start, xmax = .data$end, y = "feature", forward = .data$forward),
+          fill = "#44403c", colour = "white", linewidth = 0.15
+        )
+    }
+    lab_src <- if (nrow(ft$genes)) ft$genes else ft$exons
+    lab_src <- lab_src[!is.na(lab_src$name), , drop = FALSE]
+    if (nrow(lab_src)) {
+      lab_src <- lab_src[!duplicated(lab_src$name), , drop = FALSE]
       # keep the label inside the visible window even for a feature that spans it
-      lab_feat$x <- (pmax(lab_feat$start, span[1]) + pmin(lab_feat$end, span[2])) / 2
+      lab_src$x <- (pmax(lab_src$start, span[1]) + pmin(lab_src$end, span[2])) / 2
       p_map <- p_map + ggplot2::geom_text(
-        data = lab_feat,
+        data = lab_src,
         ggplot2::aes(x = .data$x, y = "feature", label = .data$name),
         size = 2.1, colour = "black", fontface = "bold", vjust = 0.5
       )

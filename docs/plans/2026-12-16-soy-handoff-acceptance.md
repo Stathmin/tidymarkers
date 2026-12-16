@@ -1,8 +1,9 @@
 # Soybean GWASILIY handoff acceptance (plan-native layer)
 
-Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@3`,
-analysis version `haplotype-context-signature@3`); limited 2-locus smoke passed
-and full 81-locus run paused for review · Scope: 81 field loci exported by
+Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@4`,
+analysis version `haplotype-context-signature@4`); limited 2-locus smoke passed
+with the raw ALL-MERGED nearby layer and real GFF gene models, and full
+81-locus run paused for review · Scope: 81 field loci exported by
 GWASILIY; the 159 digital Merovingen dossiers stay an explicit not-yet-accepted
 gap.
 
@@ -116,9 +117,9 @@ Analysis-level haplotype compression (`haplotype_context_compress()` in
   tables (4 rht haplotypes, no explicit group table) keep the historical path so
   the wheat KASP figure stays byte-identical. Compressed row labels are compact
   (`S01 G AS_alt 0.35 n=247`) instead of embedding the long multi-SNP string;
-  the caption points to `marker$haplotype_signature_map` /
-  `haplotype_signature_lookup()`. The context-variant strip and haplotype
-  matrix use evenly spaced categorical columns ordered by genomic position,
+  the tiny caption is `S01 = context signature (full map in
+  marker$haplotype_signature_map)` (the lookup and full variant table stay in
+  the RDS/docs). The context-variant strip and haplotype matrix use evenly spaced categorical columns ordered by genomic position,
   labelled compactly by offset and allele (`-145 bp G>T`, `target C>A`,
   `+15.3 kb G>T`), not a shared genomic x-scale with the local primer map.
   Each displayed row draws all context-window alleles it carries with distinct
@@ -205,9 +206,9 @@ and `discrimination` criterion when present.
 
 Incremental/resume: per-position design and trap RDS checkpoints plus atomic
 acceptance rows in `marker_cache_dir()/soy-handoff/<signature>/` and `out_dir`;
-signature includes schema `@2`, analysis version
-`haplotype-context-signature@2`, input hashes, paths, created, flank, chemistry
-and trap settings — stale `@1`/`@2` checkpoints cannot be reused.
+signature includes schema `@4`, analysis version
+`haplotype-context-signature@4`, input hashes, paths, created, flank, chemistry
+and trap settings — stale `@1`/`@2`/`@3` checkpoints cannot be reused.
 
 ## Tests
 
@@ -282,17 +283,16 @@ rerun, no selection change; plain `plot(m)` on the cached marker objects):
 
 | Marker | Output PNG | md5 |
 | --- | --- | --- |
-| `all:yield_c_per_ha:L13` (accepted KASP) | `/tmp/opencode/soy-short-context/l13-kasp-short.png` | `aca9bc46cc54bce132a61141ba098415` |
-| `all:protein_pct:L03` (warn KASP) | `/tmp/opencode/soy-short-context/protein-pct-l03-short.png` | `f44cdf7154a1fc48c4512495e3007be2` |
-| `all:yield_c_per_ha:L03` (warn KASP) | `/tmp/opencode/soy-short-context/yield-l03-short.png` | `7f7d95667a83dc42db9e6553291bf07d` |
-| `all:days_emergence_to_flowering_start:L04` (warn KASP) | `/tmp/opencode/soy-short-context/days-emergence-l04-short.png` | `8ca75166a2b91b624f5feb385909c70c` |
+| `all:yield_c_per_ha:L13` (accepted KASP) | `/tmp/opencode/soy-feature/yield-l13-feature.png` | `8b0ff58b2834154e8a82315e6956ea68` |
+| `all:protein_pct:L03` (warn KASP) | `/tmp/opencode/soy-feature/protein-pct-l03-feature.png` | `ad5b430eda06d8e5b5446888ab9ebc65` |
+| `all:yield_c_per_ha:L03` (warn KASP) | `/tmp/opencode/soy-feature/yield-l03-feature.png` | `571c9b10e619009eb31477033de34d77` |
+| `all:days_emergence_to_flowering_start:L04` (warn KASP) | `/tmp/opencode/soy-short-context/days-emergence-l04-short.png` (old caption capture; not re-rendered) | `8ca75166a2b91b624f5feb385909c70c` |
 
 Example lookup on L13: `S01 -> 1611724:A>G;1579104>T>C;1612797>T>C`
 (with variants `1611724:A>G[target]`, `1579104:T>C[SNP]`,
 `1612797:T>C[SNP]`); L13 panel labels are `S01 G AS_alt 0.35 n=247`, ...,
-8 rows total including `other (7 signatures) 0.04 n=34`. Complete maps and
-lookup RDS sidecars for all four renders sit next to the PNGs
-(`*-map.csv`, `*-lookup.rds`). All four cached soybean plots now show the
+8 rows total including `other (7 signatures) 0.04 n=34`. Lookup RDS sidecars for the three feature renders sit next to the PNGs
+(`*-lookup.rds`); the L04 sidecar remains with the older capture. All four cached soybean plots now show the
 ideogram in numeric chromosome order `1,2,...,20`. `protein_pct:L03` has local
 range `13602172-13602247` vs categorical context window `13552197-13652197`;
 its COM footprint `13602221-13602247` contains 0 context variants, while the
@@ -301,21 +301,34 @@ context panels, clearly separate from the local COM row.
 
 ## Gate and invariants
 
-- `Rscript dev/check.R` -> `all checks passed` (after splitting
-  `marker_handoff.R` and `marker_plots_map.R` below the 1200-line limit):
-  roxygen sync, styler, lintr, all ledgers, check-wheat, figures sync,
-  gallery 20/20, install smoke.
-- Focused `Rscript dev/test.R handoff` -> 272 pass / 0 fail / 0 error / 0 warn
-  / 1 skip (the cache-gated full-suite test); `Rscript dev/test.R haplotypes` ->
-  91 pass; `plots` (includes `scheme-plots`) -> 446 pass; `chrom-order` -> 9
-  pass.
+- `Rscript dev/check.R` -> **all checks passed** (schema @4, after splitting
+  `marker_handoff.R`, `marker_plots_map.R` and `marker_plot_features.R` below
+  the 1200-line limit): roxygen sync, styler, lintr, all ledgers, user-api
+  (170 exports / 171 nodes), layers, artifacts, check-wheat, figures sync,
+  text/plots examples 228, gallery 20/20, install smoke.
+- Focused `Rscript dev/test.R handoff` -> 310 pass / 0 fail / 0 error / 0 warn
+  / 1 skip (cache-gated external cross-check); `Rscript dev/test.R plots` -> ok
+  (includes `scheme-plots`, KASP byte-identical golden); `Rscript dev/test.R
+  haplotypes` -> ok. New tests cover pooled raw nearby normalization/classes/
+  placeholders/multi-allelic/missingness/AF recompute, nearby phased tables,
+  real cached nearby export, soybean_annotation GFF cache/assembly/nearest gene
+  and real Wm82 genes for protein_pct:L03/L13/yield:L03.
 - `Rscript dev/rht-system.R kasp,caps` rc=0; `Rscript dev/rht-diff.R
-  dev/out/rht-system.rds` rc=0 (25 top-level fields identical); md5
-  `dev/out/rht-b1p-kasp.png` = `6fcb3505bee4df53d8477700ad66e06d`.
-- Accepted KASP L13 plot via plain `plot(m)`: `/tmp/opencode/l13-kasp-marker.png`
-  = 135,767 bytes, md5 `e278c34dfb65ed2ecb46266514610f0e`.
-- GWASILIY producer tests: `test-tidymarkers-population.R` 24 pass;
-  `test-handoff-package.R` 394 pass; commit hook full suite 5,877 pass / 0 fail.
+  dev/out/rht-system.rds` rc=0 (whole RDS identical except 25 allowlisted runtime
+  fields); md5 `dev/out/rht-b1p-kasp.png` =
+  `6fcb3505bee4df53d8477700ad66e06d`.
+- Real feature renders from frozen checkpoint: md5
+  `protein-pct-l03-feature.png` = `ad5b430eda06d8e5b5446888ab9ebc65`,
+  `yield-l13-feature.png` = `8b0ff58b2834154e8a82315e6956ea68`,
+  `yield-l03-feature.png` = `571c9b10e619009eb31477033de34d77`.
+- Final smoke out6 accepted 2/2 in 19.16 s with nearby layer + features; L01
+  indel smoke computed 14 signatures (deletion-containing) and failed selection
+  honestly (`status_ld=16, status_maf=1`).
+- GWASILIY: `make check` -> `graphify gate: 0 failure(s), 0 warning(s)`, plot
+  contract 81 figures/0 orphans; `test-tidymarkers-nearby.R` 67 pass;
+  `test-tidymarkers-population.R` 35 pass; `test-handoff-package.R` 480 pass;
+  commit hook full suite 6,315 pass / 0 fail (24 warnings). Commits: GWASILIY
+  `0571061`, Merovingen `acfbc8d6`; tidymarkers commit follows this plan.
 - Merovingen docs consistency still reports the pre-existing
   `docs/specs/integration-tests.md` `C-locus-lit` id error (present at HEAD);
   the new handoff spec is registered in `docs-inventory.md` and `llms.txt`.
@@ -330,3 +343,187 @@ context panels, clearly separate from the local COM row.
 - `1611720`/`1611746` do not exist in the producer context/VCF; 1612797 is the
   nearest real context SNP to L13 and is included in the analysis window.
 - Wet calls/truth genotypes stay absent; performance is not claimed.
+
+
+## Follow-up 2026-12-16: raw ALL-MERGED nearby layer, real gene models, short captions
+
+Schema is now `tidymarkers/handoff-acceptance@4` and analysis version
+`haplotype-context-signature@4` (the input/context contract changed; stale
+@1/@2/@3 checkpoints are not reused).
+
+### Raw ALL-MERGED target +/-150 bp layer (GWASILIY)
+
+`R/tidymarkers_nearby.R` + `scripts/export_tidymarkers_nearby.R` add a real
+extraction/phasing stage from the raw
+`/root/development/GWASILIY/data/interim/all-merged/ALL-MERGED.bcf` (real path
+`/storage1/share/ALL-MERGED.bcf`, 792 samples, INFO
+AF/AC/AN/NS/MAF/TYPE/F_MISSING; ALT `<*>` reference placeholders and
+multi-allelic records present), instead of relying only on the pre-filtered
+`king.bcf` SNP panel (which had been filtered to `-v snps -m2 -M2`, AF
+0.05..0.95, NS >= 120, 600 samples / 57,322 SNPs). It extracts every target
+window +/-150 bp (configurable `context_bp`, default 150) with indexed
+`bcftools view -R regions -i 'ALT!="<*>"' -S samples`, uses the same real 600
+sample IDs as the population export (from
+`population-sample-haplotypes.tsv`), recomputes observed AF/AC/AN/NS from GT
+on those samples (raw INFO AF/NS is not trusted; raw NS is often `.` or 1),
+drops `<*>` placeholder alleles/records, keeps SNP, insertion, deletion, MNP
+and complex alleles including multi-allelic records, and phases/imputes with
+the pinned Beagle 5.5 self-phasing run (no external panel; seed 20261216,
+4 threads, jar sha256 `7319f4af9638be05c18dcc1bfb8fb41a58a09293507ebf0d54617d0e40df5a70`).
+Multi-allelic records stay multiallelic in the Beagle VCF (Beagle 5.5 supports
+them) and are emitted as biallelic variant rows with `original_alt`,
+`original_allele_index`, `allele_index`, `multiallelic`, original REF/ALT
+lengths and class; no allele is invented and no left-alignment/REF/ALT
+rewriting is done. Placeholder-allele genotypes are recoded missing; raw
+missingness and normalized missingness are reported before phasing and output
+missingness is 0 after Beagle. Records/alleles with no observed ALT in the
+selected 600 samples are kept honestly in the variant table with
+`phasing_status = absent_in_selected_samples` or
+`all_missing_in_selected_samples`, zero phased frequency and no haplotype ALT
+row (not fabricated). The full 3.6 GB BCF body is not hashed on each run: the
+cache input identity is real path + size + mtime + VCF header sha256 + CSI
+index sha256 (`genotype_input_sha256` recorded explicitly; `genotype_sha256`
+is `null`). Cache lives under
+`data/interim/tidymarkers-phase/nearby-<input_key>/` keyed by target/sample/
+input/Beagle/window/seed/build hashes.
+
+Real run evidence (cache key `763db0a2a603`; `ALL-MERGED` 3,773,749,120 bytes,
+mtime `2026-10-28T09:39:12Z`, header sha `8e7c4369...`, index sha `e2be7919...`,
+input sha `dece4668...`; targets sha `293e8b6e...`):
+
+- 343 non-placeholder raw records kept; 82 `<*>` placeholder alleles dropped;
+  353 real allele rows = 320 SNP + 17 insertion + 16 deletion (0 MNP/complex in
+  these windows), 97 multiallelic alleles, 222 with phased AF < 0.05;
+- observed on the 600 selected samples: 324 allele rows with observed ALT,
+  29 unobserved (28 absent, 1 all missing); raw PHASING missing alleles
+  184,878 / 411,600 = 44.92% before Beagle, 0% after Beagle;
+- 81 target windows over 67 unique GWAS positions, all 81 targets retained;
+  19 chromosomes; 1,397 phased haplotype signatures = 6,674
+  `nearby-haplotypes.csv` rows; 22,800 sample-map rows (600 x 2 x 19);
+- comparison to the old king context panel (686 `context-snps.tsv` rows,
+  sha `1fcc2ca5...`): 121 shared allele rows, 232 nearby-only (199 SNP +
+  16 deletion + 17 insertion), of which 190 rare AF < 0.05 and 97
+  multi-allelic; 565 old-only rows remain in the wider legacy panel;
+- output files (in `/root/development/GWASILIY/data/processed/tidymarkers/`):
+  `nearby-variants.tsv` sha `840fe7821954adbca56de9dcc916354f162e0f4e0b0d13c71dae918ec00d592f`,
+  `nearby-haplotypes.csv` sha `45639caf0eee81c57df3f2fec399cf7cb7efd1389a34bbc77cab448bc5376438`,
+  `nearby-sample-haplotypes.tsv` sha `31b053232d125ec7a8a1a622fda78180ee88da9675b7cb8f0f7eb716bdf93923`,
+  `nearby-target-summary.tsv` sha `628e222264d72c99392007af3bde793926464fd109ac0bd3abf9d207022d164b`,
+  `nearby-provenance.json` schema `gwasiliy-tidymarkers-nearby-v1`;
+- example target signature including a close deletion: `all:days_emergence_to_flowering_start:L01`
+  (chr8 43,146,143 A>G) has 8 raw nearby allele rows in its 301 bp window
+  (3 SNP + 4 deletion + 1 insertion, 5 multiallelic); compact context
+  compression over +/-150 bp gives 14 signature groups (freq sum 1), top
+  `S01` = `43146143:A>A;43146151>T>C;43146179>GTTTT>GTT;43146279>T>G` freq
+  `0.3491667` n_samples=214, and `S04` carries deletion `43146179>GTTTT>G`;
+  the old king panel had not admitted these indels/rare/multiallelic alleles.
+
+### Tidymarkers consumption of the nearby layer
+
+`handoff_read_inputs()` prefers the four `nearby-*` files when present, with
+`context_window_bp = 150` from `nearby-provenance.json`; the legacy
+`context-snps.tsv` is still read only to add candidate alleles outside the
+tight window (for GWAS/candidate completeness), merged rows marked
+`context_origin = legacy_king_context_snp_panel`, while tight-window rows are
+`raw_all_merged_nearby`. `handoff_context()` accepts multiple alleles at the
+same chrom:pos (multi-allelic splits), validates unique
+chrom:pos:ref:alt, preserves variant class/length/multiallelic/raw/phased
+metadata, validates nearby provenance, and passes the tight-window variants and
+nearby phased haplotypes into plan context/signatures/drawings. Existing names
+(`context-snps.tsv`, `population-haplotypes.csv`, `population-sample-haplotypes.tsv`)
+and old exports remain compatible for old fixtures; the smoke run used the real
+nearby files (with a smoke-only provenance copy that marks 2 target rows) and
+the real legacy context for candidate completes.
+
+### Real soybean feature/gene annotation (marker object + plot)
+
+`soybean_annotation(chrom, start, end, gff = NULL, cache_dir = marker_cache_dir(),
+build = "Wm82.a4.v1", locus_id = NULL, extras = TRUE)` in
+`R/marker_handoff_features.R` parses the server Wm82.a4.v1 GFF3
+(`/root/development/GWASILIY/data/interim/annotation/wm82-a4.genes.gff3.gz`,
+sha `97cc35ac8fc6c76d449188829623826ab9b2783fd9d6ff00e3b3559c76a55cfd`, header
+`##annot-version Wm82.a4.v1`; 52,872 genes / 86,256 mRNAs / 516,059 CDS /
+107,929 5'UTR / 93,760 3'UTR) once into
+`marker_cache_dir()/annotation/soybean-Wm82-a4-v1-gff.rds`; validates declared
+assembly and positive ordered coordinates; maps `glyma.Wm82.gnm4.Gm01`..`Gm20`
+to handoff chromosomes `1`..`20`; builds gene rows and canonical longest
+transcript merged exon rows (parts CDS/UTR retained), with the nearest
+non-overlapping gene + real distance when no gene overlaps, and optional
+cross-check/provenance from `locus-annotation-v2.tsv` (sha `d3245f56...`),
+`wm82-a4.gene-functions.txt.gz` (sha `98aea507...`) and Merovingen dossier
+`annotations`/`linked_genes`/`gene_tests`.  Real checks: chr15 13,602,197 ->
+`Glyma.15G160500` (7 exons; nearest `Glyma.15G160400` 4,549 bp), chr17
+1,611,724 -> `Glyma.17G022300` (39 exons; nearest `Glyma.17G022250` 1,485 bp),
+chr8 22,485,886 -> `Glyma.08G254000` (4 exons); all three match the locus
+annotation genes; for `all:yield_c_per_ha:L03` the `locus-annotation-v2.tsv`
+row itself differs (huge interval gene list/nearest `Glyma.08G055100`), so the
+GFF-derived gene is used and the mismatch is recorded honestly in `crosscheck`.
+
+Handoff acceptance attaches `marker$feature_annotation` and writes provenance
+columns in `acceptance.csv` (`feature_annotation_status`, `feature_genes`,
+`feature_nearest_gene`, `feature_nearest_gene_distance_bp`, `feature_source`,
+`feature_build`, `feature_annotation_reason`). `plot.marker()` uses
+`marker$feature_annotation` automatically when `features` is NULL; the feature
+row draws the real gene arrow (grey) + exon/CDS arrow overlays (dark) + Glyma
+symbol instead of `no feature annotation`, and when no gene overlaps it prints
+an honest nearest-gene/status note (e.g. `no overlapping gene model; nearest
+Glyma.01G000100 (300 bp away)`) rather than a generic blank. Old no-feature
+paths stay unchanged for the wheat/KASP golden md5.
+
+Real cached-checkpoint renders (frozen 81-locus checkpoint, no selection/design
+rerun, plain `plot(m)` after attaching the real `soybean_annotation` to the
+cached marker; whole plot uses the shortened caption `S01 = context signature
+(full map in marker$haplotype_signature_map)` and `Context variants ...`
+title):
+
+| Marker | Output PNG | md5 |
+| --- | --- | --- |
+| `all:protein_pct:L03` | `/tmp/opencode/soy-feature/protein-pct-l03-feature.png` | `ad5b430eda06d8e5b5446888ab9ebc65` |
+| `all:yield_c_per_ha:L13` | `/tmp/opencode/soy-feature/yield-l13-feature.png` | `8b0ff58b2834154e8a82315e6956ea68` |
+| `all:yield_c_per_ha:L03` | `/tmp/opencode/soy-feature/yield-l03-feature.png` | `571c9b10e619009eb31477033de34d77` |
+
+### Final limited smoke (schema @4, nearby raw layer + features)
+
+2-locus slice `all:yield_c_per_ha:L05` (HRM) + `all:yield_c_per_ha:L13` (KASP)
+over the real nearby files (smoke-only provenance copy marks 2 target rows;
+legacy context supplies the candidate alleles outside +/-150 bp):
+
+- 2 accepted, 0 failed, 0 blocked; schemes `hrm=1, kasp=1`; one pooled BLAST+
+  screen (40 unique primers); traps pooled query targets=2 hits=16 blast;
+  4 copies, 0 hits, 0 rejected, 1 empty; off-target 1/0/0, 2 products;
+  runtime **19.16 s** (18.19 s pre-nearby pooled smoke; comparable);
+- context window +/-150 bp; context variants / haplotype groups / sample-map
+  rows 64 / 12 / 2,400 (64 = merged per-chromosome rows incl. legacy candidate
+  alleles and nearby raw rows; sample map 2 loci x 600 x 2);
+  L05 groups 5 (sum 1), L13 groups 7 (sum 1);
+- feature annotations attached: L05 `Glyma.14G201500` (nearest
+  `Glyma.14G201300`, 12,857 bp), L13 `Glyma.17G022300` (nearest
+  `Glyma.17G022250`, 1,485 bp); HRM L05 retains explicit `family_hrm_resolvable`
+  pass, flanking primers/readout class; KASP L13 carries AS primer/readout.
+- The short caption/no-overlap title changes are included; output directory
+  `/tmp/opencode/soy-smoke/out6`.
+- One-locus indel smoke `all:days_emergence_to_flowering_start:L01`
+  (`/tmp/opencode/soy-smoke/out-l01`, 1.39 s): context window 8 raw nearby
+  variants, 14 signature groups summing to 1 (S01 includes deletion
+  `43146179>GTTTT>GTT`, S04 `43146179>GTTTT>G`), but design/selection honestly
+  failed (`No candidate ... passed the selection ... status_ld=16,
+  status_maf=1`), so no marker/feature annotation was fabricated; the context
+  signatures were still computed and written.
+
+### Limitations and acceptance
+
+- Only the +/-150 bp nearby window is re-extracted from raw ALL-MERGED; wider
+  +/-50 kb context remains the legacy king SNP panel (preserved for
+  compatibility and candidate alleles), and the full 81-locus acceptance run is
+  still paused/not rerun.
+- `nearby-variants.tsv` preserves original REF/ALT anchored representation
+  (no left-normalisation); multi-allelic alleles are split for table rows after
+  multiallelic Beagle phasing; absence of a biallelic ALT row at a
+  multi-allelic site can mean another ALT allele (columns make this explicit).
+- 29 alleles absent/all-missing in the selected 600 samples are reported
+  honestly, not phased/fabricated; raw INFO NS/AF are ignored in favour of
+  selected-sample recomputation; missingness before/after is reported.
+- Feature annotation from the GFF is authoritative for gene/exon models; the
+  locus-annotation table/gene-functions/dossier are cross-check; `yield:L03`
+  cross-check mismatch is recorded, not hidden; full 3.6 GB BCF body SHA is
+  not recomputed on every run (identity rule is explicit).

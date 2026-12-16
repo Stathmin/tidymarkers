@@ -96,6 +96,32 @@
   и метаданные `tidymarkers_x_scopes` (local_genomic vs context_categorical),
   чтобы далёкие варианты не выглядели под COM-праймером.
 
+- Сырые nearby-варианты из ALL-MERGED: GWASILIY
+  `export_tidymarkers_nearby()`/`R/tidymarkers_nearby.R` извлекает окна
+  target +/-150 bp из raw ALL-MERGED, убирает `<*>`, сохраняет
+  SNP/indel/MNP/complex/multi-allelic с исходными аллелями, пересчитывает
+  AF/AC/AN/NS на тех же 600 образцах, фазирует Beagle 5.5; реальный прогон:
+  353 allele rows (320 SNP, 17 insertion, 16 deletion; 97 multiallelic; 222
+  rare), 121 общий с king-контекстом и 232 nearby-only (190 rare, 97
+  multiallelic), missingness 44.92% -> 0%; 29 ненаблюдаемых аллелей честно
+  помечены (не выдуманы). Tidymarkers читает `nearby-*` при наличии
+  (`context_window_bp=150`), сохраняет legacy `context-snps.tsv` для
+  кандидатных аллелей вне окна; схема `@4` /
+  `haplotype-context-signature@4`.
+- Реальная аннотация генов/экзонов Wm82.a4.v1: экспортируемая
+  `soybean_annotation()` парсит GFF3 один раз в кэш
+  `marker_cache_dir()/annotation/soybean-Wm82-a4-v1-gff.rds`, валидирует
+  сборку/координаты, маппит `Gm01..Gm20` -> `1..20`, строит гены/экзоны и
+  nearest-gene fallback, сверяет locus-annotation/gene-functions/досье.
+  Приёмка пишет `feature_*` provenance, `plot(m)` автоматически рисует
+  реальные стрелки генов/экзонов и символ `Glyma.*` вместо `no feature
+  annotation` (при отсутствии overlap — честная строка nearest gene/status).
+  Рендеры из кэша: `protein_pct:L03` Glyma.15G160500,
+  `yield_c_per_ha:L13` Glyma.17G022300, `yield_c_per_ha:L03`
+  Glyma.08G254000; md5 `ad5b430eda06d8e5b5446888ab9ebc65`,
+  `8b0ff58b2834154e8a82315e6956ea68`, `571c9b10e619009eb31477033de34d77`.
+  Короткий caption `S01 = context signature (full map in
+  marker$haplotype_signature_map)` и короткий заголовок context-панели.
 ### Удалено (архив `deprecated/`)
 
 - Устаревший оркестратор `marker_design_panel()`, `marker_locus_crate()`,
