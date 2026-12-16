@@ -118,6 +118,16 @@ complex-gene scenario; every gene has at least one cached SNP/indel target.
 - [ ] **C6 — multi-chemistry on complex genes.** Run `design_system()` across
   multiple chemistries for FLC, DCL1 and FRI; report per-chemistry verdicts and
   causes.
+- [x] **C6 — multi-chemistry on complex genes.** `dev/ath-examples.R c6` runs
+  all 17 `marker_schemes()$scheme` chemistries through `design_system()` on one
+  real cached coding missense SNP per gene: FLC `AT5G10140:3171565 T>G`
+  (`ENSVATH03042629`), DCL1 `AT1G01040:23547 C>A` (`ENSVATH04500351`), FRI
+  `AT4G00650:266939 A>C` (`tmp_4_266939_A_C`), REFs verified against TAIR10.
+  Per gene x chemistry `ok`, system `verdict`, `marker_verdict`, `cause`,
+  `discrimination`, arms and allele matrices are written; depth/frequency are
+  not invented. The scenario avoids passing a `cores` knob through
+  `design_system()` (not a layer change) and records the pre-existing KASP
+  warning honestly; no package layer logic was changed for this example.
 - [ ] **C7 — extras.** MNP, transition/transversion, degenerate ALT primer,
   multi-locus/panel, dimer compatibility and generic plots/ideogram (figures in
   ignored `dev/out/ath-examples/`).
@@ -181,6 +191,26 @@ runtime.
   real cached alleles (freq NA); outputs `c5_region_summary.csv`,
   `c5_region_designs.csv`, `c5_design_system.csv`, `c5_region_results.csv`
   (ignored).
+- **C6 evidence (fresh, `Rscript dev/ath-examples.R c6`):** RC=0;
+  `Rscript dev/test.R 'ath-examples'` → pass 109 / fail 0; root-rule fix tests
+  Targets:
+  FLC `AT5G10140:3171565 T>G`, DCL1 `AT1G01040:23547 C>A`, FRI
+  `AT4G00650:266939 A>C` (all real cached missense SNPs, REF checked against
+  TAIR10). Chemistries 17 per gene, 34 system rows per gene (102 rows total).
+  Designs returned (`ok = TRUE`/alt): FLC 3 (`kasp`, `asq`, `caps`; 14 fail),
+  DCL1 3 (`kasp`, `asq`, `snapshot`; 14 fail), FRI 2 (`kasp`, `snapshot`; 15
+  fail). System `verdict` from `evaluation_verdict()` is `unknown` for
+  KASP/CAPS/snapshot designs and `fail` for FLC ASQ while `ok` stays TRUE and
+  `marker_verdict` is `pass`; causes recorded for every failed scheme (e.g.
+  `arms`: no outer/tetra-primer set; `sanger`: `marker_screened_out:
+  amplicon_window answered fail (FALSE)`; `ssr`: no repeat;
+  `indel_size`: not an InDel size polymorphism; `primer`/`duplex`: designer
+  returned no marker object; `hrm`/`castpcr`/`dpcr`: no fragment vector /
+  primer pair; `taqman`: no hydrolysis probe). Per-gene runtime 203.6 s / 189.1
+  s / 179.3 s (3 genes run in parallel on 3 cores). No layer changes are made for this example; the fresh run records the
+  pre-existing KASP warning and all 17 chemistries/causes. Outputs:
+  `dev/out/ath-examples/c6_system.csv`, `c6_summary.csv`, `c6_matrices.csv`,
+  `c6_arms.csv`, `c6_matrix_notes.csv` (ignored).
 - **B2 evidence (fresh):** `Rscript dev/ath-examples.R` → `ath-examples: 20
   genes, 96 candidate targets -> dev/out/ath-examples`; `Rscript
   dev/test.R 'ath-examples'` → `pass 17 / fail 0 / error 0 / warn 0 / skip 0`;

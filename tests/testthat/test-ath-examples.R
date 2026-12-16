@@ -232,3 +232,24 @@ test_that("C2 target-scoped trap plans key sets by target label and policy", {
   expect_equal(nrow(plan$traps[[sibling$label]]), 0L)
   expect_identical(plan$trap_policy, "reject")
 })
+
+test_that("C6 picks real cached coding missense SNPs for FLC, DCL1 and FRI", {
+  skip_if_not(ath_cache_present(), "Arabidopsis example cache is cold")
+  env <- ath_examples_env()
+  genome <- ath_genome()
+  targets <- dplyr::bind_rows(lapply(
+    c("AT5G10140", "AT1G01040", "AT4G00650"),
+    function(id) env$ath_c6_target(id, genome = genome)
+  ))
+  expect_equal(nrow(targets), 3L)
+  expect_identical(targets$gene_name, c("FLC", "DCL1", "FRI"))
+  expect_true(all(targets$variant_class == "snp"))
+  expect_true(all(grepl("^[ACGT]$", targets$ref)))
+  expect_true(all(grepl("^[ACGT]$", targets$alt)))
+  for (i in seq_len(nrow(targets))) {
+    obs <- as.character(genome_seq(genome, targets$chrom[[i]], targets$pos[[i]], targets$pos[[i]]))
+    expect_identical(toupper(obs), targets$ref[[i]])
+    v <- env$ath_gene_variants(targets$gene_id[[i]])
+    expect_true(targets$variant_id[[i]] %in% v$id)
+  }
+})

@@ -1305,6 +1305,278 @@ ath_c5_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
   ))
 }
 
+ATH_C6_GENES <- c(AT5G10140 = "FLC", AT1G01040 = "DCL1", AT4G00650 = "FRI")
+
+ath_c6_target <- function(gene_id, cache = marker_cache_dir(), genome = NULL) {
+  if (!gene_id %in% names(ATH_C6_GENES)) {
+    stop("unknown C6 gene id: ", gene_id, call. = FALSE)
+  }
+  v <- ath_gene_variants(gene_id, cache)
+  cand <- v[v$variant_class == "snp" & grepl("^[ACGT]$", v$ref) &
+    grepl("^[ACGT]$", v$alt) & grepl("missense_variant", v$consequence), , drop = FALSE]
+  if (!nrow(cand)) {
+    cand <- v[
+      v$variant_class == "snp" & grepl("^[ACGT]$", v$ref) &
+        grepl("^[ACGT]$", v$alt) & grepl("coding|missense|synonymous", v$consequence), ,
+      drop = FALSE
+    ]
+  }
+  if (!nrow(cand)) {
+    stop("no cached coding SNP target for ", gene_id, call. = FALSE)
+  }
+  cand <- cand[order(cand$pos, cand$ref, cand$alt), , drop = FALSE]
+  cand <- cand[!duplicated(cand$pos), , drop = FALSE]
+  hit <- cand[1L, , drop = FALSE]
+  if (!is.null(genome)) {
+    obs <- toupper(as.character(genome_seq(genome, hit$chrom, hit$pos, hit$pos)))
+    if (!identical(obs, toupper(hit$ref))) {
+      stop(
+        "cached coding REF does not match TAIR10 at ", gene_id, ":", hit$pos,
+        " (genome ", obs, ", cached ", hit$ref, ")",
+        call. = FALSE
+      )
+    }
+  }
+  tibble::tibble(
+    gene_id = gene_id,
+    gene_name = unname(ATH_C6_GENES[[gene_id]]),
+    variant_id = hit$id[[1L]],
+    chrom = as.character(hit$chrom[[1L]]),
+    pos = as.integer(hit$pos[[1L]]),
+    ref = as.character(hit$ref[[1L]]),
+    alt = as.character(hit$alt[[1L]]),
+    alt2 = NA_character_,
+    target_kind = "substitution",
+    variant_class = as.character(hit$variant_class[[1L]]),
+    label = paste0(gene_id, ":", hit$pos[[1L]], " ", hit$ref[[1L]], ">", hit$alt[[1L]]),
+    consequence = as.character(hit$consequence[[1L]])
+  )
+}
+
+ath_c6_system_rows <- function(target, sys, runtime_s) {
+  s <- sys$system
+  dplyr::bind_rows(lapply(seq_len(nrow(s)), function(i) {
+    key <- paste(s$allele[[i]], s$scheme[[i]], sep = "|")
+    m <- sys$markers[[key]]
+    m_verdict <- if (is.null(m)) {
+      NA_character_
+    } else if (!is.null(m$verdict)) {
+      as.character(m$verdict)
+    } else {
+      "pass"
+    }
+    tibble::tibble(
+      scenario = "C6",
+      gene_id = target$gene_id,
+      gene_name = target$gene_name,
+      target = target$label,
+      allele = as.character(s$allele[[i]]),
+      role = as.character(s$role[[i]]),
+      chrom = as.character(s$chrom[[i]]),
+      pos = as.integer(s$pos[[i]]),
+      ref = as.character(s$ref[[i]]),
+      alt = as.character(s$alt[[i]]),
+      scheme = as.character(s$scheme[[i]]),
+      ok = isTRUE(s$ok[[i]]),
+      verdict = as.character(s$verdict[[i]]),
+      marker_verdict = m_verdict,
+      discrimination = suppressWarnings(as.numeric(s$discrimination[[i]])),
+      cause = as.character(s$cause[[i]]),
+      runtime_s = runtime_s
+    )
+  }))
+}
+
+ath_c6_matrix_rows <- function(target, sys, runtime_s) {
+  rows <- list()
+  for (sc in names(sys$allele_matrix)) {
+    blocks <- sys$allele_matrix[[sc]]
+    for (mk in names(blocks)) {
+      b <- blocks[[mk]]
+      if (is.null(b) || !length(b) || !is.matrix(b)) next
+      rn <- rownames(b) %||% as.character(seq_len(nrow(b)))
+      cn <- colnames(b) %||% as.character(seq_len(ncol(b)))
+      for (i in seq_len(nrow(b))) {
+        for (j in seq_len(ncol(b))) {
+          rows[[length(rows) + 1L]] <- tibble::tibble(
+            scenario = "C6",
+            gene_id = target$gene_id,
+            gene_name = target$gene_name,
+            target = target$label,
+            scheme = as.character(sc),
+            marker = as.character(mk),
+            allele = as.character(rn[[i]]),
+            arm = as.character(cn[[j]]),
+            value = as.character(b[i, j]),
+            runtime_s = runtime_s
+          )
+        }
+      }
+    }
+  }
+  if (!length(rows)) {
+    return(tibble::tibble(
+      scenario = character(), gene_id = character(), gene_name = character(),
+      target = character(), scheme = character(), marker = character(),
+      allele = character(), arm = character(), value = character(),
+      runtime_s = numeric()
+    ))
+  }
+  dplyr::bind_rows(rows)
+}
+
+ath_c6_arm_rows <- function(target, sys, runtime_s) {
+  arms <- sys$arms
+  if (is.null(arms) || !nrow(arms)) {
+    return(tibble::tibble(
+      scenario = character(), gene_id = character(), gene_name = character(),
+      target = character(), primer = character(), role = character(),
+      allele = character(), scheme = character(), tm = numeric(), gc = numeric(),
+      strand = character(), runtime_s = numeric()
+    ))
+  }
+  tibble::tibble(
+    scenario = "C6",
+    gene_id = target$gene_id,
+    gene_name = target$gene_name,
+    target = target$label,
+    primer = as.character(arms$primer),
+    role = as.character(arms$role),
+    allele = as.character(arms$allele),
+    scheme = as.character(arms$scheme),
+    tm = as.numeric(arms$tm),
+    gc = as.numeric(arms$gc),
+    strand = as.character(arms$strand),
+    runtime_s = runtime_s
+  )
+}
+
+ath_c6_note_rows <- function(target, sys, runtime_s) {
+  schemes <- names(sys$matrix_notes)
+  if (!length(schemes)) {
+    return(tibble::tibble(
+      scenario = character(), gene_id = character(), gene_name = character(),
+      target = character(), scheme = character(), note = character(),
+      ref_arm = character(), com = character(), shared_com = logical(),
+      runtime_s = numeric()
+    ))
+  }
+  tibble::tibble(
+    scenario = "C6",
+    gene_id = target$gene_id,
+    gene_name = target$gene_name,
+    target = target$label,
+    scheme = as.character(schemes),
+    note = as.character(unname(sys$matrix_notes[schemes])),
+    ref_arm = as.character(unname(sys$ref_arm[schemes])),
+    com = as.character(unname(sys$com[schemes])),
+    shared_com = as.logical(unname(sys$shared_com[schemes])),
+    runtime_s = runtime_s
+  )
+}
+
+ath_c6_gene <- function(target, genome, chemistries, flank = 150L) {
+  t0 <- proc.time()[["elapsed"]]
+  sys <- design_system(
+    ath_alleles_for(target),
+    chemistries = chemistries,
+    context = marker_plan(genome),
+    task = "any",
+    flank = flank,
+    progress = FALSE
+  )
+  dt <- round(proc.time()[["elapsed"]] - t0, 1)
+  list(system = sys, runtime_s = dt)
+}
+
+ath_c6_run <- function(cache = marker_cache_dir(), out = ATH_OUT,
+                       genome = ath_genome(),
+                       chemistries = marker_schemes()$scheme,
+                       flank = 150L, cores = 3L) {
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  ath_require_cache(file.path(cache, ATH_GENOME_FILE), "TAIR10 genome")
+  targets <- dplyr::bind_rows(lapply(names(ATH_C6_GENES), function(id) {
+    ath_c6_target(id, cache = cache, genome = genome)
+  }))
+  det <- parallel::detectCores()
+  if (is.na(det)) det <- 1L
+  cores <- max(1L, min(as.integer(cores), det))
+  if (.Platform$OS.type != "unix") cores <- 1L
+  run_one <- function(i) {
+    ath_c6_gene(targets[i, , drop = FALSE], genome, chemistries, flank)
+  }
+  results <- if (cores > 1L) {
+    parallel::mclapply(seq_len(nrow(targets)), run_one, mc.cores = cores)
+  } else {
+    lapply(seq_len(nrow(targets)), run_one)
+  }
+  failed <- vapply(results, function(x) inherits(x, "try-error") || inherits(x, "error"), logical(1))
+  if (any(failed)) {
+    stop(results[[which(failed)[[1L]]]], call. = FALSE)
+  }
+
+  system_rows <- list()
+  matrix_rows <- list()
+  arm_rows <- list()
+  note_rows <- list()
+  summary_rows <- list()
+  for (i in seq_len(nrow(targets))) {
+    target <- targets[i, , drop = FALSE]
+    sys <- results[[i]]$system
+    dt <- results[[i]]$runtime_s
+    system_rows[[i]] <- ath_c6_system_rows(target, sys, dt)
+    matrix_rows[[i]] <- ath_c6_matrix_rows(target, sys, dt)
+    arm_rows[[i]] <- ath_c6_arm_rows(target, sys, dt)
+    note_rows[[i]] <- ath_c6_note_rows(target, sys, dt)
+    s <- sys$system
+    alt <- s[s$role == "alt", , drop = FALSE]
+    ok <- alt[alt$ok, , drop = FALSE]
+    bad <- alt[!alt$ok, , drop = FALSE]
+    tg <- target
+    summary_rows[[i]] <- tibble::tibble(
+      scenario = "C6",
+      gene_id = tg$gene_id,
+      gene_name = tg$gene_name,
+      target = tg$label,
+      variant_id = tg$variant_id,
+      consequence = tg$consequence,
+      n_chemistries = length(chemistries),
+      n_system_rows = nrow(s),
+      n_ok_alt = nrow(ok),
+      n_fail_alt = nrow(bad),
+      schemes_ok = paste(ok$scheme, collapse = ";"),
+      schemes_fail = paste(paste0(bad$scheme, ": ", bad$cause), collapse = " | "),
+      uncovered = paste(sys$uncovered, collapse = ";"),
+      n_markers = length(sys$markers),
+      runtime_s = dt
+    )
+  }
+  system_tbl <- dplyr::bind_rows(system_rows)
+  matrix_tbl <- dplyr::bind_rows(matrix_rows)
+  arm_tbl <- dplyr::bind_rows(arm_rows)
+  note_tbl <- dplyr::bind_rows(note_rows)
+  summary <- dplyr::bind_rows(summary_rows)
+  utils::write.csv(system_tbl, file.path(out, "c6_system.csv"), row.names = FALSE)
+  utils::write.csv(summary, file.path(out, "c6_summary.csv"), row.names = FALSE)
+  utils::write.csv(matrix_tbl, file.path(out, "c6_matrices.csv"), row.names = FALSE)
+  utils::write.csv(arm_tbl, file.path(out, "c6_arms.csv"), row.names = FALSE)
+  utils::write.csv(note_tbl, file.path(out, "c6_matrix_notes.csv"), row.names = FALSE)
+  for (i in seq_len(nrow(summary))) {
+    cat(
+      "C6:", summary$gene_id[[i]], summary$gene_name[[i]],
+      summary$target[[i]], "chemistries", summary$n_chemistries[[i]],
+      "ok", summary$n_ok_alt[[i]], "fail", summary$n_fail_alt[[i]],
+      "runtime", summary$runtime_s[[i]], "s\n",
+      sep = ""
+    )
+  }
+  invisible(list(
+    targets = targets, summary = summary, system = system_tbl,
+    matrices = matrix_tbl, arms = arm_tbl, notes = note_tbl,
+    results = results
+  ))
+}
+
 ath_main <- function() {
   dir.create(ATH_OUT, recursive = TRUE, showWarnings = FALSE)
   ath_require_cache(file.path(marker_cache_dir(), ATH_GENOME_FILE), "TAIR10 genome")
@@ -1326,7 +1598,7 @@ ath_run_scenarios <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   runners <- list(
     c1 = ath_c1_run, c2 = ath_c2_run, c3 = ath_c3_run, c4 = ath_c4_run,
-    c5 = ath_c5_run
+    c5 = ath_c5_run, c6 = ath_c6_run
   )
   unknown <- setdiff(args, names(runners))
   if (length(unknown)) {
