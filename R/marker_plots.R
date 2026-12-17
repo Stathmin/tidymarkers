@@ -935,6 +935,32 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
       shape = 124, size = 2.6
     )
   }
+  rows_n <- if (is.data.frame(bars)) nrow(bars) else 1L
+  layout <- ideogram_label_layout(rows_n)
+  strip_el <- if (isTRUE(layout$single_row)) {
+    ggplot2::element_text(angle = 0, hjust = 1, size = 6, colour = "black")
+  } else {
+    ggplot2::element_text(
+      angle = 0, hjust = 1, size = layout$label_size_pt, colour = "black",
+      margin = ggplot2::margin(
+        layout$strip_margin_pt, 2,
+        layout$strip_margin_pt, 2
+      )
+    )
+  }
+  theme_args <- list(
+    panel.grid = ggplot2::element_blank(),
+    axis.text.y = ggplot2::element_blank(),
+    axis.text.x = ggplot2::element_text(colour = "black"),
+    strip.placement = "outside",
+    strip.text.y.left = strip_el,
+    legend.position = "bottom",
+    legend.key.size = ggplot2::unit(6, "pt"),
+    legend.text = ggplot2::element_text(size = 6)
+  )
+  if (!isTRUE(layout$single_row)) {
+    theme_args$panel.spacing.y <- ggplot2::unit(layout$panel_spacing_pt, "pt")
+  }
   p <- p +
     ggplot2::scale_colour_manual(values = sig_cols, name = NULL, drop = TRUE) +
     ggplot2::scale_x_continuous(labels = function(x) paste0(round(x / div, 1), suf)) +
@@ -943,22 +969,8 @@ assay_ideogram <- function(assay, snp, genome = NULL) {
     ggplot2::facet_grid(chrom ~ ., switch = "y") +
     ggplot2::labs(x = NULL, y = NULL) +
     ggplot2::theme_minimal(base_size = 7) +
-    ggplot2::theme(
-      panel.grid = ggplot2::element_blank(),
-      axis.text.y = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(colour = "black"),
-      strip.placement = "outside",
-      strip.text.y.left = ggplot2::element_text(angle = 0, hjust = 1, size = 6, colour = "black"),
-      legend.position = "bottom",
-      legend.key.size = ggplot2::unit(6, "pt"),
-      legend.text = ggplot2::element_text(size = 6)
-    )
-  attr(p, "tidymarkers_ideogram") <- TRUE
-  attr(p, "tidymarkers_ideogram_rows") <- if (is.data.frame(bars)) nrow(bars) else 1L
-  attr(p, "tidymarkers_ideogram_numeric") <- is.data.frame(bars) &&
-    nrow(bars) > 0L && all(grepl("^[0-9]+$", as.character(bars$chrom)))
-  attr(p, "tidymarkers_pcr_products") <- if (is.data.frame(prods)) nrow(prods) else 0L
-  p
+    do.call(ggplot2::theme, theme_args)
+  ideogram_attach_layout_attrs(p, layout, rows_n, bars, prods)
 }
 
 marker_ideogram_snp <- function(marker) {

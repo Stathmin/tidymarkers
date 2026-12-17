@@ -280,10 +280,15 @@ haplotype_layers_compressed <- function(snp, span, pg) {
   ncols <- nrow(columns)
   base <- tibble::tibble(x = 0.5, xend = ncols + 0.5, y = y)
   measured <- pg$measured
-  title <- sprintf(
-    "Haplotype context groups (%d of %d; context window %d-%d; categorical columns, not local map scale%s)",
-    n, pg$total, as.integer(win[[1L]]), as.integer(win[[2L]]),
+  title <- "Haplotype context groups"
+  context_note <- sprintf(
+    "window %d-%d; categorical columns, not local map scale; %d of %d groups%s",
+    as.integer(win[[1L]]), as.integer(win[[2L]]), n, pg$total,
     if (length(measured) && !isTRUE(measured)) "; freq = NA" else ""
+  )
+  caption <- paste0(
+    "S01 = context signature (full map in marker$haplotype_signature_map)\n",
+    context_note
   )
   p <- ggplot2::ggplot() +
     ggplot2::geom_segment(
@@ -345,8 +350,7 @@ haplotype_layers_compressed <- function(snp, span, pg) {
     ) +
     ggplot2::coord_cartesian(xlim = c(0.4, ncols + 0.6)) +
     ggplot2::labs(
-      x = NULL, y = NULL, title = title,
-      caption = "S01 = context signature (full map in marker$haplotype_signature_map)"
+      x = NULL, y = NULL, title = title, caption = caption
     ) +
     ggplot2::theme_minimal(base_size = 8) +
     ggplot2::theme(
@@ -364,6 +368,7 @@ haplotype_layers_compressed <- function(snp, span, pg) {
   attr(p, "tidymarkers_context_window") <- as.integer(win)
   attr(p, "tidymarkers_context_columns") <- columns
   attr(p, "tidymarkers_target_col") <- target_col
+  attr(p, "tidymarkers_context_note") <- context_note
   p
 }
 

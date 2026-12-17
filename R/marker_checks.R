@@ -95,7 +95,8 @@ marker_evaluation_table <- function(stage, criterion, observed, limit, pass,
                                     detail = rep(NA_character_, length(criterion)),
                                     level,
                                     not_applicable = rep(FALSE, length(criterion)),
-                                    textual = character()) {
+                                    textual = character(),
+                                    observed_text = rep(NA_character_, length(criterion))) {
   # `textual` observations are words, not numbers ("severe"), so the coercion
   # below is expected and must not surface as "NAs introduced by coercion" to a
   # caller of design_marker_batch(): the `textual` rule keeps their status right.
@@ -113,6 +114,7 @@ marker_evaluation_table <- function(stage, criterion, observed, limit, pass,
     stage = as.character(stage),
     criterion = as.character(criterion),
     observed = observed,
+    observed_text = as.character(observed_text),
     limit = as.character(limit),
     pass = marker_check_pass(status),
     status = status,
@@ -425,12 +427,12 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # (`severe` / `moderate` / `minimal` / `context_dependent`; see
   # marker_mismatch_severity()).  The AS engine already computes the wobble flag;
   # the class says whether a "pass" here is a strong, medium or weak assumption.
-  mismatch_severity <- memo(function() {
+  mismatch_info <- memo(function() {
     snp <- assay$snp
     if (is.null(snp) || !nrow(snp)) {
-      return(NA_character_)
+      return(marker_mismatch_observation(NA, NA))
     }
-    marker_mismatch_severity(snp$ref[1L], unlist(snp$alt)[1L])
+    marker_mismatch_observation(snp$ref[1L], unlist(snp$alt)[1L])
   })
   as_tm <- memo(function() {
     # ASQ's ALT primer carries the SNP mismatch at its penultimate base, so its
@@ -530,25 +532,20 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
       list(observed = as.numeric(n_alt()), pass = n_alt() >= 1L)
     },
     "AS 3' mismatch base pair" = function() {
-      sev <- mismatch_severity()
+      info <- mismatch_info()
+      sev <- info$severity
       list(
         # the class IS the observation: a categorical row must report the level it
         # graded, not a placeholder that hides which class was found.  It is
         # declared `textual` below, so an NA numeric `observed` is not treated
-        # as missing data.
+        # as missing data.  The pair itself is always shown in observed_text.
         observed = sev,
+        observed_text = info$observed_text,
         # A pair Kwok 1990 does not classify is unknown, not bad: a missing
         # published class is not evidence against the primer.  Grading it as a
         # failure made every transversion (e.g. C>A) undesignable.
         pass = if (is.na(sev)) NA else sev %in% c("severe", "moderate", "minimal"),
-        # NA here means either no single-base substitution, or a substitution
-        # pair Kwok's table does not carry (e.g. A:C).  The two are different and
-        # the detail must not conflate them.
-        detail = if (is.na(sev)) {
-          "no published Kwok 1990 class; 3'-mismatch severity not graded"
-        } else {
-          glue::glue("{sev} terminal mismatch (Kwok 1990); discrimination is kinetics, not a binary")
-        }
+        detail = info$detail
       )
     },
     "linked variants skipped (n)" = function() {
@@ -685,6 +682,10 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
   # textual rows ("target site class", "AS 3' mismatch base pair") carry words;
   # the coercion is expected and stays silent (see marker_evaluation_table())
   observed <- vapply(rows, function(r) suppressWarnings(as.numeric(r$observed)), numeric(1))
+  observed_text <- vapply(rows, function(r) {
+    x <- r$observed_text %||% NA_character_
+    if (!length(x) || is.na(x)) NA_character_ else as.character(x)
+  }, character(1))
   limit <- crit$limit
   pass <- vapply(rows, function(r) {
     p <- r$pass
@@ -727,6 +728,7 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     stage = crit$stage,
     criterion = crit$label,
     observed = observed,
+    observed_text = observed_text,
     limit = limit,
     pass = pass,
     detail = vapply(rows, function(r) r$detail %||% NA_character_, character(1)),

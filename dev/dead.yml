@@ -177,3 +177,10 @@ entries:
         the case contour is an evidence-layer object, not a public designer,
         so its one entry stays in R/ for the script and the test to share.
 
+  - symbol: association_lookup
+    reason: >-
+        Reusable resolver for the Merovingen GWAS dossier (v2) / handoff v1
+        dossier used by cached marker renders and tests; its output is attached
+        by handoff_attach_association(), while handoff acceptance reads the
+        already-admitted dossier table to avoid touching the server directory
+        for fixture loci.

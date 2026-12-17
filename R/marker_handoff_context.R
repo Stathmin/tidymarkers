@@ -210,3 +210,71 @@ handoff_screen_decision <- function(m, settings) {
     trap_warn = trap_warn, hrm = hrm, meta = meta, disc = disc
   )
 }
+
+handoff_mismatch_fields <- function(m) {
+  empty <- list(
+    as_mismatch_pair = NA_character_,
+    as_mismatch_observed = NA_character_,
+    as_mismatch_class = NA_character_,
+    as_mismatch_status = NA_character_,
+    as_mismatch_detail = NA_character_
+  )
+  if (is.null(m)) {
+    return(empty)
+  }
+  ev <- handoff_evaluation_table(m)
+  if (is.data.frame(ev) && nrow(ev) && "criterion" %in% names(ev)) {
+    idx <- which(as.character(ev$criterion) == "AS 3' mismatch base pair")
+    if (length(idx)) {
+      row <- ev[idx[[1L]], , drop = FALSE]
+      detail <- as.character(row$detail[[1L]] %||% NA_character_)
+      obs_txt <- if ("observed_text" %in% names(row)) {
+        as.character(row$observed_text[[1L]] %||% NA_character_)
+      } else {
+        NA_character_
+      }
+      pair <- if (!is.na(obs_txt) && nzchar(obs_txt)) {
+        sub(" .*$", "", obs_txt)
+      } else if (!is.na(detail) && grepl("^[ACGT]:[ACGT]", toupper(detail))) {
+        sub(" .*$", "", detail)
+      } else {
+        snp <- m$snp
+        if (is.null(snp) || !nrow(snp)) {
+          NA_character_
+        } else {
+          marker_mismatch_pair(snp$ref[[1L]], unlist(snp$alt)[[1L]])
+        }
+      }
+      cls <- if (
+        "observed_text" %in% names(row) &&
+          !is.na(obs_txt) && grepl("^[ACGT]:[ACGT] \\(", toupper(obs_txt))
+      ) {
+        sub("^.*\\((.*)\\)$", "\\1", obs_txt)
+      } else {
+        NA_character_
+      }
+      if (identical(cls, "ungraded")) cls <- NA_character_
+      return(list(
+        as_mismatch_pair = pair,
+        as_mismatch_observed = obs_txt,
+        as_mismatch_class = cls,
+        as_mismatch_status = as.character(row$status[[1L]] %||% NA_character_),
+        as_mismatch_detail = detail
+      ))
+    }
+  }
+  snp <- m$snp
+  if (!is.null(snp) && nrow(snp)) {
+    pair <- marker_mismatch_pair(snp$ref[[1L]], unlist(snp$alt)[[1L]])
+    obs <- marker_mismatch_observation(snp$ref[[1L]], unlist(snp$alt)[[1L]])
+    cls <- obs$severity
+    return(list(
+      as_mismatch_pair = pair,
+      as_mismatch_observed = obs$observed_text,
+      as_mismatch_class = cls,
+      as_mismatch_status = if (is.na(cls)) "unknown" else NA_character_,
+      as_mismatch_detail = obs$detail
+    ))
+  }
+  empty
+}

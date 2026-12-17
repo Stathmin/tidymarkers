@@ -219,7 +219,8 @@ handoff_admit_dossiers <- function(files, gwas, kasp) {
       }
     )
   })
-  out <- lapply(docs, function(doc) {
+  out <- lapply(seq_along(docs), function(i) {
+    doc <- docs[[i]]
     if (!identical(doc$schema, "gwas-locus-dossier-v1")) {
       abort_msg(gettextf(
         "Dossier schema is %s, expected gwas-locus-dossier-v1.",
@@ -256,6 +257,12 @@ handoff_admit_dossiers <- function(files, gwas, kasp) {
         as.character(loc$locus_id), as.character(loc$crop_key), HANDOFF_CROP
       ))
     }
+    path <- files[[i]]
+    assoc_fields <- association_extract_doc(
+      doc, as.character(loc$locus_id), as.character(fs::path_abs(path)),
+      hash_file(path),
+      source_kind = "handoff_dossier_v1"
+    )
     list(
       locus_id = as.character(loc$locus_id),
       trait = as.character(loc$trait),
@@ -263,7 +270,8 @@ handoff_admit_dossiers <- function(files, gwas, kasp) {
       bp = suppressWarnings(as.numeric(loc$bp)),
       ref = NULL, alt = NULL,
       index_snp = as.character(loc$index_snp),
-      assoc = doc$associations
+      assoc = doc$associations,
+      association = assoc_fields
     )
   })
   ids <- vapply(out, `[[`, character(1), "locus_id")
@@ -322,7 +330,8 @@ handoff_admit_dossiers <- function(files, gwas, kasp) {
   tibble::tibble(
     locus = ids,
     trait = vapply(out, `[[`, character(1), "trait"),
-    file = basename(files)
+    file = basename(files),
+    association = lapply(out, `[[`, "association")
   )
 }
 

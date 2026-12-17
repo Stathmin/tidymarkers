@@ -1,7 +1,7 @@
 # Soybean GWASILIY handoff acceptance (plan-native layer)
 
-Date: 2026-12-16 · Status: implemented (schema `tidymarkers/handoff-acceptance@4`,
-analysis version `haplotype-context-signature@4`); limited 2-locus smoke passed
+Date: 2026-12-17 · Status: implemented (schema `tidymarkers/handoff-acceptance@5`,
+analysis version `haplotype-context-signature@5`); limited 2-locus smoke passed
 with the raw ALL-MERGED nearby layer and real GFF gene models, and full
 81-locus run paused for review · Scope: 81 field loci exported by
 GWASILIY; the 159 digital Merovingen dossiers stay an explicit not-yet-accepted
@@ -206,8 +206,8 @@ and `discrimination` criterion when present.
 
 Incremental/resume: per-position design and trap RDS checkpoints plus atomic
 acceptance rows in `marker_cache_dir()/soy-handoff/<signature>/` and `out_dir`;
-signature includes schema `@4`, analysis version
-`haplotype-context-signature@4`, input hashes, paths, created, flank, chemistry
+signature includes schema `@5`, analysis version
+`haplotype-context-signature@5`, input hashes, paths, created, flank, chemistry
 and trap settings — stale `@1`/`@2`/`@3` checkpoints cannot be reused.
 
 ## Tests
@@ -347,8 +347,8 @@ context panels, clearly separate from the local COM row.
 
 ## Follow-up 2026-12-16: raw ALL-MERGED nearby layer, real gene models, short captions
 
-Schema is now `tidymarkers/handoff-acceptance@4` and analysis version
-`haplotype-context-signature@4` (the input/context contract changed; stale
+Schema is now `tidymarkers/handoff-acceptance@5` and analysis version
+`haplotype-context-signature@5` (the input/context contract changed; stale
 @1/@2/@3 checkpoints are not reused).
 
 ### Raw ALL-MERGED target +/-150 bp layer (GWASILIY)
@@ -527,3 +527,129 @@ legacy context supplies the candidate alleles outside +/-150 bp):
   locus-annotation table/gene-functions/dossier are cross-check; `yield:L03`
   cross-check mismatch is recorded, not hidden; full 3.6 GB BCF body SHA is
   not recomputed on every run (identity rule is explicit).
+
+
+## Follow-up 2026-12-17: association/consequence header, mismatch pair display, short context titles, adaptive ideogram labels
+
+Schema/analysis bumped to `tidymarkers/handoff-acceptance@5` /
+`haplotype-context-signature@5` for the new marker/acceptance fields.
+
+### One-line association + consequence header
+
+`R/marker_handoff_association.R` resolves real dossier rows and formats one
+line. Handoff acceptance extracts the already-admitted handoff v1 dossier JSON
+(`exports/tidymarkers/dossiers/<locus>.json`, schema
+`gwas-locus-dossier-v1`; each row records exact `dossier_path`,
+`dossier_sha256`, `dossier_schema`, `dossier_source =
+handoff_dossier_v1`, plus association `source`/`source_version`). The reusable
+`association_lookup(locus_id, dossier_dir = NULL)` helper resolves exact slug
+`gsub(":", "-", locus_id)` first in Merovingen v2
+`/root/development/Merovingen/data/dossiers/gwas/soya-field-2026-12-01/<slug>.json`
+(schema `gwas-locus-dossier-v2`), then handoff v1; the cached-checkpoint
+renders use v2 and record `merovingen_dossier_v2`. Shared `shared:`/`all:`
+aliases use their exact file; alias fallback only accepts a file whose
+`locus_id_aliases` names the requested locus. Missing dossiers are reported
+honestly (`association unavailable (dossier not found) | consequence unknown`)
+and never fabricated. Fixture acceptance reads the admitted handoff docs, never
+the server directory.
+
+`associations[[1]]` (or the matching `index_snp` row) supplies `trait`, `effect`
+(ALT effect), `se`, `z`, `p`, `q`, `maf`, `ci_low`, `ci_high`, `tier`,
+`direction_consistent`, `index_snp`; `locus_evidence` fills missing
+effect/se/p/q/maf/tier. `annotations[]` with `role = "index"` (73 rows; two
+dossiers also carry a credible annotation, skipped) supplies `feature_class`,
+`protein_effect`, `protein_effect_status`, `protein_effects[[1]]`
+(`ref_aa`, `alt_aa`, `ref_codon`, `alt_codon`, `codon_index`, `consequence`,
+`gene_id`), `splice_region`, `variant_class`, `feature_genes`,
+`overlapping_genes`, `nearest_gene`, `nearest_gene_distance_bp`. Real counts:
+CDS missense 20, synonymous 7; intron 27; intergenic 22; five_prime_UTR 4;
+promoter_2kb 3; all current variants are SNP (no stop/splice/frameshift in the
+current 81; the formatter still handles stop_gained/stop_lost/start_lost/
+splice/frameshift/indels honestly). Consequence label examples: `missense
+(V>A)`, `synonymous`, `intron`, `intergenic`, `promoter_2kb`,
+`stop_gained (Q>*)`, `splice`; unknown stays `consequence unknown`.
+
+Every marker gets `marker$association` (the full field list including exact
+`maf`) and `marker$association_header`; `plot_primers()` and
+`marker_composite()` put the compact line as the plot subtitle (one line, small
+left-aligned 5.6/5.8 pt font; target text moves into the title for KASP so it
+is not lost) and set `attr(p, "tidymarkers_association_header")`. No dossier
+association -> no header change (golden KASP/Arabidopsis plot byte-identical).
+`acceptance.csv` adds `association_*`, `effect`, `se`, `z`, `association_maf`
+(the existing `maf` column remains selection-callset MAF and `trait` remains the
+row trait; `association_trait` is the dossier trait), `p`, `q`, `ci_low`,
+`ci_high`, `tier`, `direction_consistent`, `association_index_snp`,
+`association_source(_version)`, `dossier_path`, `dossier_sha256`,
+`dossier_schema`, `dossier_source`, `feature_class`, `protein_effect*`,
+`splice_region`, `variant_class`, `annotation_feature_genes` (renamed to avoid
+colliding with the existing GFF `feature_genes`), `overlapping_genes`,
+`nearest_gene`, `nearest_gene_distance_bp`, `annotation_gene*`,
+`annotation_source*`, `consequence_label`, `association_header`. Real lines:
+
+- `protein_pct:L03`: `protein_pct | ALT effect +0.551 (SE 0.119, z 4.61, CI 0.317..0.785) | MAF 0.394 | p 7.57e-4 | q 7.57e-4 | tier suggestive | intron | Glyma.15G160500`
+- `yield_c_per_ha:L13`: `yield_c_per_ha | ALT effect +0.0837 (SE 0.0165, z 5.08, CI 0.0514..0.116) | MAF 0.340 | p 4.60e-5 | q 7.32e-5 | tier suggestive | missense (V>A) | Glyma.17G022300`
+- `yield_c_per_ha:L03` (warn): `yield_c_per_ha | ALT effect +1.57 (SE 0.226, z 6.95, CI 1.13..2.01) | MAF 0.259 | p 2.42e-8 | q 7.26e-8 | tier bonferroni | missense (A>S) | Glyma.08G254000`
+
+### AS 3' mismatch pair shown instead of bare NA
+
+`marker_mismatch_pair(ref, alt)` and `marker_mismatch_observation(ref, alt)` in
+`R/marker_qc.R` always report the actual plus-strand pair when both alleles are
+single bases (e.g. `C:A`, `G:T`, `A:G`). `marker_mismatch_severity()` remains
+Kwok's published table only; ungraded transversions keep `severity = NA`, the
+evaluation row stays `unknown` (criterion severity warning in the registry),
+and it now carries `observed_text = "C:A (ungraded)"`, `detail = "C:A terminal
+mismatch; no published Kwok 1990 class"`. Known pairs carry `observed_text =
+"A:G (severe)"`, detail `A:G severe terminal mismatch (Kwok 1990);
+discrimination is kinetics, not a binary`. `marker_evaluation_table()` adds
+the `observed_text` column. The right tumbler keeps the old short class codes
+for known pairs (`sev`/`mod`/`min`/`ctx`; golden KASP md5 preserved) and shows
+the pair for ungraded pairs (`C:A ?` / `G:T ?`) instead of neutral `NA`.
+Acceptance adds `as_mismatch_pair`, `as_mismatch_observed`,
+`as_mismatch_class`, `as_mismatch_status`, `as_mismatch_detail`; the marker's
+evaluation detail also carries the pair.
+
+### Shorter context titles/notes and adaptive ideogram labels
+
+Haplotype track title is now just `Haplotype context groups`; the caption is
+two compact lines: line 1 `S01 = context signature (full map in
+marker$haplotype_signature_map)` (kept <=80 chars), line 2 `window
+<start>-<end>; categorical columns, not local map scale; <shown> of <total>
+groups`; `attr(p, "tidymarkers_context_note")` carries the note. The context
+variant strip title is `Context variants` with the window/categorical note in
+its small caption and the same attr. No title spans the right tumbler.
+
+`assay_ideogram()` computes `ideogram_label_layout(rows)`: one row keeps the
+exact old 6 pt/no-margin theme (golden is unchanged); multi-row numeric 1..20
+and wheat `chr1A..chr7D,chrUn` (22 rows) use 5.5 pt labels (5.2 pt at >=24),
+0.5 pt strip margins, 1 pt panel spacing, row step >= label + 2*margin +
+spacing, and panel relative height `max(3, 0.24 * rows)` (4.8 for 20, 5.28 for
+22). Attrs `tidymarkers_ideogram_label_size_pt`, `_strip_margin_pt`,
+`_panel_spacing_pt`, `_min_row_height_pt`, `_row_step_pt`, `_height` and
+`_layout` expose the guarantee; `ideogram_panel_height()` reads `_height`.
+The golden KASP one-row test md5 remains `84705d82d977b85ef5ca09584e38c3e0`;
+the old wheat `dev/out/rht-b1p-kasp.png` file was left untouched (md5
+`6fcb3505bee4df53d8477700ad66e06d`), and the adaptive 22-row wheat re-render
+is `/tmp/opencode/soy-association/rht-b1p-kasp-adaptive.png` (78,023 bytes,
+md5 `375e8e36834f2a4048fae0f15c4acb1d`); `rht-diff.R` normalizes only the new
+evaluation `observed_text` column and the mismatch-row detail to the golden
+wording, compares every other field exactly, and stays rc=0.
+
+### Cached-checkpoint re-renders (no analysis rerun)
+
+Rendered from the frozen 81-locus checkpoint with real `soybean_annotation`,
+real v2 dossier association, refreshed evaluation (new mismatch detail) and
+`plot(m)` (`width=11, height=8.5, dpi=120`):
+
+| Marker | Output PNG | md5 |
+| --- | --- | --- |
+| `all:protein_pct:L03` | `/tmp/opencode/soy-association/protein-pct-l03-assoc.png` | `a3e957652c8e048a38266e11ab397a8f` |
+| `all:yield_c_per_ha:L13` | `/tmp/opencode/soy-association/yield-l13-assoc.png` | `9c7c584938611235650102ee401e81f1` |
+| `all:yield_c_per_ha:L03` (warn) | `/tmp/opencode/soy-association/yield-l03-assoc.png` | `b6850aa86f9469440e7080617bf6ef57` |
+
+Limited 2-locus smoke on schema `@5` (`/tmp/opencode/soy-smoke/out7`,
+`--smoke`, real 2-locus handoff/popnearby slice): 2 accepted (L05 HRM + L13
+KASP), runtime 18.64 s; acceptance CSV carries real handoff v1 dossier header
+fields (L05 synonymous/Glyma.14G201500, G:T ungraded; L13 missense V>A/
+Glyma.17G022300, A:G severe), `maf=0.4375/0.2150` selection vs
+`association_maf=0.2591/0.3398` dossier kept separate; dossier path/sha/schema/
+source recorded per row.

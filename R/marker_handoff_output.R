@@ -238,7 +238,34 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       feature_nearest_gene = NA_character_,
       feature_nearest_gene_distance_bp = NA_integer_,
       feature_source = NA_character_, feature_build = NA_character_,
-      feature_annotation_reason = NA_character_
+      feature_annotation_reason = NA_character_,
+      association_status = NA_character_, association_trait = NA_character_,
+      association_trait_label = NA_character_, effect = NA_real_,
+      se = NA_real_, z = NA_real_, association_maf = NA_real_,
+      p = NA_real_, q = NA_real_, ci_low = NA_real_, ci_high = NA_real_,
+      tier = NA_character_, direction_consistent = NA,
+      association_index_snp = NA_character_, association_source = NA_character_,
+      association_source_version = NA_character_,
+      dossier_path = NA_character_, dossier_sha256 = NA_character_,
+      dossier_schema = NA_character_, dossier_source = NA_character_,
+      feature_class = NA_character_, protein_effect = NA_character_,
+      protein_effect_status = NA_character_,
+      protein_effect_consequence = NA_character_,
+      protein_effect_ref_aa = NA_character_, protein_effect_alt_aa = NA_character_,
+      protein_effect_ref_codon = NA_character_,
+      protein_effect_alt_codon = NA_character_,
+      protein_effect_codon_index = NA_integer_,
+      protein_effect_gene = NA_character_, splice_region = NA,
+      variant_class = NA_character_, annotation_feature_genes = NA_character_,
+      overlapping_genes = NA_character_, nearest_gene = NA_character_,
+      nearest_gene_distance_bp = NA_integer_, annotation_gene = NA_character_,
+      annotation_gene_label = NA_character_, annotation_source = NA_character_,
+      annotation_source_version = NA_character_,
+      annotation_source_sha256 = NA_character_,
+      consequence_label = NA_character_, association_header = NA_character_,
+      as_mismatch_pair = NA_character_, as_mismatch_observed = NA_character_,
+      as_mismatch_class = NA_character_, as_mismatch_status = NA_character_,
+      as_mismatch_detail = NA_character_
     )
     if (!is.null(blocked_reason[rep]) && !is.na(blocked_reason[rep])) {
       status <- "blocked"
@@ -305,7 +332,37 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
         feature_genes = NA_character_, feature_nearest_gene = NA_character_,
         feature_nearest_gene_distance_bp = NA_integer_,
         feature_source = NA_character_, feature_build = NA_character_,
-        feature_annotation_reason = NA_character_
+        feature_annotation_reason = NA_character_,
+        association_status = NA_character_, association_trait = NA_character_,
+        association_trait_label = NA_character_, effect = NA_real_,
+        se = NA_real_, z = NA_real_, association_maf = NA_real_,
+        p = NA_real_, q = NA_real_, ci_low = NA_real_, ci_high = NA_real_,
+        tier = NA_character_, direction_consistent = NA,
+        association_index_snp = NA_character_,
+        association_source = NA_character_,
+        association_source_version = NA_character_,
+        dossier_path = NA_character_, dossier_sha256 = NA_character_,
+        dossier_schema = NA_character_, dossier_source = NA_character_,
+        feature_class = NA_character_, protein_effect = NA_character_,
+        protein_effect_status = NA_character_,
+        protein_effect_consequence = NA_character_,
+        protein_effect_ref_aa = NA_character_,
+        protein_effect_alt_aa = NA_character_,
+        protein_effect_ref_codon = NA_character_,
+        protein_effect_alt_codon = NA_character_,
+        protein_effect_codon_index = NA_integer_,
+        protein_effect_gene = NA_character_, splice_region = NA,
+        variant_class = NA_character_, annotation_feature_genes = NA_character_,
+        overlapping_genes = NA_character_, nearest_gene = NA_character_,
+        nearest_gene_distance_bp = NA_integer_, annotation_gene = NA_character_,
+        annotation_gene_label = NA_character_,
+        annotation_source = NA_character_,
+        annotation_source_version = NA_character_,
+        annotation_source_sha256 = NA_character_,
+        consequence_label = NA_character_, association_header = NA_character_,
+        as_mismatch_pair = NA_character_, as_mismatch_observed = NA_character_,
+        as_mismatch_class = NA_character_, as_mismatch_status = NA_character_,
+        as_mismatch_detail = NA_character_
       )
     }
     if (!is.null(des) && isTRUE(des$ok) && !is.null(des$selection) && (status != "accepted")) {
@@ -362,6 +419,8 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       }
       ff <- soybean_annotation_fields(feats)
       for (nm in names(ff)) fields[[nm]] <- ff[[nm]]
+      mf <- handoff_mismatch_fields(des$marker)
+      for (nm in names(mf)) fields[[nm]] <- mf[[nm]]
     }
     if (!is.null(scr) && !identical(status, "accepted")) {
       for (nm in c(
@@ -374,6 +433,27 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       }
     }
     n <- length(loci)
+    assoc_by_locus <- lapply(loci, function(loc) {
+      association_output_fields(handoff_dossier_association(tables$dossiers, loc))
+    })
+    pick_col <- function(nm) {
+      vapply(assoc_by_locus, function(x) {
+        v <- x[[nm]] %||% NA
+        as.character(v)[[1L]]
+      }, character(1))
+    }
+    pick_num <- function(nm) {
+      vapply(assoc_by_locus, function(x) as.numeric(x[[nm]] %||% NA_real_), numeric(1))
+    }
+    pick_int <- function(nm) {
+      vapply(assoc_by_locus, function(x) as.integer(x[[nm]] %||% NA_integer_), integer(1))
+    }
+    pick_lgl <- function(nm) {
+      vapply(assoc_by_locus, function(x) {
+        v <- x[[nm]] %||% NA
+        as.logical(v)[[1L]]
+      }, logical(1))
+    }
     tibble::tibble(
       locus = loci,
       trait = unname(trait[loci]),
@@ -452,6 +532,54 @@ handoff_acceptance_table <- function(tables, groups, refs, designs, screen) {
       feature_source = rep(fields$feature_source, n),
       feature_build = rep(fields$feature_build, n),
       feature_annotation_reason = rep(fields$feature_annotation_reason, n),
+      association_status = pick_col("association_status"),
+      association_trait = pick_col("association_trait"),
+      association_trait_label = pick_col("association_trait_label"),
+      effect = pick_num("effect"),
+      se = pick_num("se"),
+      z = pick_num("z"),
+      association_maf = pick_num("association_maf"),
+      p = pick_num("p"),
+      q = pick_num("q"),
+      ci_low = pick_num("ci_low"),
+      ci_high = pick_num("ci_high"),
+      tier = pick_col("tier"),
+      direction_consistent = pick_lgl("direction_consistent"),
+      association_index_snp = pick_col("association_index_snp"),
+      association_source = pick_col("association_source"),
+      association_source_version = pick_col("association_source_version"),
+      dossier_path = pick_col("dossier_path"),
+      dossier_sha256 = pick_col("dossier_sha256"),
+      dossier_schema = pick_col("dossier_schema"),
+      dossier_source = pick_col("dossier_source"),
+      feature_class = pick_col("feature_class"),
+      protein_effect = pick_col("protein_effect"),
+      protein_effect_status = pick_col("protein_effect_status"),
+      protein_effect_consequence = pick_col("protein_effect_consequence"),
+      protein_effect_ref_aa = pick_col("protein_effect_ref_aa"),
+      protein_effect_alt_aa = pick_col("protein_effect_alt_aa"),
+      protein_effect_ref_codon = pick_col("protein_effect_ref_codon"),
+      protein_effect_alt_codon = pick_col("protein_effect_alt_codon"),
+      protein_effect_codon_index = pick_int("protein_effect_codon_index"),
+      protein_effect_gene = pick_col("protein_effect_gene"),
+      splice_region = pick_lgl("splice_region"),
+      variant_class = pick_col("variant_class"),
+      annotation_feature_genes = pick_col("annotation_feature_genes"),
+      overlapping_genes = pick_col("overlapping_genes"),
+      nearest_gene = pick_col("nearest_gene"),
+      nearest_gene_distance_bp = pick_int("nearest_gene_distance_bp"),
+      annotation_gene = pick_col("annotation_gene"),
+      annotation_gene_label = pick_col("annotation_gene_label"),
+      annotation_source = pick_col("annotation_source"),
+      annotation_source_version = pick_col("annotation_source_version"),
+      annotation_source_sha256 = pick_col("annotation_source_sha256"),
+      consequence_label = pick_col("consequence_label"),
+      association_header = pick_col("association_header"),
+      as_mismatch_pair = rep(fields$as_mismatch_pair, n),
+      as_mismatch_observed = rep(fields$as_mismatch_observed, n),
+      as_mismatch_class = rep(fields$as_mismatch_class, n),
+      as_mismatch_status = rep(fields$as_mismatch_status, n),
+      as_mismatch_detail = rep(fields$as_mismatch_detail, n),
       cause = rep(cause, n)
     )
   })
@@ -484,7 +612,22 @@ handoff_cols <- function() {
     "discrimination_limit", "discrimination_status", "discrimination_detail",
     "feature_annotation_status", "feature_genes", "feature_nearest_gene",
     "feature_nearest_gene_distance_bp", "feature_source", "feature_build",
-    "feature_annotation_reason", "cause"
+    "feature_annotation_reason", "association_status", "association_trait",
+    "association_trait_label", "effect", "se", "z", "association_maf",
+    "p", "q", "ci_low", "ci_high", "tier", "direction_consistent",
+    "association_index_snp", "association_source", "association_source_version",
+    "dossier_path", "dossier_sha256", "dossier_schema", "dossier_source",
+    "feature_class", "protein_effect", "protein_effect_status",
+    "protein_effect_consequence", "protein_effect_ref_aa",
+    "protein_effect_alt_aa", "protein_effect_ref_codon",
+    "protein_effect_alt_codon", "protein_effect_codon_index",
+    "protein_effect_gene", "splice_region", "variant_class",
+    "annotation_feature_genes", "overlapping_genes", "nearest_gene", "nearest_gene_distance_bp",
+    "annotation_gene", "annotation_gene_label", "annotation_source",
+    "annotation_source_version", "annotation_source_sha256",
+    "consequence_label", "association_header", "as_mismatch_pair",
+    "as_mismatch_observed", "as_mismatch_class", "as_mismatch_status",
+    "as_mismatch_detail", "cause"
   )
 }
 

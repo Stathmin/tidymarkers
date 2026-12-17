@@ -1,3 +1,27 @@
+ideogram_label_layout <- function(rows) {
+  rows <- max(1L, as.integer(rows %||% 1L))
+  if (rows <= 1L) {
+    return(list(
+      rows = rows, single_row = TRUE, label_size_pt = 6,
+      strip_margin_pt = NA_real_, panel_spacing_pt = NA_real_,
+      min_row_height_pt = NA_real_, row_step_pt = NA_real_,
+      panel_height = MARKER_IDEOGRAM_PANEL_HEIGHT
+    ))
+  }
+  label_pt <- if (rows >= 24L) 5.2 else 5.5
+  margin_pt <- 0.5
+  spacing_pt <- 1.0
+  min_row_pt <- label_pt + 2 * margin_pt
+  row_step_pt <- max(label_pt * 1.55, min_row_pt + spacing_pt + 1.5)
+  list(
+    rows = rows, single_row = FALSE, label_size_pt = label_pt,
+    strip_margin_pt = margin_pt, panel_spacing_pt = spacing_pt,
+    min_row_height_pt = row_step_pt, row_label_height_pt = min_row_pt,
+    row_step_pt = row_step_pt,
+    panel_height = max(MARKER_IDEOGRAM_PANEL_HEIGHT, 0.24 * rows)
+  )
+}
+
 # Feature-row normalisation and notes for gene/primer maps.
 #' Normalise an annotation table to the feature row's shape
 #'
@@ -89,4 +113,20 @@ feature_track_rows <- function(feat) {
     exons <- feat[0, , drop = FALSE]
   }
   list(genes = genes, exons = exons)
+}
+
+ideogram_attach_layout_attrs <- function(p, layout, rows_n, bars, prods) {
+  attr(p, "tidymarkers_ideogram") <- TRUE
+  attr(p, "tidymarkers_ideogram_rows") <- rows_n
+  attr(p, "tidymarkers_ideogram_numeric") <- is.data.frame(bars) &&
+    nrow(bars) > 0L && all(grepl("^[0-9]+$", as.character(bars$chrom)))
+  attr(p, "tidymarkers_pcr_products") <- if (is.data.frame(prods)) nrow(prods) else 0L
+  attr(p, "tidymarkers_ideogram_height") <- layout$panel_height
+  attr(p, "tidymarkers_ideogram_label_size_pt") <- layout$label_size_pt
+  attr(p, "tidymarkers_ideogram_strip_margin_pt") <- layout$strip_margin_pt
+  attr(p, "tidymarkers_ideogram_panel_spacing_pt") <- layout$panel_spacing_pt
+  attr(p, "tidymarkers_ideogram_min_row_height_pt") <- layout$min_row_height_pt
+  attr(p, "tidymarkers_ideogram_row_step_pt") <- layout$row_step_pt
+  attr(p, "tidymarkers_ideogram_layout") <- layout
+  p
 }

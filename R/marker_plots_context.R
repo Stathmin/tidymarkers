@@ -48,8 +48,9 @@ plot_context_variants_strip <- function(variants, snp, window) {
     ggplot2::coord_cartesian(xlim = c(0.4, nrow(v) + 0.6)) +
     ggplot2::labs(
       x = NULL, y = NULL,
-      title = sprintf(
-        "Context variants %d..%d (%d; categorical, not local primer map scale)",
+      title = "Context variants",
+      caption = sprintf(
+        "window %d..%d; %d variants; categorical columns, not local primer map scale",
         as.integer(window[[1L]]), as.integer(window[[2L]]), nrow(v)
       )
     ) +
@@ -62,6 +63,7 @@ plot_context_variants_strip <- function(variants, snp, window) {
       plot.background = ggplot2::element_rect(fill = "#f7fbff", colour = NA),
       axis.text.y = ggplot2::element_blank(),
       axis.text.x = ggplot2::element_text(angle = 55, hjust = 1, size = 5.0),
+      plot.caption = ggplot2::element_text(size = 5.5, hjust = 0),
       legend.position = "bottom",
       legend.text = ggplot2::element_text(size = 6)
     )
@@ -74,5 +76,9 @@ plot_context_variants_strip <- function(variants, snp, window) {
   attr(p, "tidymarkers_context_window") <- as.integer(window)
   attr(p, "tidymarkers_context_columns") <- v
   attr(p, "tidymarkers_target_col") <- target_col
+  attr(p, "tidymarkers_context_note") <- sprintf(
+    "window %d..%d; categorical columns, not local primer map scale",
+    as.integer(window[[1L]]), as.integer(window[[2L]])
+  )
   p
 }

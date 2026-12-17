@@ -70,6 +70,7 @@
         { "name": "stage", "type": "string" },
         { "name": "criterion", "type": "string" },
         { "name": "observed", "type": "number" },
+        { "name": "observed_text", "type": "string" },
         { "name": "limit", "type": "string" },
         { "name": "pass", "type": "logical" },
         { "name": "status", "type": "string" },

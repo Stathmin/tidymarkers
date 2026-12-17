@@ -4,10 +4,32 @@
 на чистом R. Здесь — краткая история значимых изменений; подробный инвентарь и
 очередь работ — в `ROADMAP.md`.
 
-## Unreleased (2026-12-16)
+## Unreleased (2026-12-17)
 
 ### Добавлено
 
+- Заголовок ассоциации/последствия в маркерах и приёмке: строка из реальной
+  досье Merovingen v2 / handoff v1 (`trait | ALT effect +... (SE, z, CI) | MAF
+  | p | q | tier | consequence | gene`), с `marker$association`,
+  `marker$association_header`, полями в `acceptance.csv` (`association_*`,
+  `effect/se/z/p/q/ci_low/ci_high/tier`, `association_maf` отдельно от
+  selection `maf`, `dossier_path/dossier_sha256`, `feature_class`,
+  `protein_effect*`, `annotation_feature_genes`, `consequence_label`).
+  Реальные последствия: intron, synonymous, missense (V>A / A>S),
+  intergenic, promoter_2kb; неизвестное честно `consequence unknown`.
+- AS 3' mismatch: пара всегда показывается (`C:A (ungraded)` / `A:G
+  (severe)`); неоценённые Kwok 1990 трансверсии остаются `unknown` (warning)
+  с `detail = "C:A terminal mismatch; no published Kwok 1990 class"`, в
+  тумблере `C:A ?`/`G:T ?` вместо голого `NA`; в приёмке
+  `as_mismatch_pair/observed/class/status/detail`; таблица оценки получила
+  `observed_text`.
+- Короткие заголовки контекста (`Haplotype context groups`, `Context
+  variants`) с компактной подписью в две строки (`S01 = context signature...`
+  <=80 символов + window/categorical note); адаптивные подписи идеограммы по
+  числу хромосом (numeric 1..20 и wheat chr1A..7D/chrUn: 5.5/5.2 pt, поля
+  0.5 pt, интервал 1 pt, высота 0.24*rows, атрибуты
+  `tidymarkers_ideogram_*`); схема `tidymarkers/handoff-acceptance@5`,
+  анализ `haplotype-context-signature@5`.
 - Слой приёмки GWASILIY handoff: экспортируемый
   `marker_handoff_accept(handoff, population, genome, out_dir, created, flank,
   tech = list(), traps = list())` в `R/marker_handoff.R` (+

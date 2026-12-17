@@ -270,7 +270,7 @@ test_that("handoff acceptance maps shared aliases and keeps blocked loci explici
   expect_true(any(grepl("\\[accept 3/3\\] shared:yield_c_per_ha:L05 status=blocked", run$messages)))
 
   expect_s3_class(res, "marker_handoff_acceptance")
-  expect_identical(res$schema, "tidymarkers/handoff-acceptance@4")
+  expect_identical(res$schema, "tidymarkers/handoff-acceptance@5")
   expect_identical(res$build, "Wm82.a4.v1")
   acc <- res$acceptance
   expect_identical(acc$locus, fx$gwas$locus)
@@ -1259,8 +1259,10 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
   expect_false(500L %in% cols$pos)
   expect_identical(attr(p, "tidymarkers_x_scope"), "context_categorical")
   expect_identical(attr(p, "tidymarkers_context_window"), c(50L, 150L))
-  expect_match(p$labels$title, "categorical columns", fixed = TRUE)
-  expect_match(p$labels$title, "not local map scale", fixed = TRUE)
+  expect_identical(p$labels$title, "Haplotype context groups")
+  expect_match(p$labels$caption, "categorical columns", fixed = TRUE)
+  expect_match(p$labels$caption, "not local map scale", fixed = TRUE)
+  expect_match(p$labels$caption, "S01 = context signature", fixed = TRUE)
   xlab <- built$layout$panel_params[[1L]]$x$get_labels()
   expect_true(any(grepl("^target", xlab)))
   expect_true(any(grepl("^\\+10 bp", xlab)))
@@ -1271,7 +1273,7 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
     p$labels$caption, "marker$haplotype_signature_map",
     fixed = TRUE
   )
-  expect_true(nchar(p$labels$caption) <= 80L)
+  expect_true(nchar(strsplit(p$labels$caption, "\n", fixed = TRUE)[[1L]][[1L]]) <= 80L)
   marks <- built$data[[2L]]
   expect_true(all(c("x", "y") %in% names(marks)))
   expect_identical(
@@ -1290,7 +1292,8 @@ test_that("context drawing marks SNP, insertion, deletion, MNP and complex allel
   expect_s3_class(p_ctx, "ggplot")
   expect_identical(attr(p_ctx, "tidymarkers_x_scope"), "context_categorical")
   expect_identical(attr(p_ctx, "tidymarkers_context_window"), c(50L, 150L))
-  expect_match(p_ctx$labels$title, "not local primer map scale", fixed = TRUE)
+  expect_identical(p_ctx$labels$title, "Context variants")
+  expect_match(p_ctx$labels$caption, "not local primer map scale", fixed = TRUE)
   expect_identical(
     attr(p_ctx, "tidymarkers_context_columns")$pos,
     c(60L, 70L, 90L, 100L, 110L)
@@ -1445,4 +1448,153 @@ test_that("nearby raw variant context preserves classes and multiallelic sites",
   expect_true(tidymarkers:::handoff_admit_provenance(
     prov, gwas, out, tables$haplotypes, tables$candidate_frequencies
   ))
+})
+
+test_that("association header uses real dossier fields, consequence and honest missing", {
+  tmp <- withr::local_tempdir()
+  doc <- list(
+    schema = "gwas-locus-dossier-v2",
+    locus = list(
+      locus_id = "all:protein_pct:L03", trait = "protein_pct",
+      trait_label = "seed protein content", chrom = "15", bp = 13602197L,
+      index_snp = "NC_038251.2_13602197_C_A",
+      locus_id_aliases = list("all:protein_pct:L03", "L03")
+    ),
+    associations = list(list(
+      trait = "protein_pct", effect = 0.5512600101449884,
+      se = 0.11946746690256259, z = 4.614310694262857,
+      p = 0.0007572914465262943, q = 0.0007572914465262943,
+      maf = 0.39435416612082685, ci_low = 0.3171080776917348,
+      ci_high = 0.785411942598242, tier = "suggestive",
+      direction_consistent = TRUE, index_snp = "NC_038251.2_13602197_C_A"
+    )),
+    annotations = list(list(
+      role = "index", feature_class = "CDS", protein_effect = "missense",
+      protein_effect_status = "called", splice_region = FALSE,
+      variant_class = "SNP", feature_genes = list("Glyma.17G022300"),
+      overlapping_genes = list("Glyma.17G022300"),
+      nearest_gene = "Glyma.17G022300", nearest_gene_distance_bp = 0L,
+      protein_effects = list(list(
+        consequence = "missense", ref_aa = "V", alt_aa = "A",
+        ref_codon = "GTG", alt_codon = "GCG", codon_index = 3351L,
+        gene_id = "Glyma.17G022300"
+      ))
+    ))
+  )
+  jsonlite::write_json(
+    doc, file.path(tmp, "all-protein_pct-L03.json"),
+    auto_unbox = TRUE, pretty = TRUE, digits = NA
+  )
+  a <- tidymarkers:::association_lookup("all:protein_pct:L03", dossier_dir = tmp)
+  expect_true(a$found)
+  expect_identical(a$trait, "protein_pct")
+  expect_equal(a$effect, 0.5512600101449884)
+  expect_identical(a$feature_class, "CDS")
+  expect_identical(a$protein_effect, "missense")
+  expect_identical(a$consequence_label, "missense (V>A)")
+  expect_identical(a$annotation_gene_label, "Glyma.17G022300")
+  expect_match(a$header, "protein_pct | ALT effect \\+0.551", fixed = FALSE)
+  expect_match(a$header, "MAF 0.394 | p 7.57e-4 | q 7.57e-4", fixed = TRUE)
+  expect_match(a$header, "tier suggestive | missense (V>A) | Glyma.17G022300", fixed = TRUE)
+  expect_true(nchar(a$dossier_sha256) == 64L)
+  miss <- tidymarkers:::association_lookup("all:nope:L99", dossier_dir = tmp)
+  expect_false(miss$found)
+  expect_match(miss$header, "association unavailable", fixed = TRUE)
+  expect_match(miss$header, "consequence unknown", fixed = TRUE)
+
+  # consequence labels cover non-CDS and coding classes honestly
+  labs <- vapply(list(
+    list(role = "index", feature_class = "intron"),
+    list(role = "index", feature_class = "intergenic"),
+    list(
+      role = "index", feature_class = "CDS", protein_effect = "synonymous",
+      protein_effects = list(list(ref_aa = "P", alt_aa = "P"))
+    ),
+    list(
+      role = "index", feature_class = "CDS", protein_effect = "stop_gained",
+      protein_effects = list(list(ref_aa = "Q", alt_aa = "*"))
+    ),
+    list(role = "index", feature_class = "CDS", splice_region = TRUE)
+  ), tidymarkers:::association_consequence_label, character(1))
+  expect_identical(
+    labs, c("intron", "intergenic", "synonymous", "stop_gained (Q>*)", "splice")
+  )
+
+  # real dossiers on this machine match the documented values
+  real_dir <- "/root/development/Merovingen/data/dossiers/gwas/soya-field-2026-12-01"
+  skip_if_not(dir.exists(real_dir), "Merovingen dossiers not present")
+  l03 <- tidymarkers:::association_lookup("all:protein_pct:L03", dossier_dir = real_dir)
+  expect_identical(l03$consequence_label, "intron")
+  expect_identical(
+    l03$header,
+    paste0(
+      "protein_pct | ALT effect +0.551 (SE 0.119, z 4.61, CI 0.317..0.785) | ",
+      "MAF 0.394 | p 7.57e-4 | q 7.57e-4 | tier suggestive | intron | ",
+      "Glyma.15G160500"
+    )
+  )
+  l13 <- tidymarkers:::association_lookup("all:yield_c_per_ha:L13", dossier_dir = real_dir)
+  expect_match(l13$header, "missense (V>A) | Glyma.17G022300", fixed = TRUE)
+})
+
+test_that("haplotype/context titles stay short and notes stay inside the left column", {
+  snp <- tibble::tibble(chrom = "1", pos = 100L, ref = "A", alt = "G")
+  hp <- sprintf("h%03d", 1:12)
+  make_rows <- function(ids, pos, ref, alt) {
+    tibble::tibble(
+      haplotype = ids, freq = rep(1 / 12, length(ids)),
+      chrom = "1", pos = as.integer(pos), ref = ref, alt = alt
+    )
+  }
+  haps <- dplyr::bind_rows(
+    make_rows(hp[1:6], 100L, "A", "G"),
+    make_rows(hp[7:12], 90L, "T", "C")
+  )
+  assay <- list(snp = snp, haplotypes = haps, haplotype_hits = NULL, traps = NULL)
+  p <- tidymarkers:::haplotype_layers(assay, snp, span = c(50L, 150L))
+  expect_identical(p$labels$title, "Haplotype context groups")
+  cap <- strsplit(p$labels$caption, "\n", fixed = TRUE)[[1L]]
+  expect_identical(cap[[1L]], "S01 = context signature (full map in marker$haplotype_signature_map)")
+  expect_lte(nchar(cap[[1L]]), 80L)
+  expect_match(cap[[2L]], "categorical columns", fixed = TRUE)
+  expect_match(cap[[2L]], "not local map scale", fixed = TRUE)
+  expect_match(attr(p, "tidymarkers_context_note"), "window 50-150", fixed = TRUE)
+})
+
+test_that("ungraded AS mismatch shows the base pair and honest reason, not bare NA", {
+  for (pair in list(c("C", "A"), c("G", "T"), c("A", "C"))) {
+    obs <- tidymarkers:::marker_mismatch_observation(pair[[1L]], pair[[2L]])
+    tag <- paste0(pair[[1L]], ":", pair[[2L]])
+    expect_identical(obs$pair, tag)
+    expect_true(is.na(obs$severity))
+    expect_identical(obs$observed_text, paste0(tag, " (ungraded)"))
+    expect_identical(
+      obs$detail,
+      paste0(tag, " terminal mismatch; no published Kwok 1990 class")
+    )
+  }
+  ag <- tidymarkers:::marker_mismatch_observation("A", "G")
+  expect_identical(ag$severity, "severe")
+  expect_identical(ag$observed_text, "A:G (severe)")
+  expect_match(ag$detail, "A:G severe terminal mismatch (Kwok 1990)", fixed = TRUE)
+
+  ev <- tidymarkers:::marker_evaluation_table(
+    stage = "feature", criterion = "AS 3' mismatch base pair",
+    observed = NA_real_, observed_text = "C:A (ungraded)",
+    limit = "strong / medium / weak", pass = NA, level = "feature",
+    detail = "C:A terminal mismatch; no published Kwok 1990 class",
+    textual = "AS 3' mismatch base pair"
+  )
+  expect_identical(as.character(ev$status), "unknown")
+  expect_identical(ev$observed_text, "C:A (ungraded)")
+  fields <- tidymarkers:::handoff_mismatch_fields(list(evaluation = ev))
+  expect_identical(fields$as_mismatch_pair, "C:A")
+  expect_identical(fields$as_mismatch_observed, "C:A (ungraded)")
+  expect_true(is.na(fields$as_mismatch_class))
+  expect_match(fields$as_mismatch_detail, "C:A terminal mismatch; no published Kwok 1990 class", fixed = TRUE)
+
+  # the tumbler shows the pair + ungraded marker instead of bare NA
+  pc <- tidymarkers:::plot_checks(list(population = NULL, evaluation = ev))
+  expect_true(any(grepl("C:A", pc$data$value, fixed = TRUE)))
+  expect_false(any(pc$data$value == "NA"))
 })

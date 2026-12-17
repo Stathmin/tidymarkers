@@ -176,6 +176,51 @@ marker_mismatch_severity <- function(ref, alt) {
   if (identical(out, "")) NA_character_ else out
 }
 
+
+#' The 3'-terminal mismatch base pair and its published class/observation
+#'
+#' The pair is always known when the target has two single-base alleles.  Kwok
+#' 1990 does not publish a severity class for every transversion (e.g. C:A,
+#' G:T); the absence of a class is reported honestly as `(ungraded)`, never as
+#' a bare missing value or an invented class.
+#' @keywords internal
+#' @noRd
+marker_mismatch_pair <- function(ref, alt) {
+  a <- toupper(substr(as.character(ref)[1L], 1L, 1L))
+  b <- toupper(substr(as.character(alt)[1L], 1L, 1L))
+  if (is.na(a) || is.na(b) || !a %in% BASES || !b %in% BASES) {
+    return(NA_character_)
+  }
+  paste0(a, ":", b)
+}
+
+marker_mismatch_observation <- function(ref, alt) {
+  pair <- marker_mismatch_pair(ref, alt)
+  sev <- marker_mismatch_severity(ref, alt)
+  if (is.na(pair)) {
+    return(list(
+      pair = NA_character_, severity = NA_character_,
+      observed_text = "unavailable (no single-base substitution)",
+      detail = "no single-base substitution; 3'-mismatch severity not graded"
+    ))
+  }
+  if (is.na(sev)) {
+    return(list(
+      pair = pair, severity = NA_character_,
+      observed_text = paste0(pair, " (ungraded)"),
+      detail = paste0(pair, " terminal mismatch; no published Kwok 1990 class")
+    ))
+  }
+  list(
+    pair = pair, severity = sev,
+    observed_text = paste0(pair, " (", sev, ")"),
+    detail = paste0(
+      pair, " ", sev,
+      " terminal mismatch (Kwok 1990); discrimination is kinetics, not a binary"
+    )
+  )
+}
+
 #' Duplex (dimer) free energy for every primer pair (OligoArrayAux, DNA)
 #'
 #' `dg` is the hybridisation free energy of the two strands (kcal/mol) at the

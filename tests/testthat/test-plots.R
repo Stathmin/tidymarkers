@@ -635,3 +635,36 @@ test_that("KASP primer map figure stays byte-identical", {
   ggplot2::ggsave(f, p, width = 10, height = 6, dpi = 110, bg = "white", device = "png")
   expect_identical(tools::md5sum(f)[[1]], "84705d82d977b85ef5ca09584e38c3e0")
 })
+
+test_that("multi-row ideograms adapt row height/label size/spacing for numeric and wheat chromosomes", {
+  mk <- function(chroms) {
+    bars <- tibble::tibble(chrom = chroms, length = rep(4e7, length(chroms)))
+    hits <- tibble::tibble(
+      primer = character(), chrom = character(), pos = integer(),
+      signal = character()
+    )
+    prods <- tibble::tibble(start = integer(), end = integer(), signal = character())
+    snp <- tibble::tibble(chrom = chroms[[1L]], pos = 1000L, ref = "A", alt = "G")
+    assay <- list(ideogram = list(bars = bars, hits = hits, products = prods), snp = snp)
+    assay_ideogram(assay, snp)
+  }
+  for (chroms in list(
+    as.character(1:20),
+    c(paste0("chr", rep(1:7, each = 3), c("A", "B", "D")), "chrUn")
+  )) {
+    p <- mk(chroms)
+    rows <- attr(p, "tidymarkers_ideogram_rows")
+    layout <- attr(p, "tidymarkers_ideogram_layout")
+    expect_equal(rows, length(chroms))
+    expect_false(layout$single_row)
+    lab <- attr(p, "tidymarkers_ideogram_label_size_pt")
+    margin <- attr(p, "tidymarkers_ideogram_strip_margin_pt")
+    min_h <- attr(p, "tidymarkers_ideogram_min_row_height_pt")
+    expect_lte(lab, 5.5)
+    expect_gte(min_h, lab + 2 * margin)
+    expect_gt(min_h, lab)
+    expect_gte(ideogram_panel_height(p) / rows * 72, min_h)
+    expect_true(is.finite(attr(p, "tidymarkers_ideogram_row_step_pt")))
+    expect_identical(attr(p, "tidymarkers_ideogram_height"), layout$panel_height)
+  }
+})

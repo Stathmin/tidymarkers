@@ -14,14 +14,14 @@
 #  handoff/population tables.
 # =============================================================================
 
-HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@4"
+HANDOFF_ACCEPT_SCHEMA <- "tidymarkers/handoff-acceptance@5"
 HANDOFF_BUILD <- "Wm82.a4.v1"
 HANDOFF_TAXID <- "3847"
 HANDOFF_CROP <- "soybean"
 HANDOFF_LD_MIN <- 0.9
 HANDOFF_MAF_MIN <- 0.2
 HANDOFF_CONTEXT_BP <- 50000L
-HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@4"
+HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@5"
 
 #' Accept a GWASILIY marker-crate handoff through the plan grammar
 #'
@@ -687,6 +687,9 @@ handoff_design_locus <- function(rep, key, genome, tables, flank,
         ctx_used$variants, ctx_used$window
       )
       m <- handoff_attach_features(m, rep)
+      m <- handoff_attach_association(
+        m, handoff_dossier_association(tables$dossiers, rep)
+      )
       ctx_out <- handoff_context_summary(list(
         window = ctx_used$window, variants = ctx_used$variants,
         groups = m$haplotype_context_groups,

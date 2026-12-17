@@ -6,6 +6,11 @@
 #  Allowlisted runtime-only differences: provenance$stamps, plan$genome$cache,
 #  environment/pointer identity inside decision graphs (vertices, edges and
 #  graph attrs are compared), and screen$design_screens (noted, not silent).
+#  Since 2026-12-17 an evaluation table carries `observed_text` and the
+#  `AS 3' mismatch base pair` detail names the actual pair (e.g. `A:G severe
+#  terminal mismatch ...` / `C:A terminal mismatch; no published Kwok 1990
+#  class`); those two new diagnostic columns for that one row are normalized
+#  to the golden wording, every other field is still compared exactly.
 #
 #  Run:  Rscript dev/rht-diff.R <new.rds> [golden.rds]
 # =============================================================================
@@ -45,6 +50,18 @@ rec <- function(x, y, path) {
     gb <- igraph::graph_attr(y)
     rec(ga[order(names(ga))], gb[order(names(gb))], paste0(path, ".graph_attr"))
     return(invisible())
+  }
+  if (is.data.frame(x) && is.data.frame(y) &&
+    grepl("\\.evaluation$", path) &&
+    "observed_text" %in% names(y) && !"observed_text" %in% names(x)) {
+    y <- as.data.frame(y)
+    y$observed_text <- NULL
+    if ("criterion" %in% names(x) && "detail" %in% names(x) &&
+      "detail" %in% names(y) && nrow(x) == nrow(y)) {
+      mm <- as.character(x$criterion) == "AS 3' mismatch base pair"
+      if (any(mm)) y$detail[mm] <- x$detail[mm]
+    }
+    x <- as.data.frame(x)
   }
   if (is.list(x) || is.list(y)) {
     if (!is.list(x) || !is.list(y)) {

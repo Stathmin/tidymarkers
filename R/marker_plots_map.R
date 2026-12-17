@@ -31,6 +31,10 @@ avoid_label <- function(av, i) {
 #' @keywords internal
 #' @noRd
 ideogram_panel_height <- function(p) {
+  h <- attr(p, "tidymarkers_ideogram_height")
+  if (is.numeric(h) && length(h) == 1L && is.finite(h)) {
+    return(as.numeric(h))
+  }
   rows <- attr(p, "tidymarkers_ideogram_rows") %||% 1L
   numeric_chroms <- isTRUE(attr(p, "tidymarkers_ideogram_numeric"))
   if (numeric_chroms) {
@@ -698,22 +702,36 @@ plot_primers <- function(assay, variants, snp, genome = NULL, features = NULL) {
 
   # the tumbler needs room for its criterion labels and observed values; a
   # width below ~0.2 clips them into the map panel on the left
+  assoc_header <- marker_association_header(assay)
+  base_title <- switch(assay$scheme %||% "kasp",
+    kasp = "KASP assay: local map + acceptance checks",
+    asq = "ASQ assay: local map + acceptance checks",
+    primer = "Primer pair: local map + primer checks",
+    lax = "Lax KASP: local map + haplotype checks",
+    paste0(assay$scheme, " assay: local map + acceptance checks")
+  )
+  target_text <- glue::glue(
+    "target {snp$chrom}:{snp$pos} ({snp_label(snp)}) on strand {strand}"
+  )
   out <- patchwork::wrap_plots(
     panels, plot_checks(assay),
     widths = c(1, MARKER_CHECK_COLUMN_WIDTH)
-  ) +
-    patchwork::plot_annotation(
-      title = switch(assay$scheme %||% "kasp",
-        kasp = "KASP assay: local map + acceptance checks",
-        asq = "ASQ assay: local map + acceptance checks",
-        primer = "Primer pair: local map + primer checks",
-        lax = "Lax KASP: local map + haplotype checks",
-        paste0(assay$scheme, " assay: local map + acceptance checks")
-      ),
-      subtitle = glue::glue(
-        "target {snp$chrom}:{snp$pos} ({snp_label(snp)}) on strand {strand}"
+  )
+  if (!is.null(assoc_header)) {
+    out <- out +
+      patchwork::plot_annotation(
+        title = paste0(base_title, " \u00b7 ", target_text),
+        subtitle = assoc_header,
+        theme = ggplot2::theme(
+          plot.title = ggplot2::element_text(size = 8.5, hjust = 0),
+          plot.subtitle = ggplot2::element_text(size = 5.6, hjust = 0)
+        )
       )
-    )
+    attr(out, "tidymarkers_association_header") <- assoc_header
+  } else {
+    out <- out +
+      patchwork::plot_annotation(title = base_title, subtitle = target_text)
+  }
   attr(out, "tidymarkers_x_scopes") <- list(
     local = list(scope = "local_genomic", x_range = as.integer(span)),
     context = if (!is.null(p_ctx)) {
@@ -771,7 +789,12 @@ tumbler_plot <- function(chk) {
   if (!is.null(chk$value)) {
     chk$value <- as.character(chk$value)
     neutral <- !is.na(chk$status) & chk$status == "neutral"
-    chk$value[neutral] <- "NA"
+    keep <- if ("textual" %in% names(chk)) {
+      !is.na(chk$textual) & as.logical(chk$textual)
+    } else {
+      rep(FALSE, length(neutral))
+    }
+    chk$value[neutral & !keep] <- "NA"
   }
   chk$level <- droplevels(factor(chk$level, levels = unique(chk$level)))
   ggplot2::ggplot(chk, ggplot2::aes(x = 0.5, y = factor(.data$name, levels = rev(levels(factor(.data$name)))))) +
@@ -849,6 +872,23 @@ plot_checks <- function(assay, limits = KASP_LIMITS) {
   sev <- c(severe = "sev", moderate = "mod", minimal = "min", context_dependent = "ctx")
   is_sev <- chk$criterion == "AS 3' mismatch base pair"
   chk$value[is_sev] <- unname(sev[first_word(chk$detail[is_sev])])
+  chk$textual <- FALSE
+  if ("observed_text" %in% names(chk)) {
+    txt <- as.character(chk$observed_text)
+    has_txt <- is_sev & !is.na(txt) & nzchar(txt)
+    pair <- sub(" .*$", "", txt[has_txt])
+    grade <- sub("^.*\\((.*)\\)$", "\\1", txt[has_txt])
+    known <- c(
+      severe = "sev", moderate = "mod", minimal = "min",
+      context_dependent = "ctx"
+    )
+    val <- txt[has_txt]
+    ok <- grade %in% names(known)
+    val[ok] <- unname(known[grade[ok]])
+    val[!ok & grade == "ungraded"] <- paste0(pair[!ok & grade == "ungraded"], " ?")
+    chk$value[has_txt] <- val
+    chk$textual[has_txt] <- !ok
+  }
   # population facts are chemistry-independent: append ALT frequency and, when
   # available, haplotype coverage to the same check column
   pop <- marker_population_checks(assay)
@@ -1103,8 +1143,21 @@ marker_composite <- function(primary, marker, scheme, title = NULL, genome = NUL
   } else {
     patchwork::wrap_plots(primary, checks, widths = c(1, MARKER_CHECK_COLUMN_WIDTH))
   }
-  if (!is.null(title)) {
+  assoc_header <- marker_association_header(marker)
+  if (!is.null(title) && !is.null(assoc_header)) {
+    p <- p + patchwork::plot_annotation(
+      title = title,
+      subtitle = assoc_header,
+      theme = ggplot2::theme(
+        plot.title = ggplot2::element_text(size = 9, hjust = 0),
+        plot.subtitle = ggplot2::element_text(size = 5.8, hjust = 0)
+      )
+    )
+  } else if (!is.null(title)) {
     p <- p + patchwork::plot_annotation(title = title)
+  }
+  if (!is.null(assoc_header)) {
+    attr(p, "tidymarkers_association_header") <- assoc_header
   }
   p
 }

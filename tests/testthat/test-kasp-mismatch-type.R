@@ -113,6 +113,8 @@ test_that("a KASP evaluation reports the terminal mismatch class, not a silent p
   # the honest answer is "no published class" - never a silent pass.
   expect_true(grepl("Kwok 1990|not in Kwok", row$detail))
   expect_true(row$status %in% c("pass", "unknown"))
+  expect_match(row$detail, "A:C terminal mismatch", fixed = TRUE)
+  expect_identical(row$observed_text, "A:C (ungraded)")
   # the kinetics-not-a-binary caveat is carried whenever a class IS reported
   if (grepl("terminal mismatch \\(Kwok 1990\\)", row$detail)) {
     expect_match(row$detail, "kinetics, not a binary", fixed = TRUE)
