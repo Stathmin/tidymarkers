@@ -306,6 +306,8 @@ add_avoid_margin <- function(wide, window, avoid, mk_target, temp, P, ions, BPPA
 #' @param linked optional two-column table (`offset` a 1-based whole position
 #'   within `window`, `alt`) of co-segregating substitutions to bake into the ALT haplotype and
 #'   ALT primer (makes it mismatch REF twice).
+#' @param avoid optional variant table (`pos`, `alt`) of alleles the design
+#'   must discriminate against; folded into the ALT arm discrimination margin.
 #' @param gc_range,tm_range optional accepted windows; configurations outside
 #'   them are dropped **before** the DECIPHER batch (the caller would filter them
 #'   afterwards anyway).  `NULL` keeps every configuration.
@@ -332,8 +334,6 @@ add_avoid_margin <- function(wide, window, avoid, mk_target, temp, P, ions, BPPA
 #'   ALT template; see ADR 0155).
 #' @family design
 #' @export
-
-
 design_as_primers <- function(window, v_start, ref, alt, strands = c("+", "-"),
                               lengths = KASP_AS_LENGTHS, stab_ats = c(NA, 2L, 3L),
                               temp = PCR_EFF$temp, P = PCR_EFF$P, ions = PCR_EFF$ions,

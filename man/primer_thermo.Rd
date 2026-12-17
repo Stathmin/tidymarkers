@@ -11,6 +11,10 @@ primer_thermo(primer, BPPARAM = NULL, conditions = NULL)
 
 \item{BPPARAM}{optional \code{BiocParallel} backend; the hairpin and terminal-dG
 maps are independent OligoArrayAux subprocesses.}
+
+\item{conditions}{reaction conditions for \code{\link[=primer_tm]{primer_tm()}} (\code{NULL} = the
+historical 50 mM Na / 37 C buffer).  Only the buffer fields of \code{conditions}
+enter the nearest-neighbour Tm.}
 }
 \value{
 a tibble, one row per primer (\code{primer}, \code{len}, \code{tm}, \code{gc},

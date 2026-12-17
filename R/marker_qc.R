@@ -9,6 +9,9 @@
 #' @param primer oligo(s) 5'->3'.
 #' @param BPPARAM optional `BiocParallel` backend; the hairpin and terminal-dG
 #'   maps are independent OligoArrayAux subprocesses.
+#' @param conditions reaction conditions for [primer_tm()] (`NULL` = the
+#'   historical 50 mM Na / 37 C buffer).  Only the buffer fields of `conditions`
+#'   enter the nearest-neighbour Tm.
 #' @return a tibble, one row per primer (`primer`, `len`, `tm`, `gc`,
 #'   `hairpin_dg`, `terminal_dg`).
 #' @examples

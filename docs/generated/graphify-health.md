@@ -33,260 +33,500 @@ A label that echoes a filename is honest for a single-file community and mislead
 
 | status | communities |
 | --- | ---: |
-| `missing` | 221 |
+| `missing` | 460 |
 | `duplicate` | 0 |
-| `echo-stale` | 0 |
-| `echo-honest` | 0 |
-| `named` | 310 |
+| `echo-stale` | 11 |
+| `echo-honest` | 298 |
+| `named` | 100 |
 
 ### Actionable
 
 | cid | nodes | files | label |
 | ---: | ---: | ---: | --- |
-| 287 | 99 | 20 | `` |
-| 108 | 83 | 21 | `` |
-| 151 | 81 | 1 | `` |
-| 442 | 81 | 16 | `` |
-| 145 | 75 | 3 | `` |
-| 459 | 72 | 25 | `` |
-| 486 | 72 | 25 | `` |
-| 276 | 66 | 14 | `` |
-| 199 | 65 | 1 | `` |
-| 280 | 65 | 14 | `` |
-| 131 | 63 | 11 | `` |
-| 242 | 63 | 16 | `` |
-| 521 | 60 | 15 | `` |
-| 333 | 59 | 17 | `` |
-| 162 | 58 | 6 | `` |
-| 303 | 58 | 20 | `` |
-| 87 | 58 | 8 | `` |
-| 506 | 52 | 5 | `` |
-| 150 | 50 | 1 | `` |
-| 222 | 49 | 20 | `` |
-| 17 | 48 | 14 | `` |
-| 51 | 48 | 10 | `` |
-| 237 | 46 | 1 | `` |
-| 98 | 46 | 1 | `` |
-| 345 | 45 | 10 | `` |
-| 166 | 44 | 13 | `` |
-| 255 | 44 | 5 | `` |
-| 6 | 43 | 7 | `` |
-| 198 | 42 | 1 | `` |
-| 373 | 42 | 1 | `` |
-| 82 | 42 | 8 | `` |
-| 167 | 40 | 10 | `` |
-| 437 | 39 | 6 | `` |
-| 95 | 38 | 8 | `` |
-| 335 | 37 | 7 | `` |
-| 451 | 35 | 8 | `` |
-| 109 | 33 | 8 | `` |
-| 196 | 33 | 8 | `` |
-| 231 | 33 | 1 | `` |
-| 44 | 33 | 14 | `` |
-| 268 | 32 | 3 | `` |
-| 380 | 32 | 1 | `` |
-| 461 | 32 | 7 | `` |
-| 132 | 30 | 6 | `` |
-| 219 | 30 | 6 | `` |
-| 513 | 30 | 11 | `` |
-| 1 | 29 | 1 | `` |
-| 298 | 29 | 12 | `` |
-| 53 | 29 | 3 | `` |
-| 135 | 28 | 1 | `` |
-| 100 | 27 | 1 | `` |
-| 256 | 27 | 3 | `` |
-| 522 | 27 | 4 | `` |
-| 208 | 26 | 5 | `` |
-| 149 | 25 | 2 | `` |
-| 8 | 25 | 1 | `` |
-| 148 | 24 | 24 | `` |
-| 3 | 23 | 1 | `` |
-| 61 | 23 | 1 | `` |
-| 271 | 23 | 1 | `` |
-| 374 | 23 | 1 | `` |
-| 144 | 22 | 3 | `` |
-| 172 | 22 | 1 | `` |
-| 180 | 22 | 4 | `` |
-| 197 | 22 | 1 | `` |
-| 269 | 21 | 3 | `` |
-| 445 | 21 | 1 | `` |
-| 516 | 21 | 4 | `` |
-| 230 | 20 | 1 | `` |
-| 244 | 20 | 1 | `` |
-| 443 | 20 | 1 | `` |
-| 493 | 20 | 3 | `` |
-| 314 | 20 | 1 | `` |
-| 254 | 19 | 6 | `` |
+| 723 | 177 | 28 | `` |
+| 77 | 165 | 39 | `` |
+| 440 | 151 | 30 | `` |
+| 0 | 139 | 3 | `` |
+| 718 | 138 | 33 | `` |
+| 21 | 137 | 1 | `` |
+| 51 | 137 | 28 | `` |
+| 793 | 126 | 27 | `` |
+| 245 | 114 | 24 | `` |
+| 16 | 104 | 22 | `` |
+| 781 | 101 | 21 | `` |
+| 524 | 96 | 45 | `` |
+| 4 | 94 | 16 | `` |
+| 624 | 92 | 15 | `` |
+| 799 | 91 | 24 | `` |
+| 10 | 91 | 1 | `` |
+| 629 | 90 | 20 | `` |
+| 287 | 86 | 14 | `` |
+| 828 | 83 | 14 | `` |
+| 74 | 77 | 15 | `` |
+| 850 | 76 | 1 | `` |
+| 407 | 75 | 19 | `` |
+| 15 | 74 | 3 | `` |
+| 827 | 74 | 14 | `` |
+| 31 | 73 | 22 | `` |
+| 754 | 73 | 20 | `` |
+| 8 | 73 | 66 | `` |
+| 81 | 69 | 12 | `` |
+| 764 | 67 | 16 | `` |
+| 124 | 66 | 12 | `` |
+| 258 | 66 | 16 | `` |
+| 568 | 66 | 12 | `` |
+| 734 | 66 | 15 | `` |
+| 61 | 65 | 16 | `` |
+| 343 | 64 | 12 | `` |
+| 19 | 63 | 8 | `` |
+| 83 | 62 | 1 | `` |
+| 18 | 61 | 6 | `` |
+| 27 | 61 | 1 | `` |
+| 341 | 60 | 10 | `` |
+| 888 | 58 | 11 | `` |
+| 170 | 57 | 12 | `` |
+| 104 | 56 | 17 | `` |
+| 410 | 56 | 4 | `` |
+| 776 | 56 | 16 | `` |
+| 297 | 53 | 8 | `` |
+| 86 | 53 | 12 | `` |
+| 101 | 52 | 3 | `` |
+| 375 | 52 | 1 | `` |
+| 102 | 51 | 1 | `` |
+| 11 | 51 | 12 | `` |
+| 762 | 50 | 10 | `` |
+| 171 | 49 | 10 | `` |
+| 311 | 49 | 8 | `` |
+| 543 | 49 | 9 | `` |
+| 60 | 49 | 10 | `` |
+| 233 | 47 | 2 | `` |
+| 28 | 47 | 1 | `` |
+| 530 | 47 | 7 | `` |
+| 120 | 46 | 2 | `` |
+| 128 | 46 | 18 | `` |
+| 167 | 46 | 8 | `` |
+| 20 | 46 | 14 | `` |
+| 3 | 46 | 1 | `` |
+| 325 | 46 | 3 | `` |
+| 583 | 46 | 9 | `` |
+| 295 | 44 | 11 | `` |
+| 7 | 44 | 10 | `` |
+| 115 | 43 | 1 | `` |
+| 25 | 43 | 1 | `` |
+| 353 | 42 | 6 | `` |
+| 509 | 42 | 8 | `` |
+| 78 | 42 | 1 | `` |
+| 82 | 41 | 14 | `` |
+| 90 | 41 | 9 | `` |
+| 157 | 40 | 1 | `` |
+| 91 | 40 | 1 | `` |
+| 146 | 39 | 11 | `` |
+| 6 | 39 | 3 | `` |
+| 744 | 39 | 16 | `` |
+| 9 | 39 | 6 | `` |
+| 30 | 36 | 6 | `` |
+| 853 | 36 | 8 | `` |
+| 235 | 35 | 7 | `` |
+| 248 | 35 | 9 | `` |
+| 477 | 35 | 10 | `` |
+| 532 | 35 | 8 | `` |
+| 65 | 35 | 1 | `` |
+| 79 | 35 | 1 | `` |
+| 116 | 34 | 7 | `` |
+| 491 | 34 | 1 | `` |
+| 863 | 34 | 6 | `` |
+| 80 | 34 | 6 | `` |
+| 778 | 33 | 12 | `` |
+| 85 | 33 | 1 | `` |
+| 122 | 32 | 1 | `` |
+| 144 | 31 | 1 | `` |
+| 178 | 31 | 1 | `` |
+| 285 | 31 | 6 | `` |
+| 93 | 31 | 1 | `` |
+| 87 | 31 | 1 | `` |
+| 161 | 30 | 1 | `` |
+| 881 | 30 | 8 | `` |
+| 111 | 29 | 1 | `` |
+| 112 | 29 | 1 | `` |
+| 145 | 29 | 1 | `` |
+| 158 | 29 | 5 | `` |
+| 338 | 29 | 5 | `` |
+| 97 | 29 | 1 | `` |
+| 138 | 28 | 1 | `` |
+| 162 | 28 | 1 | `` |
+| 205 | 28 | 2 | `` |
+| 214 | 28 | 3 | `` |
+| 272 | 28 | 1 | `` |
+| 274 | 28 | 6 | `` |
+| 339 | 28 | 8 | `` |
+| 616 | 28 | 1 | `` |
+| 147 | 28 | 1 | `` |
+| 17 | 27 | 6 | `` |
+| 151 | 26 | 1 | `` |
+| 177 | 26 | 1 | `` |
+| 185 | 26 | 1 | `` |
+| 192 | 26 | 3 | `` |
+| 284 | 26 | 5 | `` |
+| 337 | 26 | 2 | `` |
+| 349 | 26 | 6 | `` |
+| 476 | 26 | 6 | `` |
+| 14 | 26 | 1 | `` |
+| 22 | 25 | 8 | `` |
+| 557 | 25 | 2 | `` |
+| 215 | 24 | 1 | `` |
+| 226 | 24 | 1 | `` |
+| 257 | 24 | 1 | `` |
+| 286 | 24 | 8 | `` |
+| 370 | 24 | 2 | `` |
+| 43 | 24 | 3 | `` |
+| 454 | 24 | 1 | `` |
+| 199 | 23 | 1 | `` |
+| 276 | 23 | 1 | `` |
+| 280 | 23 | 5 | `` |
+| 321 | 23 | 1 | `` |
+| 469 | 23 | 1 | `` |
+| 270 | 23 | 17 | `` |
+| 342 | 23 | 4 | `` |
+| 134 | 22 | 3 | `` |
+| 195 | 22 | 1 | `` |
+| 234 | 22 | 4 | `` |
+| 288 | 22 | 3 | `` |
+| 46 | 22 | 1 | `` |
+| 92 | 22 | 2 | `` |
+| 550 | 22 | 6 | `` |
+| 126 | 21 | 1 | `` |
+| 281 | 21 | 6 | `` |
+| 348 | 21 | 2 | `` |
+| 376 | 21 | 1 | `` |
+| 397 | 21 | 1 | `` |
+| 416 | 21 | 1 | `` |
+| 466 | 21 | 4 | `` |
+| 518 | 21 | 2 | `` |
+| 255 | 20 | 1 | `` |
+| 29 | 20 | 5 | `` |
+| 34 | 20 | 4 | `` |
+| 350 | 20 | 5 | `` |
+| 362 | 20 | 6 | `` |
+| 658 | 20 | 1 | `` |
+| 861 | 20 | 3 | `` |
+| 256 | 20 | 6 | `` |
+| 453 | 20 | 1 | `` |
+| 455 | 20 | 1 | `` |
+| 458 | 20 | 1 | `` |
+| 108 | 19 | 2 | `` |
+| 163 | 19 | 1 | `` |
+| 23 | 19 | 1 | `` |
+| 369 | 19 | 3 | `` |
+| 371 | 19 | 5 | `` |
+| 461 | 19 | 1 | `` |
+| 765 | 19 | 5 | `` |
+| 789 | 19 | 2 | `` |
+| 1 | 18 | 3 | `` |
+| 12 | 18 | 1 | `` |
 | 139 | 18 | 1 | `` |
-| 186 | 18 | 1 | `` |
-| 240 | 18 | 2 | `` |
-| 262 | 18 | 3 | `` |
-| 274 | 18 | 4 | `` |
-| 309 | 18 | 2 | `` |
-| 350 | 18 | 1 | `` |
-| 22 | 17 | 1 | `` |
-| 299 | 17 | 1 | `` |
-| 277 | 17 | 2 | `` |
-| 168 | 16 | 1 | `` |
-| 295 | 16 | 1 | `` |
-| 296 | 16 | 2 | `` |
-| 449 | 16 | 1 | `` |
-| 5 | 16 | 1 | `` |
-| 331 | 16 | 2 | `` |
-| 458 | 16 | 1 | `` |
-| 258 | 15 | 1 | `` |
-| 306 | 15 | 1 | `` |
-| 344 | 15 | 1 | `` |
-| 285 | 15 | 1 | `` |
-| 310 | 15 | 1 | `` |
-| 477 | 15 | 1 | `` |
-| 293 | 14 | 1 | `` |
-| 308 | 14 | 1 | `` |
-| 341 | 14 | 5 | `` |
-| 362 | 14 | 1 | `` |
-| 489 | 14 | 2 | `` |
-| 357 | 14 | 1 | `` |
-| 457 | 14 | 1 | `` |
-| 152 | 13 | 1 | `` |
-| 241 | 13 | 6 | `` |
-| 251 | 13 | 2 | `` |
-| 286 | 13 | 1 | `` |
-| 288 | 13 | 1 | `` |
-| 473 | 13 | 1 | `` |
-| 185 | 12 | 2 | `` |
-| 245 | 12 | 1 | `` |
-| 313 | 12 | 1 | `` |
-| 434 | 12 | 3 | `` |
-| 120 | 12 | 1 | `` |
-| 206 | 12 | 1 | `` |
-| 229 | 11 | 1 | `` |
-| 243 | 11 | 3 | `` |
-| 253 | 11 | 1 | `` |
-| 270 | 11 | 1 | `` |
-| 319 | 11 | 1 | `` |
-| 320 | 11 | 3 | `` |
-| 325 | 11 | 1 | `` |
-| 348 | 11 | 4 | `` |
-| 435 | 11 | 3 | `` |
-| 436 | 11 | 1 | `` |
-| 446 | 11 | 2 | `` |
-| 465 | 11 | 1 | `` |
-| 223 | 11 | 1 | `` |
-| 257 | 10 | 2 | `` |
-| 321 | 10 | 1 | `` |
-| 324 | 10 | 2 | `` |
-| 356 | 10 | 1 | `` |
-| 382 | 10 | 1 | `` |
-| 441 | 10 | 1 | `` |
-| 456 | 10 | 1 | `` |
-| 448 | 10 | 1 | `` |
-| 334 | 9 | 1 | `` |
-| 336 | 9 | 2 | `` |
-| 343 | 9 | 1 | `` |
-| 361 | 9 | 1 | `` |
-| 363 | 9 | 1 | `` |
+| 35 | 18 | 1 | `` |
+| 37 | 18 | 1 | `` |
+| 493 | 18 | 1 | `` |
+| 517 | 18 | 1 | `` |
+| 544 | 18 | 1 | `` |
+| 615 | 18 | 2 | `` |
+| 546 | 18 | 1 | `` |
+| 558 | 18 | 1 | `` |
+| 581 | 18 | 1 | `` |
+| 219 | 17 | 1 | `` |
+| 247 | 17 | 1 | `` |
+| 271 | 17 | 1 | `` |
+| 319 | 17 | 1 | `` |
+| 395 | 17 | 5 | `` |
+| 409 | 17 | 1 | `` |
+| 504 | 17 | 6 | `` |
+| 560 | 17 | 1 | `` |
+| 591 | 17 | 1 | `` |
+| 283 | 17 | 1 | `` |
+| 394 | 16 | 3 | `` |
+| 406 | 16 | 3 | `` |
+| 498 | 16 | 1 | `` |
+| 194 | 15 | 1 | `` |
+| 326 | 15 | 1 | `` |
+| 438 | 15 | 1 | `` |
+| 441 | 15 | 1 | `` |
+| 442 | 15 | 2 | `` |
+| 623 | 15 | 1 | `` |
+| 388 | 15 | 1 | `` |
+| 378 | 14 | 3 | `` |
+| 414 | 14 | 5 | `` |
+| 423 | 14 | 2 | `` |
+| 511 | 14 | 3 | `` |
+| 555 | 14 | 2 | `` |
+| 641 | 14 | 3 | `` |
+| 871 | 14 | 4 | `` |
+| 96 | 14 | 1 | `` |
+| 26 | 14 | 1 | `` |
+| 393 | 14 | 1 | `` |
+| 412 | 14 | 1 | `` |
+| 448 | 14 | 1 | `` |
+| 714 | 14 | 1 | `` |
+| 127 | 13 | 1 | `` |
+| 298 | 13 | 5 | `` |
+| 373 | 13 | 1 | `` |
+| 425 | 13 | 1 | `` |
+| 494 | 13 | 1 | `` |
+| 445 | 13 | 1 | `` |
+| 456 | 13 | 1 | `` |
+| 470 | 13 | 1 | `` |
+| 184 | 12 | 1 | `` |
+| 232 | 12 | 1 | `` |
+| 426 | 12 | 2 | `` |
+| 430 | 12 | 1 | `` |
+| 446 | 12 | 1 | `` |
+| 459 | 12 | 5 | `` |
+| 479 | 12 | 3 | `` |
+| 484 | 12 | 6 | `` |
+| 497 | 12 | 3 | `` |
+| 514 | 12 | 2 | `` |
+| 535 | 12 | 1 | `` |
+| 59 | 12 | 1 | `` |
+| 463 | 12 | 1 | `` |
+| 474 | 12 | 12 | `` |
+| 574 | 12 | 1 | `` |
+| 695 | 12 | 1 | `` |
+| 726 | 12 | 1 | `` |
+| 98 | 12 | 1 | `` |
+| 437 | 11 | 1 | `` |
+| 500 | 11 | 1 | `` |
+| 508 | 11 | 1 | `` |
+| 521 | 11 | 1 | `` |
+| 537 | 11 | 3 | `` |
+| 563 | 11 | 4 | `` |
+| 589 | 11 | 1 | `` |
+| 613 | 11 | 1 | `` |
+| 701 | 11 | 1 | `` |
+| 745 | 11 | 1 | `` |
+| 884 | 11 | 4 | `` |
+| 193 | 11 | 1 | `` |
+| 246 | 11 | 1 | `` |
+| 260 | 11 | 1 | `` |
+| 481 | 11 | 1 | `` |
+| 522 | 11 | 1 | `` |
+| 564 | 11 | 1 | `` |
+| 728 | 11 | 1 | `` |
+| 740 | 11 | 1 | `` |
+| 588 | 10 | 1 | `` |
+| 590 | 10 | 2 | `` |
+| 617 | 10 | 3 | `` |
+| 699 | 10 | 1 | `` |
+| 721 | 10 | 1 | `` |
+| 432 | 10 | 1 | `` |
+| 575 | 10 | 1 | `` |
+| 576 | 10 | 1 | `` |
+| 712 | 10 | 1 | `` |
+| 750 | 10 | 1 | `` |
+| 768 | 10 | 1 | `` |
+| 779 | 10 | 2 | `` |
+| 855 | 10 | 1 | `` |
+| 383 | 9 | 3 | `` |
+| 428 | 9 | 1 | `` |
+| 538 | 9 | 1 | `` |
+| 592 | 9 | 1 | `` |
+| 611 | 9 | 1 | `` |
+| 700 | 9 | 4 | `` |
+| 722 | 9 | 1 | `` |
+| 725 | 9 | 1 | `` |
+| 741 | 9 | 1 | `` |
+| 752 | 9 | 1 | `` |
+| 770 | 9 | 1 | `` |
+| 775 | 9 | 1 | `` |
+| 315 | 9 | 1 | `` |
+| 340 | 9 | 1 | `` |
 | 439 | 9 | 1 | `` |
-| 453 | 9 | 1 | `` |
-| 464 | 9 | 2 | `` |
-| 472 | 9 | 1 | `` |
-| 483 | 9 | 1 | `` |
-| 501 | 9 | 1 | `` |
-| 311 | 9 | 1 | `` |
-| 364 | 9 | 1 | `` |
-| 462 | 9 | 1 | `` |
-| 470 | 9 | 1 | `` |
-| 480 | 9 | 1 | `` |
-| 369 | 8 | 1 | `` |
-| 394 | 8 | 1 | `` |
-| 463 | 8 | 2 | `` |
-| 481 | 8 | 1 | `` |
-| 484 | 8 | 3 | `` |
-| 491 | 8 | 4 | `` |
-| 495 | 8 | 1 | `` |
-| 500 | 8 | 1 | `` |
-| 507 | 8 | 1 | `` |
-| 510 | 8 | 3 | `` |
-| 283 | 8 | 1 | `` |
-| 444 | 8 | 1 | `` |
-| 454 | 8 | 1 | `` |
-| 478 | 8 | 1 | `` |
+| 536 | 9 | 1 | `` |
+| 571 | 9 | 1 | `` |
+| 573 | 9 | 1 | `` |
+| 692 | 9 | 1 | `` |
+| 710 | 9 | 1 | `` |
+| 715 | 9 | 1 | `` |
+| 732 | 9 | 1 | `` |
+| 735 | 9 | 1 | `` |
+| 813 | 9 | 1 | `` |
+| 693 | 8 | 1 | `` |
+| 706 | 8 | 1 | `` |
+| 720 | 8 | 3 | `` |
+| 738 | 8 | 1 | `` |
+| 739 | 8 | 1 | `` |
+| 742 | 8 | 1 | `` |
+| 757 | 8 | 1 | `` |
+| 760 | 8 | 2 | `` |
+| 795 | 8 | 1 | `` |
+| 798 | 8 | 1 | `` |
+| 435 | 8 | 1 | `` |
+| 485 | 8 | 1 | `` |
 | 490 | 8 | 1 | `` |
-| 265 | 7 | 1 | `` |
-| 353 | 7 | 4 | `` |
-| 433 | 7 | 2 | `` |
-| 452 | 7 | 1 | `` |
-| 468 | 7 | 1 | `` |
-| 482 | 7 | 1 | `` |
-| 261 | 7 | 2 | `` |
-| 467 | 7 | 1 | `` |
-| 476 | 7 | 1 | `` |
-| 479 | 7 | 1 | `` |
-| 498 | 7 | 1 | `` |
-| 509 | 7 | 1 | `` |
-| 515 | 7 | 1 | `` |
-| 352 | 6 | 1 | `` |
-| 511 | 6 | 1 | `` |
-| 512 | 6 | 1 | `` |
-| 518 | 6 | 1 | `` |
-| 523 | 6 | 3 | `` |
-| 524 | 6 | 3 | `` |
-| 526 | 6 | 1 | `` |
-| 466 | 6 | 1 | `` |
-| 474 | 6 | 1 | `` |
-| 508 | 6 | 1 | `` |
-| 517 | 6 | 1 | `` |
-| 381 | 5 | 1 | `` |
-| 469 | 5 | 2 | `` |
-| 499 | 5 | 1 | `` |
-| 347 | 5 | 1 | `` |
-| 351 | 5 | 1 | `` |
-| 455 | 5 | 1 | `` |
-| 471 | 5 | 1 | `` |
-| 505 | 5 | 1 | `` |
-| 514 | 5 | 4 | `` |
-| 520 | 5 | 1 | `` |
-| 492 | 4 | 2 | `` |
-| 447 | 4 | 1 | `` |
-| 485 | 4 | 1 | `` |
-| 487 | 4 | 1 | `` |
-| 488 | 3 | 1 | `` |
-| 519 | 3 | 2 | `` |
-| 527 | 3 | 1 | `` |
-| 528 | 3 | 2 | `` |
-| 532 | 3 | 1 | `` |
-| 475 | 3 | 1 | `` |
-| 529 | 3 | 1 | `` |
-| 497 | 2 | 1 | `` |
-| 502 | 2 | 1 | `` |
-| 504 | 2 | 1 | `` |
-| 525 | 2 | 1 | `` |
-| 503 | 2 | 1 | `` |
-| 460 | 1 | 1 | `` |
-| 494 | 1 | 1 | `` |
-| 496 | 1 | 0 | `` |
+| 507 | 8 | 1 | `` |
+| 510 | 8 | 1 | `` |
+| 556 | 8 | 1 | `` |
+| 614 | 8 | 1 | `` |
+| 652 | 8 | 1 | `` |
+| 708 | 8 | 1 | `` |
+| 709 | 8 | 1 | `` |
+| 716 | 8 | 1 | `` |
+| 717 | 8 | 1 | `` |
+| 724 | 8 | 1 | `` |
+| 730 | 8 | 1 | `` |
+| 766 | 8 | 1 | `` |
+| 777 | 8 | 1 | `` |
+| 782 | 8 | 1 | `` |
+| 787 | 8 | 1 | `` |
+| 801 | 8 | 1 | `` |
+| 841 | 8 | 1 | `` |
+| 731 | 7 | 2 | `` |
+| 759 | 7 | 1 | `` |
+| 761 | 7 | 1 | `` |
+| 763 | 7 | 1 | `` |
+| 767 | 7 | 1 | `` |
+| 847 | 7 | 1 | `` |
+| 38 | 7 | 1 | `` |
+| 457 | 7 | 1 | `` |
+| 534 | 7 | 1 | `` |
+| 580 | 7 | 1 | `` |
+| 603 | 7 | 1 | `` |
+| 621 | 7 | 1 | `` |
+| 697 | 7 | 1 | `` |
+| 703 | 7 | 1 | `` |
+| 704 | 7 | 1 | `` |
+| 707 | 7 | 1 | `` |
+| 729 | 7 | 1 | `` |
+| 749 | 7 | 1 | `` |
+| 751 | 7 | 1 | `` |
+| 753 | 7 | 1 | `` |
+| 756 | 7 | 1 | `` |
+| 802 | 7 | 1 | `` |
+| 808 | 7 | 1 | `` |
+| 815 | 7 | 1 | `` |
+| 817 | 7 | 1 | `` |
+| 819 | 7 | 1 | `` |
+| 820 | 7 | 1 | `` |
+| 829 | 7 | 1 | `` |
+| 844 | 7 | 1 | `` |
+| 846 | 7 | 1 | `` |
+| 480 | 6 | 1 | `` |
+| 748 | 6 | 1 | `` |
+| 773 | 6 | 1 | `` |
+| 797 | 6 | 2 | `` |
+| 577 | 6 | 1 | `` |
+| 600 | 6 | 1 | `` |
+| 702 | 6 | 1 | `` |
+| 713 | 6 | 1 | `` |
+| 769 | 6 | 1 | `` |
+| 784 | 6 | 1 | `` |
+| 785 | 6 | 1 | `` |
+| 788 | 6 | 1 | `` |
+| 791 | 6 | 1 | `` |
+| 792 | 6 | 1 | `` |
+| 812 | 6 | 1 | `` |
+| 821 | 6 | 1 | `` |
+| 842 | 6 | 1 | `` |
+| 845 | 6 | 1 | `` |
+| 857 | 6 | 1 | `` |
+| 867 | 6 | 1 | `` |
+| 873 | 6 | 1 | `` |
+| 772 | 5 | 1 | `` |
+| 859 | 5 | 3 | `` |
+| 559 | 5 | 1 | `` |
+| 570 | 5 | 1 | `` |
+| 578 | 5 | 1 | `` |
+| 579 | 5 | 1 | `` |
+| 585 | 5 | 1 | `` |
+| 626 | 5 | 1 | `` |
+| 628 | 5 | 1 | `` |
+| 630 | 5 | 1 | `` |
+| 634 | 5 | 1 | `` |
+| 644 | 5 | 1 | `` |
+| 645 | 5 | 1 | `` |
+| 694 | 5 | 1 | `` |
+| 696 | 5 | 1 | `` |
+| 698 | 5 | 1 | `` |
+| 727 | 5 | 1 | `` |
+| 736 | 5 | 1 | `` |
+| 746 | 5 | 1 | `` |
+| 747 | 5 | 1 | `` |
+| 771 | 5 | 1 | `` |
+| 774 | 5 | 1 | `` |
+| 794 | 5 | 1 | `` |
+| 816 | 5 | 1 | `` |
+| 823 | 5 | 1 | `` |
+| 824 | 5 | 1 | `` |
+| 825 | 5 | 1 | `` |
+| 826 | 5 | 1 | `` |
+| 862 | 5 | 1 | `` |
+| 870 | 5 | 1 | `` |
+| 872 | 5 | 1 | `` |
+| 874 | 5 | 1 | `` |
+| 719 | 4 | 1 | `` |
+| 733 | 4 | 1 | `` |
+| 737 | 4 | 2 | `` |
+| 876 | 4 | 2 | `` |
+| 705 | 4 | 1 | `` |
+| 786 | 4 | 1 | `` |
+| 804 | 4 | 1 | `` |
+| 805 | 4 | 1 | `` |
+| 806 | 4 | 1 | `` |
+| 830 | 4 | 1 | `` |
+| 831 | 4 | 1 | `` |
+| 832 | 4 | 1 | `` |
+| 833 | 4 | 1 | `` |
+| 834 | 4 | 1 | `` |
+| 835 | 4 | 1 | `` |
+| 836 | 4 | 1 | `` |
+| 837 | 4 | 1 | `` |
+| 838 | 4 | 1 | `` |
+| 839 | 4 | 1 | `` |
+| 840 | 4 | 1 | `` |
+| 852 | 4 | 1 | `` |
+| 856 | 4 | 1 | `` |
+| 879 | 4 | 1 | `` |
+| 885 | 4 | 1 | `` |
+| 886 | 4 | 1 | `` |
+| 887 | 4 | 1 | `` |
+| 780 | 3 | 2 | `` |
+| 783 | 3 | 1 | `` |
+| 860 | 3 | 1 | `` |
+| 790 | 3 | 1 | `` |
+| 796 | 3 | 1 | `` |
+| 849 | 3 | 1 | `` |
+| 533 | 2 | 1 | `` |
+| 743 | 2 | 1 | `` |
+| 755 | 2 | 1 | `` |
+| 758 | 2 | 1 | `` |
+| 800 | 2 | 1 | `` |
+| 810 | 2 | 1 | `` |
+| 818 | 2 | 1 | `` |
+| 891 | 2 | 1 | `` |
+| 711 | 2 | 1 | `` |
+| 848 | 1 | 0 | `` |
+| 42 | 158 | 157 | `INDEX.md` |
+| 132 | 40 | 2 | `prose-tics.R` |
+| 156 | 35 | 4 | `check-case.R` |
+| 191 | 30 | 3 | `check-handrolled.R` |
+| 231 | 26 | 3 | `check-empty-schema.R` |
+| 213 | 25 | 3 | `check-casts.R` |
+| 243 | 25 | 9 | `check-unused.R` |
+| 259 | 25 | 5 | `helper-criterion-fixtures.R` |
+| 269 | 23 | 3 | `check-missing.R` |
+| 41 | 23 | 3 | `run_kasp.R` |
+| 333 | 21 | 2 | `crisprbase_registry.R` |
 
 ### Relabel provenance
 
-| date | model | requested | relabelled | kept | note |
-| --- | --- | ---: | ---: | ---: | --- |
-| 2026-11-16 | `Ternary-Bonsai-2-27B-tight` | 433 | 427 | 6 |  |
-| 2026-11-16 | `Ternary-Bonsai-2-27B-tight` | 6 | 1 | 5 |  |
-| 2026-11-16 | `manual` | 1 | 1 | 0 | cid 27 kept proposing the rejected Soybean Worked Panel (collides with cid 60, the fixture implementation); renamed by hand to say test-suite, not implementation |
-| 2026-11-16 | `Ternary-Bonsai-2-27B-tight` | 46 | 45 | 1 |  |
-| 2026-11-16 | `manual` | 1 | 1 | 0 | cid 343 (data-raw/soybean_worked_panel.R, 3 symbols) kept proposing the rejected Soybean Worked Panel, which collides with cid 60; named by hand for the data-raw script, not the fixture |
-| 2026-11-16 | `Ternary-Bonsai-2-27B-tight` | 35 | 32 | 3 |  |
-| 2026-11-16 | `manual` | 3 | 3 | 0 | strict-purpose: Title Case, 2-5 words, no file/symbol/heading echoes |
-| 2026-11-24 | `manual` | 161 | 161 | 0 | strict-purpose: Title Case, 2-5 words, no file/symbol/heading echoes |
-| 2026-11-24 | `manual` | 32 | 32 | 0 | strict-purpose: Title Case, 2-5 words, no file/symbol/heading echoes |
+No relabel pass recorded (`.graphify_labels.origin.json` absent).
 
 ## Size
 
 | metric | value |
 | --- | ---: |
-| nodes | 10 756 |
-| edges | 16 677 |
-| communities | 531 |
-| nodes without `source_file` | 428 |
+| nodes | 18 961 |
+| edges | 32 256 |
+| communities | 869 |
+| nodes without `source_file` | 484 |
 
 ## Nodes without a `source_file`
 
@@ -307,30 +547,30 @@ be zero, and is not.
 
 | kind | count |
 | --- | ---: |
-| external_function | 343 |
-| package | 56 |
-| concept | 25 |
+| external_function | 393 |
+| package | 60 |
+| concept | 27 |
 | package_function | 3 |
 | external_class | 1 |
 
 ## Granularity and interfaces
 
-Graphify's R extractor emits a node per function (a nested closure included), per file, and per assignment, top-level or local. The split is where the noise is: 111 nested function nodes under `R/` (closures, a helper defined inside another function) and 0 nested assignment(s) -- against 2 807 inside `tests/` -- `test_that()` and `local()` bodies mint a node per local -- and 267 in `data-raw/`. Most such nodes are leaves reachable only through their file's `contains` edge; a leaf adds no seam, so the leaf ratio -- not the raw node count -- is the entity-multiplication signal.
+Graphify's R extractor emits a node per function (a nested closure included), per file, and per assignment, top-level or local. The split is where the noise is: 175 nested function nodes under `R/` (closures, a helper defined inside another function) and 0 nested assignment(s) -- against 4 358 inside `tests/` -- `test_that()` and `local()` bodies mint a node per local -- and 267 in `data-raw/`. Most such nodes are leaves reachable only through their file's `contains` edge; a leaf adds no seam, so the leaf ratio -- not the raw node count -- is the entity-multiplication signal.
 
 | metric | value |
 | --- | ---: |
-| nodes: `function` | 2 132 |
-| nodes: `variable` | 6 810 |
-| nodes: `file` | 466 |
-| degree-1 (leaf) nodes | 7 874 (73%) |
-| …of which `variable` | 6 803 |
-| nested (indented) nodes | 3 493 (34% of located) |
-| labels shared by >1 node | 822 (4 698 nodes) |
-| nodes under `R/` | 1 477 (14%) |
-| nodes under `data-raw/`, `tests/`, `dev/` | 7 980 (74%) |
-| exported functions with a node | 213 / 213 |
-| S3 methods with a node | 51 / 52 |
-| generics with a node | 6 / 13 |
+| nodes: `function` | 3 452 |
+| nodes: `variable` | 9 788 |
+| nodes: `file` | 650 |
+| degree-1 (leaf) nodes | 12 466 (66%) |
+| …of which `variable` | 9 777 |
+| nested (indented) nodes | 5 749 (31% of located) |
+| labels shared by >1 node | 1 301 (8 761 nodes) |
+| nodes under `R/` | 2 279 (12%) |
+| nodes under `data-raw/`, `tests/`, `dev/` | 11 402 (60%) |
+| exported functions with a node | 170 / 170 |
+| S3 methods with a node | 55 / 56 |
+| generics with a node | 7 / 15 |
 | `generic`/`method` pairs joined by an edge | 1 |
 
 Every export (175/175) and all but one S3 method have a node. The absent method is `+.marker_plan()`: it is defined as `"+.marker_plan" <- function`, and graphify's `binding()` accepts only an identifier left-hand side, so a string-named assignment is dropped. The 7 generics without a node are external (`+`, `plot`, `print` and four `vctrs::`): the package implements their methods but does not define the generic, so no package node exists. That is honest, not a gap. graphify's R extractor emits no `generic -> method` relation and no exported/internal flag (`interface_dispatch.py` covers C#, Java, Swift and other languages, not R), so the single pair counted above is a plain `calls` edge (`marker_primers.marker_lax()` calls `marker_primers()` in its body), not dispatch. "What implements `marker_chunk()`" is a label-prefix query, not a traversal. The duplicate labels are not duplicate entities: two `ext()` nodes are two files' helpers, but `explain ext` is ambiguous because R has no namespaces.
@@ -339,18 +579,18 @@ Every export (175/175) and all but one S3 method have a node. The absent method 
 
 | kind | top-level | nested |
 | --- | ---: | ---: |
-| `function` | 1 894 | 238 |
-| `variable` | 3 570 | 3 240 |
+| `function` | 3 053 | 399 |
+| `variable` | 4 667 | 5 121 |
 
 ### Nested nodes by directory
 
 | dir | nested nodes |
 | --- | ---: |
-| `tests/` | 2 807 |
+| `tests/` | 4 358 |
 | `data-raw/` | 267 |
-| `dev/` | 292 |
+| `dev/` | 615 |
 | `inst/` | 12 |
-| `R/` | 111 |
+| `R/` | 175 |
 
 ### `R/` files by size
 
@@ -358,15 +598,15 @@ Largest files first; `functions` is the `function` node count for the file.
 
 | file | functions | lines |
 | --- | ---: | ---: |
-| `R/marker_core.R` | 27 | 1 054 |
-| `R/marker_thermo.R` | 34 | 996 |
-| `R/marker_artefact.R` | 31 | 938 |
-| `R/marker_specificity.R` | 19 | 889 |
-| `R/marker_plot_methods.R` | 32 | 887 |
-| `R/marker_lamp.R` | 18 | 874 |
-| `R/marker_caps.R` | 23 | 834 |
-| `R/marker_plots_map.R` | 15 | 817 |
-| `R/marker_sanger.R` | 17 | 792 |
+| `R/marker_plots_map.R` | 20 | 1 200 |
+| `R/marker_plots.R` | 39 | 1 191 |
+| `R/marker_assemble_kasp.R` | 11 | 1 180 |
+| `R/marker_thermo.R` | 38 | 1 149 |
+| `R/marker_artefact.R` | 37 | 1 144 |
+| `R/marker_core.R` | 29 | 1 141 |
+| `R/marker_plan.R` | 31 | 1 120 |
+| `R/marker_specificity.R` | 23 | 1 119 |
+| `R/marker_plot_methods.R` | 34 | 1 077 |
 
 ## Code ↔ documentation
 
@@ -374,12 +614,12 @@ The graph cannot see `man/`, so this reads the source: for each export it compar
 
 | metric | value |
 | --- | ---: |
-| exports checked | 213 |
+| exports checked | 170 |
 | exports without a roxygen block | 0 |
 | undocumented parameters | 0 |
 | documented-but-absent parameters | 0 |
 | missing `@return` | 0 |
-| missing `@examples` | 0 |
+| missing `@examples` | 6 |
 
 Undocumented and phantom parameters are gated by `--check`. Missing `@return`: none.
 
@@ -389,13 +629,13 @@ Undocumented and phantom parameters are gated by `--check`. Missing `@return`: n
 
 | metric | value |
 | --- | ---: |
-| document-like files | 74 |
+| document-like files | 476 |
 | with a `semantic_hash` | 0 |
 | nodes from the model | 0 |
-| concept nodes (any origin) | 25 |
-| …of which import/source targets (no `source_file`) | 25 |
-| INFERRED edges | 2 337 |
-| …from the AST pass | 2 337 |
+| concept nodes (any origin) | 27 |
+| …of which import/source targets (no `source_file`) | 27 |
+| INFERRED edges | 6 521 |
+| …from the AST pass | 6 521 |
 | …from the model | 0 |
 
 ## God nodes
@@ -408,16 +648,16 @@ Read this as the **third-party plumbing this package leans on**, not as the pack
 
 | node | callers |
 | --- | ---: |
-| `tibble::tibble()` | 232 |
-| `abort_msg()` | 174 |
-| `fs::path()` | 65 |
-| `glue::glue()` | 57 |
-| `fs::file_exists()` | 55 |
-| `utils::read.csv()` | 53 |
-| `Biostrings::DNAStringSet()` | 52 |
-| `purrr::list_rbind()` | 51 |
-| `dplyr::mutate()` | 48 |
-| `readr::read_csv()` | 47 |
+| `tibble::tibble()` | 437 |
+| `abort_msg()` | 357 |
+| `dplyr::bind_rows()` | 106 |
+| `stats::setNames()` | 85 |
+| `Biostrings::DNAStringSet()` | 77 |
+| `fs::path()` | 76 |
+| `Biostrings::DNAString()` | 71 |
+| `fs::file_exists()` | 65 |
+| `glue::glue()` | 62 |
+| `Biostrings::reverseComplement()` | 60 |
 
 ### Internal seams
 
@@ -425,18 +665,18 @@ The package's own interfaces, measured: distinct files under `R/` that call each
 
 | function | calling files |
 | --- | ---: |
-| `abort_msg()()` | 56 |
-| `need_cols()()` | 20 |
-| `snp_template()()` | 16 |
-| `warn_msg()()` | 14 |
-| `map_spec()()` | 11 |
-| `marker_design_checks()()` | 11 |
-| `scheme_conditions()()` | 11 |
-| `spec_row()()` | 11 |
-| `bp_lapply()()` | 10 |
-| `gc_frac()()` | 10 |
-| `map_amplicon()()` | 10 |
-| `engine_has()()` | 9 |
+| `abort_msg()()` | 89 |
+| `bad_position()()` | 28 |
+| `need_cols()()` | 27 |
+| `check_scan_radius()()` | 17 |
+| `marker_design_checks()()` | 17 |
+| `snp_template()()` | 17 |
+| `warn_msg()()` | 17 |
+| `marker_scheme()()` | 15 |
+| `refuse_links()()` | 15 |
+| `check_window()()` | 14 |
+| `genome_seq()()` | 14 |
+| `declared_path()()` | 13 |
 
 ## Known gaps
 
@@ -450,10 +690,10 @@ Adopted from GWASILIY's graph practice.
 | `dev/relabel-bonsai.R` helper | shipped | repeatable strict pass; defaults to missing/duplicate/echo-stale, `--all-echo` also renames the honest single-file echoes, `--cids=` repairs one name, and a proposal equal to the current label is kept, not counted as a rename. A rebuild that renumbers communities drops label keys; the pass restores them as `missing` and names them |
 | vignettes/ and man/ coverage | partial | `.graphifyrc` maps `.Rmd` to markdown, so `vignettes/*.Rmd` **are** indexed (91 `document` nodes). `man/*.Rd` is not, and `.graphifyrc` leaves it unmapped on purpose: mapping it measures as a net loss (189 `document` nodes but communities 432 -> 600, 218 singletons, every curated label renumbered). Read `man/*.Rd` as text for doc<->code faithfulness instead |
 | single-file echo labels (254) | skipped | a file-echo name is honest for a one-file community; the strict pass renames only missing/duplicate/echo-stale, `--all-echo` opts in |
-| nested-local assignment leaves | accepted | `variable` nodes include function locals: `test_that()`/`local()` bodies in `tests/` mint 2 722 nested nodes ( 3 493 nested nodes in all), and most are leaves with only their file's `contains` edge. They hold no seam; graphify has no per-kind knob, so the only lever is a `.graphifyignore` path exclusion, which also drops the `tests/` map |
+| nested-local assignment leaves | accepted | `variable` nodes include function locals: `test_that()`/`local()` bodies in `tests/` mint 4 229 nested nodes ( 5 749 nested nodes in all), and most are leaves with only their file's `contains` edge. They hold no seam; graphify has no per-kind knob, so the only lever is a `.graphifyignore` path exclusion, which also drops the `tests/` map |
 | R S3 dispatch edges | gap | every export and 91/92 S3 methods have nodes (`+.marker_plan()` is dropped: a string-named LHS fails graphify's identifier-only `binding()`); the 7 generics without nodes are external implementations. No `generic -> method` relation and no exported/internal flag (`interface_dispatch.py` covers C#, Java, Swift and others, not R), so "what implements `marker_chunk()`" is a label-prefix query |
 | code ↔ documentation faithfulness | partial | `dev/graphify-health.R` compares each export's `@param` names with `formals()` and gates undocumented or phantom parameters; whether the prose describes the body is not checked -- that needs the local model, and it is not built |
-| cross-file call resolution | shipped | The R resolver binds a bare call only inside the caller's own file, and resolves a cross-file call only through an `imports_from` edge, which it creates from an explicit `source()` call. An R package has neither: it declares dependencies in `NAMESPACE`/`Collate`, not with `source()`, so the AST alone left **0 cross-file** `calls` edges and every community a file island. `dev/graphify-calls.R` closes it with  1 039 INFERRED edges keyed on a package-wide unique function name (ambiguous names, shadowed locals and test fixtures are skipped, never guessed). Run it after every rebuild: a rebuild is AST-only and drops the pass. |
+| cross-file call resolution | shipped | The R resolver binds a bare call only inside the caller's own file, and resolves a cross-file call only through an `imports_from` edge, which it creates from an explicit `source()` call. An R package has neither: it declares dependencies in `NAMESPACE`/`Collate`, not with `source()`, so the AST alone left **0 cross-file** `calls` edges and every community a file island. `dev/graphify-calls.R` closes it with  2 080 INFERRED edges keyed on a package-wide unique function name (ambiguous names, shadowed locals and test fixtures are skipped, never guessed). Run it after every rebuild: a rebuild is AST-only and drops the pass. |
 | semantic layer in graph.json | drift | `graphify update .` writes an AST-only graph (`_origin: ast` on every node and edge); the semantic cache under `graphify-out/cache/semantic/` holds chunk results that are **not** merged into `graph.json`, so a current graph has 0 `_origin: semantic` nodes and 0 `semantic_hash` in the manifest until `dev/graphify-semantic.sh` runs to completion. Re-running it is a decision, not maintenance: the pass does not finish a document at bonsai's 31 tok/s (see the lever table), so budget hours and expect `finish=length` |
 | curated label → graph.json | adopted | `dev/relabel-bonsai.R` writes `graphify-out/.graphify_labels.json` and then propagates every name into the `community_name` cached on each node in `graph.json`, so `explain`/`query`/`path` agree with the health table. Propagation runs even when nothing was relabelled, so a rebuild without a rename still picks up names curated in an earlier pass |
 
@@ -476,7 +716,7 @@ What is wired into graphify here, and what is deliberately not. `open` is usable
 | `.graphifyignore` | shipped | `data-raw/proposed/`, `results/`, `.tmp/`, `.tools/` are design scratch or vendored tooling, not package API; a rebuild prunes them, and the file can only ever add exclusions |
 | per-kind node pruning | skipped | no CLI or rc knob drops `variable` leaves; only a `.graphifyignore` path exclusion can, at the cost of the `tests/`/`data-raw/`/`dev/` map |
 | `--mode deep` | skipped | richer INFERRED edges, but a full re-extract and it re-names changed communities with the weak built-in prompt; no consumer here |
-| `dev/graphify-calls.R` | shipped | the AST pass resolves `calls` only inside one file, so every community was a file island; this deterministic post-pass re-reads `R/` with srcref attribution and adds  1 039  cross-file edges ( 1 039  carry `_origin = calls-pass`) |
+| `dev/graphify-calls.R` | shipped | the AST pass resolves `calls` only inside one file, so every community was a file island; this deterministic post-pass re-reads `R/` with srcref attribution and adds  2 080  cross-file edges ( 2 080  carry `_origin = calls-pass`) |
 | `language.rd=markdown` (man/ in the graph) | rejected | adds 189 `document` nodes, but takes communities 432 -> 600 with 218 singletons (one island per man page) and renumbers every curated label. A gitignored `.md` mirror cannot work either: graphify honours .gitignore, so the stubs never enter the graph. Doc<->code faithfulness reads `man/*.Rd` as text instead |
 | `graphify-mcp` | shipped | 0.9.92 does ship an MCP server (`graphify-mcp`, module `graphify.serve`): stdio or Streamable HTTP over the same `graph.json`, with `--graph`, `--port` and `--stateless`. Verified by `graphify-mcp --help`; register it in the editor's `context_servers` to query the graph without a shell-out |
 | `query` / `path` / `explain` / `affected` | shipped | verified from the shell: `explain "Biostrings::complement"` resolves one node and shows its `supersedes` edge, `affected "normalise_allele()"` lists its caller; the same four are reachable over MCP (see the row above) |
@@ -484,7 +724,7 @@ What is wired into graphify here, and what is deliberately not. `open` is usable
 
 ## Provenance
 
-Built at commit `e351b4864748653d9ed0303e780e77df0c44ed96`.
+Built at commit `030936204262fa07b19a22c7e44178265455339c`.
 The graph matches `HEAD`.
 
 ## Rerun

@@ -54,6 +54,9 @@ carries which); a position outside \code{stab_ats} is never invented.}
 within \code{window}, \code{alt}) of co-segregating substitutions to bake into the ALT haplotype and
 ALT primer (makes it mismatch REF twice).}
 
+\item{avoid}{optional variant table (\code{pos}, \code{alt}) of alleles the design
+must discriminate against; folded into the ALT arm discrimination margin.}
+
 \item{gc_range, tm_range}{optional accepted windows; configurations outside
 them are dropped \strong{before} the DECIPHER batch (the caller would filter them
 afterwards anyway).  \code{NULL} keeps every configuration.}
