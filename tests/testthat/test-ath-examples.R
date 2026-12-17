@@ -1,6 +1,10 @@
 # Cache-gated contract for the Arabidopsis 20-gene examples loader/script.
 
 ath_cache_present <- function() {
+  root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
+  if (!file.exists(file.path(root, "dev", "ath-examples.R"))) {
+    return(FALSE)
+  }
   cache <- marker_cache_dir()
   genes <- c(
     "AT1G13440", "AT1G50010", "AT3G10390", "AT3G18780", "AT4G00650",
@@ -9,6 +13,9 @@ ath_cache_present <- function() {
     "AT1G04400", "AT1G22770", "AT4G08150", "AT1G01040", "AT5G15800"
   )
   gene_files <- file.path(cache, paste0("arabidopsis_thaliana_", genes, ".json"))
+  if (!all(file.exists(gene_files))) {
+    return(FALSE)
+  }
   var_files <- vapply(genes, function(id) {
     g <- tryCatch(tidymarkers::ensembl_gene(id, cache = cache), error = function(e) NULL)
     if (is.null(g)) {
@@ -28,13 +35,17 @@ ath_cache_present <- function() {
 
 ath_examples_env <- function() {
   root <- normalizePath(testthat::test_path("..", ".."))
+  script <- file.path(root, "dev", "ath-examples.R")
+  if (!file.exists(script)) {
+    testthat::skip("dev/ is not shipped in the installed package")
+  }
   old <- setwd(root)
   on.exit(setwd(old), add = TRUE)
   withr::with_envvar(
     c(ATH_EXAMPLES_LIBRARY_ONLY = "1"),
     {
       env <- new.env(parent = globalenv())
-      sys.source(file.path(root, "dev", "ath-examples.R"), envir = env)
+      sys.source(script, envir = env)
       env
     }
   )

@@ -140,6 +140,7 @@ test_that("golden: the soybean printed panel Tm is reproduced by primer_tm", {
 })
 
 test_that("golden: the published TAIR10 trio assembles the documented product", {
+  skip_if_cold_demo_cache("genome")
   primers <- ext("case_published_primers.csv")
   alleles <- ext("case_alleles.csv")
   p <- primers[primers$case_id == "tair10_oracle", c("role", "sequence")]

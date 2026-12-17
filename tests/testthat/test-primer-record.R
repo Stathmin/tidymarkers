@@ -49,6 +49,8 @@ test_that("a primer record carries a hit table cached per chromosome", {
 })
 
 test_that("designers do not call the four primer engines directly", {
+  src_root <- testthat::test_path("..", "..", "R")
+  skip_if_not(dir.exists(src_root), "R/ is not shipped in the installed package")
   files <- c(
     "marker_assemble_kasp.R", "marker_design.R", "marker_caps.R",
     "marker_hrm.R", "marker_arms.R", "marker_asq.R", "marker_dpcr.R",
@@ -58,7 +60,7 @@ test_that("designers do not call the four primer engines directly", {
   )
   calls <- c("primer_thermo", "dimer_thermo", "has_palindrome", "primer_hit_table")
   for (f in files) {
-    txt <- readLines(testthat::test_path("..", "..", "R", f), warn = FALSE)
+    txt <- readLines(file.path(src_root, f), warn = FALSE)
     for (fn in calls) {
       expect_false(
         any(grepl(paste0("\\b", fn, "[[:space:]]*\\("), txt)),

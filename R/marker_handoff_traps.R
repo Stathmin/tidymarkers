@@ -120,7 +120,7 @@ handoff_traps_pooled <- function(check, active, genome, settings) {
         nrow(targets_df), method,
         format(settings$trap_min_identity, trim = TRUE)
       ))
-      flush.console()
+      utils::flush.console()
       res <- tryCatch(
         competitive_homologs_pool(
           targets_df, genome,

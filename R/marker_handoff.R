@@ -556,7 +556,7 @@ handoff_design_all <- function(active, genome, tables, check, settings) {
       )
     } else {
       message(sprintf("[design %d/%d] %s ...", i, n, rep))
-      flush.console()
+      utils::flush.console()
       res <- handoff_design_locus(
         rep, key, genome, tables, settings$flank, cache, i, n,
         settings, traps_obj
@@ -972,7 +972,7 @@ handoff_screen_all <- function(designs, genome, check, settings) {
     "[screen] pooled screen of %d marker(s) with engine=%s ...",
     length(markers), engine
   ))
-  flush.console()
+  utils::flush.console()
   screened <- marker_screen_system(markers, genome, BPPARAM = NULL)
   groups <- list()
   spec_rows <- list()

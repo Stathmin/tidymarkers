@@ -139,6 +139,7 @@ test_that("a scheme id that is not one name is refused, not crashed on", {
 })
 
 test_that("the graph is a tidygraph and can be drawn", {
+  skip_if_not(decision_solver_available(), "the layout engine is not installed")
   g <- marker_decision_graph()
   expect_s3_class(g, "tbl_graph")
   # the picture is SVG markup: the solver places, the renderer writes ink, and
@@ -605,6 +606,7 @@ test_that("the printed label of every family id is unchanged (no figure drift)",
 })
 
 test_that("decision_render() refuses to write through a link", {
+  skip_if_not(decision_solver_available(), "the layout engine is not installed")
   dir <- withr::local_tempdir()
   outside <- fs::path(dir, "outside.svg")
   writeLines("keep", outside)
@@ -632,6 +634,7 @@ test_that("a failing edge carries the failure colour, and every swatch is a colo
 # the palette is the whole ink (ZV247, ADR 0187): render with a sentinel palette
 # and no default colour may survive in the drawing
 test_that("a style palette owns every colour the figure prints", {
+  skip_if_not(decision_solver_available(), "the layout engine is not installed")
   pal <- decision_palette()
   sentinel <- lapply(pal, function(x) {
     x[] <- "#FF00FF"

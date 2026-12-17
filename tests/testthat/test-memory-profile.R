@@ -91,8 +91,10 @@ test_that("the hit cache evicts oldest-first past its slot bound", {
 })
 
 test_that("profile_write carries memory next to time", {
+  src <- testthat::test_path("..", "..", "dev", "profile-record.R")
+  skip_if_not(file.exists(src), "dev/ is not shipped in the installed package")
   root <- withr::local_tempdir()
-  source(testthat::test_path("..", "..", "dev", "profile-record.R"), local = TRUE)
+  source(src, local = TRUE)
   state <- profile_begin("mem-test", root = root)
   profile_stage(state, "one", {
     x <- numeric(1e5)
