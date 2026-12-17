@@ -816,6 +816,7 @@ test_that("homolog traps reject or report according to marker_trap_policy and ca
 })
 
 test_that("raw FASTA subject names map to the genome chrom_map names", {
+  skip_if_not(requireNamespace("Rsamtools", quietly = TRUE), "Rsamtools not installed")
   fa <- withr::local_tempfile(fileext = ".fa")
   writeLines(c(">NC_016088.4", strrep("ACGT", 20)), fa)
   genome <- marker_genome(
@@ -1066,6 +1067,8 @@ test_that("HRM gate requires resolvable dTm and penalise accepts warned traps", 
 
 test_that("pooled homolog search drops BLAST subjects outside genome chrom_map", {
   skip_if_not(tidymarkers::has_blast(), "BLAST+ not installed")
+  skip_if_not(requireNamespace("rBLAST", quietly = TRUE), "rBLAST not installed")
+  skip_if_not(requireNamespace("Rsamtools", quietly = TRUE), "Rsamtools not installed")
   set.seed(19)
   rand_dna <- function(n) paste(sample(c("A", "C", "G", "T"), n, TRUE), collapse = "")
   target_seq <- rand_dna(120L)
