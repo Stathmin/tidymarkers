@@ -628,6 +628,10 @@ test_that("a lower-case assay keeps its check rows, ideogram and 3' nose", {
 
 test_that("KASP primer map figure stays byte-identical", {
   skip_if_no_oligoarrayaux()
+  skip_if_not(
+    identical(Sys.info()[["sysname"]], "Linux") && !nzchar(Sys.getenv("CI")),
+    "the byte-identical PNG is pinned to the local Linux rasteriser and fonts"
+  )
   m <- make_plot_assay()
   p <- plot_primers(m$assay, m$variants, m$snp, genome = m$genome)
   f <- tempfile(fileext = ".png")

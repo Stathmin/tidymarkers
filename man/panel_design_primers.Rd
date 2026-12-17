@@ -54,7 +54,7 @@ it says.}
 proxy.  The distance is recorded, never inferred.}
 
 \item{...}{Further arguments passed to every designer (see
-\code{\link[=marker_design_at]{marker_design_at()}}).}
+\code{marker_design_at()}).}
 }
 \value{
 An S3 \code{marker_panel_assays} list:
@@ -79,7 +79,7 @@ scans this locus paid, see \code{genome_screen_count()}) and the proxy columns;
 }
 \description{
 Runs each candidate locus through the plan's whole chemistry ladder
-(\code{\link[=plan_schemes]{plan_schemes()}} + \code{\link[=solve_one]{solve_one()}}), cheapest chemistry first, and returns the
+(\code{plan_schemes()} + \code{solve_one()}), cheapest chemistry first, and returns the
 \code{assays} data frame \code{\link[=optimize_panel]{optimize_panel()}} needs, including the \code{primers}
 list-column that turns on its cross-dimer screen.
 }

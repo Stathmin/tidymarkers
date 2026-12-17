@@ -16,7 +16,7 @@
 #' Design primers for a candidate panel
 #'
 #' Runs each candidate locus through the plan's whole chemistry ladder
-#' ([plan_schemes()] + [solve_one()]), cheapest chemistry first, and returns the
+#' (`plan_schemes()` + `solve_one()`), cheapest chemistry first, and returns the
 #' `assays` data frame [optimize_panel()] needs, including the `primers`
 #' list-column that turns on its cross-dimer screen.
 #'
@@ -47,7 +47,7 @@
 #' @param ld_window Half-width, in bp, of the callset window searched for a
 #'   proxy.  The distance is recorded, never inferred.
 #' @param ... Further arguments passed to every designer (see
-#'   [marker_design_at()]).
+#'   `marker_design_at()`).
 #' @return An S3 `marker_panel_assays` list:
 #' * `assays` - one row per designed locus: `label`, `locus`, `chrom`, `pos`,
 #'   `ref`, `alt`, `scheme`, `tm`, `amplicon`, `cost`, the `primers`

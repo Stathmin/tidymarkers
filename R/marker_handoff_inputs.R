@@ -8,7 +8,7 @@
 
 handoff_path <- function(dir, ...) {
   path <- fs::path(dir, ...)
-  if (!fs::file_exists(path)) {
+  if (!handoff_path_exists(path)) {
     abort_msg("No handoff input at {.path {path}}.")
   }
   as.character(path)
@@ -21,7 +21,7 @@ handoff_read_inputs <- function(handoff, population) {
     sample_haplotypes = file.path(population, "nearby-sample-haplotypes.tsv"),
     provenance = file.path(population, "nearby-provenance.json")
   )
-  use_nearby <- all(fs::file_exists(nearby_candidates))
+  use_nearby <- all(vapply(nearby_candidates, handoff_path_exists, logical(1)))
   specs <- list(
     gwas = c(handoff, "marker_crate", "gwas-loci.tsv"),
     dossier = c(handoff, "marker_crate", "dossier.tsv"),
@@ -46,7 +46,7 @@ handoff_read_inputs <- function(handoff, population) {
       c(population, "population-sample-haplotypes.tsv")
     }
   )
-  if (use_nearby && fs::file_exists(file.path(population, "context-snps.tsv"))) {
+  if (use_nearby && handoff_path_exists(file.path(population, "context-snps.tsv"))) {
     specs$legacy_context <- c(population, "context-snps.tsv")
   }
   paths <- lapply(specs, function(parts) do.call(handoff_path, as.list(parts)))

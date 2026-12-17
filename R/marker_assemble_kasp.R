@@ -299,6 +299,14 @@ kasp_assemble <- function(genome, snp, primers, options = kasp_options()) {
 #'   grid may use (see [design_as_primers()]).  The default is the declared ARMS
 #'   -3/-2 policy; the multiplex-clean retry below widens it to break a 6-mer
 #'   that is its own reverse complement.  Callers should leave it alone.
+#' @param avoid optional variant table (`pos`, `alt`) of alleles the design
+#'   must discriminate against; passed to [design_as_primers()] as the avoid set.
+#' @param max_seconds_per_locus wall-clock budget for the AS-primer search, in
+#'   seconds (`Inf` disables it); forwarded to [design_as_primers()].
+#' @param defer_specificity internal flag: `TRUE` leaves the final genome-wide
+#'   specificity screen to the caller so a multi-marker system can batch it.
+#' @param defer_seed_screen internal flag: `TRUE` skips the per-design AS seed
+#'   screen so a pooled caller can run one genome screen for all candidates.
 #' @family design
 #' @export
 assemble_kasp_assay <- function(genome, snp, variants = NULL, flank = 150L,

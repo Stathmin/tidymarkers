@@ -421,9 +421,9 @@ association_lookup <- function(locus_id, dossier_dir = NULL) {
   dirs <- association_dossier_dirs(dossier_dir)
   for (i in seq_along(dirs)) {
     dir <- dirs[[i]]
-    if (!fs::dir_exists(dir)) next
+    if (!handoff_dir_exists(dir)) next
     path <- file.path(dir, slug)
-    if (fs::file_exists(path)) {
+    if (handoff_path_exists(path)) {
       kind <- if (grepl("Merovingen", dir, fixed = TRUE)) {
         "merovingen_dossier_v2"
       } else {
@@ -445,9 +445,9 @@ association_lookup <- function(locus_id, dossier_dir = NULL) {
     alt_slug <- paste0(gsub(":", "-", alt_id, fixed = TRUE), ".json")
     for (i in seq_along(dirs)) {
       dir <- dirs[[i]]
-      if (!fs::dir_exists(dir)) next
+      if (!handoff_dir_exists(dir)) next
       path <- file.path(dir, alt_slug)
-      if (!fs::file_exists(path)) next
+      if (!handoff_path_exists(path)) next
       doc <- tryCatch(
         jsonlite::fromJSON(path, simplifyVector = FALSE),
         error = function(e) NULL

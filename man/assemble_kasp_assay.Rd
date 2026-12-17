@@ -77,6 +77,9 @@ the \code{linked} set (both derived, see \code{haplotype_variants()}); the objec
 carries \code{haplotypes} and a per-haplotype \code{haplotype_hits} table (which AS
 primer each is expected to bind).}
 
+\item{avoid}{optional variant table (\code{pos}, \code{alt}) of alleles the design
+must discriminate against; passed to \code{\link[=design_as_primers]{design_as_primers()}} as the avoid set.}
+
 \item{run_blast}{also run a whole-primer genome scan (needs NCBI BLAST+, or
 a \code{bowtie_index} on the genome).  On the indexed path the result is an exact
 whole-primer scan (\code{scan} attribute \code{"whole-primer"}) of the AS primers
@@ -153,6 +156,15 @@ it alone.}
 grid may use (see \code{\link[=design_as_primers]{design_as_primers()}}).  The default is the declared ARMS
 -3/-2 policy; the multiplex-clean retry below widens it to break a 6-mer
 that is its own reverse complement.  Callers should leave it alone.}
+
+\item{max_seconds_per_locus}{wall-clock budget for the AS-primer search, in
+seconds (\code{Inf} disables it); forwarded to \code{\link[=design_as_primers]{design_as_primers()}}.}
+
+\item{defer_specificity}{internal flag: \code{TRUE} leaves the final genome-wide
+specificity screen to the caller so a multi-marker system can batch it.}
+
+\item{defer_seed_screen}{internal flag: \code{TRUE} skips the per-design AS seed
+screen so a pooled caller can run one genome screen for all candidates.}
 }
 \value{
 a \code{marker_assay} object: a list holding the \code{snp}, the template, the

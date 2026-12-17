@@ -377,7 +377,7 @@ soybean_gff_parse <- function(gff, build) {
 }
 
 soybean_gff_load <- function(gff, cache_dir, build) {
-  if (!fs::file_exists(gff)) {
+  if (!handoff_path_exists(gff)) {
     abort_msg("The soybean GFF {.path {gff}} is not present.")
   }
   sha <- hash_file(gff)
@@ -416,7 +416,7 @@ soybean_gff_load <- function(gff, cache_dir, build) {
 }
 
 soybean_gene_functions_load <- function(path, cache_dir, build) {
-  if (is.null(path) || is.na(path) || !fs::file_exists(path)) {
+  if (is.null(path) || is.na(path) || !handoff_path_exists(path)) {
     return(NULL)
   }
   sha <- hash_file(path)
@@ -458,7 +458,7 @@ soybean_gene_functions_load <- function(path, cache_dir, build) {
 }
 
 soybean_locus_annotation <- function(locus_id, chrom, start, end, path) {
-  if (is.null(path) || is.na(path) || !fs::file_exists(path)) {
+  if (is.null(path) || is.na(path) || !handoff_path_exists(path)) {
     return(NULL)
   }
   sha <- hash_file(path)
@@ -503,13 +503,13 @@ soybean_dossier_lookup <- function(locus_id, dossier_dir) {
   if (is.null(locus_id) || is.na(locus_id) || !nzchar(locus_id)) {
     return(NULL)
   }
-  if (is.null(dossier_dir) || !fs::dir_exists(dossier_dir)) {
+  if (is.null(dossier_dir) || !handoff_dir_exists(dossier_dir)) {
     return(NULL)
   }
   path <- file.path(
     dossier_dir, paste0(gsub(":", "-", as.character(locus_id)), ".json")
   )
-  if (!fs::file_exists(path)) {
+  if (!handoff_path_exists(path)) {
     return(list(
       path = as.character(fs::path_abs(path)), present = FALSE
     ))

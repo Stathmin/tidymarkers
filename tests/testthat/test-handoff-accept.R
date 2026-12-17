@@ -1366,7 +1366,7 @@ test_that("soybean_annotation caches real GFF gene/exon models and validates ass
 
 test_that("soybean_annotation real Wm82 GFF gives real genes and plots them", {
   gff <- "/root/development/GWASILIY/data/interim/annotation/wm82-a4.genes.gff3.gz"
-  skip_if_not(fs::file_exists(gff), "server Wm82 GFF not present")
+  skip_if_not(file.exists(gff), "server Wm82 GFF not present")
   ann <- soybean_annotation(
     "15", 13602197L, 13602197L,
     locus_id = "all:protein_pct:L03", extras = FALSE

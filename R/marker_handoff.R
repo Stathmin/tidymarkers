@@ -23,6 +23,20 @@ HANDOFF_MAF_MIN <- 0.2
 HANDOFF_CONTEXT_BP <- 50000L
 HANDOFF_ANALYSIS_VERSION <- "haplotype-context-signature@6"
 
+handoff_path_exists <- function(path) {
+  if (is.null(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    return(FALSE)
+  }
+  isTRUE(tryCatch(fs::file_exists(path), error = function(e) FALSE))
+}
+
+handoff_dir_exists <- function(path) {
+  if (is.null(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    return(FALSE)
+  }
+  isTRUE(tryCatch(fs::dir_exists(path), error = function(e) FALSE))
+}
+
 #' Accept a GWASILIY marker-crate handoff through the plan grammar
 #'
 #' Reads the producer directory by contract name: `marker_crate/` tables
