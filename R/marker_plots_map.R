@@ -9,7 +9,6 @@ avoid_label <- function(av, i) {
   }
   "avoid"
 }
-
 # =============================================================================
 #  marker_plots_map.R  --  gene/primer maps, haplotype layers, plot_primers()
 # =============================================================================
@@ -873,7 +872,21 @@ plot_checks <- function(assay, limits = KASP_LIMITS) {
   is_sev <- chk$criterion == "AS 3' mismatch base pair"
   chk$value[is_sev] <- unname(sev[first_word(chk$detail[is_sev])])
   chk$textual <- FALSE
-  if ("observed_text" %in% names(chk)) {
+  if ("kwok_class" %in% names(chk) && "model_score" %in% names(chk)) {
+    idx <- which(is_sev)
+    kw <- as.character(chk$kwok_class[idx])
+    sc <- suppressWarnings(as.numeric(chk$model_score[idx]))
+    has_txt <- "observed_text" %in% names(chk)
+    txt <- if (has_txt) as.character(chk$observed_text[idx]) else rep(NA_character_, length(idx))
+    pair <- ifelse(!is.na(txt) & nzchar(txt), sub(" .*$", "", txt), NA_character_)
+    ok <- !is.na(kw) & kw %in% names(sev)
+    val <- rep(NA_character_, length(idx))
+    val[ok] <- unname(sev[kw[ok]])
+    mod <- !ok & !is.na(sc) & is.finite(sc) & !is.na(pair)
+    val[mod] <- paste0(pair[mod], " ", sprintf("%.2f", sc[mod]))
+    chk$value[idx] <- val
+    chk$textual[idx] <- !ok
+  } else if ("observed_text" %in% names(chk)) {
     txt <- as.character(chk$observed_text)
     has_txt <- is_sev & !is.na(txt) & nzchar(txt)
     pair <- sub(" .*$", "", txt[has_txt])

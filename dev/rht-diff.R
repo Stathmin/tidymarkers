@@ -56,12 +56,26 @@ rec <- function(x, y, path) {
     "observed_text" %in% names(y) && !"observed_text" %in% names(x)) {
     y <- as.data.frame(y)
     y$observed_text <- NULL
+    new_cols <- c(
+      "primer_3p", "template_3p", "physical_pair", "strand", "orientation",
+      "kwok_class", "model_score", "model_ratio", "model_class", "model_risk",
+      "model_source", "model_version", "model_context", "model_reason",
+      "primer_context_3p", "empirical_context", "design_context",
+      "ayyadevara_context", "empirical_sources", "model_match_eff",
+      "model_mismatch_eff", "physical_model_score", "primer_context_len",
+      "primer_context_tm", "primer_context_gc"
+    )
+    have <- intersect(new_cols, names(y))
+    for (nm in have) y[[nm]] <- NULL
     if ("criterion" %in% names(x) && "detail" %in% names(x) &&
       "detail" %in% names(y) && nrow(x) == nrow(y)) {
       mm <- as.character(x$criterion) == "AS 3' mismatch base pair"
       if (any(mm)) y$detail[mm] <- x$detail[mm]
     }
     x <- as.data.frame(x)
+  }
+  if (grepl("\\.mismatch_evidence$", path) && is.null(x) && !is.null(y)) {
+    return(invisible())
   }
   if (is.list(x) || is.list(y)) {
     if (!is.list(x) || !is.list(y)) {
@@ -71,7 +85,11 @@ rec <- function(x, y, path) {
     nx <- names(x) %||% rep("", length(x))
     ny <- names(y) %||% rep("", length(y))
     if (!identical(nx, ny) || length(x) != length(y)) {
-      if (!identical(sort(nx), sort(ny))) {
+      extra_y <- setdiff(ny, nx)
+      extra_x <- setdiff(nx, ny)
+      allowed_extra <- length(extra_x) == 0L &&
+        all(extra_y == "mismatch_evidence")
+      if (!allowed_extra) {
         diffs <<- c(diffs, paste0(path, ": names/length differ"))
         return(invisible())
       }
@@ -80,6 +98,9 @@ rec <- function(x, y, path) {
       ix <- match(nm, nx)
       iy <- match(nm, ny)
       if (is.na(ix) || is.na(iy)) {
+        if (identical(nm, "mismatch_evidence")) {
+          next
+        }
         diffs <<- c(diffs, paste0(path, "$", nm, ": missing"))
         next
       }

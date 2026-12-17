@@ -59,9 +59,17 @@ functions read-only; its stored marker fields and RDS stay frozen.
   printed threshold, so neither raises a rung, and `BNCC_CALIBRATION` stays
   `fitted = FALSE` until wet-lab outcomes exist (proposal §6).
 - **`source = kwok1990`** — the 3'-terminal mismatch _ranking_ is Kwok's (Kwok et
-  al., NAR 1990, doi 10.1093/nar/18.4.999). It does not state the
-  `discrimination >= 0.5` or the 0.1 dropout number; it ranks mismatch classes by
-  yield, so these rows stay `rule_of_thumb`.
+  al., NAR 1990, doi 10.1093/nar/18.4.999). It is qualitative and leaves four of
+  the twelve ordered pairs unclassified; it does not state the
+  `discrimination >= 0.5` or the 0.1 dropout number, so these rows stay
+  `rule_of_thumb`.  The `AS 3' mismatch base pair` row now also carries a
+  DECIPHER Taq-aware 12-pair model prediction (`decipher-taq-3p-mismatch@1`,
+  `calibrated = FALSE`, thresholds 0.5/0.4 reusing the KASP discrimination gate
+  and warning margin) and records the physical primer/template pair, strand and
+  orientation.  Model-only pairs stay `unknown`/warning and non-blocking;
+  Ayyadevara 2000 is abstract-only (aggregate ranges verified, per-pair table
+  pending), and wheat2019/rice2024 supply whole-assay context only.  See ADR
+  0239.
 - **The ΔG numbers still use SantaLucia 1998's nearest-neighbour parameters**
   (doi 10.1073/pnas.95.4.1460); those are a **model**, not a measurement. Round 4
   found papers that print the _threshold_ the model output has to clear —

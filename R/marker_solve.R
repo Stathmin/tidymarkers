@@ -202,6 +202,7 @@ marker_apply_traps <- function(m, plan, target_id = NULL) {
       m$trap_bands <- mb
       if (!is.null(m$evaluation)) {
         m$evaluation <- tryCatch(marker_design_checks(m), error = function(e) m$evaluation)
+        m$mismatch_evidence <- mismatch_evidence_from_eval(m$evaluation)
       }
     }
   }

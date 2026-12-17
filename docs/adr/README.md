@@ -302,3 +302,4 @@ decision, so each ADR keeps `accepted` with a dated amendment at the end:
 | [0236](0236-eleven-layers-one-direction.md) | Eleven layers, one direction, and every input provably consumed | proposed |
 | [0237](0237-sequence-features-constraints-palette.md) | Sequence features are classes, constraints are the grammar, the lab palette is an input | proposed |
 | [0238](0238-worked-examples-marker-figures-real-arabidopsis-data.md) | Worked examples and marker figures rest on real cached Arabidopsis data and honest tests | proposed |
+| [0239](0239-layered-kasp-3prime-mismatch-evidence.md) | A layered 3'-terminal mismatch evidence model beside Kwok's class | accepted |

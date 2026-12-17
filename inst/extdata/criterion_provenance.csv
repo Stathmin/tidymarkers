@@ -19,7 +19,7 @@
 "as_dropout","package assumption","simulator_threshold","the AS 3' window dropout tolerance thresholds a number the package simulates, so no wet-lab paper can state it."
 "as_foot_dropout","package assumption","simulator_threshold","the AS footprint dropout tolerance thresholds a number the package simulates, so no wet-lab paper can state it."
 "as_gc","faasa2026","named_source","source states the bar."
-"as_mismatch_type","kwok1990","named_source","source states the bar."
+"as_mismatch_type","kwok1990","named_source","Kwok 1990 qualitative class; DECIPHER Taq model adds an uncalibrated 12-pair prediction; Ayyadevara per-pair ratios pending."
 "as_n_3p","package assumption","conditions_unstated","no cited source states the AS 3' window variants (n) bar under these reaction conditions."
 "as_n_var","package assumption","conditions_unstated","no cited source states the AS footprint variants (n) bar under these reaction conditions."
 "as_tm","faasa2026","named_source","source states the bar."

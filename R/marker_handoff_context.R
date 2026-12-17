@@ -211,70 +211,172 @@ handoff_screen_decision <- function(m, settings) {
   )
 }
 
-handoff_mismatch_fields <- function(m) {
-  empty <- list(
+handoff_mismatch_empty <- function() {
+  list(
     as_mismatch_pair = NA_character_,
     as_mismatch_observed = NA_character_,
     as_mismatch_class = NA_character_,
     as_mismatch_status = NA_character_,
-    as_mismatch_detail = NA_character_
+    as_mismatch_detail = NA_character_,
+    as_mismatch_physical_pair = NA_character_,
+    as_mismatch_primer_3p = NA_character_,
+    as_mismatch_template_3p = NA_character_,
+    as_mismatch_strand = NA_character_,
+    as_mismatch_orientation = NA_character_,
+    as_mismatch_kwok_class = NA_character_,
+    as_mismatch_model_score = NA_real_,
+    as_mismatch_model_ratio = NA_real_,
+    as_mismatch_model_class = NA_character_,
+    as_mismatch_model_risk = NA_character_,
+    as_mismatch_model_match_eff = NA_real_,
+    as_mismatch_model_mismatch_eff = NA_real_,
+    as_mismatch_model_source = NA_character_,
+    as_mismatch_model_version = NA_character_,
+    as_mismatch_model_context = NA_character_,
+    as_mismatch_model_reason = NA_character_,
+    as_mismatch_primer_context_len = NA_integer_,
+    as_mismatch_primer_context_tm = NA_real_,
+    as_mismatch_primer_context_gc = NA_real_,
+    as_mismatch_primer_context_3p = NA_character_,
+    as_mismatch_empirical_context = NA_character_,
+    as_mismatch_design_context = NA_character_,
+    as_mismatch_ayyadevara_context = NA_character_,
+    as_mismatch_empirical_sources = NA_character_
   )
+}
+
+handoff_mismatch_from_obs <- function(obs) {
+  list(
+    as_mismatch_pair = obs$pair,
+    as_mismatch_observed = obs$observed_text,
+    as_mismatch_class = obs$severity,
+    as_mismatch_status = if (is.na(obs$severity)) "unknown" else NA_character_,
+    as_mismatch_detail = obs$detail,
+    as_mismatch_physical_pair = obs$physical_pair,
+    as_mismatch_primer_3p = obs$primer_3p,
+    as_mismatch_template_3p = obs$template_3p,
+    as_mismatch_strand = obs$strand,
+    as_mismatch_orientation = obs$orientation,
+    as_mismatch_kwok_class = obs$kwok_class,
+    as_mismatch_model_score = obs$model_score,
+    as_mismatch_model_ratio = obs$model_ratio,
+    as_mismatch_model_class = obs$model_class,
+    as_mismatch_model_risk = obs$model_risk,
+    as_mismatch_model_match_eff = obs$model_match_eff,
+    as_mismatch_model_mismatch_eff = obs$model_mismatch_eff,
+    as_mismatch_model_source = obs$model_source,
+    as_mismatch_model_version = obs$model_version,
+    as_mismatch_model_context = obs$model_context,
+    as_mismatch_model_reason = obs$model_reason,
+    as_mismatch_primer_context_len = obs$primer_context_len,
+    as_mismatch_primer_context_tm = obs$primer_context_tm,
+    as_mismatch_primer_context_gc = obs$primer_context_gc,
+    as_mismatch_primer_context_3p = obs$primer_context_3p,
+    as_mismatch_empirical_context = obs$empirical_context,
+    as_mismatch_design_context = obs$design_context,
+    as_mismatch_ayyadevara_context = obs$ayyadevara_context,
+    as_mismatch_empirical_sources = obs$empirical_sources
+  )
+}
+
+handoff_mismatch_fields <- function(m) {
+  empty <- handoff_mismatch_empty()
   if (is.null(m)) {
     return(empty)
   }
   ev <- handoff_evaluation_table(m)
+  snp <- m$snp
+  strand <- tryCatch(
+    m$strand %||% (if (!is.null(m$assay)) m$assay$strand[[1L]] else NULL) %||% "+",
+    error = function(e) "+"
+  )
+  obs <- NULL
+  if (!is.null(snp) && nrow(snp)) {
+    obs <- tryCatch(
+      marker_mismatch_observation(snp$ref[[1L]], unlist(snp$alt)[[1L]], strand = strand),
+      error = function(e) NULL
+    )
+  }
   if (is.data.frame(ev) && nrow(ev) && "criterion" %in% names(ev)) {
     idx <- which(as.character(ev$criterion) == "AS 3' mismatch base pair")
     if (length(idx)) {
       row <- ev[idx[[1L]], , drop = FALSE]
-      detail <- as.character(row$detail[[1L]] %||% NA_character_)
-      obs_txt <- if ("observed_text" %in% names(row)) {
+      out <- empty
+      out$as_mismatch_pair <- if ("observed_text" %in% names(row)) {
+        sub(" .*$", "", as.character(row$observed_text[[1L]] %||% NA_character_))
+      } else {
+        NA_character_
+      }
+      out$as_mismatch_observed <- if ("observed_text" %in% names(row)) {
         as.character(row$observed_text[[1L]] %||% NA_character_)
       } else {
         NA_character_
       }
-      pair <- if (!is.na(obs_txt) && nzchar(obs_txt)) {
-        sub(" .*$", "", obs_txt)
-      } else if (!is.na(detail) && grepl("^[ACGT]:[ACGT]", toupper(detail))) {
-        sub(" .*$", "", detail)
-      } else {
-        snp <- m$snp
-        if (is.null(snp) || !nrow(snp)) {
-          NA_character_
-        } else {
-          marker_mismatch_pair(snp$ref[[1L]], unlist(snp$alt)[[1L]])
+      out$as_mismatch_status <- as.character(row$status[[1L]] %||% NA_character_)
+      out$as_mismatch_detail <- as.character(row$detail[[1L]] %||% NA_character_)
+      if ("kwok_class" %in% names(row)) {
+        out$as_mismatch_class <- as.character(row$kwok_class[[1L]] %||% NA_character_)
+        out$as_mismatch_kwok_class <- out$as_mismatch_class
+      } else if (!is.null(obs)) {
+        out$as_mismatch_class <- obs$severity
+        out$as_mismatch_kwok_class <- obs$severity
+      }
+      col_map <- list(
+        as_mismatch_physical_pair = "physical_pair",
+        as_mismatch_primer_3p = "primer_3p",
+        as_mismatch_template_3p = "template_3p",
+        as_mismatch_strand = "strand",
+        as_mismatch_orientation = "orientation",
+        as_mismatch_model_score = "model_score",
+        as_mismatch_model_ratio = "model_ratio",
+        as_mismatch_model_class = "model_class",
+        as_mismatch_model_risk = "model_risk",
+        as_mismatch_model_match_eff = "model_match_eff",
+        as_mismatch_model_mismatch_eff = "model_mismatch_eff",
+        as_mismatch_model_source = "model_source",
+        as_mismatch_model_version = "model_version",
+        as_mismatch_model_context = "model_context",
+        as_mismatch_model_reason = "model_reason",
+        as_mismatch_primer_context_len = "primer_context_len",
+        as_mismatch_primer_context_tm = "primer_context_tm",
+        as_mismatch_primer_context_gc = "primer_context_gc",
+        as_mismatch_primer_context_3p = "primer_context_3p",
+        as_mismatch_empirical_context = "empirical_context",
+        as_mismatch_design_context = "design_context",
+        as_mismatch_ayyadevara_context = "ayyadevara_context",
+        as_mismatch_empirical_sources = "empirical_sources"
+      )
+      got_new <- FALSE
+      for (nm in names(col_map)) {
+        src <- col_map[[nm]]
+        if (src %in% names(row)) {
+          out[[nm]] <- row[[src]][[1L]]
+          got_new <- TRUE
         }
       }
-      cls <- if (
-        "observed_text" %in% names(row) &&
-          !is.na(obs_txt) && grepl("^[ACGT]:[ACGT] \\(", toupper(obs_txt))
-      ) {
-        sub("^.*\\((.*)\\)$", "\\1", obs_txt)
-      } else {
-        NA_character_
+      if (!got_new && !is.null(obs)) {
+        fb <- handoff_mismatch_from_obs(obs)
+        for (nm in setdiff(names(fb), c(
+          "as_mismatch_pair", "as_mismatch_observed", "as_mismatch_status",
+          "as_mismatch_detail"
+        ))) {
+          out[[nm]] <- fb[[nm]]
+        }
       }
-      if (identical(cls, "ungraded")) cls <- NA_character_
-      return(list(
-        as_mismatch_pair = pair,
-        as_mismatch_observed = obs_txt,
-        as_mismatch_class = cls,
-        as_mismatch_status = as.character(row$status[[1L]] %||% NA_character_),
-        as_mismatch_detail = detail
-      ))
+      if (is.na(out$as_mismatch_physical_pair) && !is.null(obs)) {
+        fb <- handoff_mismatch_from_obs(obs)
+        for (nm in names(col_map)) {
+          if (is.na(out[[nm]]) && !is.null(fb[[nm]])) out[[nm]] <- fb[[nm]]
+        }
+      }
+      if (!is.na(out$as_mismatch_pair) && nzchar(out$as_mismatch_pair)) {
+        out$as_mismatch_subject <- out$as_mismatch_pair
+      }
+      return(out)
     }
   }
-  snp <- m$snp
-  if (!is.null(snp) && nrow(snp)) {
-    pair <- marker_mismatch_pair(snp$ref[[1L]], unlist(snp$alt)[[1L]])
-    obs <- marker_mismatch_observation(snp$ref[[1L]], unlist(snp$alt)[[1L]])
-    cls <- obs$severity
-    return(list(
-      as_mismatch_pair = pair,
-      as_mismatch_observed = obs$observed_text,
-      as_mismatch_class = cls,
-      as_mismatch_status = if (is.na(cls)) "unknown" else NA_character_,
-      as_mismatch_detail = obs$detail
-    ))
+  if (!is.null(obs)) {
+    return(handoff_mismatch_from_obs(obs))
   }
   empty
 }

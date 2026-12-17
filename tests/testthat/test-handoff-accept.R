@@ -270,7 +270,7 @@ test_that("handoff acceptance maps shared aliases and keeps blocked loci explici
   expect_true(any(grepl("\\[accept 3/3\\] shared:yield_c_per_ha:L05 status=blocked", run$messages)))
 
   expect_s3_class(res, "marker_handoff_acceptance")
-  expect_identical(res$schema, "tidymarkers/handoff-acceptance@5")
+  expect_identical(res$schema, "tidymarkers/handoff-acceptance@6")
   expect_identical(res$build, "Wm82.a4.v1")
   acc <- res$acceptance
   expect_identical(acc$locus, fx$gwas$locus)
@@ -731,7 +731,16 @@ test_that("zero traps and off-target metrics are recorded honestly", {
     "off_target_exact_sites", "off_target_body_sites", "off_target_seed_sites",
     "in_silico_products", "tolerant_in_silico_products",
     "exact_in_silico_products", "evaluation_severity", "evaluation_warnings",
-    "evaluation_blocking_fails"
+    "evaluation_blocking_fails", "as_mismatch_pair", "as_mismatch_observed",
+    "as_mismatch_class", "as_mismatch_status", "as_mismatch_detail",
+    "as_mismatch_physical_pair", "as_mismatch_primer_3p",
+    "as_mismatch_template_3p", "as_mismatch_strand", "as_mismatch_orientation",
+    "as_mismatch_kwok_class", "as_mismatch_model_score",
+    "as_mismatch_model_ratio", "as_mismatch_model_class",
+    "as_mismatch_model_risk", "as_mismatch_model_source",
+    "as_mismatch_model_version", "as_mismatch_model_context",
+    "as_mismatch_empirical_context", "as_mismatch_design_context",
+    "as_mismatch_ayyadevara_context"
   ) %in% names(acc)))
   ok <- acc$status == "accepted"
   expect_true(all(acc$traps_total[ok] == 0L))
@@ -1561,21 +1570,24 @@ test_that("haplotype/context titles stay short and notes stay inside the left co
   expect_match(attr(p, "tidymarkers_context_note"), "window 50-150", fixed = TRUE)
 })
 
-test_that("ungraded AS mismatch shows the base pair and honest reason, not bare NA", {
+test_that("ungraded AS mismatch shows the pair, model score and honest reason, not bare NA", {
   for (pair in list(c("C", "A"), c("G", "T"), c("A", "C"))) {
-    obs <- tidymarkers:::marker_mismatch_observation(pair[[1L]], pair[[2L]])
+    obs <- tidymarkers:::marker_mismatch_observation(pair[[1L]], pair[[2L]], "+")
     tag <- paste0(pair[[1L]], ":", pair[[2L]])
     expect_identical(obs$pair, tag)
     expect_true(is.na(obs$severity))
-    expect_identical(obs$observed_text, paste0(tag, " (ungraded)"))
-    expect_identical(
-      obs$detail,
-      paste0(tag, " terminal mismatch; no published Kwok 1990 class")
-    )
+    expect_true(isTRUE(obs$model_ok))
+    expect_true(obs$model_class %in% c("strong", "moderate", "weak"))
+    expect_match(obs$observed_text, paste0(tag, " model "), fixed = TRUE)
+    expect_match(obs$detail, paste0(tag, " terminal mismatch"), fixed = TRUE)
+    expect_match(obs$detail, "no published Kwok 1990 class", fixed = TRUE)
+    expect_match(obs$detail, "DECIPHER", fixed = TRUE)
+    expect_match(obs$detail, "version decipher-taq-3p-mismatch@1", fixed = TRUE)
+    expect_match(obs$detail, "physical ", fixed = TRUE)
   }
-  ag <- tidymarkers:::marker_mismatch_observation("A", "G")
+  ag <- tidymarkers:::marker_mismatch_observation("A", "G", "+")
   expect_identical(ag$severity, "severe")
-  expect_identical(ag$observed_text, "A:G (severe)")
+  expect_match(ag$observed_text, "A:G severe (Kwok 1990; model ", fixed = TRUE)
   expect_match(ag$detail, "A:G severe terminal mismatch (Kwok 1990)", fixed = TRUE)
 
   ev <- tidymarkers:::marker_evaluation_table(

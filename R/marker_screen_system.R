@@ -894,6 +894,7 @@ screen_system <- function(designs, genome, BPPARAM = NULL) {
         marker_design_checks(m),
         error = function(e) m$evaluation
       )
+      m$mismatch_evidence <- mismatch_evidence_from_eval(m$evaluation)
     }
     if (!is.null(stored_bars)) {
       marker_ideogram_cache_bars(m, stored_bars)

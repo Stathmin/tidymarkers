@@ -85,6 +85,22 @@
   Дефолт `trap_policy = "penalise"`: попадание ловушки даёт warn/`trap_warn`
   и принимается при прочих pass-критериях, а не отклоняется; `reject` остаётся
   явным. Схема `@3` / `haplotype-context-signature@3`.
+- Слоистая 3'-mismatch модель (ADR 0239): существующая единственная строка
+  `AS 3' mismatch base pair` (без дублей строк/критериев) теперь всегда пишет
+  физический контекст (primer 3'/template/strand/orientation), сохраняет
+  качественный класс Kwok 1990 и добавляет DECIPHER Taq-модель для всех 12
+  упорядоченных mismatch-пар, включая C:A и G:T (discrimination = match_eff -
+  mismatch_eff, пороги strong >= 0.5 / moderate >= 0.4 / weak < 0.4,
+  `decipher-taq-3p-mismatch@1`, calibrated = FALSE).  C:A/G:T больше не только
+  "ungraded": модель показывает класс и балл; модель-только пары остаются
+  unknown/warning (non-blocking, без silent pass), известные классы Kwok
+  сохраняют pass/fail, tumbler сохраняет старые коды и показывает `C:A 0.68`.
+  Поля добавлены в evaluation, `marker$mismatch_evidence`, acceptance
+  `as_mismatch_*`; схема `@6` / `haplotype-context-signature@6`.
+  Литература: Ayyadevara 2000 — только abstract (PubMed EFetch: 40-100x для
+  3'-T/G/C, не A; penultimate 8-20x), per-pair таблица остаётся pending
+  (закрытый доступ); Kwok 1990 — качественный неполный класс; Kalendar 2022
+  FastPCR penultimate правило; wheat2019/rice2024 — только whole-assay контекст.
 - HRM семантика: HRM — фланкирующая melt-химия без AS-праймера (не баг);
   `primer` для HRM остаётся `NA`, записываются `primer_role =
   flanking_amplicon`, `flanking_primers`, `readout_class = melt`,

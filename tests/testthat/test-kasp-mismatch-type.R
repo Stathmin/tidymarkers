@@ -114,11 +114,22 @@ test_that("a KASP evaluation reports the terminal mismatch class, not a silent p
   expect_true(grepl("Kwok 1990|not in Kwok", row$detail))
   expect_true(row$status %in% c("pass", "unknown"))
   expect_match(row$detail, "A:C terminal mismatch", fixed = TRUE)
-  expect_identical(row$observed_text, "A:C (ungraded)")
+  expect_identical(row$observed_text, "A:C model weak (0.18)")
+  expect_identical(row$kwok_class, NA_character_)
+  expect_identical(row$model_class, "weak")
+  expect_match(row$detail, "no published Kwok 1990 class", fixed = TRUE)
+  expect_match(row$detail, "model weak", fixed = TRUE)
+  expect_match(row$detail, "DECIPHER Taq discrimination 0.184", fixed = TRUE)
+  expect_match(row$detail, paste0("physical ", row$physical_pair, " on ", row$strand, " strand"), fixed = TRUE)
+  expect_match(row$detail, "version decipher-taq-3p-mismatch@1", fixed = TRUE)
+  expect_false(isTRUE(row$pass)) # model evidence only: still advisory, not a pass
+  expect_identical(as.character(row$status), "unknown")
   # the kinetics-not-a-binary caveat is carried whenever a class IS reported
   if (grepl("terminal mismatch \\(Kwok 1990\\)", row$detail)) {
     expect_match(row$detail, "kinetics, not a binary", fixed = TRUE)
   }
+  # one existing row only: no duplicate mismatch criteria were added
+  expect_equal(sum(ev$criterion == "AS 3' mismatch base pair"), 1L)
   # the criterion itself is a categorical check sourced from the literature.
   # `marker_criteria()` carries the pipeline view (stage/role/limit); the `kind`
   # and `source` it was registered with live on the data object, `criterion_spec()`
@@ -157,4 +168,114 @@ test_that("the mismatch panel is a 4-cell 3' pair table with a measured efficien
   # the matched pair is the one that should not discriminate
   lo <- which.min(p$efficiency)
   expect_equal(p$primer_3p[lo], p$template_3p[lo])
+})
+
+test_that("the 12-pair Taq mismatch model scores every ordered mismatch", {
+  tab <- tidymarkers:::marker_mismatch_model_table()
+  expect_equal(nrow(tab), 12L)
+  expect_setequal(
+    tab$pair,
+    c("A:A", "A:C", "A:G", "C:A", "C:C", "C:T", "G:A", "G:G", "G:T", "T:C", "T:G", "T:T")
+  )
+  expect_true(all(tab$calibrated == FALSE))
+  expect_true(all(tab$discrimination >= 0 & tab$discrimination <= 1))
+  expect_true(all(tab$ratio >= 0 & tab$ratio <= 1))
+  expect_true(all(tab$model_class %in% c("strong", "moderate", "weak")))
+  expect_true(all(nzchar(tab$model_source) & nzchar(tab$model_version)))
+  expect_true(all(grepl("DECIPHER", tab$model_source)))
+  # transversions that Kwok leaves ungraded are model-scored, not NA
+  for (tag in c("C:A", "G:T", "A:C")) {
+    ab <- strsplit(tag, ":", fixed = TRUE)[[1L]]
+    obs <- tidymarkers:::marker_mismatch_observation(ab[[1L]], ab[[2L]], "+")
+    expect_true(is.na(obs$severity), info = tag)
+    expect_true(isTRUE(obs$model_ok), info = tag)
+    expect_true(is.finite(obs$model_score), info = tag)
+    expect_true(obs$model_class %in% c("strong", "moderate", "weak"), info = tag)
+    expect_match(obs$observed_text, paste0(tag, " model "), fixed = TRUE)
+    expect_match(obs$detail, "no published Kwok 1990 class", fixed = TRUE)
+    expect_match(obs$detail, "warning remains non-blocking", fixed = TRUE)
+  }
+  # the known Kwok class is retained beside the model class
+  for (tag in c("A:G", "C:C", "G:A", "T:T")) {
+    ab <- strsplit(tag, ":", fixed = TRUE)[[1L]]
+    obs <- tidymarkers:::marker_mismatch_observation(ab[[1L]], ab[[2L]], "+")
+    expect_false(is.na(obs$severity), info = tag)
+    expect_equal(obs$kwok_class, obs$severity, info = tag)
+    expect_true(obs$model_ok, info = tag)
+    expect_true(!is.na(obs$model_score), info = tag)
+  }
+})
+
+test_that("physical primer-3' context follows the assay strand and orientation", {
+  plus <- tidymarkers:::marker_mismatch_observation("A", "G", "+")
+  expect_identical(plus$physical_pair, "A:C")
+  expect_identical(plus$primer_3p, "A")
+  expect_identical(plus$template_3p, "C")
+  expect_identical(plus$strand, "+")
+  expect_match(plus$orientation, "plus strand", fixed = TRUE)
+  minus <- tidymarkers:::marker_mismatch_observation("A", "G", "-")
+  expect_identical(minus$physical_pair, "T:G")
+  expect_identical(minus$primer_3p, "T")
+  expect_identical(minus$template_3p, "G")
+  expect_identical(minus$strand, "-")
+  expect_match(minus$orientation, "minus strand", fixed = TRUE)
+  # missing or ambiguous bases are honest unknowns, never fabricated scores
+  for (bad in list(c(NA, "A"), c("N", "A"), c("A", "N"), c("", "A"))) {
+    obs <- tidymarkers:::marker_mismatch_observation(bad[[1L]], bad[[2L]], "+")
+    expect_true(is.na(obs$pair))
+    expect_identical(obs$observed_text, "unavailable (no single-base substitution)")
+    expect_true(is.na(obs$model_score))
+  }
+})
+
+test_that("a real KASP marker attaches mismatch_evidence without extra rows", {
+  skip_if_no_oligoarrayaux()
+  f <- snp_fixture()
+  m <- assemble_kasp_assay(f$genome, f$snp)
+  ev <- marker_design_checks(m, scheme = "kasp")
+  expect_equal(sum(ev$criterion == "AS 3' mismatch base pair"), 1L)
+  expect_true(!is.null(m$mismatch_evidence))
+  expect_identical(m$mismatch_evidence$pair, m$mismatch_evidence$as_mismatch_pair %||% m$mismatch_evidence$pair)
+  expect_true(all(c(
+    "physical_pair", "strand", "orientation", "model_score",
+    "model_class", "model_source", "model_version"
+  ) %in% names(m$mismatch_evidence)))
+  # ungraded model-only pair stays unknown/advisory, not a silent pass
+  obs <- tidymarkers:::marker_mismatch_observation("C", "A", "+")
+  expect_identical(obs$severity, NA_character_)
+  expect_false(isTRUE(obs$severity %in% c("severe", "moderate", "minimal")))
+  # all 12 pairs have model evidence; no new criterion row was registered
+  sp <- criterion_spec(KASP_LIMITS)
+  expect_equal(sum(sp$label == "AS 3' mismatch base pair"), 1L)
+})
+
+test_that("the 12-pair model table reproduces the DECIPHER Taq calculation", {
+  skip_if_no_oligoarrayaux()
+  skip_if_not(requireNamespace("DECIPHER", quietly = TRUE), "DECIPHER not installed")
+  tab <- tidymarkers:::marker_mismatch_model_table()
+  stem <- tidymarkers:::MISMATCH_MODEL_STEM
+  comp <- c(A = "T", T = "A", C = "G", G = "C")
+  rc <- function(x) as.character(Biostrings::reverseComplement(Biostrings::DNAString(x)))
+  bases <- c("A", "C", "G", "T")
+  eff <- function(primer, target) {
+    tidymarkers::pcr_efficiency(primer, target, cores = 1L)
+  }
+  for (p in bases) {
+    pr <- paste0(stem, p)
+    perfect <- rc(pr)
+    match_e <- eff(pr, perfect)
+    row <- tab[tab$primer_3p == p, , drop = FALSE]
+    expect_equal(unique(row$match_eff), round(match_e, 6), tolerance = 1e-6)
+    for (t in bases) {
+      if (identical(comp[[p]], t)) next
+      target <- paste0(t, substr(perfect, 2L, nchar(perfect)))
+      e <- eff(pr, target)
+      one <- row[row$template_3p == t, , drop = FALSE]
+      expect_equal(one$mismatch_eff, round(e, 6), tolerance = 1e-6, info = one$pair)
+      expect_equal(one$ratio, round(e / match_e, 6), tolerance = 2e-6, info = one$pair)
+      expect_equal(one$discrimination, round(match_e - e, 6),
+        tolerance = 1e-5, info = one$pair
+      )
+    }
+  }
 })

@@ -376,6 +376,9 @@ assemble_primer_assay <- function(genome, snp, primers, variants = NULL,
     }
   )
   if (!is.null(out$evaluation)) {
+    out$mismatch_evidence <- mismatch_evidence_from_eval(out$evaluation)
+  }
+  if (!is.null(out$evaluation)) {
     # a check that could not be computed must never read as a pass (an NA
     # dropout would otherwise satisfy `is.na(dropout) | ...`)
     unknown <- if (is.null(variants)) {

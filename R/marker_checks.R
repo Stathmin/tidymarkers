@@ -432,7 +432,22 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     if (is.null(snp) || !nrow(snp)) {
       return(marker_mismatch_observation(NA, NA))
     }
-    marker_mismatch_observation(snp$ref[1L], unlist(snp$alt)[1L])
+    strand <- assay$strand %||% aa$strand %||% "+"
+    primer_seq <- if ("as_ref" %in% names(aa)) as.character(aa$as_ref[[1L]]) else NULL
+    primer_len <- if ("as_len" %in% names(aa)) aa$as_len[[1L]] else NULL
+    primer_tm <- if (is.data.frame(th) && "tm" %in% names(th)) {
+      mean(th$tm[th$name %in% c("AS_ref", "AS_alt")])
+    } else {
+      NA_real_
+    }
+    primer_gc <- if ("as_gc" %in% names(aa)) aa$as_gc[[1L]] else NA_real_
+    if (is.na(primer_tm) || is.nan(primer_tm)) primer_tm <- NA_real_
+    marker_mismatch_observation(
+      snp$ref[1L], unlist(snp$alt)[1L],
+      strand = strand,
+      primer_seq = primer_seq, primer_len = primer_len,
+      primer_tm = primer_tm, primer_gc = primer_gc
+    )
   })
   as_tm <- memo(function() {
     # ASQ's ALT primer carries the SNP mismatch at its penultimate base, so its
@@ -740,6 +755,12 @@ marker_design_checks <- function(assay, limits = KASP_LIMITS, scheme = NULL, eng
     # is the absence of a number, not the absence of data
     textual = c("target site class", "AS 3' mismatch base pair")
   )
+  mm_i <- match("AS 3' mismatch base pair", crit$label)
+  if (!is.na(mm_i)) {
+    mm <- mismatch_info()
+    mm_cols <- marker_mismatch_eval_columns(mm, nrow(out), mm_i)
+    for (nm in names(mm_cols)) out[[nm]] <- mm_cols[[nm]]
+  }
   # ZW2.2: the stamp is attached here, on the assembled evaluation only.  The
   # row constructor stays policy-only, so a table built by hand carries none.
   marker_with_population_checks(marker_with_stamp(out), assay)

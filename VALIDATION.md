@@ -45,7 +45,7 @@ Three tables carry the provenance, and three tests keep them honest.
 | `inst/extdata/scientific_backlog.csv` | 45   | Search results and their status: 35 `extracted`, 6 `not_extractable`, 4 `unfetched`                                                     |
 
 `access` is a closed vocabulary and it is load-bearing: 106 sources were read in
-full text, 11 through a supplement, 4 as an abstract only, 6 are closed access,
+full text, 11 through a supplement, 5 as an abstract only, 5 are closed access,
 3 are source code, 0 are stubs, 1 was transcribed, 3 were not found. 128 of the
 134 rows are marked `verified`, each with the date it was checked. A source read
 only as an abstract may not calibrate anything, and the tests enforce that.
@@ -693,7 +693,7 @@ named reason when one is absent.
   test fails on the 22 — the count is measured, not staged. Reopen gate: a
   source that states a bar the package can evaluate enters the offsets table
   with a reader test, as the six 2026-11-26 sources did.
-- 6 sources are closed access; they exist so that the number they would have
+- 5 sources are closed access; they exist so that the number they would have
   anchored is visibly absent rather than silently invented. Every route tried for
   the closed and not-found rows on 2026-11-25 failed at the publisher: IA Scholar
   served its bot challenge, CSHL, OUP and Canadian Science Publishing answered

@@ -1,7 +1,7 @@
 # Soybean GWASILIY handoff acceptance (plan-native layer)
 
-Date: 2026-12-17 · Status: implemented (schema `tidymarkers/handoff-acceptance@5`,
-analysis version `haplotype-context-signature@5`); limited 2-locus smoke passed
+Date: 2026-12-17 · Status: implemented (schema `tidymarkers/handoff-acceptance@6`,
+analysis version `haplotype-context-signature@6`); limited 2-locus smoke passed
 with the raw ALL-MERGED nearby layer and real GFF gene models, and full
 81-locus run paused for review · Scope: 81 field loci exported by
 GWASILIY; the 159 digital Merovingen dossiers stay an explicit not-yet-accepted
@@ -207,7 +207,7 @@ and `discrimination` criterion when present.
 Incremental/resume: per-position design and trap RDS checkpoints plus atomic
 acceptance rows in `marker_cache_dir()/soy-handoff/<signature>/` and `out_dir`;
 signature includes schema `@5`, analysis version
-`haplotype-context-signature@5`, input hashes, paths, created, flank, chemistry
+`haplotype-context-signature@6`, input hashes, paths, created, flank, chemistry
 and trap settings — stale `@1`/`@2`/`@3` checkpoints cannot be reused.
 
 ## Tests
@@ -347,8 +347,8 @@ context panels, clearly separate from the local COM row.
 
 ## Follow-up 2026-12-16: raw ALL-MERGED nearby layer, real gene models, short captions
 
-Schema is now `tidymarkers/handoff-acceptance@5` and analysis version
-`haplotype-context-signature@5` (the input/context contract changed; stale
+Schema is now `tidymarkers/handoff-acceptance@6` and analysis version
+`haplotype-context-signature@6` (the input/context contract changed; stale
 @1/@2/@3 checkpoints are not reused).
 
 ### Raw ALL-MERGED target +/-150 bp layer (GWASILIY)
@@ -531,8 +531,8 @@ legacy context supplies the candidate alleles outside +/-150 bp):
 
 ## Follow-up 2026-12-17: association/consequence header, mismatch pair display, short context titles, adaptive ideogram labels
 
-Schema/analysis bumped to `tidymarkers/handoff-acceptance@5` /
-`haplotype-context-signature@5` for the new marker/acceptance fields.
+Schema/analysis bumped to `tidymarkers/handoff-acceptance@6` /
+`haplotype-context-signature@6` for the new marker/acceptance fields.
 
 ### One-line association + consequence header
 
@@ -653,3 +653,54 @@ fields (L05 synonymous/Glyma.14G201500, G:T ungraded; L13 missense V>A/
 Glyma.17G022300, A:G severe), `maf=0.4375/0.2150` selection vs
 `association_maf=0.2591/0.3398` dossier kept separate; dossier path/sha/schema/
 source recorded per row.
+
+
+## Follow-up 2026-12-17: layered KASP 3'-mismatch evidence (schema `@6`)
+
+The existing single `AS 3' mismatch base pair` row is unchanged as the only
+tumbler/evaluation row (no duplicate criteria; discrim./AS Tm/AS GC/wobble rows
+untouched).  `marker_mismatch_observation()` now composes:
+
+- **Kwok 1990 qualitative class** where the abstract-published table has one;
+  Kwok is explicitly recorded as qualitative and incomplete (4 of 12 ordered
+  pairs unclassified).
+- **Physical context** always: plus-strand `REF:ALT` pair (Kwok convention) plus
+  `primer_3p`, `template_3p`, `physical_pair`, `strand` and `orientation`
+  (`REF` primer 3' base over `ALT` template; plus strand `ref:complement(alt)`,
+  minus strand `complement(ref):alt`).
+- **DECIPHER Taq-aware model for all 12 ordered mismatch pairs** (including
+  `C:A` and `G:T`): standard 19-nt primer/template context, `match_eff`,
+  `mismatch_eff`, `ratio = mismatch_eff/match_eff`, and
+  `discrimination = match_eff - mismatch_eff` on the same scale as
+  `KASP_LIMITS$discrimination`; thresholds `strong >= 0.5`,
+  `moderate >= 0.4`, `weak < 0.4`; `model_risk` low/medium/high by the shared
+  discrimination bands; model version `decipher-taq-3p-mismatch@1`,
+  `calibrated = FALSE`.  Known classes: `C:A 0.680 strong`, `G:T 0.663 strong`,
+  `A:C 0.184 weak`, `G:A 0.763 strong`, `A:G 0.598 strong`, `C:C 0.706 strong`,
+  `T:C 0.253 weak`, `T:G 0.283 weak`, `T:T 0.544 strong` (disagrees with Kwok
+  minimal and both are kept side by side).
+- **Empirical/design context**: wheat2019/wheat_platform2019 (Ayalew 2019,
+  49/50 designs, 6.5% of 2,784 points unamplified, 13 invalid KASP calls),
+  rice2024 (Sandhu 2024, 54 markers, call-error medians 5.5/5.2/4.2%, max
+  12.86%) are stored as whole-assay context only; Kalendar 2022/FastPCR
+  penultimate-position rule recorded; Ayyadevara 2000 abstract-only aggregate
+  ranges (40-100 fold for 3' T/G/C not A; penultimate 8-20 fold) recorded,
+  per-pair 12-ratio table pending (closed access, no OA; PubMed EFetch abstract
+  read 2026-12-17).
+- **Exposure**: evaluation row columns (`primer_3p`, `template_3p`,
+  `physical_pair`, `strand`, `orientation`, `kwok_class`, `model_score`,
+  `model_ratio`, `model_class`, `model_risk`, `model_source`, `model_version`,
+  `model_context`, `model_reason`, primer context, empirical/design/Ayyadevara
+  context), `marker$mismatch_evidence`, acceptance columns `as_mismatch_*`; the
+  tumbler keeps old short Kwok codes (`sev`/`mod`/`min`/`ctx`, golden KASP md5
+  preserved) and shows model-only pairs compactly as `C:A 0.68`.
+- **Semantics**: known Kwok class pass/fail unchanged; model-only pairs stay
+  `status = "unknown"` (warning severity, non-blocking; no silent pass), so
+  selection/verdict results are unchanged.
+- Schema/analysis bumped to `tidymarkers/handoff-acceptance@6` /
+  `haplotype-context-signature@6`; docs updated in tidymarkers, GWASILIY and
+  Merovingen; `criterion_provenance.csv` keeps `kwok1990` with the uncalibrated
+  model and pending Ayyadevara note.  Literature status: Ayyadevara 2000
+  `abstract` (PubMed EFetch; full text closed), Kwok 1990 abstract-only
+  limitations, Kalendar 2022 fulltext + PMC HTML penultimate rule, wheat2019 /
+  rice2024 already fulltext.

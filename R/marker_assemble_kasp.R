@@ -1165,6 +1165,7 @@ kasp_design_impl <- function(genome, snp, options) {
   # a saturated screen is visible in the verdict path as a warning row (T13)
   if (!is.null(out$evaluation)) {
     out$evaluation <- marker_with_saturation(out$evaluation, screens)
+    out$mismatch_evidence <- mismatch_evidence_from_eval(out$evaluation)
   }
   out$chain <- design_chain(options, screens = screens)
   contract_assay_output(structure(out, class = c("marker_assay", "marker")), call)
